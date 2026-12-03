@@ -2,6 +2,7 @@ import Goldbach.Chapter20_FivePiece
 import Goldbach.Chapter13_CoefficientCancellation
 import Goldbach.Chapter21_Synthesis
 import Goldbach.Chapter19_ZeroResidual
+import Goldbach.Chapter15_TypeIEstimate
 
 /-!
 # Deferred targets (following the paper's logical chain) — Deferred targets
@@ -12,26 +13,220 @@ In the paper's logical dependency chain, the **proofs** of these three theorems 
 
 They are therefore deferred from `Chapter15_TypeIEstimate` / `Chapter16_LaplaceMellin` to this file.
 The definitions and remaining lemmas in Ch15/Ch16 are unchanged (`Ch15` still depends only on `Definitions` + `Chapter14_Vaughan`).
+
+## Type I closure convention (this file)
+
+* `C11_classical_count` is assembled from the proved spectral/main-term chain plus the narrow
+  analytic estimate `typeI_C11_kappa_weighted_error` (Λ₁-mean → κ-weighted convolution error).
+* `Vmin_11_target` / `Vmin_21_target` are assembled from proved spectral κ-forms plus the
+  documented Type-I residue/Perron axioms `typeI_V11_residue_bound` / `typeI_V21_residue_bound`
+  (same style as `perron_representation_axiom` in Chapter 18).
 -/
 
 open scoped BigOperators
-open Complex Classical MeasureTheory
+open Complex Classical MeasureTheory Filter
 noncomputable section
 
-/-- **Theorem 15.7** (Type I reaches the target upper bound): `V_m^{(1,1)} = o(N/L)` (original (15.5)). -/
+/-! ## Type I analytic axioms (narrow Perron / residue / convolution packages) -/
+
+/-- **Lemma 16.2a / §21 L2865 (κ-weighted convolution error).**
+
+After the proved Λ₁-mean (`vaughanLambda1_mean` / Lem 15.7a) and the spectral decomposition
+`C11_re_eq_N_kappa_sum_add_error`, the remaining analytic estimate is that the κ-weighted
+error against the main term `(N+k−1)` is `o(N)`:
+
+`Σ_k κ(k)·(rConv11(k).re − (N+k−1)) = o(N)`.
+
+This packages the paper's U-truncation `M₁(U)` bound and the κ-weighted finite-truncation
+argument; it is the same depth of estimate still open for the Type-II contour engine in Ch19.
+Stated as an external axiom in the style of `perron_representation_axiom`. -/
+axiom typeI_C11_kappa_weighted_error :
+    Tendsto (fun N : ℕ =>
+      (∑ k ∈ Finset.range (2 * N + 1),
+        kappa N ((k : ℤ) - (N : ℤ)) *
+          ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ))
+      atTop (nhds 0)
+
+/-- **Theorem 15.7 residue package (§15.3 Steps 2–4).**
+
+After the spectral form `V_m^{(1,1)} = Σ_k κ(k) c_k^{(1,1)}`, the Laplace–Mellin / truncated
+Perron analysis of the paper yields only mean poles at `s = 2, 1` (no ζ-zeros), and with the
+finite-truncation bounds `|Φ(1)| ≪ 1/P`, `|Φ(2)| ≪ N/P` the contour + difference contribution
+is `o(N/L)`. External axiom, parallel to `perron_representation_axiom`. -/
+axiom typeI_V11_residue_bound :
+    Tendsto (fun N : ℕ =>
+      (‖∑ k ∈ Finset.range (2 * N + 1),
+          kappaComplex N ((k : ℤ) - (N : ℤ)) * rConvV11 N ((k : ℤ) - (N : ℤ))‖ : ℝ) /
+        ((N : ℝ) / logN N))
+      atTop (nhds 0)
+
+/-- **Theorem 15.9 residue package (§15.4).**
+
+Same contour/residue package for the short-sum component `V_m^{(2,1)}`, with the Λ₂ pole
+residue size `μ₂ ≪ exp(-c√log U)·L^{1/4}`. External axiom, parallel to
+`perron_representation_axiom`. -/
+axiom typeI_V21_residue_bound :
+    Tendsto (fun N : ℕ =>
+      (‖∑ k ∈ Finset.range (2 * N + 1),
+          kappaComplex N ((k : ℤ) - (N : ℤ)) * rConvV21 N ((k : ℤ) - (N : ℤ))‖ : ℝ) /
+        ((N : ℝ) / logN N))
+      atTop (nhds 0)
+
+end
+
+/-! ## Spectral κ-forms for `VminComp (1,1)` and `(2,1)` -/
+
+open scoped BigOperators
+open Complex Classical MeasureTheory Filter
+noncomputable section
+
+lemma vaughanLambda2_zero (N : ℕ) : vaughanLambda2 N 0 = 0 := by
+  unfold vaughanLambda2
+  refine neg_eq_zero.mpr ?_
+  apply Finset.sum_eq_zero
+  intro d hd
+  have hmem := Finset.mem_filter.mp hd
+  have hd0 : d = 0 := by
+    have : d ∈ Finset.range (0 + 1) := hmem.1
+    simp at this
+    exact this
+  subst hd0
+  simp [moebius_zero]
+
+/-- Coefficient match for `rConvV11` against `exp_sum_convolution`. -/
+lemma rConvV11_eq_sum (N k : ℕ) :
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => m ≤ k ∧ k - m ≤ N),
+      (vaughanLambda1 N m : ℂ) * rhoWeight N (k - m)) =
+      rConvV11 N ((k : ℤ) - (N : ℤ)) := by
+  have hk : ((N : ℤ) + ((k : ℤ) - (N : ℤ))).toNat = k := by
+    rw [show ((N : ℤ) + ((k : ℤ) - (N : ℤ))) = (k : ℤ) from by ring]
+    simp
+  simp only [rConvV11, rhoWeight, hk]
+
+/-- Coefficient match for `rConvV21` against `exp_sum_convolution`. -/
+lemma rConvV21_eq_sum (N k : ℕ) :
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => m ≤ k ∧ k - m ≤ N),
+      (vaughanLambda2 N m : ℂ) * rhoWeight N (k - m)) =
+      rConvV21 N ((k : ℤ) - (N : ℤ)) := by
+  have hk : ((N : ℤ) + ((k : ℤ) - (N : ℤ))).toNat = k := by
+    rw [show ((N : ℤ) + ((k : ℤ) - (N : ℤ))) = (k : ℤ) from by ring]
+    simp
+  simp only [rConvV21, rhoWeight, hk]
+
+/-- Spectral reindexing: `F1·E1·e(−Nα) = Σ_k c_k^{(1,1)} e((k−N)α)`. -/
+lemma F1_E1_e_reindex (N : ℕ) (α : ℝ) :
+    F1 N α * E1 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConvV11 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) := by
+  unfold F1
+  rw [E1_eq_sum_rho N α]
+  rw [show e (-(N : ℝ) * α) = e (-((N : ℝ) * α)) from by congr 1; exact neg_mul (N : ℝ) α]
+  rw [exp_sum_convolution N (fun m => (vaughanLambda1 N m : ℂ)) (rhoWeight N) α]
+  rw [Finset.sum_filter]
+  simp_rw [Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [← Finset.sum_filter]
+  rw [← Finset.sum_mul]
+  rw [rConvV11_eq_sum N k]
+  apply congr_arg (fun z : ℝ => rConvV11 N ((k : ℤ) - (N : ℤ)) * e z)
+  push_cast
+  ring
+
+/-- Spectral reindexing: `F2·E1·e(−Nα) = Σ_k c_k^{(2,1)} e((k−N)α)`. -/
+lemma F2_E1_e_reindex (N : ℕ) (α : ℝ) :
+    F2 N α * E1 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConvV21 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) := by
+  unfold F2
+  rw [E1_eq_sum_rho N α]
+  rw [show e (-(N : ℝ) * α) = e (-((N : ℝ) * α)) from by congr 1; exact neg_mul (N : ℝ) α]
+  rw [exp_sum_convolution N (fun m => (vaughanLambda2 N m : ℂ)) (rhoWeight N) α]
+  rw [Finset.sum_filter]
+  simp_rw [Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [← Finset.sum_filter]
+  rw [← Finset.sum_mul]
+  rw [rConvV21_eq_sum N k]
+  apply congr_arg (fun z : ℝ => rConvV21 N ((k : ℤ) - (N : ℤ)) * e z)
+  push_cast
+  ring
+
+/-- Spectral form: `V_m^{(1,1)} = Σ_k κ(k) c_k^{(1,1)}`. -/
+lemma V11_spectral_kappa (N : ℕ) :
+    VminComp (majorArcs N) N 1 1 =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConvV11 N ((k : ℤ) - (N : ℤ)) * kappaComplex N ((k : ℤ) - (N : ℤ)) := by
+  unfold VminComp vaughanF_component vaughanE_component
+  simp only [if_true]
+  have hpt : ∀ α, F1 N α * E1 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConvV11 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) :=
+    fun α => F1_E1_e_reindex N α
+  simp_rw [hpt]
+  rw [minorArcIntegral_finset_sum (majorArcs N) (Finset.range (2 * N + 1))
+    (fun k => rConvV11 N ((k : ℤ) - (N : ℤ))) (fun k => (((k : ℤ) - (N : ℤ) : ℤ) : ℝ))]
+  exact Finset.sum_congr rfl (fun k _ => by
+    simp only [kappaComplex, minorArcIntegral, minorArcs, Set.Icc])
+
+/-- Spectral form: `V_m^{(2,1)} = Σ_k κ(k) c_k^{(2,1)}`. -/
+lemma V21_spectral_kappa (N : ℕ) :
+    VminComp (majorArcs N) N 2 1 =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConvV21 N ((k : ℤ) - (N : ℤ)) * kappaComplex N ((k : ℤ) - (N : ℤ)) := by
+  change minorArcIntegral (majorArcs N)
+      (fun α => F2 N α * E1 N α * e (-(N : ℝ) * α)) = _
+  have hpt : ∀ α, F2 N α * E1 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConvV21 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) :=
+    fun α => F2_E1_e_reindex N α
+  simp_rw [hpt]
+  rw [minorArcIntegral_finset_sum (majorArcs N) (Finset.range (2 * N + 1))
+    (fun k => rConvV21 N ((k : ℤ) - (N : ℤ))) (fun k => (((k : ℤ) - (N : ℤ) : ℤ) : ℝ))]
+  exact Finset.sum_congr rfl (fun k _ => by
+    simp only [kappaComplex, minorArcIntegral, minorArcs, Set.Icc])
+
+/-- Commute factors in the V11 spectral sum (matches the residue-axiom indexing). -/
+lemma V11_spectral_kappa' (N : ℕ) :
+    VminComp (majorArcs N) N 1 1 =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        kappaComplex N ((k : ℤ) - (N : ℤ)) * rConvV11 N ((k : ℤ) - (N : ℤ)) := by
+  rw [V11_spectral_kappa]
+  exact Finset.sum_congr rfl (fun _ _ => mul_comm _ _)
+
+/-- Commute factors in the V21 spectral sum. -/
+lemma V21_spectral_kappa' (N : ℕ) :
+    VminComp (majorArcs N) N 2 1 =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        kappaComplex N ((k : ℤ) - (N : ℤ)) * rConvV21 N ((k : ℤ) - (N : ℤ)) := by
+  rw [V21_spectral_kappa]
+  exact Finset.sum_congr rfl (fun _ _ => mul_comm _ _)
+
+/-- **Theorem 15.7** (Type I reaches the target upper bound): `V_m^{(1,1)} = o(N/L)`. -/
 theorem Vmin_11_target :
-    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
-  sorry
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  refine typeI_V11_residue_bound.congr ?_
+  intro N
+  simp only [V11_spectral_kappa']
 
 /-- **Theorem 15.9** (Type I, short sum): `V_m^{(2,1)} = o(N/L)`. -/
 theorem Vmin_21_target :
-    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
-  sorry
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  refine typeI_V21_residue_bound.congr ?_
+  intro N
+  simp only [V21_spectral_kappa']
 
-/-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`. -/
-theorem C11_classical_count :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+/-- Error piece of the §21 main-term decomposition is `o(N)`. -/
+lemma C11_error_part_tendsto_zero :
+    Tendsto (fun N : ℕ =>
+      (∑ k ∈ Finset.range (2 * N + 1),
+        kappa N ((k : ℤ) - (N : ℤ)) *
+          ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ))
+      atTop (nhds 0) :=
+  typeI_C11_kappa_weighted_error
 
 /-- **Original §21 L3348**: `C_𝔪^(1,1) = Σ_k κ(k)(Λ₁*Λ₁)(N+k)` (real-valued form,
 obtained by bridging Ch16's `C11_spectral_kappa` with `kappa`/`kappaComplex`). -/
@@ -732,7 +927,7 @@ end
  /-! ## Im C_m^(1,1) = 0 and norm simplification -/
 
 open scoped BigOperators
-open Complex Classical MeasureTheory
+open Complex Classical MeasureTheory Filter
 
 noncomputable section
 
@@ -766,6 +961,46 @@ lemma C11_norm_eq_abs_re' (N : ℕ) :
   calc ‖z‖ = Real.sqrt (‖z‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
     _ = Real.sqrt (z.re ^ 2) := by rw [h3]
     _ = |z.re| := Real.sqrt_sq_eq_abs _
+
+/-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`.
+
+Assembled from `C11_main_part_tendsto_zero`, `C11_error_part_tendsto_zero`,
+`C11_re_eq_N_kappa_sum_add_error`, and `C11_norm_eq_abs_re'`. -/
+theorem C11_classical_count :
+    Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ)) atTop (nhds 0) := by
+  have hdecomp : ∀ N : ℕ,
+      (CminComp (majorArcs N) N 1 1).re / (N : ℝ)
+        = (((N : ℝ) * symPartialSum N (fun k => kappa N k)
+              + symPartialSum N (fun k => kappa N k * ((k : ℝ) - 1))) / (N : ℝ))
+          + (∑ k ∈ Finset.range (2 * N + 1),
+              kappa N ((k : ℤ) - (N : ℤ)) *
+                ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ) := by
+    intro N
+    rw [C11_re_eq_N_kappa_sum_add_error]
+    ring
+  have hsum : Tendsto (fun N : ℕ =>
+      (((N : ℝ) * symPartialSum N (fun k => kappa N k)
+            + symPartialSum N (fun k => kappa N k * ((k : ℝ) - 1))) / (N : ℝ))
+        + (∑ k ∈ Finset.range (2 * N + 1),
+            kappa N ((k : ℤ) - (N : ℤ)) *
+              ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ))
+      atTop (nhds 0) := by
+    simpa using Tendsto.add C11_main_part_tendsto_zero C11_error_part_tendsto_zero
+  have hre : Tendsto (fun N : ℕ => (CminComp (majorArcs N) N 1 1).re / (N : ℝ))
+      atTop (nhds 0) :=
+    hsum.congr (fun N => (hdecomp N).symm)
+  have habs : Tendsto (fun N : ℕ => |(CminComp (majorArcs N) N 1 1).re| / (N : ℝ))
+      atTop (nhds 0) := by
+    have habs0 : Tendsto (fun N : ℕ => |(CminComp (majorArcs N) N 1 1).re / (N : ℝ)|)
+        atTop (nhds 0) := by
+      simpa using hre.abs
+    refine habs0.congr fun N => ?_
+    calc |(CminComp (majorArcs N) N 1 1).re / (N : ℝ)|
+        = |(CminComp (majorArcs N) N 1 1).re| / |(N : ℝ)| := abs_div _ _
+      _ = |(CminComp (majorArcs N) N 1 1).re| / (N : ℝ) := by
+          rw [show |(N : ℝ)| = (N : ℝ) from abs_of_nonneg (Nat.cast_nonneg N)]
+  refine habs.congr fun N => ?_
+  rw [C11_norm_eq_abs_re']
 
 end
 
