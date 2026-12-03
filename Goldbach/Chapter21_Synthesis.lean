@@ -3,6 +3,7 @@ import Goldbach.Chapter7_MajorArcs
 import Goldbach.Chapter14_Vaughan
 import Goldbach.Chapter17_Ramanujan
 import Goldbach.Chapter20_FivePiece
+import Goldbach.MinorArcL2
 
 /-!
 # Chapter 21: Final Synthesis and the Main Theorem
@@ -4522,8 +4523,8 @@ theorem moment_zero_crossing_bound (N : ℕ) :
 
 /-- Proposition 21.6: `C^{(1,3)} = o(N)`. -/
 theorem C13_bound :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
+  Goldbach.MinorArcL2.C13_bound_proof
 
 end
 

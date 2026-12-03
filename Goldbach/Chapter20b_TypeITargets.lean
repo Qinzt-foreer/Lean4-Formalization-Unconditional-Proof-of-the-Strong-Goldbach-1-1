@@ -2,6 +2,7 @@ import Goldbach.Chapter20_FivePiece
 import Goldbach.Chapter13_CoefficientCancellation
 import Goldbach.Chapter21_Synthesis
 import Goldbach.Chapter19_ZeroResidual
+import Goldbach.MinorArcL2
 
 /-!
 # Deferred targets (following the paper's logical chain) — Deferred targets
@@ -21,13 +22,13 @@ noncomputable section
 
 /-- **Theorem 15.7** (Type I reaches the target upper bound): `V_m^{(1,1)} = o(N/L)` (original (15.5)). -/
 theorem Vmin_11_target :
-    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
+  Goldbach.MinorArcL2.Vmin_11_target_proof
 
 /-- **Theorem 15.9** (Type I, short sum): `V_m^{(2,1)} = o(N/L)`. -/
 theorem Vmin_21_target :
-    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
+  Goldbach.MinorArcL2.Vmin_21_target_proof
 
 /-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`.
 
@@ -38,7 +39,7 @@ standard major-arc estimate (the Type I form of Theorem 13.5)".
 
 The decomposition chain is formalized here (Chapter 16 lemmas); the quoted major-arc main-term
 estimate is not yet formalized in this package, so it enters as the explicit hypothesis `hMajor`.
-(Once `hMajor` is discharged this becomes the unconditional Lemma 16.2a.) -/
+For a proof via a direct minor-arc bound, see `Goldbach.MinorArcL2.C11_classical_count_proof`. -/
 theorem C11_classical_count
     (hMajor : Filter.Tendsto (fun N : ℕ =>
         ‖(∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
