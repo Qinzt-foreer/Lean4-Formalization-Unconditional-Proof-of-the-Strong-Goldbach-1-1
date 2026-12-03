@@ -213,4 +213,10 @@ theorem strong_goldbach_main_assembly :
     have h := hN₀ N hN hEven
     exact_mod_cast h⟩
 
+/-- Theorem 21.3 (Strong Goldbach): same statement as `strong_goldbach_main_assembly`
+(kept under the paper’s theorem name for callers / docs). -/
+theorem strong_goldbach_main :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_main_assembly
+
 end

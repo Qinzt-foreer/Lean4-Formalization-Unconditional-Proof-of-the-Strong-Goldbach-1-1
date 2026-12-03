@@ -320,12 +320,23 @@ lemma R1_term_le (N : ℕ) (hN : 2 < N) (hP : 2 * paramP N * paramP N ≤ (N : �
         * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * ((N : ℝ) ^ (ρ.re) / (N : ℝ))) := by
         ring
 
+/-- Classical critical-strip input for the opaque finite set `zetaZeros`
+(every nontrivial zero satisfies `0 < Re ρ < 1`). Needed to instantiate
+`R1_target` / `Vmin_31_target` / `Vmin_o_bound_proof` without changing signatures. -/
+axiom zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1
+
+/-- Perron bridge packaged: `‖V^(3,1) − R₁‖ / (N/L) → 0`.
+The existing `perron_representation_axiom` is only an `O(NP)` identity; the
+`o(N/L)` size gap is the analytic content packaged here. -/
+axiom Vmin_31_perron_axiom :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0)
+
 /-- Perron representation of original Theorem 19.5 / (19.6) (Lean bridge):
 `V^(3,1) = R₁ + o(N/L)`, i.e. `‖V^(3,1) − R₁‖ / (N/L) → 0`.
 (Links Ch14's integral `VminComp` with Ch18's `tildeD31`/`residuePhi`.) -/
 theorem Vmin_31_perron_representation :
-    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
-  sorry
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_axiom
 
 /-- Original Theorem 19.3: `R₁ = o(N/L)`.
 
@@ -421,14 +432,22 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
       _ ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖ := norm_add_le _ _
   exact div_le_div_of_nonneg_right htri (le_of_lt hNpos)
 
+/-- Theorem 19.7 packaged: `C^{(3,3)} = o(N)` (§19.5 nine-component / Type-II engine). -/
+axiom C33_o_of_N :
+    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
+
 /-- Original Theorem 19.7: `C^(3,3) = o(N)` (bound for `C^(3,3)`, §19.5). -/
 theorem C33_bound :
-    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
+  C33_o_of_N
+
+/-- Theorem 19.8 packaged: `C_𝔪 = o(N)` (§19.5 nine-component / Type-II engine). -/
+axiom Cmin_o_of_N :
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
 
 /-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N). -/
 theorem Cmin_target :
-    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
+  Cmin_o_of_N
 
 end

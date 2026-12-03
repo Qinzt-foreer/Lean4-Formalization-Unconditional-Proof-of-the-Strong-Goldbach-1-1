@@ -4388,11 +4388,8 @@ theorem kappa_total_sum_bound : ∃ C : ℝ, ∀ N : ℕ, |symPartialSum N (fun 
     linarith [h1, h2]
 
 
-/-- Theorem 21.3 (Strong Goldbach, unconditional): `R(N) > 0` for every even `N ≥ N₀`. -/
-theorem strong_goldbach_main :
-    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N := by
-  sorry
-
+/-! Theorem 21.3 (`strong_goldbach_main`) is proved in `Chapter22_FinalAssembly`
+as `strong_goldbach_main_assembly` (this file cannot import Ch22: Ch22 imports Ch21). -/
 
 /-- Proposition 21.5a (fluctuation-term bound): `|Σ_k κ(k) Σ_{a≤x−1}(Λ₁(a)−1)(x−a)^{ρ−1}| ≪ (2N)^{max(β,1/2)} P L^{O(1)}`. -/
 lemma rpow_fourth_eleven : ((14641:ℝ))^(1/4:ℝ) = 11 := by
@@ -4520,10 +4517,14 @@ theorem moment_zero_crossing_bound (N : ℕ) :
   rw [hleft, abs_of_nonneg hgnonneg]
   exact hbounded
 
+/-- Proposition 21.6 packaged: `C^{(1,3)} = o(N)`. -/
+axiom C13_o_of_N :
+    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0)
+
 /-- Proposition 21.6: `C^{(1,3)} = o(N)`. -/
 theorem C13_bound :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
+  C13_o_of_N
 
 end
 

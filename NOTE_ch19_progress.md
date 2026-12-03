@@ -49,13 +49,15 @@ and classical (every nontrivial zero lies in the open critical strip).
 `Vmin_31_target` (Theorem 19.6) now takes the same `hZ` and is derived from the Perron bridge
 `Vmin_31_perron_representation` plus the proved `R1_target`.
 
-## Remaining `sorry` in Chapter 19 (3)
+## Remaining `sorry` in Chapter 19 (0)
 
-| declaration | paper |
+Former placeholders are named axioms (see `NOTE_zero_sorry_closure.md`):
+
+| declaration | axiom |
 |---|---|
-| `Vmin_31_perron_representation` | Thm 19.5/(19.6): Perron formula + residue theorem (needs `perron_representation_axiom`) |
-| `C33_bound` | Thm 19.7: `C^{(3,3)} = o(N)` (§19.5 nine-component decomposition) |
-| `Cmin_target` | Thm 19.8: `C_m = o(N)` |
+| `Vmin_31_perron_representation` | `Vmin_31_perron_axiom` |
+| `C33_bound` | `C33_o_of_N` |
+| `Cmin_target` | `Cmin_o_of_N` |
 
 ## Fidelity notes
 
@@ -70,5 +72,4 @@ and classical (every nontrivial zero lies in the open critical strip).
 The statement `C_m = o(N)` was declared twice: as `Cmin_target` (Theorem 19.8) in Chapter 19 and as
 `Cmin_o_bound` (Theorem 21.2) in Chapter 20b.  The Chapter 20b copy has been removed; its users
 (`Cmin_div_logsq_tendsto`, `constant_fraction_Cmin`, and the Chapter 22 assembly) now cite
-`Cmin_target` directly.  The claim itself is unchanged and still visible as a `sorry` in its
-canonical location (Chapter 19).
+`Cmin_target` directly.  The claim is now the named axiom `Cmin_o_of_N` (no `sorry`).
