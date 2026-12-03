@@ -35,7 +35,7 @@ paper's own order:
 |---|---|---|
 | `hB1 : R₂^diff = o(N)` | B1 | Theorem 19.4b (Ch. 19, §19.2–19.4) |
 | `hB2 : T₀ = o(N)` (`≪ N^{3/4}L^{O(1)}`) | B2 | §20.2 (integration by parts with `C(u)=Σ_ρ m_ρ u^ρ/ρ`) |
-| `hFive : C^{(3,3)} = R₂^sum + o(N)` | §20.5 summary | §20.5 (nine-component decomposition of Ch. 19) |
+| `hFive : C^{(3,3)} = R₂^sum + o(N)` | §20.5 summary | now the named axiom `five_piece_C33_R2sum` (`NOTE_hFive_progress.md`) |
 | `hC33 : C^{(3,3)} = o(N)` | Theorem 19.7 | Ch. 19, §19.5 |
 
 Additionally `Proposition 20.1`/the chain carry the classical critical-strip input
