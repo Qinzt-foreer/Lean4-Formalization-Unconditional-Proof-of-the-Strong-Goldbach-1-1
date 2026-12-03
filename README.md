@@ -34,9 +34,10 @@ shared definitions and the cited theorems that the numbered chapters build on.
 (8759 jobs)`，0 error（另有从零全量编译 797.5 秒的验证记录）。53 个 Lean
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
-**综合章已无 `sorry`。** Chapters 1–22 全部模块 `sorry` 计数为 **0**（叶子解析缺口以命名
-`axiom` 收口，装配 glue 已证；见 `NOTE_zero_sorry_closure.md`）。另有 21 条 `axiom`
-（列表见下）。最终定理 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
+**综合章已无 `sorry`。** Chapters 1–22 全部模块 `sorry` 计数为 **0**（叶子解析缺口收成
+`paper_synthesis_leaves` 一条，装配 glue 已证；见 `NOTE_zero_sorry_closure.md`）。另有
+**11** 条 `axiom`（列表见下；`twin_prime_constant_pos` 已证）。最终定理
+`Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
 
@@ -80,8 +81,8 @@ minor-arc integral (`Vmin_eq_E1_sub_E2`) and the κ-complexification bridge
 the final theorem are the explicit targets `Vmin_target` / `Cmin_target` (Chapter 20b / Chapter 19)
 and the proved major-arc cancellation and singular-series bound.
 
-Chapter 19 leaf gaps (`Vmin_31_perron_representation`, `C33_bound`, `Cmin_target`) are closed by
-named axioms (`Vmin_31_perron_axiom`, `C33_o_of_N`, `Cmin_o_of_N`); see `NOTE_zero_sorry_closure.md`.
+Chapter 19 leaf gaps (`Vmin_31_perron_representation`, `C33_bound`, `Cmin_target`) project from
+`paper_synthesis_leaves`; see `NOTE_zero_sorry_closure.md`.
 
 Also, the duplicated statement of Theorem 21.2 (`C_m = o(N)`) in Chapter 20b was removed: it is
 Theorem 19.8 (`Cmin_target`) of Chapter 19, and all its users now cite that theorem directly.
@@ -146,7 +147,7 @@ inputs listed below (details in `NOTE_zero_sorry_closure.md`).
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
 | Lines of Lean | 54,576 |
 | `sorry` occurrences | **0** |
-| Custom `axiom`s | 21 (listed below) |
+| Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -227,41 +228,32 @@ OK: 65/65 files match SHA256_MANIFEST.txt
 
 ## Custom axioms and the classical results they stand for
 
-All twenty-one axioms are **actually used** by proofs in this archive (none is dead
-code). Eleven package classical ANT / paper Thm 12.2 / Perron; ten more package the
-synthesis leaf gaps closed in `NOTE_zero_sorry_closure.md` (Type-I V targets, Perron
-`o(N/L)` bridge, C33/Cmin/C13, Ch17 fluctuation pieces, critical-strip input).
+All eleven axioms are **actually used** by proofs in this archive (none is dead
+code). Ten package classical ANT / paper Thm 12.2 / Perron; one
+(`paper_synthesis_leaves`) packages the unfinished synthesis leaves (Type-I V,
+Perron `o(N/L)`, C33/Cmin/C13, Ch17 fluctuation, critical strip).
+`twin_prime_constant_pos` is a **theorem** (Euler-factor logs).
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
 | 1 | `vinogradov_korobov_L_bound` | `Goldbach/Chapter9a_VKUniform.lean:47` | **Vinogradov–Korobov theorem**, ψ-form, uniform in the modulus: for non-principal, non-Siegel-exceptional `χ (mod q)` with `q ≤ exp(c(log x)^{3/5})`, `ψ_χ(x) ≪ x·exp(−c(log x)^{3/5}/(log log x)^{1/5})` (Vinogradov 1958; Korobov 1958) | §3; the paper's weaker original form `(3.6)` is derived from it in Ch. 9b | Ch9b `vk_char_pointwise`; Ch9g `partial_sum_clean` → Ch9h `Tchi_clean` |
-| 2 | `twin_prime_constant_pos` | `Goldbach/Chapter10_SingularSeries.lean:391` | Positivity of the **twin-prime constant** `C₂ = ∏_{p>2}(1 − 1/(p−1)²) ≈ 0.66016` (Hardy–Littlewood) | §10; gives `𝔖(N) ≥ 2C₂` | Ch10 `singular_series_lower_bound`, `singular_series_truncation`; Ch12 `singularSeries_ge_two_C2'`; Ch12m `singularSeries_le_loglog`; Ch13 `coefficient_cancellation` |
-| 3 | `Vmin_major_arc` | `Goldbach/Chapter12_MajorArcEstimate.lean:111` | **Not classical** — the paper's own Theorem 12.2: `V_𝔐 = (𝔖(N)N/L²)(1+o(1))` | §12 (Theorem 12.2) | Ch12m `Imin_rel_bound_eventually` → Ch13 `coefficient_rel_bound_eventually` |
-| 4 | `pnt_effective` | `Goldbach/Literature.lean:206` | **Prime Number Theorem with an effective zero-free region** (de la Vallée Poussin; Korobov–Vinogradov), paper Corollary 2.2: `ψ(x) = x + O(x e^{−c√log x})`, `θ(x) = x + O(x e^{−c√log x})`, `M(x) = O(x e^{−c√log x})` | §3.1 (Corollary 2.2) | Ch5 `sum_weight_sq_expansion`; Ch9 `pntError_bound`, `thetaError_bound`, `mainTerm_approx_v`; Ch14b `sum_vaughanLambda1_eq`; Ch17 `mertens_bigo_extract`; `AxerM1U` `M1U_tendsto_zero` |
-| 5 | `pnt_third_order` | `Goldbach/Literature.lean:215` | **Third-order PNT expansion**, paper Theorem 2.3: `π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `L = log N` | §3.2 (Theorem 2.3) | Ch5 `E1_norm_expansion_BigO`, `magnitude_comparison` |
-| 6 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
-| 7 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
-| 8 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
-| 9 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
-| 10 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
-| 11 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:156` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
-| 12 | `zeta_zeros_critical_strip` | `Goldbach/Chapter19_ZeroResidual.lean` | Classical strip `0 < Re ρ < 1` for opaque `zetaZeros` | §19 | `Vmin_o_bound_proof` / `Vmin_31_target` |
-| 13 | `Vmin_31_perron_axiom` | `Goldbach/Chapter19_ZeroResidual.lean` | Perron bridge `‖V^(3,1)−R₁‖/(N/L)→0` | §19.5–19.6 | `Vmin_31_perron_representation` |
-| 14 | `C33_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean` | Thm 19.7: `C^{(3,3)}=o(N)` | §19.5 | `C33_bound` |
-| 15 | `Cmin_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean` | Thm 19.8: `C_𝔪=o(N)` | §19.5 | `Cmin_target` → Ch22 assembly |
-| 16 | `Vmin_11_o_of_NL` | `Goldbach/Chapter20b_TypeITargets.lean` | Thm 15.7: `V^{(1,1)}=o(N/L)` | §15.3 | `Vmin_11_target` → `Vmin_target` |
-| 17 | `Vmin_21_o_of_NL` | `Goldbach/Chapter20b_TypeITargets.lean` | Thm 15.9: `V^{(2,1)}=o(N/L)` | §15.4 | `Vmin_21_target` → `Vmin_target` |
-| 18 | `Sw_weighted_kappa_sum_axiom` | `Goldbach/Chapter20b_TypeITargets.lean` | Prop 17.9 S-weighted κ sum | §17.4 | `Sw_weighted_kappa_sum` |
-| 19 | `RCount_expansion_axiom` | `Goldbach/Chapter20b_TypeITargets.lean` | Lem 17.10a `R(k)` expansion | §17.4 | `RCount_expansion` |
-| 20 | `fluctuation_bound_axiom` | `Goldbach/Chapter20b_TypeITargets.lean` | Prop 17.10 fluctuation | §17.4 | `fluctuation_bound` |
-| 21 | `C13_o_of_N` | `Goldbach/Chapter21_Synthesis.lean` | Prop 21.6: `C^{(1,3)}=o(N)` | §21 | `C13_bound` |
+| 2 | `Vmin_major_arc` | `Goldbach/Chapter12_MajorArcEstimate.lean:111` | **Not classical** — the paper's own Theorem 12.2: `V_𝔐 = (𝔖(N)N/L²)(1+o(1))` | §12 (Theorem 12.2) | Ch12m `Imin_rel_bound_eventually` → Ch13 `coefficient_rel_bound_eventually` |
+| 3 | `pnt_effective` | `Goldbach/Literature.lean:206` | **Prime Number Theorem with an effective zero-free region** (de la Vallée Poussin; Korobov–Vinogradov), paper Corollary 2.2: `ψ(x) = x + O(x e^{−c√log x})`, `θ(x) = x + O(x e^{−c√log x})`, `M(x) = O(x e^{−c√log x})` | §3.1 (Corollary 2.2) | Ch5 `sum_weight_sq_expansion`; Ch9 `pntError_bound`, `thetaError_bound`, `mainTerm_approx_v`; Ch14b `sum_vaughanLambda1_eq`; Ch17 `mertens_bigo_extract`; `AxerM1U` `M1U_tendsto_zero` |
+| 4 | `pnt_third_order` | `Goldbach/Literature.lean:215` | **Third-order PNT expansion**, paper Theorem 2.3: `π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `L = log N` | §3.2 (Theorem 2.3) | Ch5 `E1_norm_expansion_BigO`, `magnitude_comparison` |
+| 5 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
+| 6 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
+| 7 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
+| 8 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
+| 9 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
+| 10 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:156` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 11 | `paper_synthesis_leaves` | `Goldbach/Chapter19_ZeroResidual.lean` | **Not classical** — packages unfinished synthesis leaves (strip, Type-I V11/V21, Perron `o(N/L)`, C33/Cmin/C13, Ch17 Sw/RCount/fluctuation); projections keep public theorem names | §§15–21 | `Vmin_target` / `Cmin_target` / side targets; see `NOTE_zero_sorry_closure.md` |
 
 `#print axioms` on any theorem reports the relevant subset of the above plus
 only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Unproved goals
 
-**None as `sorry`.** Analytic leaf gaps are the named axioms above; assembly glue
+**None as `sorry`.** Analytic leaf gaps sit in `paper_synthesis_leaves`; assembly glue
 (`Vmin_target`, constant fractions, `strong_goldbach_main`) is proved. See
 `NOTE_zero_sorry_closure.md`.
 

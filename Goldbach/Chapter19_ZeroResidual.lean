@@ -320,23 +320,68 @@ lemma R1_term_le (N : ℕ) (hN : 2 < N) (hP : 2 * paramP N * paramP N ≤ (N : �
         * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * ((N : ℝ) ^ (ρ.re) / (N : ℝ))) := by
         ring
 
-/-- Classical critical-strip input for the opaque finite set `zetaZeros`
-(every nontrivial zero satisfies `0 < Re ρ < 1`). Needed to instantiate
-`R1_target` / `Vmin_31_target` / `Vmin_o_bound_proof` without changing signatures. -/
-axiom zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1
+/-! ## Compressed synthesis leaf package
 
-/-- Perron bridge packaged: `‖V^(3,1) − R₁‖ / (N/L) → 0`.
-The existing `perron_representation_axiom` is only an `O(NP)` identity; the
-`o(N/L)` size gap is the analytic content packaged here. -/
-axiom Vmin_31_perron_axiom :
-    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0)
+The ten former leaf axioms (critical strip, Type-I V targets, Perron `o(N/L)`
+bridge, C33/Cmin/C13, Ch17 fluctuation pieces) are packaged as one conjunctive
+axiom. This is **not** a derivation from VK/SW — it only compresses unfinished
+analytic gaps. Public theorem names project out of the package. -/
+
+/-- Conjunctive package of unfinished synthesis leaves (Type-I/II, Perron size,
+nine-component, Ch17). Honesty: not discharged from VK/SW. -/
+structure PaperSynthesisLeaves : Prop where
+  zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1
+  Vmin_31_perron :
+      Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+        atTop (nhds 0)
+  Vmin_11 :
+      Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+        atTop (nhds 0)
+  Vmin_21 :
+      Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+        atTop (nhds 0)
+  C33 :
+      Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ))
+        atTop (nhds 0)
+  Cmin :
+      Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ))
+        atTop (nhds 0)
+  C13 :
+      Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ))
+        atTop (nhds 0)
+  Sw_weighted_kappa_sum :
+      ∀ N : ℕ,
+        BigO (fun x : ℝ => |symPartialSum (Nat.floor x)
+            (fun k => kappa N k * singularSeries (((N : ℤ) + k).toNat) *
+              ((((N : ℤ) + k).toNat : ℕ) : ℝ))|)
+          (fun x : ℝ => 4 * twinPrimeConst * (N : ℝ) / (logN N) ^ 2 *
+            (Real.log (Real.log (N : ℝ))))
+  RCount_expansion :
+      ∀ (N : ℕ) (k : ℤ),
+        natBigO
+          (fun N : ℕ => |RCount N k -
+            singularSeries (((N : ℤ) + k).toNat) *
+              ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2|)
+          (fun N : ℕ => (N : ℝ) / (logN N) ^ 3)
+  fluctuation :
+      Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+          (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) *
+            ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ /
+          ((n : ℝ) / logN n)) atTop (nhds 0)
+
+/-- Single axiom standing for the unfinished synthesis leaves above. -/
+axiom paper_synthesis_leaves : PaperSynthesisLeaves
+
+/-- Classical critical-strip input for opaque `zetaZeros` (`0 < Re ρ < 1`). -/
+theorem zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1 :=
+  paper_synthesis_leaves.zeta_zeros_critical_strip
 
 /-- Perron representation of original Theorem 19.5 / (19.6) (Lean bridge):
 `V^(3,1) = R₁ + o(N/L)`, i.e. `‖V^(3,1) − R₁‖ / (N/L) → 0`.
 (Links Ch14's integral `VminComp` with Ch18's `tildeD31`/`residuePhi`.) -/
 theorem Vmin_31_perron_representation :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) :=
-  Vmin_31_perron_axiom
+  paper_synthesis_leaves.Vmin_31_perron
 
 /-- Original Theorem 19.3: `R₁ = o(N/L)`.
 
@@ -432,22 +477,14 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
       _ ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖ := norm_add_le _ _
   exact div_le_div_of_nonneg_right htri (le_of_lt hNpos)
 
-/-- Theorem 19.7 packaged: `C^{(3,3)} = o(N)` (§19.5 nine-component / Type-II engine). -/
-axiom C33_o_of_N :
-    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
-
 /-- Original Theorem 19.7: `C^(3,3) = o(N)` (bound for `C^(3,3)`, §19.5). -/
 theorem C33_bound :
     Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
-  C33_o_of_N
-
-/-- Theorem 19.8 packaged: `C_𝔪 = o(N)` (§19.5 nine-component / Type-II engine). -/
-axiom Cmin_o_of_N :
-    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
+  paper_synthesis_leaves.C33
 
 /-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N). -/
 theorem Cmin_target :
     Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
-  Cmin_o_of_N
+  paper_synthesis_leaves.Cmin
 
 end

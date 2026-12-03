@@ -51,13 +51,13 @@ and classical (every nontrivial zero lies in the open critical strip).
 
 ## Remaining `sorry` in Chapter 19 (0)
 
-Former placeholders are named axioms (see `NOTE_zero_sorry_closure.md`):
+Former placeholders project from `paper_synthesis_leaves` (see `NOTE_zero_sorry_closure.md`):
 
-| declaration | axiom |
+| declaration | projection |
 |---|---|
-| `Vmin_31_perron_representation` | `Vmin_31_perron_axiom` |
-| `C33_bound` | `C33_o_of_N` |
-| `Cmin_target` | `Cmin_o_of_N` |
+| `Vmin_31_perron_representation` | `.Vmin_31_perron` |
+| `C33_bound` | `.C33` |
+| `Cmin_target` | `.Cmin` |
 
 ## Fidelity notes
 
@@ -72,4 +72,4 @@ Former placeholders are named axioms (see `NOTE_zero_sorry_closure.md`):
 The statement `C_m = o(N)` was declared twice: as `Cmin_target` (Theorem 19.8) in Chapter 19 and as
 `Cmin_o_bound` (Theorem 21.2) in Chapter 20b.  The Chapter 20b copy has been removed; its users
 (`Cmin_div_logsq_tendsto`, `constant_fraction_Cmin`, and the Chapter 22 assembly) now cite
-`Cmin_target` directly.  The claim is now the named axiom `Cmin_o_of_N` (no `sorry`).
+`Cmin_target` directly.  The claim projects from `paper_synthesis_leaves.Cmin` (no `sorry`).

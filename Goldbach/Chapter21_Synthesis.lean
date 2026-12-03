@@ -2,6 +2,7 @@ import Goldbach.Definitions
 import Goldbach.Chapter7_MajorArcs
 import Goldbach.Chapter14_Vaughan
 import Goldbach.Chapter17_Ramanujan
+import Goldbach.Chapter19_ZeroResidual
 import Goldbach.Chapter20_FivePiece
 
 /-!
@@ -4517,14 +4518,10 @@ theorem moment_zero_crossing_bound (N : ℕ) :
   rw [hleft, abs_of_nonneg hgnonneg]
   exact hbounded
 
-/-- Proposition 21.6 packaged: `C^{(1,3)} = o(N)`. -/
-axiom C13_o_of_N :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0)
-
 /-- Proposition 21.6: `C^{(1,3)} = o(N)`. -/
 theorem C13_bound :
     Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
-  C13_o_of_N
+  paper_synthesis_leaves.C13
 
 end
 

@@ -19,23 +19,15 @@ open Complex Classical MeasureTheory
 open Filter
 noncomputable section
 
-/-- Theorem 15.7 packaged: `V_𝔪^{(1,1)} = o(N/L)` (Type-I residue / spectral gap). -/
-axiom Vmin_11_o_of_NL :
-    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0)
-
 /-- **Theorem 15.7** (Type I reaches the target upper bound): `V_m^{(1,1)} = o(N/L)` (original (15.5)). -/
 theorem Vmin_11_target :
     Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
-  Vmin_11_o_of_NL
-
-/-- Theorem 15.9 packaged: `V_𝔪^{(2,1)} = o(N/L)`. -/
-axiom Vmin_21_o_of_NL :
-    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0)
+  paper_synthesis_leaves.Vmin_11
 
 /-- **Theorem 15.9** (Type I, short sum): `V_m^{(2,1)} = o(N/L)`. -/
 theorem Vmin_21_target :
     Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
-  Vmin_21_o_of_NL
+  paper_synthesis_leaves.Vmin_21
 
 /-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`.
 
@@ -200,38 +192,23 @@ theorem smooth_model_small_k (N : ℕ) (k : ℤ) :
       singularSeries (N + Int.natAbs k) * ((N + Int.natAbs k : ℕ) : ℝ) / (logN N) ^ 2 := by
   rfl
 
-/-- Proposition 17.9 packaged (S-weighted κ sum bound). -/
-axiom Sw_weighted_kappa_sum_axiom (N : ℕ) :
-    BigO (fun x : ℝ => |symPartialSum (Nat.floor x) (fun k => kappa N k * singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ))|)
-         (fun x : ℝ => 4 * twinPrimeConst * (N : ℝ) / (logN N) ^ 2 * (Real.log (Real.log (N : ℝ))))
-
 /-- Proposition 17.9 (S-weighted kappa sum, parity folding form): |sum_{k≠0} kappa(k) S(N+k)(N+k) g_norm(N+k)| ≪ 4 C2 N/L^2 (log L)^{O(1)} = o(N/L). -/
 theorem Sw_weighted_kappa_sum (N : ℕ) :
     BigO (fun x : ℝ => |symPartialSum (Nat.floor x) (fun k => kappa N k * singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ))|)
          (fun x : ℝ => 4 * twinPrimeConst * (N : ℝ) / (logN N) ^ 2 * (Real.log (Real.log (N : ℝ)))) :=
-  Sw_weighted_kappa_sum_axiom N
-
-/-- Lemma 17.10a packaged (`R(k)` smooth-model expansion). -/
-axiom RCount_expansion_axiom (N : ℕ) (k : ℤ) :
-    natBigO (fun N : ℕ => |RCount N k - singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2|)
-         (fun N : ℕ => (N : ℝ) / (logN N) ^ 3)
+  paper_synthesis_leaves.Sw_weighted_kappa_sum N
 
 /-- Lemma 17.10a (expansion of R(k)): R(k) = Rtilde^{sm}(k) + R^{aff}(k) + sum_{|gamma|≤T} m_rho/(L rho) C_rho M^rho + R^{err}(k). -/
 theorem RCount_expansion (N : ℕ) (k : ℤ) :
     natBigO (fun N : ℕ => |RCount N k - singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2|)
          (fun N : ℕ => (N : ℝ) / (logN N) ^ 3) :=
-  RCount_expansion_axiom N k
-
-/-- Proposition 17.10 packaged (fluctuation `Σ κ(R−R₀) = o(N/L)`). -/
-axiom fluctuation_bound_axiom :
-    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
-      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0)
+  paper_synthesis_leaves.RCount_expansion N k
 
 /-- Proposition 17.10 (proof of the fluctuation): |sum_{k≠0} kappa(k)(R(k)-R(0))| = o(N/L). -/
 theorem fluctuation_bound :
     Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
       (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
-  fluctuation_bound_axiom
+  paper_synthesis_leaves.fluctuation
 
 
  /-! ## Skeleton of original Prop 17.7 (`R(k) = Σ_{n+p=N+k} Λ(n)ρ_p`) -/
