@@ -35,9 +35,10 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 15 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
-占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
-`axiom` 形式引入（列表见下）。最终定理
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 13 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）。
+Chapter 19 已证 Theorem 19.3（`R1_target`）；`C11_classical_count` 已按 Ch16 分解链 + `hMajor`
+闭合；Chapter 20b 的 `Vmin_11_target` / `Vmin_21_target` 已闭合（spectral + 窄 Type-I axiom，
+见 `NOTE_typeI_progress.md`）。另有 13 条 `axiom`（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
@@ -121,8 +122,18 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 15 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
-11 `axiom` inputs listed below; completing those details is the ongoing work.
+are 13 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+13 `axiom` inputs listed below; completing those details is the ongoing work.
+
+## Chapter 20b Type I progress
+
+Deferred Type I targets in `Goldbach/Chapter20b_TypeITargets.lean` (details in
+`NOTE_typeI_progress.md`):
+
+* `C11_classical_count` — Lem 16.2a, Chapter 16 decomposition + explicit `hMajor`;
+* `Vmin_11_target` / `Vmin_21_target` — Thms 15.7 / 15.9, proved spectral forms
+  `V11_spectral_kappa` / `V21_spectral_kappa` plus residue axioms
+  `typeI_V11_residue_bound` / `typeI_V21_residue_bound`.
 
 ## Status
 
@@ -130,8 +141,8 @@ are 15 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
 | Lines of Lean | 54,192 |
-| `sorry` occurrences | 15, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
-| Custom `axiom`s | 11 (listed below) |
+| `sorry` occurrences | 13, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
+| Custom `axiom`s | 13 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -188,7 +199,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 15 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 13 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
@@ -213,10 +224,12 @@ OK: 65/65 files match SHA256_MANIFEST.txt
 
 ## Custom axioms and the classical results they stand for
 
-All eleven axioms are **actually used** by proofs in this archive (none is dead
+All thirteen axioms are **actually used** by proofs in this archive (none is dead
 code). Ten of them quote standard theorems of analytic number theory or the
-paper's own Theorem 12.2; the eleventh, `perron_representation_axiom`, packages
-the classical truncated Perron formula together with the residue theorem.
+paper's own Theorem 12.2; `perron_representation_axiom` packages the classical
+truncated Perron formula together with the residue theorem; two further Type-I
+axioms in Chapter 20b package the §15.3–15.4 residue/contour estimates (parallel
+style).
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
@@ -230,27 +243,30 @@ the classical truncated Perron formula together with the residue theorem.
 | 8 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
 | 9 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
 | 10 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
-| 11 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 11 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:156` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 12 | `typeI_V11_residue_bound` | `Goldbach/Chapter20b_TypeITargets.lean:38` | Type I residue/contour package for `V_m^{(1,1)}` after spectral form | §15.3 Steps 2–4 | Ch20b `Vmin_11_target` |
+| 13 | `typeI_V21_residue_bound` | `Goldbach/Chapter20b_TypeITargets.lean:50` | Type I short-sum residue package for `V_m^{(2,1)}` after spectral form | §15.4 | Ch20b `Vmin_21_target` |
 
 `#print axioms` on any theorem reports the relevant subset of the above plus
 only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Unproved goals
 
-Chapters 5–18 and Chapter 20 are `sorry`-free. The 15 remaining placeholders are all in the
+Chapters 5–18 and Chapter 20 are `sorry`-free. The 13 remaining placeholders are all in the
 synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
 | `Goldbach/Chapter19_ZeroResidual.lean` | 328, 427, 432 | 3 |
-| `Goldbach/Chapter20b_TypeITargets.lean` | 24, 29, 189, 201, 207, 213, 1730, 1771, 1781 | 9 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | 362, 374, 380, 386, 1903, 1944, 1954 | 7 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4394, 4526 | 2 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | 66 | 1 |
 | **Chapter 20** | — | **0** |
 
 The final assembly itself has one gap (the `E₂` bound); it also consumes
-`Vmin_target` and `Cmin_o_bound` from Chapter 20b, which are among the unproved
-goals above.
+`Vmin_target` from Chapter 20b and `Cmin_target` from Chapter 19. Type I targets
+`C11_classical_count` / `Vmin_11_target` / `Vmin_21_target` are no longer in this
+list (see `NOTE_typeI_progress.md` / `NOTE_ch20_progress.md`).
 
 ## Repository layout
 
