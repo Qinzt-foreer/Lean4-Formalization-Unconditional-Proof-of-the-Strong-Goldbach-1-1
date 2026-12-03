@@ -121,3 +121,60 @@ Hence Chapter 22 has no `sorry` left. The final theorem's remaining *inputs* are
 targets `Vmin_target` (Ch20b) and `Cmin_target` (Ch19, Theorem 19.8); the major-arc coefficient
 cancellation (`coefficient_cancellation`, Ch13) and the singular-series bound
 (`singularSeries_ge_two_C2`) used by the assembly are proved.
+
+
+## Chapter 21 progress: Theorem 21.7 (constant-fraction positivity)
+
+The two constant-fraction bounds of Theorem 21.7 are now proved:
+
+```
+constant_fraction_Vmin (hV : ‖V_𝔪‖/(N/L) → 0) :
+    ∃ N₀, ∀ N ≥ N₀, Even N → ‖Vmin (majorArcs N) N‖ ≤ (𝔖(N)/8)·N/log N
+constant_fraction_Cmin (hC : ‖C_𝔪‖/N → 0) :
+    ∃ N₀, ∀ N ≥ N₀, Even N → ‖Cmin (majorArcs N) N‖ ≤ (𝔖(N)/4)·N
+```
+
+This follows the paper's §21.7 + Appendix J logic: the sharp targets are strictly stronger, and the
+sharp bound crosses the constant at a finite `N₀`. Concretely, since `𝔖(N) ≥ 2C₂` for even `N`
+(`singularSeries_ge_two_C2`), it suffices that the sharp ratio be eventually `≤ C₂/4`
+(resp. `≤ C₂/2`), which is exactly what `hV` (resp. `hC`) provides. The sharp targets are therefore
+**explicit hypotheses** here — an honest modularization: the remaining gap is precisely
+`Vmin_target` (Theorem 15.10) and `Cmin_target` (Theorem 19.8), and Theorem 21.7 itself is proved
+from them.
+
+
+## Statement-fidelity corrections in the Chapter 17 block
+
+Comparing the deferred Chapter 17 targets against the manuscript revealed two misstated placeholders
+(both were unused):
+
+1. **`Sw_weighted_kappa_sum` (Proposition 17.9, paper (17.12)).** The old statement quantified a
+   `BigO` as `x → ∞` for fixed `N`, whereas the paper bounds the symmetric partial sum over
+   `|k| ≤ N`. The old form is false: for fixed `N` the symmetric partial sum grows like
+   `P·log J·x` in `x`. The statement is now, faithfully,
+   `Σ_k κ(k)·R̃^{sm}(k) = o(N/L)` with the smooth model
+   `R̃^{sm}(k) = 𝔖(N+k)(N+k)/L²` (new definition `RtildeSm`; the parity indicator `1_{2|N+k}` is
+   built into `𝔖`, which vanishes on odd arguments). This matches (17.12) after absorbing
+   `g_norm = 1_{2|M}/L²` into `R̃^{sm}`.
+2. **`RCount_expansion` (Lemma 17.10a, paper (17.13)).** The old statement claimed
+   `R(k) − 𝔖(M)M/L² = O(N/L³)`, which is not the paper's lemma and is false (the zero-residue sum
+   `Σ_{|γ|≤T} (m_ρ/(Lρ))C_ρ M^ρ` is of size `≫ N/L³`). The paper's actual content is the
+   five-term decomposition (17.13)/(17.13a), which requires definitions of `R^{aff}`, `C_ρ` and the
+   strict remainder `R^{err}` that the package does not yet have. The false placeholder has been
+   withdrawn and the paper lemma recorded as a *deferred target* in `FIDELITY.md`.
+
+
+## Chapter 17 progress: Proposition 17.10 (fluctuation, proved from Prop. 17.7 + Thm 15.10)
+
+`fluctuation_bound` (`|Σ_k κ(k)(R(k) − R(0))| = o(N/L)`) is now **proved**, with the sharp target
+`V_𝔪 = o(N/L)` (`hV`, Theorem 15.10) as an explicit hypothesis:
+
+* Proposition 17.7 (`complete_counting_identity`, proved in an earlier round) gives
+  `‖V_𝔪 − Σ_k κ(k)(R(k) − R(0))‖ / (N/L) → 0`;
+* therefore `Σ = (Σ − V_𝔪) + V_𝔪` is `o(N/L)` whenever `V_𝔪 = o(N/L)`;
+* conversely `V_𝔪 = Σ + o(N/L)`, so in this package Prop 17.7 and Theorem 15.10 together are
+  *equivalent* to Prop 17.10 — this is the paper's Theorem 17.11 chain (Prop 17.7 + 17.9 + 17.10)
+  used here in the reverse direction.
+
+The paper's independent proof of Prop 17.10 uses the expansion of `R(k)` (Lemma 17.10a), which is a
+deferred target in this package (see `FIDELITY.md`).
