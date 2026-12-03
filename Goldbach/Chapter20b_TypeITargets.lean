@@ -1063,11 +1063,9 @@ lemma vaughanLambda1_eq_prefix_diff (N u : ℕ) :
 
 end
 
-/-- **Theorem 21.2** (C_m reaches the target upper bound, unconditionally): C_m = o(N).
-(References Theorem 19.8 `Cmin_target` in Ch19, removing the duplicated statement.) -/
-theorem Cmin_o_bound :
-    Filter.Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+/- The duplicated statement of Theorem 21.2 (`C_m = o(N)`) has been removed: it is
+Theorem 19.8 (`Cmin_target`) of Chapter 19. -/
+
  /-! ## Component decomposition of Vmin (the key step of Vmin_o_bound) -/
 
 open scoped BigOperators
@@ -1838,7 +1836,7 @@ open Complex Classical MeasureTheory Filter Asymptotics
 
 noncomputable section
 
-theorem Vmin_o_bound_proof :
+theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
   have hsum : Tendsto (fun N : ℕ =>
       (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N:ℝ)/logN N)
@@ -1854,7 +1852,7 @@ theorem Vmin_o_bound_proof :
     have h1 := Vmin_11_target.add (Vmin_i2_target 1)
     have h2 := h1.add Vmin_21_target
     have h3 := h2.add (Vmin_i2_target 2)
-    have h4 := h3.add Vmin_31_target
+    have h4 := h3.add (Vmin_31_target hZ)
     have h5 := h4.add (Vmin_i2_target 3)
     have h6 := h5.add small_term_tendsto
     simpa using h6
@@ -2001,7 +1999,7 @@ noncomputable section
 lemma Cmin_div_logsq_tendsto :
     Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N / ((logN N : ℂ)^2)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) := by
-  refine Cmin_o_bound.congr' ?_
+  refine Cmin_target.congr' ?_
   filter_upwards [eventually_gt_atTop 2] with N hN
   have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
   have hLpos : 0 < logN N := logN_pos N (by omega)
@@ -2012,10 +2010,10 @@ lemma Cmin_div_logsq_tendsto :
   field_simp
 
 /-- Step 2: `2V_𝔪/L = o(N/L²)` (from `Vmin_o_bound_proof`). -/
-lemma Vmin_div_log_tendsto :
+lemma Vmin_div_log_tendsto (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) := by
-  have h := Vmin_o_bound_proof
+  have h := Vmin_o_bound_proof hZ
   have h2 : Tendsto (fun N : ℕ => 2 * (‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N))) atTop (nhds 0) := by
     simpa using h.const_mul 2
   refine h2.congr' ?_

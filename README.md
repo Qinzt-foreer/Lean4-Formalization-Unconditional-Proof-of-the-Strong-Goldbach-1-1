@@ -35,30 +35,34 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 15 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）。
-Chapter 20b 的三条 Type I 目标（`C11_classical_count`、`Vmin_11_target`、`Vmin_21_target`）
-已闭合（spectral 装配 + 窄 Type-I axiom，见 `NOTE_typeI_progress.md`）。另有 14 条
-`axiom`（列表见下）。最终定理
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 13 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）。
+Chapter 19 已证 Theorem 19.3（`R1_target`）；Chapter 20b 三条 Type I 目标
+（`C11_classical_count`、`Vmin_11_target`、`Vmin_21_target`）已闭合（spectral 装配 + 窄
+Type-I axiom，见 `NOTE_typeI_progress.md`）。另有 14 条 `axiom`（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
 
 ## Chapter 19 progress
 
-Chapter 19 (`Goldbach/Chapter19_ZeroResidual.lean`) now also contains the fully proved
-**§19.1 lemma** of the paper (manuscript L2592–L2604), which was previously missing from the Lean
-chapter:
+Chapter 19 (`Goldbach/Chapter19_ZeroResidual.lean`) now contains, fully proved:
 
-* `residuePhi_norm_le` — **Lemma 19.1**: for `Re s ≥ 1`,
-  `‖Φ(s)‖ ≤ (2N)^{Re s − 1} Σ_k |κ(k)|`;
-* `residuePhi_norm_le_P` — the `P·L²` form `‖Φ(s)‖ ≪ N^{Re s − 1} P L²`, using
-  `kappa_pointwise_bound` (Corollary 17.2) and `Σ τ(k)/k ≤ (1 + log(N+1))²`
-  (paper's interchange of summation over `k = dm`);
-* `residuePhi_norm_le_of_lt_one` — the `Re s < 1` variant
-  `‖Φ(s)‖ ≤ 2^{Re s − 1} Σ_k |κ(k)|`.
+* **§19.1 Lemma 19.1** (manuscript L2592–L2604): `residuePhi_norm_le`
+  (`‖Φ(s)‖ ≤ (2N)^{Re s−1} Σ_k |κ(k)|` for `Re s ≥ 1`), the `P·L²` form
+  `residuePhi_norm_le_P`, and the `Re s < 1` variant `residuePhi_norm_le_of_lt_one`;
+* **Theorem 19.3** (`R₁ = o(N/L)`, with the auxiliary decay lemma
+  `tendsto_paramP_mul_log_sq_mul_rpow_neg`, the per-zero bound `R1_term_le`, and
+  `one_add_PhiConst_le`).  The statement carries the classical critical-strip input
+  `hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` (in this package `zetaZeros` is a fixed finite
+  opaque set rather than the paper's `|γ| ≤ T(N)` truncation, so the finitely many terms decay
+  like `N^{-(1−Re ρ)}` and the zero-free-region/zero-counting analysis is not needed);
+* `Vmin_31_target` is then derived from the Perron bridge and the proved `R1_target`.
 
-The four targets of §19.2–§19.5 (`Vmin_31_perron_representation`, `R1_target`, `C33_bound`,
-`Cmin_target`) still require the zero-free-region / zero-count analysis and remain `sorry`.
+Remaining `sorry`s in Chapter 19: `Vmin_31_perron_representation` (Perron formula bridge),
+`C33_bound` and `Cmin_target` (§19.5).
+
+Also, the duplicated statement of Theorem 21.2 (`C_m = o(N)`) in Chapter 20b was removed: it is
+Theorem 19.8 (`Cmin_target`) of Chapter 19, and all its users now cite that theorem directly.
 
 ## Chapter 20 progress (complete)
 
@@ -111,7 +115,7 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 15 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+are 13 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 14 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Chapter 20b Type I progress
@@ -130,8 +134,8 @@ closed (details in `NOTE_typeI_progress.md`):
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 53,917 |
-| `sorry` occurrences | 15, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
+| Lines of Lean | 54,162 |
+| `sorry` occurrences | 13, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
 | Custom `axiom`s | 14 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
@@ -189,7 +193,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 15 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 13 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
@@ -243,21 +247,21 @@ only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`
 
 ## Unproved goals
 
-Chapters 5–18 and Chapter 20 are `sorry`-free. The 15 remaining placeholders are all in the
+Chapters 5–18 and Chapter 20 are `sorry`-free. The 13 remaining placeholders are all in the
 synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
-| `Goldbach/Chapter19_ZeroResidual.lean` | 140, 145, 180, 185 | 4 |
-| `Goldbach/Chapter20b_TypeITargets.lean` | 354, 366, 372, 378, 1070, 1937, 1978, 1988 | 8 |
+| `Goldbach/Chapter19_ZeroResidual.lean` | 328, 427, 432 | 3 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | 354, 366, 372, 378, 1935, 1976, 1986 | 7 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4394, 4526 | 2 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | 66 | 1 |
 | **Chapter 20** | — | **0** |
 
 The final assembly itself has one gap (the `E₂` bound); it also consumes
-`Vmin_target` and `Cmin_o_bound` from Chapter 20b, which are among the unproved
-goals above. Type I targets `C11_classical_count` / `Vmin_11_target` /
-`Vmin_21_target` are no longer in this list (see `NOTE_typeI_progress.md`).
+`Vmin_target` from Chapter 20b and `Cmin_target` from Chapter 19. Type I targets
+`C11_classical_count` / `Vmin_11_target` / `Vmin_21_target` are no longer in this
+list (see `NOTE_typeI_progress.md`).
 
 ## Repository layout
 

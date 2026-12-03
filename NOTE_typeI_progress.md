@@ -10,9 +10,11 @@ Lemma 16.2a / §21:
 | `Vmin_11_target` | Thm 15.7: `V_m^{(1,1)} = o(N/L)` | **proved** (spectral + residue axiom) |
 | `Vmin_21_target` | Thm 15.9: `V_m^{(2,1)} = o(N/L)` | **proved** (spectral + residue axiom) |
 
-`lake build` succeeds after this pass. Chapter 20b still has **8** unrelated
-`sorry`s (Prop 17.7–17.10, `Cmin_o_bound`, `Vmin_target`, constant-fraction
-bounds). Synthesis-block total: **15** `sorry`s (was 18).
+`lake build` succeeds after this pass. Chapter 20b still has **7** unrelated
+`sorry`s (Prop 17.7–17.10, `Vmin_target`, constant-fraction bounds; the old
+duplicated `Cmin_o_bound` was removed on `main` in favour of Ch19 `Cmin_target`).
+Synthesis-block total after merging current `main` (R1 proved + Type I closed):
+**13** `sorry`s.
 
 ## What is fully proved in Lean
 
