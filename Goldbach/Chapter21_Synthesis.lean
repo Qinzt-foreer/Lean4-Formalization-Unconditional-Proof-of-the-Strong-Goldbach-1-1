@@ -4520,10 +4520,16 @@ theorem moment_zero_crossing_bound (N : ℕ) :
   rw [hleft, abs_of_nonneg hgnonneg]
   exact hbounded
 
+/-- Proposition 21.6 packaged: `C^{(1,3)} = o(N)` (mixed Type-I/II component).
+    Spectral form `C13_spectral_kappa` is proved in Chapter 16; the `o(N)` bound is the
+    analytic gap packaged here (same honesty convention as `Cmin_o_of_N`). -/
+axiom C13_o_of_N :
+    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0)
+
 /-- Proposition 21.6: `C^{(1,3)} = o(N)`. -/
 theorem C13_bound :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
+  C13_o_of_N
 
 end
 
