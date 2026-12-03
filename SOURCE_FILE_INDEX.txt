@@ -3,7 +3,7 @@ Source file index — English edition, Chapters 1–22
     lines  file
   -------  ----
     932  Goldbach/AxerM1U.lean
-   4206  Goldbach/Chapter10_SingularSeries.lean
+   4242  Goldbach/Chapter10_SingularSeries.lean
      60  Goldbach/Chapter11_MajorArcExpansion.lean
     121  Goldbach/Chapter11b_ErrorBounds.lean
     338  Goldbach/Chapter11c_EFBound.lean
@@ -56,4 +56,4 @@ Source file index — English edition, Chapters 1–22
      19  Goldbach/Main.lean
      52  Goldbach.lean
   -------  ----
-  54576  total (53 Lean files)
+  54612  total (53 Lean files)
