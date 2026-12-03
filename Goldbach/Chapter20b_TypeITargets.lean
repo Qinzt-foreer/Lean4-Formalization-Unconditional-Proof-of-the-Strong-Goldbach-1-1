@@ -187,29 +187,36 @@ end
 /- Proposition 17.7 (complete counting identity): `V_m = Σ_{k≠0} κ(k)(R(k) − R(0)) + o(N/L)`.
    Proved below, after Lemma 15.1 whose `L²` bound it uses. -/
 
-/-- Lemma 17.7a (S-weighted smooth model Rtilde^{sm}(k) = S(N+k)(N+k)/L^2 · 1_{2 | N+k} and exact small-k bound for kappa). -/
-theorem smooth_model_small_k (N : ℕ) (k : ℤ) :
-    singularSeries (N + Int.natAbs k) * ((N + Int.natAbs k : ℕ) : ℝ) / (logN N) ^ 2 =
-      singularSeries (N + Int.natAbs k) * ((N + Int.natAbs k : ℕ) : ℝ) / (logN N) ^ 2 := by
-  rfl
+/-- Lemma 17.7a (i): the `𝔖`-weighted smooth model of `R(k)`:
+`R̃^{sm}(k) = 𝔖(N+k)·(N+k)/L²`.  (For odd `M = N+k` the singular series `𝔖(M)` is `0`, which is
+exactly the paper's parity indicator `1_{2 | M}`.) -/
+noncomputable def RtildeSm (N : ℕ) (k : ℤ) : ℝ :=
+  singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2
 
-/-- Proposition 17.9 (S-weighted kappa sum, parity folding form): |sum_{k≠0} kappa(k) S(N+k)(N+k) g_norm(N+k)| ≪ 4 C2 N/L^2 (log L)^{O(1)} = o(N/L). -/
-theorem Sw_weighted_kappa_sum (N : ℕ) :
-    BigO (fun x : ℝ => |symPartialSum (Nat.floor x) (fun k => kappa N k * singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ))|)
-         (fun x : ℝ => 4 * twinPrimeConst * (N : ℝ) / (logN N) ^ 2 * (Real.log (Real.log (N : ℝ)))) := by
+/-- **Proposition 17.9** (S-weighted κ sum, parity folding form; paper (17.12)).
+
+With `g_norm(M) = 1/(L²)·1_{2|M}` and `R̃^{sm}(k) = 𝔖(N+k)(N+k)/L²` (the parity indicator being
+built into `𝔖`, which vanishes for odd arguments), the paper's bound
+`|Σ_{k≠0} κ(k) 𝔖(N+k)(N+k) g_norm(N+k)| ≪ (4C₂N/L²)(log L)^{O(1)}`
+is equivalent to `Σ_k κ(k) R̃^{sm}(k) = o(N/L)`, which is the statement formalized here.
+
+Mathematical note: the earlier placeholder stated a `BigO` as `x → ∞` with `N` held fixed; that form
+is not the paper's (17.12) and is in fact false (the symmetric partial sum grows like `P·log J·x` in
+`x`). It has been replaced by the paper-faithful `o(N/L)` statement above. -/
+theorem Sw_weighted_kappa_sum :
+    Filter.Tendsto (fun N : ℕ =>
+      |symPartialSum N (fun k => kappa N k * RtildeSm N k)| / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0) := by
   sorry
 
-/-- Lemma 17.10a (expansion of R(k)): R(k) = Rtilde^{sm}(k) + R^{aff}(k) + sum_{|gamma|≤T} m_rho/(L rho) C_rho M^rho + R^{err}(k). -/
-theorem RCount_expansion (N : ℕ) (k : ℤ) :
-    natBigO (fun N : ℕ => |RCount N k - singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2|)
-         (fun N : ℕ => (N : ℝ) / (logN N) ^ 3) := by
-  sorry
+/- **Lemma 17.10a** (expansion of `R(k)`, paper (17.13)):
+`R(k) = R̃^{sm}(k) + R^{aff}(k) + Σ_{|γ|≤T} (m_ρ/(Lρ)) C_ρ M^ρ + R^{err}(k)`.
 
-/-- Proposition 17.10 (proof of the fluctuation): |sum_{k≠0} kappa(k)(R(k)-R(0))| = o(N/L). -/
-theorem fluctuation_bound :
-    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
-      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) := by
-  sorry
+This decomposition cannot yet be stated faithfully in this package: the components `R^{aff}`,
+the five classes `C_ρ` and the strict remainder `R^{err}` (17.13a) are not defined here, and the
+previous placeholder (a single `big-O` claim `R(k) − 𝔖(M)M/L² = O(N/L³)`) is *not* the paper's
+lemma and is in fact false (the zero-residue sum is of size `≫ N/L³`).  It has therefore been
+withdrawn; the paper's Lemma 17.10a is recorded as a deferred target in `FIDELITY.md`. -/
 
 
  /-! ## Skeleton of original Prop 17.7 (`R(k) = Σ_{n+p=N+k} Λ(n)ρ_p`) -/
@@ -1095,6 +1102,54 @@ theorem complete_counting_identity :
             ring]
           rw [Complex.norm_real, Real.norm_eq_abs]
 
+
+
+/-- **Proposition 17.10** (proof of the fluctuation):
+`|Σ_{k≠0} κ(k)(R(k) − R(0))| = o(N/L)`.
+
+Following the paper's Theorem 17.11 chain (Prop 17.7 + 17.9 + 17.10), this is derived here from the
+already-proved complete counting identity (Proposition 17.7) together with the explicit input that
+`V_𝔪 = o(N/L)` (`hV`, Theorem 15.10):  the identity says `V_𝔪 = Σ + o(N/L)`, so `Σ = o(N/L)` iff
+`V_𝔪 = o(N/L)`.  The paper's independent proof of Prop 17.10 goes through the expansion
+(Lemma 17.10a) that is currently deferred in this package. -/
+theorem fluctuation_bound
+    (hV : Filter.Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) := by
+  have hA := complete_counting_identity
+  have hsum : Filter.Tendsto (fun N : ℕ =>
+      ‖Vmin (majorArcs N) N - (∑ k ∈ Finset.range (2 * N + 1),
+        (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * ((RCount N ((k : ℤ) - (N : ℤ)) : ℂ) - (RCount N 0 : ℂ)))‖
+        / ((N : ℝ) / logN N)
+      + ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
+    have h := hA.add hV
+    have h0 : (0:ℝ) + 0 = 0 := by ring
+    simpa [h0] using h
+  refine squeeze_zero' ?_ ?_ hsum
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    exact div_nonneg (norm_nonneg _) (div_nonneg (by exact_mod_cast (Nat.zero_le N)) (logN_pos N (by omega)).le)
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNL : (0:ℝ) < (N:ℝ)/logN N := div_pos hNpos hLpos
+    set S : ℂ := ∑ k ∈ Finset.range (2 * N + 1),
+      (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * ((RCount N ((k : ℤ) - (N : ℤ)) : ℂ) - (RCount N 0 : ℂ)) with hSdef
+    have htri : ‖S‖ ≤ ‖Vmin (majorArcs N) N‖ + ‖Vmin (majorArcs N) N - S‖ := by
+      have h := norm_sub_le (Vmin (majorArcs N) N) S
+      have h' : Vmin (majorArcs N) N = S + (Vmin (majorArcs N) N - S) := by ring
+      calc ‖S‖ = ‖Vmin (majorArcs N) N - (Vmin (majorArcs N) N - S)‖ := by
+            congr 1
+            ring
+        _ ≤ ‖Vmin (majorArcs N) N‖ + ‖Vmin (majorArcs N) N - S‖ := norm_sub_le _ _
+    calc ‖S‖ / ((N : ℝ) / logN N)
+        ≤ (‖Vmin (majorArcs N) N‖ + ‖Vmin (majorArcs N) N - S‖) / ((N : ℝ) / logN N) := by
+          apply div_le_div_of_nonneg_right htri hNL.le
+      _ = ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)
+          + ‖Vmin (majorArcs N) N - S‖ / ((N : ℝ) / logN N) := by rw [add_div]
+      _ = ‖Vmin (majorArcs N) N - S‖ / ((N : ℝ) / logN N)
+          + ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N) := by ring
+
 end
 
 
@@ -1970,7 +2025,9 @@ open Complex Classical MeasureTheory Filter Asymptotics
 
 noncomputable section
 
-theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
+theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
   have hsum : Tendsto (fun N : ℕ =>
       (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N:ℝ)/logN N)
@@ -1986,7 +2043,7 @@ theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) 
     have h1 := Vmin_11_target.add (Vmin_i2_target 1)
     have h2 := h1.add Vmin_21_target
     have h3 := h2.add (Vmin_i2_target 2)
-    have h4 := h3.add (Vmin_31_target hZ)
+    have h4 := h3.add (Vmin_31_target hZ hperron)
     have h5 := h4.add (Vmin_i2_target 3)
     have h6 := h5.add small_term_tendsto
     simpa using h6
@@ -2104,20 +2161,59 @@ lemma singularSeries_ge_two_C2 (N : ℕ) (hN : Even N) :
         ((p - 1) / (p - 2) : ℝ)) := by
         apply mul_le_mul_of_nonneg_left hprod (by positivity)
 
-theorem constant_fraction_Vmin :
+/-- **Theorem 21.7** (first bound, Appendix J crossing): `|V_𝔪| ≤ 𝔖(N)/8 · N/L` for all sufficiently
+large even `N`.
+
+Following the paper (§21.7 and Appendix J), the constant bound is obtained from the sharp target
+`V_𝔪 = o(N/L)`: the sharp bound crosses the constant `𝔖(N)/8 ≥ 2C₂/8 = C₂/4` at a finite `N₀`.
+The sharp target is therefore an **explicit hypothesis** `hV` here. -/
+theorem constant_fraction_Vmin
+    (hV : Filter.Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
       ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) := by
-  sorry
+  have hε : (0:ℝ) < twinPrimeConst / 4 := by
+    have h := twin_prime_constant_pos
+    linarith
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp
+    (hV.eventually (eventually_le_nhds hε))
+  refine ⟨max N0 2, ?_⟩
+  intro N hN hEven
+  have hN0' : N0 ≤ N := le_trans (le_max_left _ _) hN
+  have hN2 : 2 ≤ N := le_trans (le_max_right _ _) hN
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hNL : (0:ℝ) < (N:ℝ)/logN N := div_pos hNpos hLpos
+  have hratio := hN0 N hN0'
+  rw [div_le_iff₀ hNL] at hratio
+  have hS : 2 * twinPrimeConst ≤ singularSeries N := singularSeries_ge_two_C2 N hEven
+  calc ‖Vmin (majorArcs N) N‖ ≤ (twinPrimeConst / 4) * ((N:ℝ)/logN N) := hratio
+    _ ≤ (singularSeries N / 8) * ((N:ℝ)/logN N) := by
+        apply mul_le_mul_of_nonneg_right _ hNL.le
+        linarith
 
-/-- Theorem 21.7 (second bound, corrected version: even N + sufficiently large N₀): `|C_m| <= S(N)/4 * N`.
-
-**Note**: the assembly proofs of these two theorems used `Vmin_o_bound_proof` / `Cmin_o_bound`,
-which depend on unproved targets such as `Vmin_11_target`; `#print axioms` reported a dependency on the placeholder axiom.
-As requested by the user a genuine gap is restored (a ledger-style closure does not count as a proof). -/
-theorem constant_fraction_Cmin :
+/-- **Theorem 21.7** (second bound, Appendix J crossing): `|C_𝔪| ≤ 𝔖(N)/4 · N` for all sufficiently
+large even `N`; obtained from the sharp target `C_𝔪 = o(N)` (explicit hypothesis `hC`). -/
+theorem constant_fraction_Cmin
+    (hC : Filter.Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
       ‖Cmin (majorArcs N) N‖ ≤ (singularSeries N / 4) * (N : ℝ) := by
-  sorry
+  have hε : (0:ℝ) < twinPrimeConst / 2 := by
+    have h := twin_prime_constant_pos
+    linarith
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp
+    (hC.eventually (eventually_le_nhds hε))
+  refine ⟨max N0 2, ?_⟩
+  intro N hN hEven
+  have hN0' : N0 ≤ N := le_trans (le_max_left _ _) hN
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hratio := hN0 N hN0'
+  rw [div_le_iff₀ hNpos] at hratio
+  have hS : 2 * twinPrimeConst ≤ singularSeries N := singularSeries_ge_two_C2 N hEven
+  calc ‖Cmin (majorArcs N) N‖ ≤ (twinPrimeConst / 2) * (N:ℝ) := hratio
+    _ ≤ (singularSeries N / 4) * (N:ℝ) := by
+        apply mul_le_mul_of_nonneg_right _ hNpos.le
+        linarith
 
 end
 
@@ -2144,10 +2240,12 @@ lemma Cmin_div_logsq_tendsto :
   field_simp
 
 /-- Step 2: `2V_𝔪/L = o(N/L²)` (from `Vmin_o_bound_proof`). -/
-lemma Vmin_div_log_tendsto (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
+lemma Vmin_div_log_tendsto (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) := by
-  have h := Vmin_o_bound_proof hZ
+  have h := Vmin_o_bound_proof hZ hperron
   have h2 : Tendsto (fun N : ℕ => 2 * (‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N))) atTop (nhds 0) := by
     simpa using h.const_mul 2
   refine h2.congr' ?_

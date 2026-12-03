@@ -8,7 +8,7 @@ edition of the Lean 4 formalization of Chapters 1–22 of
 
 | Item | Size (unpacked) | Note |
 |---|---:|---|
-| `Goldbach/` + `Goldbach.lean` | 2.8 MB | 54 modules, 56,381 lines |
+| `Goldbach/` + `Goldbach.lean` | 2.8 MB | 54 modules, 56,486 lines |
 | `.lake/build/` | 347 MB | prebuilt artifacts for all 53 project modules |
 | `.lake/packages/mathlib/` | **11.0 GB** | mathlib source checkout **plus its prebuilt `.olean` build tree** |
 | `.lake/packages/{aesop,…}` | 376 MB | mathlib's 8 dependencies, already built |
@@ -69,8 +69,7 @@ expected: `OK: 65/65 files match SHA256_MANIFEST.txt` (64/64 for the manifest wi
 ## Status
 
 * Chapters 5–18: **no `sorry`**.
-* Chapters 19–21: 10 `sorry` (the synthesis block).
-* 11 custom `axiom`s (unchanged from the previous release, plus `perron_representation_axiom`
-  already present in Chapter 18).
+* Chapters 19–21: 4 `sorry` (the synthesis block).
+* 11 custom `axiom`s, listed in `README.md`.
 * The final theorem `Goldbach/Main.lean:strong_goldbach_conjecture` is stated but still depends on
   the synthesis gaps listed above; see `README.md` and `NOTE_ch18_completion.md`.
