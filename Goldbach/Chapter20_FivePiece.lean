@@ -408,9 +408,10 @@ and are used here as inputs to Theorem 20.5:
 * **B2**: `T₀ = o(N)`, in fact `≪ N^{3/4}L^{O(1)}` (integration by parts with
   `C(u) = Σ_ρ m_ρ u^ρ/ρ`, `C' = Z`; paper §20.2).
 
-Likewise the five-piece summary (§20.5) states `C^{(3,3)} = R₂^sum + o(N)`; the three facts are
-carried as explicit hypotheses below (they belong to the parts of Chapters 19/20 whose analytic
-content — zero sums, zero-free region, the nine-component decomposition — is not yet formalized).
+Likewise the five-piece summary (§20.5) states `C^{(3,3)} = R₂^sum + o(N)`. B1/B2 remain
+explicit hypotheses of the chain; the §20.5 summary itself is the named axiom
+`five_piece_C33_R2sum` (see `hFive_of_axiom` below). Full analytic discharge of mean poles /
+Prop 18.4b / simple-pole residues still belongs to the unfinished Ch18–19 residue engine.
 -/
 
 end
@@ -633,5 +634,58 @@ theorem theorem_20_5 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
     (edge_iff_C33 hZ hB1 hFive).mpr hC33
   exact (equivalence_chain_part12 hZ hB2 hB1).1.mpr
     ((equivalence_chain_part12 hZ hB2 hB1).2.mpr hedge)
+
+/-! ## §20.5 `hFive` interface (named axiom + corollaries)
+
+Paper §20.5 summary: after mean poles / `D−D̃` / simple-pole residues are `o(N)`,
+`C^{(3,3)} = R₂^{sum} + o(N)`. The spectral form `C33_spectral_kappa` (Ch16) identifies
+the minor-arc integral with `Σ κ·(Λ₃★Λ₃)`; the remaining analytic cancellation is the
+same depth as the unfinished Type-II residue engine, so it is packaged as an external
+axiom (parallel to `perron_representation_axiom` / Type-I V-residue axioms).
+-/
+
+/-- **§20.5 summary axiom**: `‖C^{(3,3)} − R₂^{sum}‖ = o(N)`.
+
+Mean-pole finite truncation (Lemma 18.7a), Prop 18.4b difference, and simple-pole
+`R₁`-type terms are `o(N)` in the paper; the double-zero piece is `R2sum`. -/
+axiom five_piece_C33_R2sum :
+    Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3 - R2sum N‖ / (N : ℝ))
+      Filter.atTop (nhds 0)
+
+/-- The `hFive` hypothesis discharged by `five_piece_C33_R2sum`. -/
+lemma hFive_of_axiom :
+    Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3 - R2sum N‖ / (N : ℝ))
+      Filter.atTop (nhds 0) :=
+  five_piece_C33_R2sum
+
+/-- `edge = o(N) ↔ C^{(3,3)} = o(N)` with `hFive` from the §20.5 axiom. -/
+theorem edge_iff_C33_of_axiom (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
+    (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+    (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0)) :=
+  edge_iff_C33 hZ hB1 hFive_of_axiom
+
+/-- Equivalence chain with `hFive` from the §20.5 axiom. -/
+theorem equivalence_chain_of_axiom (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hB2 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
+    ((Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
+    ((Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+     (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
+    ((Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+     (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0))) :=
+  equivalence_chain hZ hB1 hB2 hFive_of_axiom
+
+/-- Theorem 20.5 with `hFive` from the §20.5 axiom (still needs B1, B2, `hC33`). -/
+theorem theorem_20_5_of_axiom (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hB2 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hC33 : Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
+  theorem_20_5 hZ hB1 hB2 hFive_of_axiom hC33
 
 end
