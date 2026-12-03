@@ -411,6 +411,10 @@ and are used here as inputs to Theorem 20.5:
 Likewise the five-piece summary (§20.5) states `C^{(3,3)} = R₂^sum + o(N)`; the three facts are
 carried as explicit hypotheses below (they belong to the parts of Chapters 19/20 whose analytic
 content — zero sums, zero-free region, the nine-component decomposition — is not yet formalized).
+
+The §20.6.4.8 two-dimensional oscillatory integral tool (entropy `k=0` / β-layer) lives in
+`Chapter20c_OscillatoryIntegral` (`lemma_20_6_4_8a` proved; size bound as
+`oscillatory_integral_2d_bound`). It does not yet discharge `T1piece = o(N)`.
 -/
 
 end
