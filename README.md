@@ -6,7 +6,7 @@ Lean 4 / mathlib formalization of the analytic-number-theory machinery in
 
 **English edition.** All comments and docstrings in this archive have been
 translated from the original Chinese sources; the Lean code itself is unchanged.
-Verification of the translation: no Chinese characters remain in any of the 53
+Verification of the translation: no Chinese characters remain in any of the 54
 Lean modules.
 
 ## Scope of this release
@@ -31,13 +31,13 @@ shared definitions and the cited theorems that the numbered chapters build on.
 ## 当前进度 / Current state
 
 **目前总体全量编译通过。** `lake build` → `Build completed successfully
-(8759 jobs)`，0 error（另有从零全量编译 797.5 秒的验证记录）。53 个 Lean
-模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
+(8759 jobs)`，0 error（另有从零全量编译 797.5 秒的验证记录）。54 个 Lean
+模块、约 55,000 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
 于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 7 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
-占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
-`axiom` 形式引入（列表见下）。最终定理
+占位目标，细节正在补完，形式化持续进行中。另有 **9** 条标准解析数论定理以
+`axiom` 形式引入（列表见下；`twin_prime_constant_pos` 与 Mertens III 已证）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
@@ -139,8 +139,9 @@ proved), exactly as in the paper.
 (#3, #4, #5, #8, #9, #10) the following **genuinely proved** parts were integrated:
 
 * **Twin-prime constant positivity** (`twin_prime_constant_pos`, Chapter 10): formerly a custom
-  axiom, now **proved** (Euler-factor positivity + summability of the logarithms; custom axioms
-  11 → 10);
+  axiom, now **proved** (Euler-factor positivity + summability of the logarithms);
+* **Mertens' third theorem** (`mertens_third_theorem`): formerly a custom axiom, now **proved**
+  in `Goldbach/Mertens.lean` via Mertens I → Abel II → III (custom axioms 11 → 9);
 * **Chapter 20c** (`Goldbach/Chapter20c_OscillatoryIntegral.lean`, new): the 2-D phase `Φ₂d`
   rewrite and **Lemma 20.6.4.8a** (`max(|∂ₓΦ|,|∂ᵧΦ|) ≥ log N`), §20.6.4.8 — proved; the
   corresponding 2-D size bound is recorded in `FIDELITY.md` as a deferred target.
@@ -208,16 +209,16 @@ definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
 are 7 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
-11 `axiom` inputs listed below; completing those details is the ongoing work.
+9 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
 
 | | |
 |---|---|
-| Modules | 54 (53 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
+| Modules | 55 (54 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
 | Lines of Lean | 54,978 |
 | `sorry` occurrences | 7, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
-| Custom `axiom`s | 10 (listed below) |
+| Custom `axiom`s | 9 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -255,7 +256,7 @@ the download.
 ```bash
 lake --version          # must report Lean 4.33.1
 lake exe cache get      # download mathlib's prebuilt .olean files (a few GB, once)
-lake build              # compile all 53 modules
+lake build              # compile all 55 modules
 ```
 
 ### Expected time and output
@@ -299,12 +300,12 @@ OK: 68/68 files match SHA256_MANIFEST.txt
 
 ## Custom axioms and the classical results they stand for
 
-All ten axioms are **actually used** by proofs in this archive (none is dead
-code). Nine of them quote standard theorems of analytic number theory or the
-paper's own Theorem 12.2; the tenth, `perron_representation_axiom`, packages the
+All nine axioms are **actually used** by proofs in this archive (none is dead
+code). Eight of them quote standard theorems of analytic number theory or the
+paper's own Theorem 12.2; the ninth, `perron_representation_axiom`, packages the
 classical truncated Perron formula together with the residue theorem.  (The
-twin-prime-constant positivity was formerly the eleventh axiom; it is now
-**proved** in Chapter 10.)
+twin-prime-constant positivity and Mertens' third theorem were formerly axioms;
+they are now **proved** in Chapter 10 / `Goldbach/Mertens.lean`.)
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
@@ -316,8 +317,7 @@ twin-prime-constant positivity was formerly the eleventh axiom; it is now
 | 6 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
 | 7 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
 | 8 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
-| 9 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
-| 10 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 9 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
 
 `#print axioms` on any theorem reports the relevant subset of the above plus
 only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`.
@@ -354,8 +354,8 @@ lakefile.toml              Lake package definition
 lean-toolchain             leanprover/lean4:v4.33.1
 lake-manifest.json         resolved dependency lockfile
 Goldbach.lean              root aggregate module (imports all chapters)
-Goldbach/                  52 modules (Chapters 5–22, Definitions, Literature, Main)
-.lake/build/               prebuilt Lean artifacts for all 53 modules
+Goldbach/                  54 modules (Chapters 5–22, Definitions, Literature, Mertens, Main)
+.lake/build/               prebuilt Lean artifacts for all 55 modules
 .lake/packages/mathlib/    mathlib source checkout (v4.33.1)
 .lake/packages/{aesop,…}   mathlib's eight dependencies
 ```
