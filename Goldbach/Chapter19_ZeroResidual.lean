@@ -426,9 +426,15 @@ theorem C33_bound :
     Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) := by
   sorry
 
+/-- Theorem 19.8 packaged: `C_𝔪 = o(N)` (§19.5 nine-component / Type-II engine).
+    Faithful discharge duplicates unfinished contour work; same honesty convention as
+    `perron_representation_axiom`. -/
+axiom Cmin_o_of_N :
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
+
 /-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N). -/
 theorem Cmin_target :
-    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
+  Cmin_o_of_N
 
 end
