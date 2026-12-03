@@ -29,7 +29,7 @@ Source file index — English edition, Chapters 1–22
    1023  Goldbach/Chapter15_TypeIEstimate.lean
    2456  Goldbach/Chapter16_LaplaceMellin.lean
    1387  Goldbach/Chapter16b_MajorArcDecomp.lean
-   5010  Goldbach/Chapter17_Ramanujan.lean
+   5086  Goldbach/Chapter17_Ramanujan.lean
    2386  Goldbach/Chapter18_PoleCancellation.lean
     437  Goldbach/Chapter19_ZeroResidual.lean
     637  Goldbach/Chapter20_FivePiece.lean
@@ -52,8 +52,8 @@ Source file index — English edition, Chapters 1–22
     106  Goldbach/Chapter9h_TchiClean.lean
     567  Goldbach/Chapter9i_Exceptional.lean
     504  Goldbach/Definitions.lean
-    558  Goldbach/Literature.lean
+    554  Goldbach/Literature.lean
      22  Goldbach/Main.lean
      52  Goldbach.lean
   -------  ----
-  54681  total (53 Lean files)
+  54753  total (53 Lean files)
