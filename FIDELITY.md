@@ -97,22 +97,22 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Corollary 16.6 | `mellin_barnes_form` | `Goldbach/Chapter16_LaplaceMellin.lean:1139` | proved |
 | Theorem 11.1 | `F1_major_arc_expansion` | `Goldbach/Chapter16_LaplaceMellin.lean:2171` | proved |
 | Lemma 12.5 | `ramanujanSum_eq_moebius_of_coprime` | `Goldbach/Chapter16b_MajorArcDecomp.lean:355` | proved |
-| Corollary 17.2 | `divisorCount` | `Goldbach/Chapter17_Ramanujan.lean:34` | proved |
-| Proposition 17.7 | `RCount` | `Goldbach/Chapter17_Ramanujan.lean:161` | proved |
-| Theorem 17.1 | `kappa_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:1652` | proved |
-| Corollary 17.2 | `sum_gcd_le` | `Goldbach/Chapter17_Ramanujan.lean:1685` | proved |
-| Lemma 3.14 | `ramanujanSum_one_eq_moebius` | `Goldbach/Chapter17_Ramanujan.lean:1837` | proved |
-| Lemma 3.14 | `ramanujanSum_prime_pow_abs_le` | `Goldbach/Chapter17_Ramanujan.lean:1957` | proved |
-| Lemma 3.14 | `ramanujanSum_one_m_eq_one` | `Goldbach/Chapter17_Ramanujan.lean:1981` | proved |
-| Lemma 3.14 | `ramanujanSum_abs_le_gcd` | `Goldbach/Chapter17_Ramanujan.lean:2034` | proved |
-| Theorem 17.3 | `kappa_zero_moment_regularized` | `Goldbach/Chapter17_Ramanujan.lean:2514` | proved |
-| Theorem 17.3 | `kappa_odd_moment_zero` | `Goldbach/Chapter17_Ramanujan.lean:2530` | proved |
-| Proposition 17.4 | `kappa_moment_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:2893` | proved |
+| Corollary 17.2 | `divisorCount` | `Goldbach/Chapter17_Ramanujan.lean:35` | proved |
+| Proposition 17.7 | `RCount` | `Goldbach/Chapter17_Ramanujan.lean:162` | proved |
+| Theorem 17.1 | `kappa_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:1653` | proved |
+| Corollary 17.2 | `sum_gcd_le` | `Goldbach/Chapter17_Ramanujan.lean:1686` | proved |
+| Lemma 3.14 | `ramanujanSum_one_eq_moebius` | `Goldbach/Chapter17_Ramanujan.lean:1838` | proved |
+| Lemma 3.14 | `ramanujanSum_prime_pow_abs_le` | `Goldbach/Chapter17_Ramanujan.lean:1958` | proved |
+| Lemma 3.14 | `ramanujanSum_one_m_eq_one` | `Goldbach/Chapter17_Ramanujan.lean:1982` | proved |
+| Lemma 3.14 | `ramanujanSum_abs_le_gcd` | `Goldbach/Chapter17_Ramanujan.lean:2035` | proved |
+| Theorem 17.3 | `kappa_zero_moment_regularized` | `Goldbach/Chapter17_Ramanujan.lean:3502` | proved |
+| Theorem 17.3 | `kappa_odd_moment_zero` | `Goldbach/Chapter17_Ramanujan.lean:2515` | proved |
+| Proposition 17.4 | `kappa_moment_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:2878` | proved |
 | Proposition 17.4 | `ramanujanMomentSum` | `Goldbach/Chapter17_Ramanujan.lean:2925` | proved |
-| Proposition 17.5 | `kappa_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:3133` | proved |
-| Theorem 3.18 | `mertens_bigo_extract` | `Goldbach/Chapter17_Ramanujan.lean:3822` | proved |
+| Proposition 17.5 | `kappa_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:3118` | proved |
+| Theorem 3.18 | `mertens_bigo_extract` | `Goldbach/Chapter17_Ramanujan.lean:3898` | proved |
 | Lemma 17.3a | `kappa_even_moment_bound'` | `Goldbach/Chapter17_Ramanujan.lean:4949` | proved |
-| Lemma 17.3a | `kappa_even_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:5006` | proved |
+| Lemma 17.3a | `kappa_even_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:5082` | proved |
 | Theorem 18.5 | `residuePhi` | `Goldbach/Chapter18_PoleCancellation.lean:28` | proved |
 | Lemma 18.4a | `tildeD31` | `Goldbach/Chapter18_PoleCancellation.lean:54` | proved |
 | Theorem 18.4 | `tildeD33` | `Goldbach/Chapter18_PoleCancellation.lean:63` | proved |
@@ -193,7 +193,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 3.6 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | proved |
 | Theorem 2.10 | `dirichletKernel` | `Goldbach/Literature.lean:275` | proved |
 | Theorem 2.10 | `dirichlet_kernel_closed_form` | `Goldbach/Literature.lean:478` | proved |
-| Theorem 2.11 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | proved |
+| Theorem 2.11 | — | — | Withdrawn as stated (issue #1). See the direct proof of Theorem 17.3. |
 | Theorem 21.3 | `strong_goldbach_conjecture` | `Goldbach/Main.lean:20` | proved |
 
 ## Explicit-input (conditional) declarations
