@@ -16,8 +16,8 @@ The definitions and remaining lemmas in Ch15/Ch16 are unchanged (`Ch15` still de
 
 ## Type I closure convention (this file)
 
-* `C11_classical_count` is assembled from the proved spectral/main-term chain plus the narrow
-  analytic estimate `typeI_C11_kappa_weighted_error` (Λ₁-mean → κ-weighted convolution error).
+* `C11_classical_count` (Lemma 16.2a) follows the Chapter 16 decomposition
+  `whole − major` with explicit hypothesis `hMajor` (merged from `main`).
 * `Vmin_11_target` / `Vmin_21_target` are assembled from proved spectral κ-forms plus the
   documented Type-I residue/Perron axioms `typeI_V11_residue_bound` / `typeI_V21_residue_bound`
   (same style as `perron_representation_axiom` in Chapter 18).
@@ -27,25 +27,7 @@ open scoped BigOperators
 open Complex Classical MeasureTheory Filter
 noncomputable section
 
-/-! ## Type I analytic axioms (narrow Perron / residue / convolution packages) -/
-
-/-- **Lemma 16.2a / §21 L2865 (κ-weighted convolution error).**
-
-After the proved Λ₁-mean (`vaughanLambda1_mean` / Lem 15.7a) and the spectral decomposition
-`C11_re_eq_N_kappa_sum_add_error`, the remaining analytic estimate is that the κ-weighted
-error against the main term `(N+k−1)` is `o(N)`:
-
-`Σ_k κ(k)·(rConv11(k).re − (N+k−1)) = o(N)`.
-
-This packages the paper's U-truncation `M₁(U)` bound and the κ-weighted finite-truncation
-argument; it is the same depth of estimate still open for the Type-II contour engine in Ch19.
-Stated as an external axiom in the style of `perron_representation_axiom`. -/
-axiom typeI_C11_kappa_weighted_error :
-    Tendsto (fun N : ℕ =>
-      (∑ k ∈ Finset.range (2 * N + 1),
-        kappa N ((k : ℤ) - (N : ℤ)) *
-          ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ))
-      atTop (nhds 0)
+/-! ## Type I analytic axioms (narrow Perron / residue packages for V) -/
 
 /-- **Theorem 15.7 residue package (§15.3 Steps 2–4).**
 
@@ -219,14 +201,40 @@ theorem Vmin_21_target :
   intro N
   simp only [V21_spectral_kappa']
 
-/-- Error piece of the §21 main-term decomposition is `o(N)`. -/
-lemma C11_error_part_tendsto_zero :
-    Tendsto (fun N : ℕ =>
-      (∑ k ∈ Finset.range (2 * N + 1),
-        kappa N ((k : ℤ) - (N : ℤ)) *
-          ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ))
-      atTop (nhds 0) :=
-  typeI_C11_kappa_weighted_error
+/-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`.
+
+The paper proves this as "minor arcs = whole circle − major arcs": the whole-circle integral is the
+arithmetic count `Σ_{m+n=N} Λ₁(m)Λ₁(n)` (`integral01_F1_sq`), the minor-arc integral is
+`whole − major` (`CminComp_11_decomp`), and "the major-arc part gives the same main term by the
+standard major-arc estimate (the Type I form of Theorem 13.5)".
+
+The decomposition chain is formalized here (Chapter 16 lemmas); the quoted major-arc main-term
+estimate is not yet formalized in this package, so it enters as the explicit hypothesis `hMajor`.
+(Once `hMajor` is discharged this becomes the unconditional Lemma 16.2a.) -/
+theorem C11_classical_count
+    (hMajor : Filter.Tendsto (fun N : ℕ =>
+        ‖(∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+          - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)‖
+        / (N : ℝ)) Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
+  have hpoint : ∀ N : ℕ, CminComp (majorArcs N) N 1 1
+      = -((∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+          - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)) := by
+    intro N
+    rw [CminComp_11_decomp N, integral01_F1_sq N]
+    ring
+  have hcongr : (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ))
+      = fun N : ℕ =>
+          ‖(∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+            - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+                (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)‖
+            / (N : ℝ) := by
+    funext N
+    rw [hpoint N, norm_neg]
+  rw [hcongr]
+  exact hMajor
 
 /-- **Original §21 L3348**: `C_𝔪^(1,1) = Σ_k κ(k)(Λ₁*Λ₁)(N+k)` (real-valued form,
 obtained by bridging Ch16's `C11_spectral_kappa` with `kappa`/`kappaComplex`). -/
@@ -961,46 +969,6 @@ lemma C11_norm_eq_abs_re' (N : ℕ) :
   calc ‖z‖ = Real.sqrt (‖z‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
     _ = Real.sqrt (z.re ^ 2) := by rw [h3]
     _ = |z.re| := Real.sqrt_sq_eq_abs _
-
-/-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`.
-
-Assembled from `C11_main_part_tendsto_zero`, `C11_error_part_tendsto_zero`,
-`C11_re_eq_N_kappa_sum_add_error`, and `C11_norm_eq_abs_re'`. -/
-theorem C11_classical_count :
-    Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ)) atTop (nhds 0) := by
-  have hdecomp : ∀ N : ℕ,
-      (CminComp (majorArcs N) N 1 1).re / (N : ℝ)
-        = (((N : ℝ) * symPartialSum N (fun k => kappa N k)
-              + symPartialSum N (fun k => kappa N k * ((k : ℝ) - 1))) / (N : ℝ))
-          + (∑ k ∈ Finset.range (2 * N + 1),
-              kappa N ((k : ℤ) - (N : ℤ)) *
-                ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ) := by
-    intro N
-    rw [C11_re_eq_N_kappa_sum_add_error]
-    ring
-  have hsum : Tendsto (fun N : ℕ =>
-      (((N : ℝ) * symPartialSum N (fun k => kappa N k)
-            + symPartialSum N (fun k => kappa N k * ((k : ℝ) - 1))) / (N : ℝ))
-        + (∑ k ∈ Finset.range (2 * N + 1),
-            kappa N ((k : ℤ) - (N : ℤ)) *
-              ((rConv11 N ((k : ℤ) - (N : ℤ))).re - ((k : ℝ) - 1))) / (N : ℝ))
-      atTop (nhds 0) := by
-    simpa using Tendsto.add C11_main_part_tendsto_zero C11_error_part_tendsto_zero
-  have hre : Tendsto (fun N : ℕ => (CminComp (majorArcs N) N 1 1).re / (N : ℝ))
-      atTop (nhds 0) :=
-    hsum.congr (fun N => (hdecomp N).symm)
-  have habs : Tendsto (fun N : ℕ => |(CminComp (majorArcs N) N 1 1).re| / (N : ℝ))
-      atTop (nhds 0) := by
-    have habs0 : Tendsto (fun N : ℕ => |(CminComp (majorArcs N) N 1 1).re / (N : ℝ)|)
-        atTop (nhds 0) := by
-      simpa using hre.abs
-    refine habs0.congr fun N => ?_
-    calc |(CminComp (majorArcs N) N 1 1).re / (N : ℝ)|
-        = |(CminComp (majorArcs N) N 1 1).re| / |(N : ℝ)| := abs_div _ _
-      _ = |(CminComp (majorArcs N) N 1 1).re| / (N : ℝ) := by
-          rw [show |(N : ℝ)| = (N : ℝ) from abs_of_nonneg (Nat.cast_nonneg N)]
-  refine habs.congr fun N => ?_
-  rw [C11_norm_eq_abs_re']
 
 end
 
