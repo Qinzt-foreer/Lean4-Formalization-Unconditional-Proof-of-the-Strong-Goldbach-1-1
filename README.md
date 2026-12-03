@@ -32,11 +32,11 @@ shared definitions and the cited theorems that the numbered chapters build on.
 
 **目前总体全量编译通过。** `lake build` → `Build completed successfully
 (8759 jobs)`，0 error（另有从零全量编译 797.5 秒的验证记录）。53 个 Lean
-模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
+模块、56,167 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
 于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 7 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
-占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
+占位目标，细节正在补完，形式化持续进行中。另有 9 条项目假设以
 `axiom` 形式引入（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
@@ -193,16 +193,16 @@ definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
 are 7 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
-11 `axiom` inputs listed below; completing those details is the ongoing work.
+9 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
 
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 54,681 |
+| Lines of Lean | 56,167 |
 | `sorry` occurrences | 7, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
-| Custom `axiom`s | 11 (listed below) |
+| Custom `axiom`s | 9 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -284,10 +284,9 @@ OK: 66/66 files match SHA256_MANIFEST.txt
 
 ## Custom axioms and the classical results they stand for
 
-All eleven axioms are **actually used** by proofs in this archive (none is dead
-code). Ten of them quote standard theorems of analytic number theory or the
-paper's own Theorem 12.2; the eleventh, `perron_representation_axiom`, packages
-the classical truncated Perron formula together with the residue theorem.
+The third-order prime-counting estimate and the squared-log prime sum are
+derived by partial summation from the Chebyshev estimate in `pnt_effective`.
+The following table lists the nine remaining project axioms.
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
@@ -295,13 +294,11 @@ the classical truncated Perron formula together with the residue theorem.
 | 2 | `twin_prime_constant_pos` | `Goldbach/Chapter10_SingularSeries.lean:391` | Positivity of the **twin-prime constant** `C₂ = ∏_{p>2}(1 − 1/(p−1)²) ≈ 0.66016` (Hardy–Littlewood) | §10; gives `𝔖(N) ≥ 2C₂` | Ch10 `singular_series_lower_bound`, `singular_series_truncation`; Ch12 `singularSeries_ge_two_C2'`; Ch12m `singularSeries_le_loglog`; Ch13 `coefficient_cancellation` |
 | 3 | `Vmin_major_arc` | `Goldbach/Chapter12_MajorArcEstimate.lean:111` | **Not classical** — the paper's own Theorem 12.2: `V_𝔐 = (𝔖(N)N/L²)(1+o(1))` | §12 (Theorem 12.2) | Ch12m `Imin_rel_bound_eventually` → Ch13 `coefficient_rel_bound_eventually` |
 | 4 | `pnt_effective` | `Goldbach/Literature.lean:206` | **Prime Number Theorem with an effective zero-free region** (de la Vallée Poussin; Korobov–Vinogradov), paper Corollary 2.2: `ψ(x) = x + O(x e^{−c√log x})`, `θ(x) = x + O(x e^{−c√log x})`, `M(x) = O(x e^{−c√log x})` | §3.1 (Corollary 2.2) | Ch5 `sum_weight_sq_expansion`; Ch9 `pntError_bound`, `thetaError_bound`, `mainTerm_approx_v`; Ch14b `sum_vaughanLambda1_eq`; Ch17 `mertens_bigo_extract`; `AxerM1U` `M1U_tendsto_zero` |
-| 5 | `pnt_third_order` | `Goldbach/Literature.lean:215` | **Third-order PNT expansion**, paper Theorem 2.3: `π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `L = log N` | §3.2 (Theorem 2.3) | Ch5 `E1_norm_expansion_BigO`, `magnitude_comparison` |
-| 6 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
-| 7 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
-| 8 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
-| 9 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
-| 10 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
-| 11 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 5 | `totient_sum_estimate` | `Goldbach/Literature.lean:222` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
+| 6 | `siegel_walfisz` | `Goldbach/Literature.lean:233` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
+| 7 | `dirichlet_convergence` | `Goldbach/Literature.lean:526` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
+| 8 | `mertens_third_theorem` | `Goldbach/Literature.lean:542` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
+| 9 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
 
 `#print axioms` on any theorem reports the relevant subset of the above plus
 only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`.
