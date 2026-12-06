@@ -4100,4 +4100,69 @@ theorem v31MajorArc_o_of_L2
   exact squeeze_zero hnonneg hle hdom
 
 
+/-! ## §2eee: the `E1` Parseval norm, and what is actually left for `v31MajorArc_o` -/
+
+/-- **Lemma (Parseval for `E1`)**: `L2normSq (E1 N) = Σ_{p ≤ N} weight N p ²`. The frequencies in
+`E1` are the primes `≤ N`, so the interval orthogonality inside `L2normSq_sum` applies verbatim. -/
+theorem L2normSq_E1_eq (N : ℕ) :
+    L2normSq (E1 N)
+      = ∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime), ‖(weight N p : ℂ)‖ ^ 2 := by
+  classical
+  unfold E1
+  exact L2normSq_sum _ _
+
+/-- `L2normSq (E1 N) ≤ N + 1`: the weights satisfy `0 ≤ weight N p ≤ 1` on `p ≤ N`, so each summand
+of `L2normSq_E1_eq` is `≤ 1` and there are at most `N + 1` primes in the range. -/
+theorem L2normSq_E1_le (N : ℕ) : L2normSq (E1 N) ≤ (N : ℝ) + 1 := by
+  classical
+  set s : Finset ℕ := (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime)
+  rw [L2normSq_E1_eq]
+  have hterm : ∀ p ∈ s, ‖(weight N p : ℂ)‖ ^ 2 ≤ (1 : ℝ) := by
+    intro p hp
+    have hmem : p < N + 1 ∧ p.Prime := by
+      simp only [s, Finset.mem_filter, Finset.mem_range] at hp
+      exact hp
+    have hpos : 0 < p := hmem.2.pos
+    have hpN : p ≤ N := by omega
+    have hN1 : 1 < N := Nat.lt_of_lt_of_le hmem.2.one_lt hpN
+    have hw : ‖(weight N p : ℂ)‖ ≤ (1 : ℝ) := by
+      rw [Complex.norm_real, Real.norm_eq_abs,
+        abs_of_nonneg (weight_nonneg N p hN1 hpos hpN)]
+      exact weight_le_one N p hN1 hpos
+    have hn : 0 ≤ ‖(weight N p : ℂ)‖ := norm_nonneg _
+    nlinarith
+  have h1 : (∑ p ∈ s, ‖(weight N p : ℂ)‖ ^ 2) ≤ ∑ p ∈ s, (1 : ℝ) := Finset.sum_le_sum hterm
+  have h2 : (∑ p ∈ s, (1 : ℝ)) = (s.card : ℝ) := by
+    rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+  have h3 : (s.card : ℝ) ≤ (N : ℝ) + 1 := by
+    have hcard : s.card ≤ N + 1 :=
+      (Finset.card_le_card (Finset.filter_subset (fun p : ℕ => p.Prime) (Finset.range (N + 1)))).trans
+        (le_of_eq (Finset.card_range (N + 1)))
+    exact_mod_cast hcard
+  rw [h2] at h1
+  exact h1.trans h3
+
+/-- The `E1` norm substituted into the §2ddd major-arc Cauchy-Schwarz bound:
+`‖∫_𝔐 F3 * E1 * e(-N·)‖ / (N / logN N) ≤ √(L2normSq (F3 N)) * √(N + 1) * (logN N / N)`. -/
+theorem v31MajorArc_le_L2_E1 (N : ℕ) (hN : 2 ≤ N) :
+    ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N)
+      ≤ Real.sqrt (L2normSq (F3 N)) * Real.sqrt ((N : ℝ) + 1) * (logN N / (N : ℝ)) := by
+  have hden : (0 : ℝ) ≤ logN N / (N : ℝ) := by
+    refine div_nonneg (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+      (le_of_lt (by positivity))
+  refine (v31MajorArc_le_L2 N hN).trans
+    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (Real.sqrt_le_sqrt (L2normSq_E1_le N)) (Real.sqrt_nonneg (L2normSq (F3 N)))) hden)
+
+/- **Why §2ddd + §2eee do not yet close `v31MajorArc_o`.** Combining `L2normSq_E1_le` with
+`L2normSq_F3_le_N : L2normSq (F3 N) ≤ N (1 + log(N+1))³ log²(N+1)` gives the majorant
+`√(N (1+log(N+1))³ log²(N+1)) · √(N+1) · logN N / N ≈ (1+log N)^{3/2} log² N`, which *grows*:
+the full-interval `L²` bounds carry no major-arc saving, so Cauchy-Schwarz alone cannot beat the
+`N / logN N` denominator. The paper's §17–§18 route obtains the saving structurally instead — the
+major-arc integral of `F3 * E1` is expanded into Ramanujan sums and the leading pole is cancelled by
+`R1` (which is exactly why `Vmin_31_perron_axiom` is stated for `V_𝔪^(3,1) − R1`). So the live
+target for `v31MajorArc_o` is the *major-arc-restricted* mean value of `F3` (or the pole
+expansion), not a sharper `L²` bound. -/
+
+
 end Goldbach.TypeIReduction

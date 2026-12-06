@@ -1618,3 +1618,35 @@ saving — that is the next target (paper §15.3–§16).
 
 `#print axioms`: both new lemmas → `[propext, Classical.choice, Quot.sound]`.
 `sorry` count 0; axiom declarations unchanged (9 in this file).
+
+## §2eee (2026-12-06): `E1` Parseval norm + a negative result about the L² route
+
+New theorems in `Goldbach/PerronTypeIReduction.lean` (file now 4166 lines), all sorry-free,
+`#print axioms` = `[propext, Classical.choice, Quot.sound]`:
+
+* `L2normSq_E1_eq (N)` : `L2normSq (E1 N) = Σ_{p ≤ N, p prime} ‖weight N p‖²` — direct Parseval
+  (`L2normSq_sum`, Chapter5_WeightedSubstitution.lean:528) since `E1` is a Fourier sum over primes.
+* `L2normSq_E1_le (N)` : `L2normSq (E1 N) ≤ N + 1`. Inside the filter, `p.Prime ∧ p ≤ N` gives
+  `1 < N` for free (`Nat.lt_of_lt_of_le hmem.2.one_lt hpN`), which is what `weight_nonneg` /
+  `weight_le_one` need; each summand `≤ 1`, `card ≤ N + 1`.
+* `v31MajorArc_le_L2_E1` : substitutes the `E1` bound into §2ddd, giving
+  `‖∫_𝔐 F3 * E1 * e(-N·)‖ / (N / logN N) ≤ √(L2normSq (F3 N)) * √(N+1) * (logN N / N)`.
+
+**Negative result (recorded so it is not retried).** Combining §2ddd's Cauchy–Schwarz with the
+*full-interval* bounds `L2normSq_F3_le_N ≤ N(1+log(N+1))³log²(N+1)`
+(`Goldbach/Chapter15_TypeIEstimate.lean:243`) and `L2normSq_E1_le ≤ N+1` yields the majorant
+`≈ (1+log N)^{3/2} · log² N`, which **diverges**. Full L² norms carry no major-arc saving, so
+Cauchy–Schwarz cannot beat the `N / logN N` denominator: `v31MajorArc_o` is *not* reachable this
+way. This matches the paper: §17–§18 obtain the `(3,1)` saving structurally (Ramanujan expansion of
+the major-arc integral, leading pole cancelled by `R1`), which is why `Vmin_31_perron_axiom` is
+stated for `V_𝔪^(3,1) − R1` rather than for `V_𝔪^(3,1)`.
+
+Next target therefore moves to the Perron side proper: `contourShift_o`, which is already reachable
+from `perronTruncDiag_o + d31ModelDiff_o` (`contourShift_o_of_trunc_and_model`,
+`Goldbach/PerronTypeIReduction.lean:2931`) — that is where `perron_representation_axiom` actually
+enters, and the truncation/model-diff gaps are genuine contour-shift work rather than a norm bound.
+
+Still-untouched axioms (unchanged, by design): `perron_representation_axiom`,
+`Vmin_31_perron_axiom` (Chapter19_ZeroResidual.lean:644), `Cmin_o_of_N` (:649),
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` (PerronTypeIReduction.lean:16-17), plus `pnt_effective`,
+`siegel_walfisz`, `sum_log_sq_primes`, `vinogradov_korobov_L_bound`.
