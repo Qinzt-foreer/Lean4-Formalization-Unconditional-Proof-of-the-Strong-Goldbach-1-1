@@ -4685,5 +4685,84 @@ theorem perronIntegral_eq_sum_perronVert (N : ℕ) (a : ℕ → ℂ) (c T y : �
   refine Finset.sum_congr rfl (fun n _ => ?_)
   rw [perronKernelSeg_eq_smul_perronVert]
 
+-- §2qqq : the same decomposition for the actual D31 of Definition 16.4
+
+/-- `perronNum` at a reciprocal base is the reciprocal: `(1/x)^s = (x^s)⁻¹` for `x ≠ 0`. -/
+lemma perronNum_recip (x : ℝ) (hx : x ≠ 0) (s : ℂ) : perronNum (1 / x) s = (perronNum x s)⁻¹ := by
+  unfold perronNum
+  rw [show (1 : ℝ) / x = x⁻¹ by rw [one_div], Real.log_inv x]
+  simp only [Complex.ofReal_neg, mul_neg, Complex.exp_neg]
+
+/-- **General finite-set Perron decomposition.** For an arbitrary finitely supported Dirichlet-type
+series `Σ_i a_i x_i^s` with positive bases `x_i`, the truncated Perron integral splits term by term:
+`∫_{-T}^{T} (Σ_i a_i x_i^s) · y^s / s dt = Σ_i ∫_{-T}^{T} a_i (y·x_i)^s / s dt`, exactly. -/
+theorem perronIntegralF_eq_sum {ι : Type*} (s : Finset ι) (a : ι → ℂ) (x : ι → ℝ) (c T y : ℝ)
+    (hc : c ≠ 0) (hy : 0 < y) (hx : ∀ i ∈ s, 0 < x i) :
+    (∫ t in (-T)..T, (∑ i ∈ s, a i * perronNum (x i) (c + t * I)) * perronNum y (c + t * I)
+        / (c + t * I))
+      = ∑ i ∈ s, ∫ t in (-T)..T, a i * (perronNum (y * x i) (c + t * I) / (c + t * I)) := by
+  classical
+  have hpath : Continuous fun t : ℝ => (c : ℂ) + (t : ℂ) * I := by continuity
+  have hzero : ∀ t : ℝ, (c : ℂ) + (t : ℂ) * I ≠ 0 := by
+    intro t h
+    have := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+      Complex.ofReal_im, mul_zero, Complex.zero_re] at this
+    exact hc (by simpa using this)
+  have hint (t : ℝ) :
+      (∑ i ∈ s, a i * perronNum (x i) (c + t * I)) * perronNum y (c + t * I) / (c + t * I)
+        = ∑ i ∈ s, a i * (perronNum (y * x i) (c + t * I) / (c + t * I)) := by
+    rw [Finset.sum_mul, Finset.sum_div]
+    refine Finset.sum_congr rfl (fun i hi => ?_)
+    have hA : perronNum (x i) (c + t * I) * perronNum y (c + t * I)
+        = perronNum (y * x i) (c + t * I) := by
+      rw [mul_comm, ← perronNum_mul y (x i) (ne_of_gt hy) (ne_of_gt (hx i hi))]
+    rw [mul_assoc, hA, mul_div_assoc]
+  have hcont (i : ι) : Continuous fun u : ℝ =>
+      a i * (perronNum (y * x i) (c + u * I) / (c + u * I)) :=
+    continuous_const.mul (((continuous_perronNum (y * x i)).comp hpath).div hpath hzero)
+  have hint' (i : ι) :
+      IntervalIntegrable (fun u => a i * (perronNum (y * x i) (c + u * I) / (c + u * I)))
+        volume (-T) T := (hcont i).intervalIntegrable (-T) T
+  rw [intervalIntegral.integral_congr (fun t _ => hint t)]
+  rw [intervalIntegral.integral_finsetSum (fun i _ => hint' i)]
+
+/-- The `D31` Dirichlet series written with `perronNum` bases: `D31 N s = Σ_p D31Coeff N p · (1/(m+n))^s`. -/
+theorem D31_eq_perron_series (N : ℕ) (s : ℂ) :
+    D31 N s = ∑ p ∈ D31Idx N, D31Coeff N p * perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) s := by
+  classical
+  unfold D31
+  refine Finset.sum_congr rfl (fun p hp => ?_)
+  have hpos : (0 : ℝ) < (p.1 + p.2 : ℕ) := D31_index_pos N p hp
+  rw [perronNum_recip ((p.1 + p.2 : ℕ) : ℝ) (ne_of_gt hpos), perronNum_eq_cpow _ hpos,
+    ← Complex.cpow_neg, D31Coeff]
+  norm_cast
+
+/-- **Perron representation of the actual `D31` of Definition 16.4, exact and unconditional:** its
+truncated Perron integral along `Re s = c` is the sum of the termwise truncated integrals at the
+split points `y/(m+n)` - no error term, no residue theorem, no axiom. -/
+theorem perronIntegral_D31_eq_sum (N : ℕ) (y : ℝ) (c T : ℝ) (hc : c ≠ 0) (hy : 0 < y) :
+    (∫ t in (-T)..T, D31 N (c + t * I) * perronNum y (c + t * I) / (c + t * I))
+      = ∑ p ∈ D31Idx N, ∫ t in (-T)..T,
+          D31Coeff N p *
+            (perronNum (y / ((p.1 + p.2 : ℕ) : ℝ)) (c + t * I) / (c + t * I)) := by
+  classical
+  have hx : ∀ p ∈ D31Idx N, (0 : ℝ) < 1 / ((p.1 + p.2 : ℕ) : ℝ) := by
+    intro p hp; exact one_div_pos.mpr (D31_index_pos N p hp)
+  trans (∫ t in (-T)..T,
+      (∑ p ∈ D31Idx N, D31Coeff N p * perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) (c + t * I))
+        * perronNum y (c + t * I) / (c + t * I))
+  · refine intervalIntegral.integral_congr (fun t _ => ?_)
+    show D31 N (c + t * I) * perronNum y (c + t * I) / (c + t * I)
+        = (∑ p ∈ D31Idx N, D31Coeff N p * perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) (c + t * I))
+            * perronNum y (c + t * I) / (c + t * I)
+    rw [D31_eq_perron_series N (c + t * I)]
+  rw [perronIntegralF_eq_sum (D31Idx N) (D31Coeff N)
+    (fun p => 1 / ((p.1 + p.2 : ℕ) : ℝ)) c T y hc hy hx]
+  refine Finset.sum_congr rfl (fun p _ => ?_)
+  congr 1
+  rw [mul_one_div]
+
+
 
 end Goldbach.TypeIReduction

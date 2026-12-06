@@ -2120,3 +2120,40 @@ Lean gotchas pinned by this section:
 Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; the four
 Perron/Type-I axiom declarations remain verbatim at `Chapter19_ZeroResidual.lean:644,649`,
 `Chapter20b_TypeITargets.lean:264,268` and `PerronTypeIReduction.lean:16,17`.
+
+## §2qqq - the same exact decomposition for the real `D31` of Definition 16.4 (PTIR:4690-4768)
+
+§2ppp was generic (`dirPoly`, an arbitrary `ℕ`-indexed polynomial). §2qqq instantiates it at the
+object the paper actually uses, so the Perron representation is now available *for `D31` itself*:
+
+- `perronNum_recip (x : ℝ) (hx : x ≠ 0) (s : ℂ) : perronNum (1/x) s = (perronNum x s)⁻¹` - via
+  `Real.log_inv` + `Complex.exp_neg`, no `cpow` machinery.
+- `perronIntegralF_eq_sum {ι} (s : Finset ι) (a : ι → ℂ) (x : ι → ℝ) (c T y : ℝ) (hc : c ≠ 0)
+  (hy : 0 < y) (hx : ∀ i ∈ s, 0 < x i)` - the finite-set version: `∫_{-T}^{T} (Σ_i a_i x_i^s) y^s/s
+  dt = Σ_i ∫_{-T}^{T} a_i (y·x_i)^s/s dt` exactly, for every `T`.
+- `D31_eq_perron_series (N : ℕ) (s : ℂ) : D31 N s = ∑ p ∈ D31Idx N, D31Coeff N p * perronNum
+  (1/(m+n)) s` - identifies the Chapter16 Dirichlet series with a `perronNum`-based polynomial,
+  using `perronNum_eq_cpow`, `Complex.cpow_neg` and `D31_index_pos`.
+- `perronIntegral_D31_eq_sum (N : ℕ) (y : ℝ) (c T : ℝ) (hc : c ≠ 0) (hy : 0 < y)`:
+  `∫_{-T}^{T} D31 N (c+it) · y^{c+it}/(c+it) dt = ∑_{(m,n) ∈ D31Idx N} ∫_{-T}^{T} D31Coeff N (m,n) ·
+  (y/(m+n))^{c+it}/(c+it) dt`. This is the Perron-representation statement of Appendix B/§15 for the
+  concrete series, with an identically vanishing error term.
+
+Measured: all four depend only on `[propext, Classical.choice, Quot.sound]` - no Perron/Type-I axiom,
+no `pnt_effective`, no `siegel_walfisz`, no `vinogradov_korobov_L_bound`.
+
+Still open, unchanged by this: evaluating the right-hand kernels. The step
+`perronKernelSeg c T (y/n) → 1_{n<y} + O(min(1, …)/log(y/n))` (residue + truncation error) is what
+the remaining named gaps encode; the decomposition only says the error of the *representation* is 0.
+
+Lean gotchas pinned:
+- `intervalIntegral.integral_congr` cannot be used as `rw [integral_congr (fun t _ => h)]` to rewrite
+  *inside* an integrand: the pattern it exposes is `∫ x in a..b, ?f x`, so only a whole-integrand
+  substitution matches. Go through `trans (∫ t in a..b, g t)` and give the hypothesis for the full
+  integrands (with a `show` to pin beta-reduction).
+- `rw [perronNum_eq_cpow …]` introduces a double coercion `↑↑(m+n)`; `norm_cast` collapses it.
+- `Real.log_inv` in this Mathlib takes the *argument* (`Real.log_inv (x : ℝ)`), not a proof `x ≠ 0`.
+- `simp only [map_neg]` does not fire on `↑(-Real.log x)`; name `Complex.ofReal_neg` explicitly.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; the four
+axioms remain declared verbatim and untouched.
