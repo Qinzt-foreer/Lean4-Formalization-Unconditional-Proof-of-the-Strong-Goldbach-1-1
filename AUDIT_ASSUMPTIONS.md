@@ -1773,3 +1773,21 @@ Honest status: this is a *relocation* of the burden, not a proof of it. The seve
 open; the five axioms stay declared verbatim (they remain the reference route used by
 Chapter19/Chapter19b/Chapter19c/Chapter20b/Chapter16c/PerronD31), and the goal of turning them into
 theorems is not achieved.
+
+## §2iii (2026-12-06): the last `(3,1)` gap is now a finite coefficient sum
+
+`Goldbach/PerronTypeIReduction.lean` (now 4295 lines), sorry-free, `lake build` = 8801 jobs:
+
+* `convDiag_norm_le_totalL1 (N)` : `‖convDiag N N‖ ≤ Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖` — norm inside
+  the finite box sum (`norm_sum_le`) plus `if_pos` / `if_neg, norm_zero` case split on the diagonal
+  indicator. Unconditional.
+* `convDiagL1_o` (new named gap) : `Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖ = o(N / logN N)` — a purely
+  coefficient-level finite `ℓ¹` statement over the Vaughan `(3,1)` box, with no `if`, no norm of a sum
+  and no contour/kernel anywhere. This is the form Appendix B's Lemma chain actually estimates.
+* `convDiag_o_of_L1` : `convDiagL1_o → convDiag_o`, so by §2ggg + §2hhh the chain is now
+  `convDiagL1_o → convDiag_o → contourShift_o → (Vmin_31 statement) → strong Goldbach`, with the
+  moved-line Perron half already proved outright and never needing `Vmin_31_perron_axiom` or
+  `perron_representation_axiom`.
+`#print axioms` measured for all three: `[pnt_effective, propext, Classical.choice, Quot.sound]`
+(the assembly theorem additionally shows `siegel_walfisz` and `vinogradov_korobov_L_bound`).
+The five Perron/Type-I axioms remain declared, verbatim, and unproven — `convDiagL1_o` is still open.

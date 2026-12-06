@@ -4256,4 +4256,39 @@ theorem strong_goldbach_of_named_gaps_convDiag
     (contourShift_o_of_convDiag_o hshift) hmajor31 hd11 hm11 hc21 hm21 hcomp
 
 
+/-! ## §2iii: `convDiag_o` reduced to an explicit finite ℓ¹ estimate -/
+
+/-- **ℓ¹ domination of the diagonal coefficient.** Taking the norm inside the finite `D31` box sum and
+dropping the diagonal indicator: `‖convDiag N N‖ ≤ Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖`. Unconditional,
+no axiom. -/
+theorem convDiag_norm_le_totalL1 (N : ℕ) :
+    ‖convDiag N N‖ ≤ ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ := by
+  classical
+  unfold convDiag
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum ?_)
+  intro p _
+  by_cases h : p.1 + p.2 = N
+  · rw [if_pos h]
+  · rw [if_neg h, norm_zero]
+    exact norm_nonneg _
+
+/-- `convDiagL1_o`: the explicit finite-sum target `Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖ = o(N / logN N)`.
+This is the shape Appendix B uses (a coefficient-level `ℓ¹` bound for `vaughanLambda3` against
+`rhoWeight`), and it contains no `if`, no norm of a sum, and no analytic object. -/
+noncomputable def convDiagL1_o : Prop :=
+  Tendsto (fun N : ℕ => (∑ p ∈ D31Idx N, ‖D31Coeff N p‖) / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- **Reduction**: the arithmetic diagonal gap follows from the explicit ℓ¹ gap. Together with §2ggg
+and §2hhh this puts the entire `(3,1)` component on coefficient-level finite sums. No axiom is used. -/
+theorem convDiag_o_of_L1 (h : convDiagL1_o) : convDiag_o := by
+  classical
+  unfold convDiag_o
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖convDiag N N‖ / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  exact div_le_div_of_nonneg_right (convDiag_norm_le_totalL1 N) hden
+
+
 end Goldbach.TypeIReduction
