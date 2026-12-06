@@ -253,3 +253,32 @@ prime-supporting points of `convBox N` (the `e₁` factor is an `ite` on `Nat.Pr
 `[propext, Classical.choice, Quot.sound]`.  `if_pos` / `if_neg` need to be listed a second time in
 the `rw` chain: the first application only fires on the copy of the `ite` created by unfolding
 `e1Coeff` on the left, not on the one written in the goal.
+
+
+## §2q: the smooth weight removed from the total-mass condition
+
+`Goldbach/PerronTypeIReduction.lean` now 1594 lines.  `weight_nonneg` / `weight_le_one`
+(`Definitions.lean:183`, `Definitions.lean:173` — the paper §5 weight bounds, already proved in this
+package) give `‖e1Coeff N n‖ ≤ 1` for `1 < N`, `n ≤ N` (`norm_e1Coeff_le_one`), hence
+`totalMass_le_Lambda3Mass` and finally
+
+* `Vmin_31_perron_stmt_from_Lambda3Mass`:
+  `Σ_{q ∈ convBox N} ‖(Λ₃ N q.2 : ℂ)‖ = o(N/log N)` ⟹ `‖V_𝔪^{(3,1)} − R₁‖ = o(N/log N)`.
+
+The hypothesis is now free of the Perron integral, the contour, the kernel `κ`, the fibre grouping
+*and* the smooth weight — the whole analytic apparatus of `Vmin_31_perron_axiom` sits on the
+conclusion side only.  It is a strictly stronger (coarser) hypothesis than §2n's total-mass one, so
+it is a sufficient condition, not an equivalent reformulation; neither limit is proved and
+`axiom Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`) is kept.
+
+Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 errors / 0 warnings,
+0 `sorry`, still exactly 9 `axiom` declarations in `Goldbach/`; `#print axioms` for
+`norm_e1Coeff_le_one`, `totalMass_le_Lambda3Mass`, `Vmin_31_perron_stmt_from_Lambda3Mass` →
+`[propext, Classical.choice, Quot.sound]`.
+
+Lean facts: `Complex.norm_ofReal`, `Complex.abs_ofReal`, `Complex.abs_apply`, `Complex.norm_apply`,
+`Complex.abs_ofNonneg`, `RCLike.norm_ofReal`, `norm_real` are **not** usable here (unknown constant,
+or the pattern does not match); the working idiom in this package is
+`rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg h]`.  `omega` cannot discharge the
+`0 < (p : ℝ)` / `(p : ℝ) ≤ (N : ℝ)` side conditions of `weight_nonneg`, so pass them as
+`by exact_mod_cast ...`.

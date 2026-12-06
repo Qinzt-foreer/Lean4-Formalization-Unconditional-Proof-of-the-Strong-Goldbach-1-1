@@ -1533,4 +1533,62 @@ theorem fiber31_secondMoment_eq_primeMass_add_offDiag (N : ℕ) :
   classical
   rw [fiber31_secondMoment_diag_offDiag, fiber31_diag_eq_primeMass]
 
+/-! ## §2q. Dropping the smooth weight from the total-mass condition
+
+§2n's sufficient hypothesis still carries the Selberg-type weight `weight N n` through
+`e1Coeff N n`.  Paper §5 gives `0 ≤ weight N n ≤ 1` for `0 < n ≤ N` (`weight_nonneg`,
+`weight_le_one`), so the weight can be discarded outright: the Type-III obligation becomes a pure
+`ℓ¹`-mass statement about the truncated von Mangoldt tail `Λ₃`.  This is a *coarser* (hence
+stronger) hypothesis than §2n's, offered only as a weight-free, contour-free sufficient condition —
+no equidistribution input, and no claim that the `ℓ¹` limit below actually holds. -/
+
+private lemma norm_coe_real_eq (w : ℝ) (hw : 0 ≤ w) : ‖(w : ℂ)‖ = w := by
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hw]
+
+/-- The `(3,1)` smooth weight has absolute value at most `1`: on the primes it is
+`weight N n ∈ [0, 1]`, off the primes it vanishes. -/
+theorem norm_e1Coeff_le_one (N n : ℕ) (hN : 1 < N) (hn : n ≤ N) : ‖e1Coeff N n‖ ≤ 1 := by
+  classical
+  rw [e1Coeff]
+  by_cases hp : Nat.Prime n
+  · rw [if_pos hp, norm_coe_real_eq (weight N n)
+      (weight_nonneg N n (by exact_mod_cast hN) (by exact_mod_cast Nat.Prime.pos hp)
+        (by exact_mod_cast hn))]
+    exact weight_le_one N n (by exact_mod_cast hN) (by exact_mod_cast Nat.Prime.pos hp)
+  · rw [if_neg hp, norm_zero]
+    exact zero_le_one
+
+/-- The §2n total mass, with the smooth weight discarded. -/
+theorem totalMass_le_Lambda3Mass (N : ℕ) (hN : 1 < N) :
+    (∑ q ∈ convBox N, ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖)
+      ≤ ∑ q ∈ convBox N, ‖(vaughanLambda3 N q.2 : ℂ)‖ := by
+  classical
+  have hbox : ∀ q ∈ convBox N, q.1 - q.2 ≤ N := by
+    intro q hq
+    simp only [convBox, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hq
+    exact hq.2.2
+  exact Finset.sum_le_sum (fun q hq =>
+    (mul_le_mul_of_nonneg_left (norm_e1Coeff_le_one N (q.1 - q.2) hN (hbox q hq))
+      (norm_nonneg _)).trans (le_of_eq (mul_one _)))
+
+/-- **Weight-free sufficient condition for the statement of `Vmin_31_perron_axiom`.**  If the `ℓ¹`
+mass of the Type-III tail `Λ₃` over the convolution box is `o(N/log N)`, then
+`‖V_𝔪^{(3,1)} − R₁‖ = o(N/log N)`.  No Perron integral, contour, kernel `κ` or smooth weight appears
+in the hypothesis. -/
+theorem Vmin_31_perron_stmt_from_Lambda3Mass
+    (h : Tendsto (fun N : ℕ =>
+        (∑ q ∈ convBox N, ‖(vaughanLambda3 N q.2 : ℂ)‖) / ((N : ℝ) / logN N))
+      atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  refine Vmin_31_perron_stmt_from_totalMass (squeeze_zero'
+    (f := fun N : ℕ => (∑ q ∈ convBox N,
+        ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖) / ((N : ℝ) / logN N))
+      (g := fun N : ℕ => (∑ q ∈ convBox N, ‖(vaughanLambda3 N q.2 : ℂ)‖) / ((N : ℝ) / logN N))
+    ?_ ?_ h)
+  · filter_upwards [eventually_den_nonneg] with N hden
+    exact div_nonneg (Finset.sum_nonneg (fun _ _ => mul_nonneg (norm_nonneg _) (norm_nonneg _))) hden
+  · filter_upwards [eventually_den_nonneg, eventually_gt_atTop 1] with N hden hN
+    exact div_le_div_of_nonneg_right (totalMass_le_Lambda3Mass N hN) hden
+
 end Goldbach.TypeIReduction
