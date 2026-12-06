@@ -2019,3 +2019,36 @@ logN N)) atTop (𝓝 0)`; `abbrev Vmin_11_stmt` unfolds for free but the `(‖·
 be dropped in the target for `exact` to fire.
 
 Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`.
+
+---
+
+## 2ooo - consolidated ledger as two theorems (one `#print axioms` line each)
+
+`perron_family_assertions_of_named_gaps` returns the conjunction of the four Perron-family/Type-I
+assertions - `Vmin_31_perron_axiom`'s, `Vmin_11_o_of_NL`'s, `Vmin_21_o_of_NL`'s and `Cmin_o_of_N`'s,
+each written out literally - from the named gap list (`diagSlice_o`, `v31MajorArc_o`, `d11Diag_o`,
+`v11MajorArc_o`, `rConvV21Zero_o`, `v21MajorArc_o`, nine `cminComp_o`, `cminSmall_o`).
+`strong_goldbach_of_named_gaps_all` takes the same list (minus `cminSmall_o`, which the assembly does
+not need) and returns `∃ N₀, ∀ N ≥ N₀, Even N → 0 < goldbachReps N`.
+
+Measured dependency sets - this is the artifact to read, not a prose summary:
+
+```
+'...perron_family_assertions_of_named_gaps' depends on axioms:
+   [pnt_effective, propext, Classical.choice, Quot.sound]
+'...strong_goldbach_of_named_gaps_all' depends on axioms:
+   [pnt_effective, siegel_walfisz, vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]
+```
+
+Neither contains `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`; the
+declarations themselves remain in place verbatim (`PerronTypeIReduction.lean:16-17`,
+`Chapter19_ZeroResidual.lean:644,649`), because the named gaps they would close are still open.
+So tonight's route reduces the Perron-family axioms to *unused*, in the technical sense that their
+assertions are theorems of the remaining development plus the named limits.
+
+Notes: `×` between Props in a `theorem` type is a sort error (`Prod` lands in `Type`) - use `∧`.
+An earlier append-time assertion of mine misfired because PTIR:3350 already contained the same
+`hsmall : cminSmall_o` signature text; assertions must be scoped to the appended body, not to the
+whole file (the file was again left untouched by the failed script, as designed).
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`.

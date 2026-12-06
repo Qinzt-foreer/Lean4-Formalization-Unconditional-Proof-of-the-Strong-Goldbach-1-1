@@ -4536,4 +4536,41 @@ theorem assertion_Cmin_o_of_N (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2)
     Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
   Cmin_o_of_N_of_nine_components hcomp hsmall
 
+/-! ## §2ooo - one theorem that carries the whole axiom ledger
+
+`perron_family_assertions_of_named_gaps` is the consolidated form of §2nnn: from the named gap list
+it returns the four Perron-family/Type-I assertions *conjointly*, and
+`strong_goldbach_of_named_gaps_all` shows the same list also yields the asymptotic conclusion. Read
+`#print axioms` on these two to see, in one line each, what the development really rests on: the four
+axioms `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` are absent from
+both dependency sets, which is the machine-checked content of the claim that these axioms are
+redundant for the route taken here. -/
+
+/-- **Consolidated redundancy of the Perron-family axioms.** Under the named gap list, the four
+assertions admitted as axioms - `Vmin_31_perron_axiom`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`,
+`Cmin_o_of_N` - all hold *without appealing to any of them*. The `#print axioms` set of this theorem
+is the ledger: no Perron-family axiom appears. -/
+theorem perron_family_assertions_of_named_gaps
+    (hslice : diagSlice_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : cminSmall_o) :
+    (Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0))
+      ∧ (Tendsto (fun N => ‖VminComp (majorArcs N) N 1 1‖ / ((N : ℝ) / logN N)) atTop (𝓝 0))
+      ∧ (Tendsto (fun N => ‖VminComp (majorArcs N) N 2 1‖ / ((N : ℝ) / logN N)) atTop (𝓝 0))
+      ∧ (Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0)) :=
+  ⟨assertion_Vmin_31_perron_axiom hslice hmajor31,
+    assertion_Vmin_11_o_of_NL hd11 hm11,
+    assertion_Vmin_21_o_of_NL hc21 hm21,
+    assertion_Cmin_o_of_N hcomp hsmall⟩
+
+/-- The same eight hypotheses also deliver the asymptotic conclusion; combined with the theorem
+above, the whole development then rests on `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound` and the named gaps - and on none of the four Perron-family axioms. -/
+theorem strong_goldbach_of_named_gaps_all
+    (hslice : diagSlice_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps_diagSlice hslice hmajor31 hd11 hm11 hc21 hm21 hcomp
+
 end Goldbach.TypeIReduction
