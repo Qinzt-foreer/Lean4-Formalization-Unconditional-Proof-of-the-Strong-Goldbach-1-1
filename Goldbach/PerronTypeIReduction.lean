@@ -3798,4 +3798,114 @@ theorem strong_goldbach_of_named_gaps_and_ftailL2 (hshift : contourShift_o)
     (fsmallL2_o_of_ftailL2_o h)
 
 
+
+/-- **§2bbb(1)**: Parseval for the `V`-tail.  `F N α − Fsmall N α` is exactly the part of the
+`F`-sum with `vaughanV N < n`, so its `L²` mass is the sum of `Λ(n)²` over that set. -/
+theorem tailL2_eq (N : ℕ) :
+    L2normSq (fun α : ℝ => F N α - Fsmall N α)
+      = ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ)),
+          ‖(vonMangoldt n : ℂ)‖ ^ 2 := by
+  classical
+  have hfun : (fun α : ℝ => F N α - Fsmall N α)
+      = fun α : ℝ =>
+          ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ)),
+            (vonMangoldt n : ℂ) * e (α * (n : ℝ)) := by
+    funext α
+    unfold F Fsmall
+    have hadd : (∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ)),
+          (vonMangoldt n : ℂ) * e (α * (n : ℝ)))
+        + ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ)),
+            (vonMangoldt n : ℂ) * e (α * (n : ℝ))
+        = ∑ n ∈ Finset.range (N + 1), (vonMangoldt n : ℂ) * e (α * (n : ℝ)) := by
+      simpa using (Finset.sum_filter_add_sum_filter_not (Finset.range (N + 1))
+        (fun n : ℕ => vaughanV N < (n : ℝ))
+        (fun n => (vonMangoldt n : ℂ) * e (α * (n : ℝ))))
+    rw [← hadd]
+    ring
+  rw [hfun, L2normSq_sum]
+
+/-- **§2bbb(2)**: the `V`-tail carries at most `(N+1)·(logN N)²` of `L²` mass.  Combined with
+`L2normSq_Fsmall_le` (§2xx) this is the paper's `‖F − Fsmall‖₂² ≪ N log²N`, `‖Fsmall‖₂² = o(√N)`. -/
+lemma L2normSq_tail_le (N : ℕ) (hN : 1 < N) :
+    L2normSq (fun α : ℝ => F N α - Fsmall N α) ≤ ((N + 1 : ℕ) : ℝ) * (logN N) ^ 2 := by
+  classical
+  rw [tailL2_eq]
+  have hlogN : 0 ≤ logN N := (logN_pos N hN).le
+  have hsub : ((Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ)))
+      ⊆ Finset.range (N + 1) := by
+    intro n hn
+    exact (Finset.mem_filter.mp hn).1
+  have hterm (n : ℕ) (hn : n ∈ Finset.range (N + 1)) :
+      ‖(vonMangoldt n : ℂ)‖ ^ 2 ≤ (logN N) ^ 2 := by
+    have hΛ : (vonMangoldt n : ℝ) ≤ logN N := by
+      rcases Nat.eq_zero_or_pos n with h0 | hpos
+      · subst h0
+        simp only [vonMangoldt]
+        norm_num
+        exact hlogN
+      · calc (vonMangoldt n : ℝ) ≤ Real.log (n : ℝ) := vonMangoldt_le_log n
+          _ ≤ Real.log (N : ℝ) :=
+              Real.log_le_log (by positivity) (by
+                rw [Finset.mem_range] at hn
+                exact_mod_cast Nat.le_of_lt_succ hn)
+          _ = logN N := rfl
+    have hn2 : 0 ≤ vonMangoldt n := vonMangoldt_nonneg n
+    have hnrm : ‖(vonMangoldt n : ℂ)‖ = vonMangoldt n := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hn2]
+    rw [hnrm]
+    nlinarith
+  calc ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ)),
+        ‖(vonMangoldt n : ℂ)‖ ^ 2
+      ≤ ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ)), (logN N) ^ 2 := by
+          apply Finset.sum_le_sum
+          intro n hn
+          rw [Finset.mem_filter] at hn
+          exact hterm n hn.1
+      _ = ((Finset.range (N + 1)).filter (fun n : ℕ => vaughanV N < (n : ℝ))).card * (logN N) ^ 2 := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ((N + 1 : ℕ) : ℝ) * (logN N) ^ 2 :=
+          mul_le_mul_of_nonneg_right
+            (by exact_mod_cast (Finset.card_le_card hsub).trans (le_of_eq (Finset.card_range (N + 1))))
+            (pow_nonneg hlogN 2)
+
+/-- **§2bbb(3)**. -/
+lemma sqrt_eq_exp_half_log (x : ℝ) (hx : 0 < x) :
+    Real.sqrt x = Real.exp (Real.log x / 2) := by
+  set y : ℝ := Real.exp (Real.log x / 2)
+  have hy : x = y * y := by
+    show x = Real.exp (Real.log x / 2) * Real.exp (Real.log x / 2)
+    rw [← Real.exp_add]
+    have : Real.log x / 2 + Real.log x / 2 = Real.log x := by ring
+    rw [this, Real.exp_log hx]
+  rw [hy, Real.sqrt_mul_self]
+  positivity
+
+/-- **§2bbb(4)**: every power of `logN` is `o(√N)` — here the concrete case `k = 2`, which is all
+the `Cmin` tail needs.  Proved from `x² · exp(−x) → 0` after the substitution `x = (log N)/2`. -/
+lemma log_sq_div_sqrt_tendsto :
+    Tendsto (fun N : ℕ => (logN N) ^ 2 / Real.sqrt (N : ℝ)) Filter.atTop (𝓝 0) := by
+  classical
+  have hz : Tendsto (fun x : ℝ => x ^ 2 * Real.exp (-x)) Filter.atTop (𝓝 0) :=
+    Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2
+  have h2 : Tendsto (fun N : ℕ => (1 / 2 : ℝ) * Real.log (N : ℝ)) Filter.atTop Filter.atTop :=
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop
+      (by norm_num : (0 : ℝ) < 1 / 2)
+  have h3 := (hz.comp h2).const_mul 4
+  simp only [Function.comp_apply] at h3
+  rw [mul_zero] at h3
+  refine h3.congr' (by
+    filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+    have hposN : (0 : ℝ) < (N : ℝ) := by positivity
+    show (4 : ℝ) * (((1 / 2 : ℝ) * Real.log (N : ℝ)) ^ 2
+        * Real.exp (-((1 / 2 : ℝ) * Real.log (N : ℝ))))
+      = (logN N) ^ 2 / Real.sqrt (N : ℝ)
+    rw [show (1 / 2 : ℝ) * Real.log (N : ℝ) = Real.log (N : ℝ) / 2 by ring]
+    rw [sqrt_eq_exp_half_log (N : ℝ) hposN]
+    show (4 : ℝ) * ((Real.log (N : ℝ) / 2) ^ 2 * Real.exp (-(Real.log (N : ℝ) / 2)))
+      = (Real.log (N : ℝ)) ^ 2 / Real.exp (Real.log (N : ℝ) / 2)
+    rw [Real.exp_neg]
+    field_simp
+    ring)
+
+
 end Goldbach.TypeIReduction

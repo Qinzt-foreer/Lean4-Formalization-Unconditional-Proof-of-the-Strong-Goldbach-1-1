@@ -1494,3 +1494,42 @@ Given such a bound, `2√A√B/N ≤ √(C (logN N)^k · (B/√N)/√N · N)`, a
 
 `lake build` → `Build completed successfully (8801 jobs)`.
 `#print axioms` for `L2normSq_Fsmall_div_N`: `[propext, Classical.choice, Quot.sound]`.
+
+## §2bbb (merged) — Parseval for the `V`-tail and the logarithm saving
+
+`Goldbach/PerronTypeIReduction.lean`:
+
+```
+theorem tailL2_eq (N : ℕ) :
+  L2normSq (fun α => F N α - Fsmall N α)
+    = ∑ n ∈ (Finset.range (N+1)).filter (fun n => vaughanV N < (n : ℝ)), ‖(Λ n : ℂ)‖²
+lemma   L2normSq_tail_le (N : ℕ) (hN : 1 < N) :
+  L2normSq (fun α => F N α - Fsmall N α) ≤ ((N + 1 : ℕ) : ℝ) * (logN N)²
+lemma   sqrt_eq_exp_half_log (x : ℝ) (hx : 0 < x) : √x = exp (log x / 2)
+lemma   log_sq_div_sqrt_tendsto :
+  Tendsto (fun N => (logN N)² / √N) atTop (𝓝 0)
+```
+
+Key point: no Minkowski inequality was needed.  Because `F N α − Fsmall N α` is itself a
+single Fourier sum (the `n > vaughanV N` part of `F`), Chapter 5's Parseval lemma
+`L2normSq_sum` applies verbatim — the same route as `L2normSq_Fsmall_eq` (§2xx).  The filter
+split used is `Finset.sum_filter_add_sum_filter_not`.
+
+`sqrt_eq_exp_half_log` note: `rw [← hsq2]` with `hsq2` mentioning `x` rewrites the occurrence of
+`x` inside the *right-hand side* too; the fix is to `set y := exp (log x / 2)` and rewrite with
+`hy : x = y * y` (so the goal `√x = y` becomes `√(y*y) = y`).
+
+These four facts are exactly the inputs of the last remaining tail estimate
+`ftailL2_o` (`2·‖F−Fsmall‖₂·‖Fsmall‖₂ = o(N)`), since pointwise for `2 ≤ N`
+
+```
+(2√A√B/N)² = 4AB/N² ≤ 4·(2N·(logN N)²)·B/N² = 8·(logN N)²·(B/N),
+```
+
+with `A ≤ (N+1)(logN N)²` (§2bbb(2)) and `B = o(√N)` (§2zz), while
+`(logN N)²·(B/N) = ((logN N)²/√N)·(B/√N) → 0` by §2bbb(4) and §2zz.
+
+Axioms: `tailL2_eq`, `L2normSq_tail_le`, `log_sq_div_sqrt_tendsto` → `[propext,
+Classical.choice, Quot.sound]`.  `lake build` → 8801 jobs, sorry count 0.  The axioms
+`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom`,
+`perron_representation_axiom` are untouched.
