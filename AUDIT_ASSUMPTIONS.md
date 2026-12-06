@@ -1650,3 +1650,37 @@ Still-untouched axioms (unchanged, by design): `perron_representation_axiom`,
 `Vmin_31_perron_axiom` (Chapter19_ZeroResidual.lean:644), `Cmin_o_of_N` (:649),
 `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` (PerronTypeIReduction.lean:16-17), plus `pnt_effective`,
 `siegel_walfisz`, `sum_log_sq_primes`, `vinogradov_korobov_L_bound`.
+
+## §2eee handoff: the exact shape of the remaining Perron (`contourShift_o`) gaps
+
+Measured from the tree at `e4f694e` (all lines in `Goldbach/PerronTypeIReduction.lean` unless noted).
+
+* `contourShift_o` (:2924) `Tendsto ‖convDiag N N − perronConvRight N‖ / (N / logN N) → 0`, and
+  `contourShift_o_of_trunc_and_model` (:2931) derives it from
+  `perronTruncDiag_o` (:2480) `‖convDiag N N − perronConvCentered N‖ = o(N / logN N)` plus
+  `d31ModelDiff_o` (:2488) `‖perronConvCentered N − perronConvRight N‖ = o(N / logN N)`.
+* The three objects are concrete:
+  `convDiag N M = Σ_{p ∈ D31Idx N, p.1 + p.2 = M} D31Coeff N p`
+  (`Chapter19b_V31Major.lean:291`, with the telescoping identity `convDiag_eq_sub` at :295);
+  `perronConvCentered N = centeredPerronVert N N 3 (N * logN N) / (2πi)` (:2459);
+  `perronConvRight N = vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+  (−N·logN N) (N·logN N) / (2πi)` (:2463).
+* **Dead end, do not retry:** `endpointSum_o` (:2472) expands the truncation error through
+  `perronEndpointError c T y = if y = 1 then 2·arctan(c/T) else 2·exp(c·log y)/|log y|/T`
+  (`PerronContour.lean:1184`). With `c = 3` and `y = (N ± 1/2)/(p.1+p.2)` this carries the `y³`
+  growth already flagged in the §2mm discussion, so it cannot give `o(N / logN)`; that is precisely
+  why `contourShift_o` was adopted as the working target (:2928 comment).
+* **Where the real work is:** `perronTruncDiag_o` is a *finite-sum vs. truncated-contour* comparison.
+  The usable entry point is `convDiag_eq_sub` (telescoping against `convCum`) paired with the
+  truncated Perron formula for `convCum` — i.e. paper §19.5's discrete-vs-integral comparison, not a
+  contour move. `d31ModelDiff_o` is the actual contour move (line `3` → line `perronC N`) and needs the
+  residue theorem on the rectangle plus a bound on `tildeD31 N s * residuePhi N s` on the two
+  horizontal segments and the moved vertical segment; `vertSegAsym` is already an asymmetric
+  (principal-value style) integral, so the symmetric-limit step must be checked before use.
+* `v31MajorArc_o` (§2ddd/§2eee above) is likewise not reachable by `L²` norms; it needs the §17–§18
+  Ramanujan/pole-cancellation expansion.
+
+Audit state at this commit: `lake build` → `Build completed successfully (8801 jobs)`;
+`sorry` occurrences in `Goldbach/*.lean` = 1 (the word inside a Chapter19 docstring, not a tactic);
+`grep -c "^axiom " Goldbach/PerronTypeIReduction.lean` = 7, unchanged; no axiom statement was edited
+or removed anywhere in the chain.
