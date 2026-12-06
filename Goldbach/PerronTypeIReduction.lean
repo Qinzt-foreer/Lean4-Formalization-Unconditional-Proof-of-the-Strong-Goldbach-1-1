@@ -3670,4 +3670,95 @@ lemma tendsto_exp_half_mul_pow_div_exp_half_sq (k : ℕ) :
     rw [pow_mul]
     exact pow_nonneg (sq_nonneg x) k
   exact squeeze_zero hnonneg hfg hdom
+
+
+/-- **§2zz**: the `V`-tail carries `o(√N)` of `L²` mass — the paper's "the minor-arc tail is
+`o(N)`" ingredient for the `Cmin` component, now proved rather than postulated.  Chains
+`L2normSq_Fsmall_le` (§2xx) with `sqrt_arcCutoff_le_exp_half` and
+`tendsto_exp_half_mul_pow_div_exp_half_sq` (§2yy) through `√N = exp((√(log N))² / 2)`. -/
+theorem fsmallL2_o_sqrt :
+    Tendsto (fun N : ℕ => L2normSq (Fsmall N) / Real.sqrt (N : ℝ)) Filter.atTop (𝓝 0) := by
+  classical
+  set u : ℕ → ℝ := fun N => Real.sqrt (Real.log (N : ℝ))
+  set b : ℕ → ℝ := fun N =>
+    (4 : ℝ) * (Real.exp (1 / 2) * Real.exp (u N / 2)) * u N ^ (2 * 2) / Real.exp (u N ^ 2 / 2)
+  have huN : ∀ n : ℕ, u n = Real.sqrt (Real.log (n : ℝ)) := fun _ => rfl
+  have hu : Tendsto u Filter.atTop Filter.atTop := by
+    refine Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp ?_)
+    exact tendsto_natCast_atTop_atTop
+  have hb : Tendsto b Filter.atTop (𝓝 0) := by
+    have h : Tendsto (fun N : ℕ =>
+        Real.exp (u N / 2) * u N ^ (2 * 2) / Real.exp (u N ^ 2 / 2)) Filter.atTop (𝓝 0) :=
+      (tendsto_exp_half_mul_pow_div_exp_half_sq 2).comp hu
+    have h2 : Tendsto (fun N : ℕ => (4 * Real.exp (1 / 2))
+        * (Real.exp (u N / 2) * u N ^ (2 * 2) / Real.exp (u N ^ 2 / 2)))
+        Filter.atTop (𝓝 ((4 * Real.exp (1 / 2)) * 0)) := h.const_mul (4 * Real.exp (1 / 2))
+    rw [mul_zero] at h2
+    exact h2.congr (fun N => by unfold b; field_simp)
+  have hmain : ∀ N : ℕ, 3 ≤ N → L2normSq (Fsmall N) / Real.sqrt (N : ℝ) ≤ b N := by
+    intro N hN
+    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+    have hN2 : 1 < N := by omega
+    have hlog0 : (0 : ℝ) ≤ Real.log (N : ℝ) := Real.log_nonneg hN1
+    have hu0 : 0 ≤ u N := Real.sqrt_nonneg _
+    have hsq : u N ^ 2 = Real.log (N : ℝ) := Real.sq_sqrt hlog0
+    have hposN : (0 : ℝ) < N := by positivity
+    have hsq2 : Real.exp (u N ^ 2 / 2) * Real.exp (u N ^ 2 / 2) = (N : ℝ) := by
+      have hsum : u N ^ 2 / 2 + u N ^ 2 / 2 = Real.log (N : ℝ) := by
+        rw [hsq]
+        ring
+      rw [← Real.exp_add, hsum, Real.exp_log hposN]
+    have hsqrN : Real.sqrt (N : ℝ) = Real.exp (u N ^ 2 / 2) := by
+      rw [← hsq2, Real.sqrt_mul_self]
+      positivity
+    have hlogN : (logN N : ℝ) = Real.log (N : ℝ) := rfl
+    have hy : (1 : ℝ) ≤ Real.exp ((1 + u N) / 2) := Real.one_le_exp (by linarith [hu0])
+    have hexp : Real.exp ((1 + u N) / 2) = Real.exp (1 / 2) * Real.exp (u N / 2) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    have hcard : (↑(Nat.ceil (Real.sqrt (arcCutoff N))) : ℝ) + 1
+        ≤ 4 * (Real.exp (1 / 2) * Real.exp (u N / 2)) := by
+      rw [← hexp, huN N]
+      have hceil : (↑(Nat.ceil (Real.sqrt (arcCutoff N))) : ℝ)
+          ≤ Real.sqrt (arcCutoff N) + 1 := le_of_lt (Nat.ceil_lt_add_one (Real.sqrt_nonneg _))
+      have hE : Real.sqrt (arcCutoff N) ≤ Real.exp ((1 + √(Real.log ↑N)) / 2) :=
+        sqrt_arcCutoff_le_exp_half N hN2
+      have hE1 : (1 : ℝ) ≤ Real.exp ((1 + √(Real.log ↑N)) / 2) :=
+        Real.one_le_exp (by positivity)
+      nlinarith [hceil, hE, hE1]
+    have hcv : ((Nat.ceil (Real.sqrt (arcCutoff N)) + 1 : ℕ) : ℝ)
+        = (↑(Nat.ceil (Real.sqrt (arcCutoff N))) : ℝ) + 1 := by push_cast; ring
+    have hL : (Real.log (N : ℝ)) ^ 2 = u N ^ (2 * 2) := by rw [← hsq, pow_mul]
+    calc L2normSq (Fsmall N) / Real.sqrt (N : ℝ)
+        ≤ ((Nat.ceil (Real.sqrt (arcCutoff N)) + 1 : ℕ) : ℝ) * (logN N) ^ 2
+            / Real.sqrt (N : ℝ) :=
+            div_le_div_of_nonneg_right (L2normSq_Fsmall_le N hN2) (Real.sqrt_nonneg _)
+      _ = ((↑(Nat.ceil (Real.sqrt (arcCutoff N))) : ℝ) + 1) * (Real.log (N : ℝ)) ^ 2
+            / Real.exp (u N ^ 2 / 2) := by rw [hcv, hlogN, hsqrN]
+      _ ≤ (4 * (Real.exp (1 / 2) * Real.exp (u N / 2))) * u N ^ (2 * 2)
+            / Real.exp (u N ^ 2 / 2) := by
+          rw [hL]
+          refine div_le_div_of_nonneg_right
+            (mul_le_mul_of_nonneg_right hcard (pow_nonneg hu0 (2 * 2)))
+            (le_of_lt (Real.exp_pos _))
+      _ = b N := by unfold b; field_simp
+  have hnonneg : ∀ N : ℕ, 0 ≤ L2normSq (Fsmall N) / Real.sqrt (N : ℝ) := fun N =>
+    div_nonneg (L2normSq_nonneg _) (Real.sqrt_nonneg _)
+  have hle : ∀ N : ℕ, L2normSq (Fsmall N) / Real.sqrt (N : ℝ)
+      ≤ (if (3 : ℕ) ≤ N then b N else L2normSq (Fsmall N) / Real.sqrt (N : ℝ)) := by
+    intro N
+    by_cases hN : (3 : ℕ) ≤ N
+    · rw [if_pos hN]
+      exact hmain N hN
+    · rw [if_neg hN]
+  have hf0 : Tendsto (fun N : ℕ => if (3 : ℕ) ≤ N then b N
+      else L2normSq (Fsmall N) / Real.sqrt (N : ℝ)) Filter.atTop (𝓝 0) :=
+    hb.congr' (by
+      filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+      exact (if_pos hN).symm)
+  exact squeeze_zero hnonneg hle hf0
+
+
 end Goldbach.TypeIReduction
+

@@ -1411,3 +1411,52 @@ change, plus one new `import Goldbach.Chapter22_FinalAssembly` line at the top o
 `∃ C, ∀ᶠ N, L2normSq (λ α => F N α − Fsmall N α) ≤ C · N · (log N)^5`（由 `Chapter15` 的
 `L2normSq_F1_le_N / F2_le_N / F3_le_N` + Minkowski 给出）即可把 `cminSmall_o` 变成定理，
 从而真正删除 `Cmin_o_of_N` 的一半内容。
+
+## §2zz (merged) — `L2normSq (Fsmall N) = o(√N)` is now a theorem
+
+`Goldbach/PerronTypeIReduction.lean`, theorem `fsmallL2_o_sqrt`:
+
+```
+Tendsto (fun N : ℕ => L2normSq (Fsmall N) / Real.sqrt (N : ℝ)) Filter.atTop (𝓝 0)
+```
+
+Proof chain (all steps explicit, no new axioms):
+1. `L2normSq_Fsmall_le` (§2xx): `L2normSq (Fsmall N) ≤ (⌈√(arcCutoff N)⌉ + 1) * (logN N)²`.
+2. `sqrt_arcCutoff_le_exp_half` (§2yy): `√(arcCutoff N) ≤ exp((1 + √(log N))/2)`.
+3. `Nat.ceil_lt_add_one (√(arcCutoff N) ≥ 0)` + `exp(...) ≥ 1` give the *cardinality* bound
+   `⌈√(arcCutoff N)⌉ + 1 ≤ 4 * (exp(1/2) * exp(√(log N)/2))`.
+   (Note: `⌈x⌉ ≤ y` does **not** follow from `x ≤ y`; the `+1` slack and `y ≥ 1` are both needed.)
+4. `√N = exp((√(log N))²/2)` via `exp_log`/`sqrt_mul_self`.
+5. `tendsto_exp_half_mul_pow_div_exp_half_sq (k := 2)` (§2yy) with `x := √(log N) → ∞` and
+   `const_mul (4 * exp(1/2))` dominate the quotient; `squeeze_zero` closes it (the pointwise
+   hypothesis of `squeeze_zero` is served by the `if 3 ≤ N then b N else f N` trick plus
+   `Tendsto.congr'`).
+
+`#print axioms Goldbach.TypeIReduction.fsmallL2_o_sqrt` → `[propext, Classical.choice, Quot.sound]`.
+`lake build` → `Build completed successfully (8801 jobs)`.
+
+Status of the `Cmin` tail chain after this step:
+
+```
+fsmallL2_o_sqrt (theorem)  +  ftailL2_o (still a gap)   ⟹  fsmallL2_o (gap Prop)
+   ⟹ smallTailL2_o (theorem §2xx) ⟹ cminSmall_o (theorem §2ww) ⟹ Cmin_stmt
+```
+
+`fsmallL2_o_sqrt` disposes of the `L2normSq (Fsmall N)/N` half of `fsmallL2_o` (since
+`B/N = (B/√N)/√N` and `√N → ∞`).  What remains is the cross term
+`2 * √(L2normSq (F N − Fsmall N)) * √(L2normSq (Fsmall N)) = o(N)`, i.e. the tail `L²` mass
+`A(N) := L2normSq (fun α => F N α − Fsmall N α)`.  The right explicit target is *not*
+`A(N) ≤ C·N` — the existing `Chapter20b` bounds give
+`A(N) ≤ C · N · (1 + logN N)³ · (logN N)²` — so the remaining gap should be phrased as
+
+```
+def ftailL2_o : Prop := Tendsto (fun N : ℕ =>
+    2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+      * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)) Filter.atTop (𝓝 0)
+```
+
+which is literally the first component of `fsmallL2_o` and is discharged by combining
+`fsmallL2_o_sqrt` with a polylogarithmic upper bound on `A(N)` divided by a *super*-linear
+saving; equivalently one needs `A(N) * L2normSq (Fsmall N) = o(N²)`, i.e.
+`C · N · log⁵N · o(√N)² = o(N²)` — this is exactly where the paper's "tail is `o(N^ε)` for
+every ε" statement earns its keep.
