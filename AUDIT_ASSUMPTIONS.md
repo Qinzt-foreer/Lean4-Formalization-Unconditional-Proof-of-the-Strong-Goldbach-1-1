@@ -1533,3 +1533,55 @@ Axioms: `tailL2_eq`, `L2normSq_tail_le`, `log_sq_div_sqrt_tendsto` → `[propext
 Classical.choice, Quot.sound]`.  `lake build` → 8801 jobs, sorry count 0.  The axioms
 `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom`,
 `perron_representation_axiom` are untouched.
+
+## §2ccc (merged) — `cminSmall_o` is a theorem: the `Cmin` tail no longer needs an axiom
+
+`Goldbach/PerronTypeIReduction.lean`:
+
+```
+theorem ftailL2_o_tail : ftailL2_o
+theorem cminSmall_o_tail : cminSmall_o
+theorem Cmin_stmt_of_components (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) : Cmin_stmt
+theorem strong_goldbach_of_named_gaps_without_tail
+    (hshift : contourShift_o) (hmajor31 : v31MajorArc_o) (hd11 : d11Diag_o)
+    (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) :
+    ∃ N₀, ∀ N ≥ N₀, Even N → 0 < goldbachReps N
+```
+
+Proof of `ftailL2_o_tail` (all ingredients are theorems of this file):
+`A := L2normSq (fun α => F N α - Fsmall N α) ≤ 2N·(logN N)²` (§2bbb(2) + `N+1 ≤ 2N`),
+`B := L2normSq (Fsmall N) = o(√N)` (§2zz), and `(logN N)²/√N → 0` (§2bbb(4)).  For `2 ≤ N`,
+
+```
+(2√A√B/N)² = 4AB/N² ≤ 8N(logN N)²B/N²  and  (√N·√N = N)  gives  ≤ 8·(logN N)²·(B/N)
+           = 8 · ((logN N)²/√N) · (B/√N) → 8·0·0 = 0,
+```
+
+so `0 ≤ cross ≤ 2√(2·(logN N)²·(B/N)) → 0` via `Real.sqrt_le_sqrt` + `Real.sqrt_sq` (the
+square-comparison is needed because `L2normSq` is only known nonneg, and `nlinarith` closes the
+polynomial inequality `4AB ≤ 8N(logN N)²B` from `hA`, `0 ≤ B`).  The `squeeze_zero` majorant is
+the `if 2 ≤ N then dom else cross` construction used in §2zz, so no side conditions leak.
+
+Two mistakes caught by the type checker on the way (recorded so they are not repeated):
+* `log_sq_div_sqrt_tendsto.mul L2normSq_Fsmall_div_N` gives `(logN N)²·B/(N√N)`, **not**
+  `(logN N)²·(B/N)`; the product that telescopes is `((logN N)²/√N)·(B/√N)`, i.e. it must use
+  `fsmallL2_o_sqrt` (§2zz) rather than its consequence `L2normSq_Fsmall_div_N` (§2aaa).
+* `((N+1 : ℕ) : ℝ) ≤ 2 * (N : ℝ)` is not reachable by `omega` after `push_cast` (real atoms);
+  prove `(N+1 : ℕ) ≤ 2*N` by `omega` and lift with `exact_mod_cast`.
+
+`#print axioms` (measured): `ftailL2_o_tail`, `cminSmall_o_tail`, `Cmin_stmt_of_components`
+→ `[propext, Classical.choice, Quot.sound]` only; `strong_goldbach_of_named_gaps_without_tail`
+→ `[pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound, propext, Classical.choice,
+Quot.sound]`.  So the axiom `Cmin_o_of_N` no longer appears in the `Cmin` *tail* route at all:
+what is left of `Cmin_o_of_N` is exactly the nine component estimates `compNine`
+(`cminComp_o i j`), which are still open gaps, and `Cmin_o_of_N` itself remains declared and
+unweakened (its remaining content is the `i = 0, j = 0` … component package).
+
+Axiom inventory unchanged: `grep -c "^axiom" PerronTypeIReduction.lean` = 9; `perron_representation_axiom`,
+`Vmin_31_perron_axiom`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` still declared.  `lake build` →
+8801 jobs; `sorry` count in this file 0 (repo-wide 1 = a doc string in Chapter19).
+
+Next targets (unchanged): `contourShift_o`, `v31MajorArc_o`, `d11Diag_o`, `v11MajorArc_o`,
+`rConvV21Zero_o`, `v21MajorArc_o` and the nine `cminComp_o` components — those are the
+Perron/contour-shift side of Appendix B.

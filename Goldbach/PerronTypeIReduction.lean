@@ -3908,4 +3908,114 @@ lemma log_sq_div_sqrt_tendsto :
     ring)
 
 
+
+/-- **§2ccc**: the cross term is `o(N)`.  For `2 ≤ N`,
+`(2√A√B/N)² = 4AB/N²` with `A = ‖F − Fsmall‖₂² ≤ (N+1)(logN N)² ≤ 2N(logN N)²` (§2bbb(2)) and
+`B = ‖Fsmall‖₂²`, so `4AB/N² ≤ 8N(logN N)²B/N² = 8(logN N)²(B/N)`, and
+`(logN N)²·(B/N) = ((logN N)²/√N)·(B/√N) → 0` by §2bbb(4) together with §2zz. -/
+theorem ftailL2_o_tail : ftailL2_o := by
+  classical
+  have hE : Tendsto (fun N : ℕ =>
+      (logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ))) Filter.atTop (𝓝 0) := by
+    have hmul := log_sq_div_sqrt_tendsto.mul fsmallL2_o_sqrt
+    rw [mul_zero] at hmul
+    refine hmul.congr' (by
+      filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+      have hposN : (0 : ℝ) < (N : ℝ) := by positivity
+      show (logN N) ^ 2 / Real.sqrt (N : ℝ) * (L2normSq (Fsmall N) / Real.sqrt (N : ℝ))
+        = (logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ))
+      field_simp
+      rw [Real.sq_sqrt (le_of_lt hposN)]
+      ring)
+  have hd0 : Tendsto (fun N : ℕ =>
+      2 * Real.sqrt (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ)))))
+      Filter.atTop (𝓝 0) := by
+    have h1 := hE.const_mul 2
+    rw [mul_zero] at h1
+    have h2 := h1.sqrt
+    rw [Real.sqrt_zero] at h2
+    have h3 := h2.const_mul 2
+    rw [mul_zero] at h3
+    exact h3
+  have hmain : ∀ N : ℕ, 2 ≤ N →
+      2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+        * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)
+        ≤ 2 * Real.sqrt (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ)))) := by
+    intro N hN
+    have hN1 : 1 < N := by omega
+    have hposN : (0 : ℝ) < (N : ℝ) := by positivity
+    have hlog0 : 0 ≤ (logN N : ℝ) := (logN_pos N hN1).le
+    have hA0 : 0 ≤ L2normSq (fun α : ℝ => F N α - Fsmall N α) := L2normSq_nonneg _
+    have hB0 : 0 ≤ L2normSq (Fsmall N) := L2normSq_nonneg _
+    have hA : L2normSq (fun α : ℝ => F N α - Fsmall N α) ≤ 2 * (N : ℝ) * (logN N) ^ 2 := by
+      have h2 : (N + 1 : ℕ) ≤ 2 * N := by omega
+      have h2r : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast h2
+      exact (L2normSq_tail_le N hN1).trans
+        (mul_le_mul_of_nonneg_right h2r (pow_nonneg hlog0 2))
+    have hkey : (4 : ℝ) * L2normSq (fun α : ℝ => F N α - Fsmall N α) * L2normSq (Fsmall N)
+        ≤ 4 * (2 * ((logN N) ^ 2 * L2normSq (Fsmall N))) * (N : ℝ) := by
+      nlinarith [hA, hB0]
+    have hsqcr : (2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+        * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)) ^ 2
+        = 4 * L2normSq (fun α : ℝ => F N α - Fsmall N α) * L2normSq (Fsmall N)
+            / (N : ℝ) ^ 2 := by
+      rw [div_pow, mul_pow, mul_pow]
+      rw [Real.sq_sqrt hA0, Real.sq_sqrt hB0]
+      ring
+    have hsqd : (2 * Real.sqrt (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ))))) ^ 2
+        = 4 * (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ)))) := by
+      rw [mul_pow, Real.sq_sqrt]
+      · ring
+      · positivity
+    have hnonneg : 0 ≤ 2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+      * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ) := by positivity
+    have hdnonneg :
+        0 ≤ 2 * Real.sqrt (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ)))) := by positivity
+    have hsq_le : (2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+        * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)) ^ 2
+        ≤ (2 * Real.sqrt (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ))))) ^ 2 := by
+      rw [hsqcr, hsqd]
+      field_simp [hposN.ne]
+      nlinarith [hkey]
+    have hsqrt := Real.sqrt_le_sqrt hsq_le
+    rwa [Real.sqrt_sq hnonneg, Real.sqrt_sq hdnonneg] at hsqrt
+  have hcr_nonneg : ∀ N : ℕ, 0 ≤ 2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+      * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ) := by
+    intro N
+    positivity
+  set dom : ℕ → ℝ := fun N =>
+    if (2 : ℕ) ≤ N
+      then 2 * Real.sqrt (2 * ((logN N) ^ 2 * (L2normSq (Fsmall N) / (N : ℝ))))
+      else 2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+        * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)
+  have hdom : Tendsto dom Filter.atTop (𝓝 0) :=
+    hd0.congr' (by
+      filter_upwards [Filter.eventually_ge_atTop 2] with N hN
+      exact (if_pos hN).symm)
+  refine squeeze_zero hcr_nonneg (fun N => ?_) hdom
+  · unfold dom
+    by_cases hN : (2 : ℕ) ≤ N
+    · rw [if_pos hN]
+      exact hmain N hN
+    · rw [if_neg hN]
+
+/-- **§2ccc(2)**: `cminSmall_o` — the `L²`-tail half of the axiom `Cmin_o_of_N` — is a theorem. -/
+theorem cminSmall_o_tail : cminSmall_o :=
+  cminSmall_o_of_smallTailL2 (smallTailL2_o_of_fsmallL2_o (fsmallL2_o_of_ftailL2_o ftailL2_o_tail))
+
+/-- **§2ccc(3)**: `Cmin_stmt` from the nine component estimates alone; the axiom `Cmin_o_of_N` is
+not among the dependencies. -/
+theorem Cmin_stmt_of_components (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) : Cmin_stmt :=
+  Cmin_stmt_of_components_and_ftailL2 hcomp ftailL2_o_tail
+
+/-- **§2ccc(4)**: strong Goldbach for all sufficiently large even `N` from seven named explicit
+estimates only — the `Cmin` tail assumption has disappeared. -/
+theorem strong_goldbach_of_named_gaps_without_tail (hshift : contourShift_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps_and_ftailL2 hshift hmajor31 hd11 hm11 hc21 hm21 hcomp
+    ftailL2_o_tail
+
+
 end Goldbach.TypeIReduction
