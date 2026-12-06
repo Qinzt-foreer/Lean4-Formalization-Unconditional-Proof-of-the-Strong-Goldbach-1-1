@@ -514,3 +514,21 @@ is independent of the paramP/vaughanU tangle in §2t/§2u. Until it exists, `Vmi
 stays an axiom, and `#print axioms strong_goldbach_conjecture` correctly lists
 `Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, siegel_walfisz,
 Goldbach.VK.vinogradov_korobov_L_bound` plus the three logical axioms.
+
+### §2w addendum: the truncated-Perron kernel is partly in the repo already
+
+Checking before writing anything new: the `min(1, ·)` error kernel and the endpoint bookkeeping are
+not missing outright — `Goldbach/Chapter18c_TypeIPerron.lean`, `Goldbach/PerronContour.lean` and
+`Goldbach/PerronLogMellinCoefficient.lean` contain that shape, and
+`Goldbach/PerronCenteredTruncation.lean` proves the truncated-formula pieces
+(`centeredPerronVert_truncation_endpoint:10`,
+`centeredPerronEndpointError_uniform:80`,
+`centeredPerronPhi_truncation_endpoint_uniform:253`,
+`centeredPerronPhi_truncation_endpoint_paper_tendsto:430`,
+`centeredPerronPhi_truncation_endpoint_tendsto:547`). So §2w's target is a composition with these,
+instantiated at the `D31Coeff` convolution and paired with `Vmin_31_of_conv_and_major`
+(`PerronD31.lean:8262`) — the question is whether the existing endpoint bounds are strong enough to
+beat `N/L` (they are stated with the same `T`-dependent kernel the paper uses), not whether the
+kernel exists. That is the first thing to test next: try
+`calc`-composing `VminComp_eq_D31Conv_sub_major` + the truncation endpoint `tendsto` +
+`tildeD31_phi_contour_sub_R1_o_of_NL` and see which side fails to close.
