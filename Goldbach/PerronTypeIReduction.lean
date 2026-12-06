@@ -2042,4 +2042,70 @@ theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
       exact ⟨hjIcc, (hcond j hjIcc).2 h.symm⟩
   rw [← Finset.sum_filter, hfilt, Finset.sum_singleton]
 
+
+/--  §2ee：光滑层的**完全显式恒等式**。用 §2dd 把对角项换成 `D31Idx N` 上的成对和，
+    留数与极点两项保持 `j`-指标：
+    `Σ_j κ(N,j)·smoothDiffCoeff N (N+j)
+     = Σ_{(m,n)} κ(N, m+n−N)·D31Coeff N (m,n) − Σ_j κ(N,j)·zeroResidueCoeff N (N+j)
+       − Σ_j κ(N,j)·epsilonMPole N (N+j)`。 -/
+theorem smoothLayer_sum_eq_pair_sub_residues (N : ℕ) (hN : 2 ≤ N) :
+    ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)
+      = ∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat) := by
+  classical
+  have key : ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)
+      = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ((kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat)
+          - (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+          - (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    unfold smoothDiffCoeff
+    ring
+  have hs : ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)
+      = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat)
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat) := by
+    rw [key, Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+  rw [hs, kappa_sum_convDiag_eq_pair_sum N hN]
+
+
+/--  §2ee：公理缺口的**成对指标**版本 `pairResidual_o`：对角项写成 `D31Idx N` 上的 `(m,n)`-对
+    求和，再减零点留数补偿与 `ε`-极点补偿，整体为 `o(N / log N)`。 -/
+noncomputable def pairResidual_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖(∑ p ∈ D31Idx N,
+            (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p)
+          - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+          - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖
+        / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/--  §2ee：`pairResidual_o` 与 `smoothLayer_o` 的被极限表达式在 `atTop` 上 eventual 相等。 -/
+theorem eventuallyEq_pairResidual_smoothLayer :
+    (fun N : ℕ => ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+        / ((N : ℝ) / logN N))
+      =ᶠ[atTop]
+    (fun N : ℕ =>
+        ‖(∑ p ∈ D31Idx N,
+              (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p)
+            - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+            - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖
+          / ((N : ℝ) / logN N)) := by
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  exact congrArg (fun z : ℂ => ‖z‖ / ((N : ℝ) / logN N))
+    (smoothLayer_sum_eq_pair_sub_residues N hN)
+
+theorem smoothLayer_o_of_pairResidual_o (h : pairResidual_o) : smoothLayer_o :=
+  h.congr' eventuallyEq_pairResidual_smoothLayer.symm
+
+theorem pairResidual_o_of_smoothLayer_o (h : smoothLayer_o) : pairResidual_o :=
+  h.congr' eventuallyEq_pairResidual_smoothLayer
+
+/--  §2ee：成对缺口 ⟹ `Vmin_31_perron_axiom` 的语句（经由 §2bb 的 `smoothLayer_o`）。 -/
+theorem Vmin_31_perron_of_pairResidual_o (h : pairResidual_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_smoothLayer (smoothLayer_o_of_pairResidual_o h)
+
 end Goldbach.TypeIReduction

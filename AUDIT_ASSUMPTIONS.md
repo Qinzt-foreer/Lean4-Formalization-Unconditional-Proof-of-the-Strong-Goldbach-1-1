@@ -758,3 +758,30 @@ theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
    Goldbach.VK.vinogradov_korobov_L_bound]
 
 结论：§2dd 是**新证明的结构引理**；`Vmin_31_perron_axiom` 与其它未证明公理**原样保留、未删除、未削弱**。
+
+### §2ee — 光滑层的完全显式恒等式与成对缺口 `pairResidual_o`
+
+同一文件新增（全部为**已证定理**）：
+
+1. `smoothLayer_sum_eq_pair_sub_residues (N) (hN : 2 ≤ N)`：
+   `Σ_j κ(N,j)·smoothDiffCoeff N (N+j)`
+   `= Σ_{(m,n) ∈ D31Idx N} κ(N,m+n−N)·D31Coeff N (m,n) − Σ_j κ(N,j)·zeroResidueCoeff N (N+j) − Σ_j κ(N,j)·epsilonMPole N (N+j)`。
+   由 §2dd 的成对展开 + `smoothDiffCoeff` 定义（`convDiag − zeroResidueCoeff − epsilonMPole`）+ `Finset.sum_sub_distrib`。
+2. `noncomputable def pairResidual_o : Prop`：上式右端的成对指标版本 = `o(N/log N)`。
+3. `eventuallyEq_pairResidual_smoothLayer`（`=ᶠ[atTop]`）、
+   `smoothLayer_o_of_pairResidual_o`、`pairResidual_o_of_smoothLayer_o`：
+   即 **`pairResidual_o ↔ smoothLayer_o`**（§2bb 已证 `smoothLayer_o ↔` 公理语句）。
+4. `Vmin_31_perron_of_pairResidual_o`：成对缺口 ⟹ `Vmin_31_perron_axiom` 的语句。
+
+链路总结（三段合起来）：
+`Vmin_31_perron_axiom 的语句` ⟺ `smoothLayer_o` ⟺ `pairResidual_o`，
+且 `pairResidual_o` 的对角项已是论文 §18.4b 的 `(m,n)`-成对和，补偿项为 `zeroResidueCoeff` / `epsilonMPole`。
+因此**尚未证明的解析内容被压缩到唯一一条显式系数界**：
+`Σ_{(m,n)} κ(N,m+n−N)·D31Coeff N (m,n) − Σ_j κ(N,j)·(零留数 + ε极点)(N+j) = o(N/log N)`。
+本仓库现有 `smoothDiffCoeff` 仍**只有定义、无任何量级估计**（全库检索无命中），故该界未被证明。
+
+实测：`lake env lean` 0 error；`lake build` → `Build completed successfully (8801 jobs)`；
+全树 `sorry` = 0。公理依赖：
+'Goldbach.TypeIReduction.smoothLayer_sum_eq_pair_sub_residues' depends on axioms: [propext, Classical.choice, Quot.sound] 'Goldbach.TypeIReduction.Vmin_31_perron_of_pairResidual_o' depends on axioms: [pnt_effective, propext, Classical.choice, Quot.sound] 'Goldbach.TypeIReduction.eventuallyEq_pairResidual_smoothLayer' depends on axioms: [propext, Classical.choice, Quot.sound] 
+即两条恒等/等价引理只用逻辑公理，`Vmin_31_perron_of_pairResidual_o` 仅额外用到 `pnt_effective`，
+**不使用** `Vmin_31_perron_axiom`（无循环）。顶层公理集合未变动：`Vmin_31_perron_axiom` 等**原样保留、未删除、未削弱**。
