@@ -1,5 +1,6 @@
 import Goldbach.Chapter20b_TypeITargets
 import Goldbach.PerronCenteredTruncation
+import Goldbach.Chapter19c_V31Difference
 import Goldbach.Chapter15_TypeIEstimate
 import Goldbach.Chapter16_LaplaceMellin
 import Goldbach.Chapter19_ZeroResidual
@@ -1916,5 +1917,51 @@ theorem Vmin_31_of_centeredPerronPhi_R1 (h : centeredPerronPhi_R1_o) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
       atTop (nhds 0) :=
   Vmin_31_perron_of_centeredAlt convD31_sub_major_eq_centeredAlt_o h
+
+
+/--  §2bb：光滑层（系数侧严格余项，论文 Prop. 18.4b 的"字典"项）缺口 ——
+    `Σ_j κ(N,j)·smoothDiffCoeff N (N+j) = o(N / log N)`。 -/
+noncomputable def smoothLayer_o : Prop :=
+  Tendsto (fun N : ℕ => ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/--  §2bb：光滑层缺口 ⟹ `Vmin_31_perron_axiom` 的语句。
+    走 `Chapter19c_V31Difference.lean:879 Vmin_31_of_smooth`（定理，只依赖 `pnt_effective`）；
+    极点层由同文件的 `hpole`（定理）无条件消掉。 -/
+theorem Vmin_31_perron_stmt_of_smoothLayer (h : smoothLayer_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_of_smooth h
+
+/--  §2bb：反向 —— `Vmin_31_perron_axiom` 的语句 ⟹ 光滑层缺口。
+    由 `V31_sub_R1_eq_pole_add_smooth` 与 `hpole` 夹逼。与上一定理合起来：
+    公理的**全部内容**等价于这一条系数侧余项界。 -/
+theorem smoothLayer_of_Vmin_31_perron_stmt
+    (h : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) : smoothLayer_o := by
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)
+      + ‖poleLayerSum N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using h.add hpole
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 2, hden] with N hN2 hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hid : ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)
+      = (V31 N - R1 N) - poleLayerSum N := by
+    have hde := V31_sub_R1_eq_pole_add_smooth N hN2
+    unfold poleLayerSum at hde ⊢
+    rw [hde]
+    ring
+  rw [hid]
+  exact norm_sub_le _ _
 
 end Goldbach.TypeIReduction

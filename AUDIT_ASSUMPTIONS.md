@@ -675,3 +675,38 @@ kernel exists. That is the first thing to test next: try
 `import Goldbach.PerronCenteredTruncation`（无环，该模块只 import `Goldbach.PerronCenteredR1`），
 `centeredPerronAlt` 由 private 改为公开，新增上述 3 条声明。
 验证：`lake env lean` 0 error、`sorry` 计数 0；公理未删除、未削弱。
+
+## §2bb 找到并证明了关键事实：`Vmin_31_perron_axiom` **等价于**一条系数侧余项界
+
+读码链（全部实测）：
+
+1. `Chapter16_LaplaceMellin.lean:26` —— `V31 N := VminComp (majorArcs N) N 3 1`（定义级）。
+   因此公理 `Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）的语句就是
+   `‖V31 N − R1 N‖ = o(N / log N)`。
+2. `Chapter19c_V31Difference.lean:839 hpole`（**定理**）：极点层
+   `‖poleLayerSum N‖ = o(N / log N)`，无额外假设。
+3. `Chapter19c_V31Difference.lean:879 Vmin_31_of_smooth`（**定理**，
+   `#print axioms` 实测只依赖 `pnt_effective / propext / Classical.choice / Quot.sound`，
+   **不依赖** `Vmin_31_perron_axiom`，故无循环）：光滑层 = `o(N/log N)` ⟹ 公理语句。
+4. 本次新增 `Goldbach/PerronTypeIReduction.lean`：
+   * `noncomputable def smoothLayer_o : Prop` ——
+     `‖Σ_j κ(N,j)·smoothDiffCoeff N (N+j)‖ = o(N/log N)`，其中
+     `smoothDiffCoeff N M = convDiag N M − zeroResidueCoeff N M − epsilonMPole N M`
+     （`Chapter19c_V31Difference.lean:31`，即论文 Prop. 18.4b 的"字典"严格余项）。
+   * `theorem Vmin_31_perron_stmt_of_smoothLayer (h : smoothLayer_o) : <公理语句>`。
+   * `theorem smoothLayer_of_Vmin_31_perron_stmt (h : <公理语句>) : smoothLayer_o`
+     （由 `V31_sub_R1_eq_pole_add_smooth` + `hpole` + `norm_sub_le` 夹逼）。
+
+**结论（审计可复核）**：这两条定理给出
+`smoothLayer_o ↔` "`Vmin_31_perron_axiom` 的语句"。也就是说， Perron 表示与围道移动
+（§2aa 已证）+ 极点层留数（`hpole` 已证）已经把公理压缩到**唯一**剩下的解析内容：
+`Σ_j κ(N,j)·smoothDiffCoeff N (N+j) = o(N/log N)` —— 一个纯系数侧、可有限计算的
+加性卷积余项界（论文 §18.4b + §19.5 的"字典"估计）。
+
+**未消除任何公理**：`smoothDiffCoeff` 在全库只有定义、没有任何估计
+（`grep` 实测仅 `Chapter19c_V31Difference.lean:31` 一处 `def`），
+`Vmin_31_perron_axiom` 原样保留在 `strong_goldbach_conjecture` 的依赖列表中。
+
+本次改动：`PerronTypeIReduction.lean` 顶部新增 `import Goldbach.Chapter19c_V31Difference`
+（无环：该模块只 import `Goldbach.Chapter19b_V31Major`）。
+验证：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error、`sorry` 计数 0。
