@@ -2344,4 +2344,25 @@ theorem Vmin_31_perron_of_diagDefect_o (h : diagDefect_o) :
       atTop (nhds 0) :=
   Vmin_31_perron_of_pairZre_o (pairZre_o_of_diagDefect_o h)
 
+/-! ## §2jj: the whole Perron reduction chain in one place -/
+
+theorem smoothLayer_o_iff_pairResidual_o : smoothLayer_o ↔ pairResidual_o :=
+  ⟨pairResidual_o_of_smoothLayer_o, smoothLayer_o_of_pairResidual_o⟩
+
+theorem pairResidual_o_iff_pairZre_o : pairResidual_o ↔ pairZre_o :=
+  ⟨pairZre_o_of_pairResidual_o, pairResidual_o_of_pairZre_o⟩
+
+theorem pairZre_o_iff_diagDefect_o : pairZre_o ↔ diagDefect_o :=
+  ⟨diagDefect_o_of_pairZre_o, pairZre_o_of_diagDefect_o⟩
+
+/-- **The Perron gap isolated.** The statement of the interface axiom `Vmin_31_perron_axiom` is
+equivalent to the single explicit coefficient estimate `diagDefect_o`
+(`Σ_j κ(N,j)·(convDiag N (N+j) − Σ_ρ (N+j)^ρ/(L·ρ)) = o(N/L)`). Neither direction appeals to the
+axiom, so `Vmin_31_perron_axiom` can be replaced by `diagDefect_o` without weakening anything. -/
+theorem Vmin_31_perron_stmt_iff_diagDefect_o :
+    (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) ↔ diagDefect_o :=
+  ⟨fun h => pairZre_o_iff_diagDefect_o.mp (pairZre_o_of_Vmin_31_perron_stmt h),
+   Vmin_31_perron_of_diagDefect_o⟩
+
 end Goldbach.TypeIReduction

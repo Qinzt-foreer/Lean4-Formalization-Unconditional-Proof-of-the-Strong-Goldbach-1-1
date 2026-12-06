@@ -923,3 +923,23 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 `#print axioms Goldbach.TypeIReduction.Vmin_31_perron_of_diagDefect_o` →
 `[pnt_effective, propext, Classical.choice, Quot.sound]`（**不含** `Vmin_31_perron_axiom`）。
 顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动；项级 `sorry` = 0。
+
+---
+
+## §2jj 归约链打包成一条可机检的等价式
+
+追加于 `Goldbach/PerronTypeIReduction.lean`（namespace `Goldbach.TypeIReduction`，+21 行）：
+
+- `smoothLayer_o_iff_pairResidual_o`、`pairResidual_o_iff_pairZre_o`、`pairZre_o_iff_diagDefect_o`
+  —— §2ee / §2gg / §2ii 两个方向的打包。
+- `Vmin_31_perron_stmt_iff_diagDefect_o`：**`Vmin_31_perron_axiom` 的语句 ⟺ `diagDefect_o`**，
+  两个方向都不引用该公理（依赖仅 `[pnt_effective, propext, Classical.choice, Quot.sound]`）。
+
+即：`Vmin_31_perron_axiom` 可以等价替换为一条**只含显式系数**的估计
+`Σ_{j∈[2−N,N]} κ(N,j)·(convDiag N (N+j) − Σ_{ρ∈zetaZeros} ζ′零重数/(L·ρ)·(N+j)^ρ) = o(N/log N)`，
+不削弱任何东西；剩下的工作全部集中在"逐点 Perron 缺陷的主项相消"（论文 §19.5）。
+
+实测：`lake build` → `Build completed successfully (8801 jobs)`；项级 `sorry` = 0；
+`#print axioms Goldbach.TypeIReduction.Vmin_31_perron_stmt_iff_diagDefect_o` →
+`[pnt_effective, propext, Classical.choice, Quot.sound]`（不含 `Vmin_31_perron_axiom`）；
+顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
