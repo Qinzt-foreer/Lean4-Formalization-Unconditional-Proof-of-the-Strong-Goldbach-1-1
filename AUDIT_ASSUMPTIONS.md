@@ -642,3 +642,36 @@ kernel exists. That is the first thing to test next: try
 
 验证：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error，`sorry` 计数 0；
 公理未删除、未削弱（`Vmin_31_perron_axiom` 仍在最终依赖列表中）。
+
+## §2aa 论文 Appendix B.3 的"截断 Perron 表示"一半**已经是定理**
+
+读码关键点：`Chapter16_LaplaceMellin.lean:26` 里
+`V31 N := VminComp (majorArcs N) N 3 1` 是**定义级相等**，而仓库早已证明
+
+    PerronCenteredTruncation.lean:430 centeredPerronPhi_truncation_endpoint_paper_tendsto :
+      ‖centeredPerronPhi N (2 + perronEps N / 2) (N ^ (4 + perronEps N)) − V31 N‖ = o(N / log N)
+
+（实测 `#print axioms` 只依赖 `propext / Classical.choice / Quot.sound`，**不依赖
+`Vmin_31_perron_axiom`**，因此无循环论证）。把它与 `major_eq_conv_sub`
+（`PerronD31.lean:8328`：主弧积分 = 卷积 − `VminComp`）拼接，得到本次新增定理
+
+    convD31_sub_major_eq_centeredAlt_o :
+      ‖convD31 N − majorInt N − centeredPerronAlt N‖ = o(N / log N)
+
+于是 §2z 的 `Vmin_31_perron_of_centeredAlt` 不再需要这条假设，剩余唯一缺口命名为
+
+    centeredPerronPhi_R1_o : ‖centeredPerronAlt N − R1 N‖ = o(N / log N)
+    Vmin_31_of_centeredPerronPhi_R1 : centeredPerronPhi_R1_o → (Vmin_31_perron_axiom 的结论)
+
+**诚实结论**：因为 `V31 = VminComp` 是定义级，且 Perron 表示方向已被证明，
+`centeredPerronPhi_R1_o` 与原公理**互相等价**（另一方向由
+`convD31_sub_major_eq_centeredAlt_o` + 三角不等式给出）。所以这一步没有减少假设数量，
+但它把公理的**实际数学内容**精确定位为"围道移动后的极点贡献 = `R1`"这**一个**半边
+（Perron 反转半边已完工），并且给出了候选起点：
+`Chapter19b_V31Major.lean:541 V31_sub_R1_eq_sum_convDiag`（已证、公理干净）把
+`V31 − R1` 写成显式和式，`Chapter19b_V31Major.lean:244/514/641` 是同族变形。
+
+本次改动：`Goldbach/PerronTypeIReduction.lean` 顶部新增
+`import Goldbach.PerronCenteredTruncation`（无环，该模块只 import `Goldbach.PerronCenteredR1`），
+`centeredPerronAlt` 由 private 改为公开，新增上述 3 条声明。
+验证：`lake env lean` 0 error、`sorry` 计数 0；公理未删除、未削弱。

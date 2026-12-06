@@ -1,4 +1,5 @@
 import Goldbach.Chapter20b_TypeITargets
+import Goldbach.PerronCenteredTruncation
 import Goldbach.Chapter15_TypeIEstimate
 import Goldbach.Chapter16_LaplaceMellin
 import Goldbach.Chapter19_ZeroResidual
@@ -1845,7 +1846,7 @@ theorem Vmin_31_of_d31_perronInversion_and_major (h : d31_perronInversion_o)
 
 
 /--  §2z：论文标准 Perron 核（带 `1/s`）版本的截断反转对象。 -/
-private noncomputable def centeredPerronAlt (N : ℕ) : ℂ :=
+noncomputable def centeredPerronAlt (N : ℕ) : ℂ :=
   centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
 
 /--  §2z：用带 `1/s` 的标准 Perron 核改写的同型归约。两条假设分别对应已有的
@@ -1876,5 +1877,44 @@ theorem Vmin_31_perron_of_centeredAlt (h : Tendsto (fun N : ℕ =>
     ring
   rw [hne]
   exact norm_add_le _ _
+
+
+/--  §2aa：卷积侧的截断 Perron 表示**不需要假设** —— 它就是
+    `PerronCenteredTruncation.lean:430 centeredPerronPhi_truncation_endpoint_paper_tendsto`，
+    因为 `V31 N = VminComp (majorArcs N) N 3 1`（定义级，`Chapter16_LaplaceMellin.lean:26`）
+    且 `convD31 N − majorInt N = VminComp (majorArcs N) N 3 1`（`major_eq_conv_sub`）。 -/
+theorem convD31_sub_major_eq_centeredAlt_o :
+    Tendsto (fun N : ℕ => ‖convD31 N - majorInt N - centeredPerronAlt N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have heq : ∀ N : ℕ, convD31 N - majorInt N = VminComp (majorArcs N) N 3 1 := by
+    intro N
+    unfold convD31 majorInt
+    rw [major_eq_conv_sub]
+    abel
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖convD31 N - majorInt N - centeredPerronAlt N‖ / ((N : ℝ) / logN N))
+    ?_ centeredPerronPhi_truncation_endpoint_paper_tendsto
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  have hrew : ((N : ℝ) / Real.log ↑N) = ((N : ℝ) / logN N) := rfl
+  try rw [hrew]
+  rw [heq N]
+  refine div_le_div_of_nonneg_right ?_ hden
+  exact (norm_sub_rev (V31 N) (centeredPerronAlt N)).le
+
+/--  §2aa：唯一剩余的 Perron 缺口——留数侧
+    `centeredPerronAlt N = R1 N + o(N / log N)`。 -/
+noncomputable def centeredPerronPhi_R1_o : Prop :=
+  Tendsto (fun N : ℕ => ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/--  §2aa：`Vmin_31_perron_axiom` 的结论现在只依赖那一条留数侧缺口。 -/
+theorem Vmin_31_of_centeredPerronPhi_R1 (h : centeredPerronPhi_R1_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_centeredAlt convD31_sub_major_eq_centeredAlt_o h
 
 end Goldbach.TypeIReduction
