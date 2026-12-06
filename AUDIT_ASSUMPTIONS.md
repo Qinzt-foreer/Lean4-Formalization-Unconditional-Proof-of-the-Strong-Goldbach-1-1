@@ -1791,3 +1791,33 @@ theorems is not achieved.
 `#print axioms` measured for all three: `[pnt_effective, propext, Classical.choice, Quot.sound]`
 (the assembly theorem additionally shows `siegel_walfisz` and `vinogradov_korobov_L_bound`).
 The five Perron/Type-I axioms remain declared, verbatim, and unproven — `convDiagL1_o` is still open.
+
+## STOP POINT 2026-12-06T18:37Z (session handoff, goal not complete)
+
+Repository state: `f0bf198` on branch `perron-typei-on-main`, working tree clean apart from the four
+files deliberately kept untracked (`Chapter12n_VminMajor.lean.bak`, `Check.lean`,
+`Goldbach/_frag2.lean`, `Goldbach/_frag_remainder.lean`). `lake build` = 8801 jobs, success. `sorry`
+in `Goldbach/*.lean` = the single docstring word in Chapter19; no tactic-mode `sorry` anywhere.
+Nothing was pushed.
+
+Verified this session (all by `#print axioms`, not by argument):
+`perronConvRight_o`, `perronConvRight_sub_R1_o`, `contourShift_o_of_convDiag_o`,
+`convDiag_norm_le_totalL1`, `convDiag_o_of_L1`, `fsmallL2_o_sqrt`, `ftailL2_o_tail`,
+`L2normSq_E1_le` — logical axioms only (plus `pnt_effective` where PNT is genuinely used).
+`strong_goldbach_of_named_gaps_convDiag` — `pnt_effective, siegel_walfisz,
+vinogradov_korobov_L_bound` + logical axioms only.
+
+Open in order of cost (cheapest first), each a concrete Prop with its inputs named:
+1. `convDiagL1_o` — `Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖ = o(N / logN N)`. Inputs: `D31Coeff` factors as
+   `vaughanLambda3 · rhoWeight`; `Chapter19b_V31Major.lean:291 convDiag`, `:417 convCum_eq_total`,
+   `:660 convCum_eq_half`. Pure finite-sum `ℓ¹` bookkeeping, no complex analysis.
+2. `cminComp_o` × 9 (`compNine`) — the `C_𝔪` components; `Cmin_o_of_N` is no longer needed for the
+   tail half (§2ccc proved `cminSmall_o`).
+3. `d11Diag_o`, `v11MajorArc_o`, `rConvV21Zero_o`, `v21MajorArc_o` — the `(1,1)`/`(2,1)` components;
+   these are currently the only place `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL` are used.
+4. `v31MajorArc_o` — needs the §17–§18 Ramanujan/pole-cancellation expansion; proved **unreachable**
+   by full-interval `L²` bounds (§2eee arithmetic), so budget for a real §16/§17 construction here.
+5. `centeredPerronPhi_R1_o` — residue-side identification, paper §18.4b–§19.2.
+
+Anti-goals recorded so they are not retried: `endpointSum_o` (`y³` growth) and the
+Cauchy–Schwarz-only route to `v31MajorArc_o` (majorant diverges like `(1+log N)^{3/2} log² N`).
