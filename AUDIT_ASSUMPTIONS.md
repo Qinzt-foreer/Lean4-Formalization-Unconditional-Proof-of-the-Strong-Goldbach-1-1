@@ -2360,3 +2360,26 @@ Probe notes: the Mathlib name here is `intervalIntegral.norm_integral_le_abs_int
 (`intervalIntegral.norm_integral` does not exist); `norm_real` turns `‖(r : ℂ)‖` into `‖r‖`, so
 `Real.norm_eq_abs` + `abs_of_pos Real.pi_pos` are still needed; splicing a probe file into PTIR must cut
 **before** the trailing `#print axioms` lines, which otherwise travel into the module and break the build.
+
+## §2yyy (2026-12-06) - integrability preconditions for the shifted-line comparison
+
+Four declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5183 lines), all measured
+`#print axioms` = `[propext, Classical.choice, Quot.sound]` (probe output grepped for `sorryAx`: 0 hits):
+
+* `continuous_residuePhi_line (N) (c)` - `Φ_N` is continuous along *every* vertical line, from
+  `residuePhi_eq_perron_series` (§2rrr) + `continuous_perronNum`.
+* `intervalIntegrable_residuePhi_line (N) (c) (T)` - the same on `[-T, T]`, no restriction at all.
+* `intervalIntegrable_residuePhi_mul_tildeD31_line (N) (hN : 3 ≤ N) (T)` - the actual Perron integrand
+  `tildeD31 N · Φ_N` is interval-integrable along `Re s = perronC N`, using §2uuu's
+  `continuous_tildeD31_line` with `perronC_gt_two`.
+* `intervalIntegrable_norm_product_tildeD31_residuePhi (N) (hN : 3 ≤ N) (T)` - the real-valued product
+  of norms, which is the right-hand side the L¹ comparison needs.
+
+These are precisely the side conditions that `intervalIntegral` monotonicity lemmas demand before one can
+replace `‖tildeD31 N(c+it) · Φ_N(c+it)‖` under the integral sign by any pointwise bound, i.e. before
+§2xxx + §2xxx-norm-bound + §2www can be chained into a shifted-line estimate.
+
+Not proved here, still open: the monotonicity chain itself (the Mathlib name for the interval-integral
+`f ≤ g → ∫ f ≤ ∫ g` step with explicit `hab`/integrability arguments was not pinned down this turn and was
+deliberately not guessed at), any bound on `‖tildeD31 N‖` along the line, and hence `contourShift_o`,
+`diagSlice_o`, `v31MajorArc_o`. The four retained axioms are untouched.
