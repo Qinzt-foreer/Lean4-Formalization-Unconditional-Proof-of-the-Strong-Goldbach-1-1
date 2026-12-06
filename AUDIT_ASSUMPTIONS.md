@@ -2309,3 +2309,27 @@ evaluate any kernel, does not bound `(N+k)^(perronC N - 2)`, and does not prove 
 * `rw [perronNum_line_relax]` leaves `case c₀ ⊢ ℝ` when the target literal `2` is a coercion
   `↑(2 : ℝ)`; write `(2 : ℂ)` at the use site (and state the lemma over `ℂ` lines) to make the
   pattern rigid.
+
+## §2www (2026-12-06) - the cost of the line shift is computed
+
+Four further declarations in `Goldbach/PerronTypeIReduction.lean` (now 5086 lines), all measured
+`#print axioms` = `[propext, Classical.choice, Quot.sound]`:
+
+* `norm_perronNum_eq_rpow (x : ℝ) (hx : 0 < x) (s : ℂ) : ‖perronNum x s‖ = x ^ s.re` - the imaginary
+  part of the exponent contributes no size (paper: the oscillation is norm-free).
+* `perronC_sub_two (N : ℕ) : perronC N - 2 = Real.log (logN N) / logN N` - the concrete exponent of the
+  chosen Perron centre (from the definition of `perronC`, no input).
+* `norm_perronNum_line_weight` - the same for the actual weight `(N+k)^{perronC N - 2}` appearing in
+  §2vvv's `perronConvRight_eq_sum_line_two`, using `phi_base_pos` for `N + k > 0`.
+* `perronNum_line_weight_le (N) (hN : 3 ≤ N) (k) (hk)` - `‖(N+k)^{perronC N - 2}‖ ≤ (2N)^{perronC N - 2}`
+  via `Real.rpow_le_rpow` with the exponent non-negative by `perronC_gt_two`.
+
+Boundary, stated plainly: this bounds only the *weight* produced by the relabelling. It does not bound
+`tildeD31 N` on the line, does not perform the Cauchy shift, and does not touch `contourShift_o`,
+`diagSlice_o`, `v31MajorArc_o`, `rConvV21Zero_o`, `cminComp_o`/`cminSmall_o`. The four retained axioms
+(`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) are still present verbatim
+and still unproved; they are simply cited nowhere in §2ppp-§2www.
+
+Probe notes: `omega` cannot see through `k ∈ Finset.Icc a b` (destructure with `Finset.mem_Icc.mp`
+first, or reuse `phi_base_pos`); `(2 : ℂ).re` is not reached by `simp only [Complex.sub_re,
+Complex.ofReal_re]` - supply `have htwo : ((2 : ℂ)).re = (2 : ℝ) := by simp` and `rw` it.

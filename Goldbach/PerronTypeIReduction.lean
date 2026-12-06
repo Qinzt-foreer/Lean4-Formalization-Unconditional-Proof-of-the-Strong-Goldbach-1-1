@@ -5035,4 +5035,52 @@ theorem perronConvRight_eq_sum_line_two (N : ℕ) :
         rw [perronNum_line_relax _ _ t (2 : ℂ), mul_assoc]))
   rw [intervalIntegral.integral_congr (fun t _ => hb t)]
 
+
+/-! ## §2www - the size of the line-relabelling weight
+
+§2vvv moved the Dirichlet factor to the line `c₀` at the price of the coefficient factor
+`x^{c-c₀}`. `norm_perronNum_eq_rpow` computes the modulus of `perronNum`: for `x > 0`,
+`‖x^s‖ = x^{Re s}`, i.e. the imaginary part contributes nothing (the paper's oscillation is
+norm-free). `perronC_sub_two` records the concrete value of the exponent for the chosen centre,
+`perronC N - 2 = log(logN N) / logN N`, and `perronNum_line_weight_le` bounds each term's weight by
+`(2N)^{log(logN)/logN}` - the quantity the shifted-line estimate must control.
+
+This is the "cost of the shift" side of Appendix B §15: it is why moving from `Re s = perronC N` to
+`Re s = 2` is cheap (the weight grows slower than any power of `N`), and it is proved here without any
+Perron axiom, any contour integration, and any of the four retained axioms. -/
+theorem norm_perronNum_eq_rpow (x : ℝ) (hx : 0 < x) (s : ℂ) :
+    ‖perronNum x s‖ = x ^ s.re := by
+  unfold perronNum
+  rw [Complex.norm_exp]
+  have he : (s * (Real.log x : ℂ)).re = s.re * Real.log x := by
+    simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+  rw [he, Real.rpow_def_of_pos hx, mul_comm]
+
+lemma perronC_sub_two (N : ℕ) : perronC N - 2 = Real.log (logN N) / logN N := by
+  rw [perronC]
+  ring
+
+theorem norm_perronNum_line_weight (N : ℕ) (k : ℤ)
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) :
+    ‖perronNum ((N : ℝ) + k) (perronC N - 2)‖ = ((N : ℝ) + k) ^ (perronC N - 2) := by
+  classical
+  have htwo : ((2 : ℂ)).re = (2 : ℝ) := by simp
+  rw [norm_perronNum_eq_rpow _ (phi_base_pos N k hk), Complex.sub_re, Complex.ofReal_re, htwo]
+
+theorem perronNum_line_weight_le (N : ℕ) (hN : 3 ≤ N) (k : ℤ)
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) :
+    ‖perronNum ((N : ℝ) + k) (perronC N - 2)‖ ≤ ((2 : ℝ) * N) ^ (perronC N - 2) := by
+  classical
+  rw [norm_perronNum_line_weight N k hk]
+  have hpos : (0 : ℝ) ≤ (N : ℝ) + k := le_of_lt (phi_base_pos N k hk)
+  have hle : (N : ℝ) + k ≤ 2 * N := by
+    have hk' := (Finset.mem_Icc.mp hk).2
+    have : (N : ℤ) + k ≤ 2 * N := by
+      have : (k : ℤ) ≤ N := hk'
+      omega
+    exact_mod_cast this
+  have hexp : 0 ≤ perronC N - 2 := by
+    linarith [perronC_gt_two N hN]
+  exact Real.rpow_le_rpow hpos hle hexp
+
 end Goldbach.TypeIReduction
