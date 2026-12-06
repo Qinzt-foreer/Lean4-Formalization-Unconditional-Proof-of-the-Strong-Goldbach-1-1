@@ -2476,3 +2476,22 @@ Lean 坑（本轮实测）：
   “invalid 'by' tactic, expected type has not been provided”。
 - `min`/`max` 化简：`rw [min_eq_left hab, max_eq_right hab] at h1` 后用 `lt_trans ha h1.1`，
   `lt_of_lt_of_le ha h1.1` 会因 `a < x.re` vs `a ≤ x.re` 失配。
+
+## 下一步草案（§2aad，**未进仓库**，草稿在 `/tmp/chk_aad_draft.lean`）
+
+想把 §2aac 的 `vertSegAsym_tildePhi_shift` 打包成 `perronConvRight` 的“换线恒等式”
+`perronConvRight N * (2πi) - vertSegAsym (tildeD31·Φ) c (-A) A = ∫_{c}^{perronC N} (上水平) - ∫_{c}^{perronC N} (下水平)`
+（`A = N·logN N`，`2 < c ≤ perronC N`），并由此得
+`‖perronConvRight N‖ * 2π ≤ ‖竖线 c‖ + ‖上水平积分‖ + ‖下水平积分‖`。
+
+本轮**未通过**，卡在两处纯语法层面（数学上没有障碍，声明本身也无 `sorry`）：
+1. `field_simp` 会把积分号内的 `x + ↑A * I` 归一化成 `x + I * ↑↑N * ↑(logN N)`，
+   与 `vertSegAsym_tildePhi_shift` 产生的 `x + ↑(↑N * logN N) * I` **可defeq但不同形**，
+   于是 `exact`/`ring` 都失败（`ring` 把 `∫` 当原子）。下一步应改用
+   `refine (h.trans ?_)` + `congr 1` + `intervalIntegral.integral_congr (fun x => congrArg _ (by ring))`。
+2. 本 Mathlib 版本里 `div_mul_cancel _ hden` 的参数形状与 `V / den * den` 不匹配
+   （`rw` 报 “did not find an occurrence of `?a / ?b * ?b`”），需先 `#check @div_mul_cancel`
+   确认可显式参数个数，或改走 `conv_lhs => enter [1,1]`。
+
+仓库当前状态＝§2aac 提交 `3e46c1f`：`lake build` 通过、PTIR `sorry` 计数 0、
+`Check.lean`（未跟踪）恢复为已验证的 §2aac 探针。
