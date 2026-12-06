@@ -2903,3 +2903,29 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
    + `filter_upwards` + `div_le_div_of_nonneg_right hp hden.le` + `field_simp [hNpos.ne', (by linarith : logN N ≠ 0)]`，
    把两条（正/负）相加即得 `perronHSegNorm_o c`（**不引入任何新公理**，依赖集只含既有 `pnt_effective` 链）。
 4. 然后 §2aal 的 `vertSegAsym_model_line_o_of_perronHSegNorm_o` 直接给出模型竖线 `o(N/logN)`。
+### §2aan 续（同一轮）：入库了左端点一般化引理，并发现一条**前提条件错误**
+
+1. **已入库** `d225a20`：`Goldbach.TypeIReduction.horizontal_perronC_bound_of_abs_height_left`
+   （299 行拷贝，把 `PerronD31.lean:6573–6863` 下端点 `0` 变成变量 `c`，
+   三处 `(C - 0) = C` 的等式步换成独立 `have hmon` + `mul_le_mul_of_nonneg_left hmon …`；
+   方向必须是 `left`，因为 `hmon` 的未知前缀在左）。全量 `lake build` = 8801 jobs 通过，
+   无新公理、无 `sorry`。
+2. **重要发现（读 `Goldbach/PerronD31.lean:6487`）**：
+   `noncomputable def perronC (N : ℕ) : ℝ := 2 + Real.log (logN N) / logN N`，
+   故 `perronC N ↓ 2`。于是 §2aaj / §2aal / §2aam 里形如
+   `(hc : (2 : ℝ) < c) (hev : ∀ᶠ N in atTop, c ≤ perronC N)` 的假设对**任何固定 `c > 2` 都是假的**
+   （区间 `[c, perronC N]` 最终为空）。这三条定理本身没错（是条件式），
+   但**不能**用固定 abscissa 实例化——这是本轮之前未察觉的前提错误，必须记录。
+   可用情形只有两种：(i) 沿 N-相关 abscissa `c N ∈ (2, perronC N]`（本引理逐 N 成立，可直接代入）；
+   (ii) 检查上游 `perronConvRight_line_shift_diff` 等是否真的用到 `2 < c` 的严格性，
+   若能弱化为 `2 ≤ c`，则固定 `c = 2` 可用（`2 ≤ perronC N` 对 `N ≥ 3` 成立）。
+3. **`perronHSegNorm_o 2` 的候选证明已写到探针**（未入库，剩 4 处 tactic 细节：
+   一个多余 `ring`、两个 `hsne` 占位符没接到对应 `·` bullet、一处显式实参顺序不匹配）。
+   探针文本存于 `/tmp/hseg_left_probe.lean`，包含
+   `hseg_left_bound_aux` / `hseg_left_bound_two_eventually` /
+   `hseg_left_pos_tendsto_div_NL` / `hseg_left_neg_tendsto_div_NL` / `perronHSegNorm_o_two`。
+   探针里 `#print axioms` 显示
+   `perronHSegNorm_o_two` 目前含 `sorryAx`（占位未闭合），因此**依纪律不得入库**；
+   除 `sorryAx` 外只依赖 `pnt_effective`（经由既有 `tendsto_paramP_log4_div_N` 链）。
+   注意：即便闭合，它给出的是 `c = 2` 处的 `perronHSegNorm_o`，
+   仍受第 2 条限制，不能直接喂给 §2aal 的 `vertSegAsym_model_line_o_of_perronHSegNorm_o`。
