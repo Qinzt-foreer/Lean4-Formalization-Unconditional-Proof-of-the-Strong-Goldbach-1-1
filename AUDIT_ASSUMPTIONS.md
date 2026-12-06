@@ -2495,3 +2495,24 @@ Lean 坑（本轮实测）：
 
 仓库当前状态＝§2aac 提交 `3e46c1f`：`lake build` 通过、PTIR `sorry` 计数 0、
 `Check.lean`（未跟踪）恢复为已验证的 §2aac 探针。
+
+### §2aad 复测（本轮，仍未进仓库）
+
+- `perronDen_ne_zero : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0` **已跑通**，
+  `#print axioms = [propext, Classical.choice, Quot.sound]`。证明：
+  `mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')) Complex.I_ne_zero`。
+- `perronConvRight_line_shift_diff`（`perronConvRight N * (2πi) − vertSegAsym(·,c) = 上水平积分 − 下水平积分`）
+  仍未闭合。已排除的原因：
+  1. `inv_mul_cancel` 在本 Mathlib 的**第一个显式参数是类型**（不是 `≠ 0` 证明），
+     故 `rw [...]` 链报 “sort Prop vs Type” 失配；改用 `field_simp [perronDen_ne_zero]`
+     证明 `∀ V, V / den * den = V` 这一独立 `have` 是**可行**的（`V/den*den` 能被正确抵消，
+     不会顺带归一化积分内部）。
+  2. 剩下的**唯一**障碍是实→复提升的形状：`vertSegAsym_tildePhi_shift` 在
+     `T := (N : ℝ) * logN N` 处产生 `↑(↑N * logN N) * I`，而语句里写
+     `((N : ℝ) * logN N) * I` 或 `(((N : ℝ) * logN N) : ℂ) * I` 分别得到
+     `↑↑N * ↑(logN N) * I` / `-(↑(↑N * logN N)) * I`。二者 defeq 但 `exact`/`ring`
+     （把 `∫` 视为原子）都拒收。
+  下一步（明确的修法，未做）：不再逐字符对齐，而用
+  `refine (vertSegAsym_tildePhi_shift N hc hcb ((N : ℝ) * logN N)).trans ?_` +
+  `congr 1` + `intervalIntegral.integral_congr (fun x => congrArg (fun w => tildeD31 N w * residuePhi N w) (by simp [Complex.ofReal_mul]; ring))`，
+  即把“被积函数自变量的 coercion 形状差”显式用 `simp [Complex.ofReal_mul, Complex.ofReal_neg]`+`ring` 吸收。
