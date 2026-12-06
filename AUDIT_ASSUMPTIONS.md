@@ -2333,3 +2333,30 @@ and still unproved; they are simply cited nowhere in §2ppp-§2www.
 Probe notes: `omega` cannot see through `k ∈ Finset.Icc a b` (destructure with `Finset.mem_Icc.mp`
 first, or reuse `phi_base_pos`); `(2 : ℂ).re` is not reached by `simp only [Complex.sub_re,
 Complex.ofReal_re]` - supply `have htwo : ((2 : ℂ)).re = (2 : ℝ) := by simp` and `rw` it.
+
+## §2xxx (2026-12-06) - norm bounds read off the representation
+
+Two declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5133 lines), both measured
+`#print axioms` = `[propext, Classical.choice, Quot.sound]`:
+
+* `norm_residuePhi_le (N) (s)` - `‖Φ_N(s)‖ ≤ Σ_k |κ(N,k)/(N+k)| · (N+k)^{Re s}`, from
+  `residuePhi_eq_perron_series` (§2rrr) + `norm_sum_le` + `norm_perronNum_eq_rpow` (§2www). The bound
+  sees only the line `Re s`, not the height - the exact sense in which the residue factor's size is a
+  function of the abscissa.
+* `norm_perronConvRight_le_integral (N)` - `‖perronConvRight N‖ ≤ (∫_{-A}^{A} ‖tildeD31 N(c+it) ·
+  Φ_N(c+it)‖ dt) / (2π)` with **no hypothesis at all** (N = 0, 1, 2 included). Proved via
+  `norm_div`, `‖2πi‖ = 2π`, `norm_smul` with `‖I‖ = 1`, and
+  `intervalIntegral.norm_integral_le_abs_integral_norm`; the residual `abs` is dropped using
+  `intervalIntegral.integral_nonneg` after establishing `-A ≤ A` from `0 ≤ N · logN N`
+  (`logN N = Real.log N`, so the product is non-negative also at N = 0, 1).
+
+Not done (stated so the ledger is not over-read): `IntervalIntegrable` of the two factors on the
+segment (for N ≥ 3 it follows from `continuous_tildeD31_line` + continuity of `Φ_N`), any pointwise or
+`L¹` bound on `tildeD31 N`, and therefore the actual shifted-line comparison. A `norm_residuePhi_line_le`
+variant (the same bound with `(N+k)^c` instead of `(N+k)^{Re s}`) was attempted and **dropped** because
+it did not close; nothing from it is in the file.
+
+Probe notes: the Mathlib name here is `intervalIntegral.norm_integral_le_abs_integral_norm`
+(`intervalIntegral.norm_integral` does not exist); `norm_real` turns `‖(r : ℂ)‖` into `‖r‖`, so
+`Real.norm_eq_abs` + `abs_of_pos Real.pi_pos` are still needed; splicing a probe file into PTIR must cut
+**before** the trailing `#print axioms` lines, which otherwise travel into the module and break the build.

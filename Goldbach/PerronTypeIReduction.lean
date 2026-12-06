@@ -5083,4 +5083,51 @@ theorem perronNum_line_weight_le (N : ℕ) (hN : 3 ≤ N) (k : ℤ)
     linarith [perronC_gt_two N hN]
   exact Real.rpow_le_rpow hpos hle hexp
 
+
+/-! ## §2xxx - turning the representation into usable norm bounds
+
+`norm_residuePhi_le` bounds the residue-factor `Φ_N(s) = Σ_k κ(N,k)/(N+k) · (N+k)^s` by
+`Σ_k |κ(N,k)/(N+k)| · (N+k)^{Re s}`: by §2www the imaginary part contributes nothing, so the bound
+depends only on the line `Re s`. `norm_perronConvRight_le_integral` bounds the norm of the whole
+right Perron convolution by the `L¹`-norm of the integrand along the segment - no integrability
+hypothesis, since `norm_integral_le_abs_integral_norm` holds for the (possibly non-integrable)
+Bochner integral, and the outer `abs` is removed from the non-negative real integrand.
+
+Boundary: converting this into the shifted-line estimate still needs (i) `IntervalIntegrable` of both
+factors on the segment, which for `N ≥ 3` follows from `continuous_tildeD31_line`, and (ii) a pointwise
+or `L¹` bound on `tildeD31 N` along `Re s = perronC N`. Neither is done here. -/
+
+theorem norm_residuePhi_le (N : ℕ) (s : ℂ) :
+    ‖residuePhi N s‖ ≤ (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) N,
+        ‖(kappa N k : ℂ) / ((N : ℝ) + k)‖ * ((N : ℝ) + k) ^ s.re) := by
+  classical
+  rw [residuePhi_eq_perron_series]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun k hk => ?_))
+  rw [norm_mul, norm_perronNum_eq_rpow _ (phi_base_pos N k hk)]
+
+theorem norm_perronConvRight_le_integral (N : ℕ) :
+    ‖perronConvRight N‖
+      ≤ (∫ t in (-((N : ℝ) * logN N))..((N : ℝ) * logN N),
+            ‖tildeD31 N (perronC N + t * I) * residuePhi N (perronC N + t * I)‖) / (2 * Real.pi) := by
+  classical
+  have hpi : (0 : ℝ) < 2 * Real.pi := by positivity
+  have hden : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
+    rw [norm_mul, norm_mul, show ‖(2 : ℂ)‖ = (2 : ℝ) by norm_num, Complex.norm_I, norm_real,
+      mul_one, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  unfold perronConvRight vertSegAsym
+  rw [norm_div, hden, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  rw [norm_smul, Complex.norm_I, one_mul]
+  refine (intervalIntegral.norm_integral_le_abs_integral_norm).trans ?_
+  have hAB : -((N : ℝ) * logN N) ≤ (N : ℝ) * logN N := by
+    have h : 0 ≤ (N : ℝ) * logN N := by
+      rcases Nat.eq_zero_or_pos N with h0 | h1
+      · rw [h0]
+        simp
+      · exact mul_nonneg (by positivity)
+          (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N) : (1 : ℝ) ≤ N))
+    linarith
+  rw [abs_of_nonneg (intervalIntegral.integral_nonneg hAB (fun t _ => norm_nonneg _))]
+
+
 end Goldbach.TypeIReduction
