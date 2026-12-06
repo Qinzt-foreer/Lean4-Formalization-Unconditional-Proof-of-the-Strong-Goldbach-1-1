@@ -1103,3 +1103,22 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 `Vmin_11_stmt_of_named` 均只依赖 `[propext, Classical.choice, Quot.sound]`。
 四条顶层公理（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`）本身依旧保留、
 未被修改，顶层 `strong_goldbach_conjecture` 的公理集合不变。
+
+## §2pp  把 `(2,1)` 的整圆项化为纯算术系数（论文 §15.4 路线），2026-12-06
+
+在 `Goldbach/PerronTypeIReduction.lean` 追加 §2pp。
+
+新增定理（已验证、无 sorry、不依赖任何解析公理）：
+- **`integral01_F2E1_e_eq_rConvV21_zero`（新证明，无条件）**：整圆正交性给出
+  `∫₀¹ F2·E1·e(−Nα) dα = rConvV21 N 0 = Σ_{n+p=N} Λ₂(n)·ρ_p`。
+  按 Chapter20b 的 `integral01_F1E1_e_eq_rConvV11_zero` 同构克隆：用现成的逐点重索引引理
+  `F2_E1_e_reindex`（`Chapter20b_TypeITargets.lean:79`）+ `integral01_orthogonality` +
+  `intervalIntegral.integral_finsetSum` + `Finset.sum_eq_single`。
+- 新缺口命名 `rConvV21Zero_o : Prop` = `‖rConvV21 N 0‖ = o(N / logN)`（纯算术系数估计，未证，保留）。
+- **`v21WholeCircle_o_of_rConv`**：`rConvV21Zero_o ⟹ v21WholeCircle_o`（把 §2oo 的解析缺口换成算术缺口）。
+- **`Vmin_21_stmt_of_coeff_and_major`**：`rConvV21Zero_o ∧ v21MajorArc_o ⟹ Vmin_21_stmt`，
+  即公理 `Vmin_21_o_of_NL` 的语句现在被归约为「一条显式有限卷积系数上界 + 一条显式主弧积分估计」。
+
+审计（实测）：`lake build` → `Build completed successfully (8801 jobs)`；`sorry` 计数仍为 1（文档注释）；
+`#print axioms`：以上三条均只依赖 `[propext, Classical.choice, Quot.sound]`。
+公理 `Vmin_21_o_of_NL` 未被删除或修改，顶层 `strong_goldbach_conjecture` 的公理集合不变。

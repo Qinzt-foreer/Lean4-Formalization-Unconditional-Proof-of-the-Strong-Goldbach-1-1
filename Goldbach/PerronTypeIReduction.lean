@@ -2837,4 +2837,70 @@ theorem Vmin_21_stmt_of_wholecircle_and_major (hwhole : v21WholeCircle_o)
   exact norm_sub_le _ _
 
 
+/-! ## §2pp: the `(2,1)` whole-circle term is an arithmetic coefficient -/
+
+/-- Orthogonality on the full circle: `∫₀¹ F2·E1·e(−Nα) dα = c_0^{(2,1)} = rConvV21 N 0`.
+Clone of `integral01_F1E1_e_eq_rConvV11_zero` with the `(2,1)` reindexing lemma. Unconditional. -/
+lemma integral01_F2E1_e_eq_rConvV21_zero (N : ℕ) :
+    integral01 (fun α => F2 N α * E1 N α * e (-(N : ℝ) * α)) = rConvV21 N 0 := by
+  classical
+  unfold integral01
+  have hpt : ∀ α : ℝ, F2 N α * E1 N α * e (-(N : ℝ) * α)
+      = ∑ k ∈ Finset.range (2 * N + 1),
+          rConvV21 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) :=
+    fun α => F2_E1_e_reindex N α
+  simp_rw [hpt]
+  have hint : ∀ k ∈ Finset.range (2 * N + 1), IntervalIntegrable
+      (fun α : ℝ => rConvV21 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α))
+      MeasureTheory.volume (0 : ℝ) 1 := by
+    intro k hk
+    apply Continuous.intervalIntegrable
+    unfold e
+    fun_prop
+  rw [intervalIntegral.integral_finsetSum hint]
+  rw [Finset.sum_eq_single N]
+  · have hzero : ((N : ℤ) - (N : ℤ)) = 0 := by ring
+    rw [hzero, intervalIntegral.integral_const_mul]
+    rw [show (∫ x in (0 : ℝ)..1, e ((((0 : ℤ) : ℤ) : ℝ) * x)) = 1 from by
+      have := integral01_orthogonality 0
+      simpa [integral01] using this]
+    simp
+  · intro k hk hkne
+    rw [intervalIntegral.integral_const_mul]
+    have hne : ((k : ℤ) - (N : ℤ)) ≠ 0 := by
+      intro h
+      exact hkne (by omega)
+    rw [show (∫ x in (0 : ℝ)..1, e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * x)) = 0 from by
+      have := integral01_orthogonality ((k : ℤ) - (N : ℤ))
+      simp [integral01, hne] at this ⊢
+      exact this]
+    simp
+  · intro hN
+    rw [Finset.mem_range] at hN
+    omega
+
+/-- `rConvV21Zero_o` : the `(2,1)` zero-th additive convolution coefficient is `o(N / logN)`, i.e.
+`Σ_{n+p=N} Λ₂(n)·ρ_p = o(N / logN)` - a purely arithmetic statement (paper §15.4). -/
+noncomputable def rConvV21Zero_o : Prop :=
+  Tendsto (fun N : ℕ => ‖(rConvV21 N 0 : ℂ)‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- **The whole-circle half of `Vmin_21_o_of_NL` is arithmetic**: `rConvV21Zero_o` implies
+`v21WholeCircle_o`, by the full-circle orthogonality identity above. -/
+theorem v21WholeCircle_o_of_rConv (h : rConvV21Zero_o) : v21WholeCircle_o := by
+  classical
+  have hcongr : (fun N : ℕ =>
+        ‖integral01 (fun α => F2 N α * E1 N α * e (-(N : ℝ) * α))‖ / ((N : ℝ) / logN N))
+      =ᶠ[atTop] (fun N : ℕ => ‖(rConvV21 N 0 : ℂ)‖ / ((N : ℝ) / logN N)) := by
+    filter_upwards [eventually_ge_atTop 0] with N hN
+    rw [integral01_F2E1_e_eq_rConvV21_zero N]
+  exact h.congr' hcongr.symm
+
+/-- **`Vmin_21_o_of_NL` reduced to arithmetic plus a major-arc integral**: the axiom's statement follows
+from the explicit coefficient bound `rConvV21Zero_o` and the explicit major-arc estimate
+`v21MajorArc_o`. No axiom is used. -/
+theorem Vmin_21_stmt_of_coeff_and_major (hcoeff : rConvV21Zero_o) (hmajor : v21MajorArc_o) :
+    Vmin_21_stmt :=
+  Vmin_21_stmt_of_wholecircle_and_major (v21WholeCircle_o_of_rConv hcoeff) hmajor
+
+
 end Goldbach.TypeIReduction
