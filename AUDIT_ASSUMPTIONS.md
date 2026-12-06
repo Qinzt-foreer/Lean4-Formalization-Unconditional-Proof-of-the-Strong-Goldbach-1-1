@@ -456,3 +456,29 @@ port only my additive lemmas onto it (the §2t swap is 162 occurrences of *state
 changes which propositions are recorded, not merely their names), or keep mine and add the two
 vaughanU helper variants. Either way no new analysis is required; `Vmin_31_perron_axiom` and the
 §2r gap `typeIII_secondMoment_o` are untouched by this choice.
+
+## §2v: the exact remaining bridge to `Vmin_31_perron_axiom` (found while auditing §2u)
+
+`Goldbach/PerronCenteredContour.lean:542` holds a genuinely proved theorem, conditional only on
+the geometry of the contour:
+
+```
+centeredTildeD31_phi_contour_sub_R1_o_of_NL
+  (a b T : ℝ) (h2 : a < (2:ℂ).re ∧ (2:ℂ).re < b ∧ -T < (2:ℂ).im ∧ (2:ℂ).im < T)
+  (h1 : … (1:ℂ) …) (hρ : ∀ ρ ∈ zetaZeros, …) (h1ρ : ∀ ρ ∈ zetaZeros, …) :
+  Tendsto (fun N => ‖rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T / (2πi)
+      - centeredR1 N‖ / (N / logN N)) atTop (𝓝 0)
+```
+
+proved from `centeredNonR1_residue_o_of_NL` plus the residue identity
+`∮/(2πi) − centeredR1 = centeredExplicitResidue + centeredRhoResidue`. So the *residue* half of
+Appendix B's route is already a theorem, not an assumption. `Vmin_31_perron_axiom` differs from it
+by exactly one identification: replacing the rectangle boundary integral of
+`tildeD31 · centeredResiduePhiExt` by the finite Dirichlet-polynomial side `VminComp (majorArcs N) N 3 1`,
+and `centeredR1` by `R1`. That is the Perron-formula step, which the §2 chain already provides for
+the non-centered kernel (`perron_representation_axiom` is gone from
+`#print axioms strong_goldbach_conjecture`). The next concrete construction is therefore a
+centered version of that identification — same shape as §2h–§2n, with the centered kernel and
+these four geometric hypotheses discharged by choosing e.g. `a = 1/2`, `b = 3`, `T = N^(1+ε)`;
+it is the last step that could turn `Vmin_31_perron_axiom` into a theorem without any new analytic
+input beyond what is already in the repo.
