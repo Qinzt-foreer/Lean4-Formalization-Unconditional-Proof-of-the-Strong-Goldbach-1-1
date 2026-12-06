@@ -1,0 +1,1370 @@
+import Goldbach.Chapter20b_TypeITargets
+import Goldbach.Chapter15_TypeIEstimate
+import Goldbach.Chapter16_LaplaceMellin
+import Goldbach.Chapter19_ZeroResidual
+
+/-!
+# Reduction of the Type-I Perron axioms `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` (paper §15.3–§15.4)
+
+`Goldbach.Chapter20b_TypeITargets` postulates
+
+```
+axiom Vmin_11_o_of_NL : Tendsto (fun N => ‖VminComp (majorArcs N) N 1 1‖ / (N / logN N)) atTop (𝓝 0)
+axiom Vmin_21_o_of_NL : Tendsto (fun N => ‖VminComp (majorArcs N) N 2 1‖ / (N / logN N)) atTop (𝓝 0)
+```
+
+paper Theorems 15.7 and 15.9, whose stated route is "§15.3 Perron + residue cancellation".  The
+minor-arc integrals on the left are *not* independent complex-analysis assumptions either: the
+spectral representation lemmas `V11_spectral_kappa'` / `V21_spectral_kappa'` (already theorems of
+`Chapter20b_TypeITargets`, proved from `F1_E1_e_reindex` / `F2_E1_e_reindex`) identify them with
+finite sums of the explicit Vaughan convolution coefficients
+
+```
+rConvV11 N (k − N) = Σ_{m ≤ N, m ≤ k, k − m ≤ N} Λ₁(N,m)·ρ(N,k−m),
+rConvV21 N (k − N) = Σ_{m ≤ N, m ≤ k, k − m ≤ N} Λ₂(N,m)·ρ(N,k−m)
+```
+
+against the fixed minor-arc kernel `κ`.  This file records those equivalences and the resulting
+sufficient conditions — pointwise (`Σ_k ‖κ‖·‖c_k‖ = o(N/L)`), Cauchy–Schwarz/`ℓ²`
+(`√((2N+1)·Σ_k ‖c_k‖²) = o(N/L)`), and an arithmetic majorant in which only `Λ₁`/`Λ₂` and the prime
+weight `ρ` appear.  Every statement here is proved with no new axiom; the two axioms themselves are
+kept, unchanged, until the coefficient bounds are actually established. -/
+
+open scoped BigOperators Topology
+open Complex Filter Classical MeasureTheory
+
+noncomputable section
+
+namespace Goldbach.TypeIReduction
+
+/-- The spectral sum of the `(1,1)` coefficients: `Σ_k κ(k−N)·rConvV11 N (k−N)`. -/
+abbrev weightedR11 (N : ℕ) : ℂ :=
+  ∑ k ∈ Finset.range (2 * N + 1),
+    kappaComplex N ((k : ℤ) - (N : ℤ)) * rConvV11 N ((k : ℤ) - (N : ℤ))
+
+/-- The spectral sum of the `(2,1)` coefficients: `Σ_k κ(k−N)·rConvV21 N (k−N)`. -/
+abbrev weightedR21 (N : ℕ) : ℂ :=
+  ∑ k ∈ Finset.range (2 * N + 1),
+    kappaComplex N ((k : ℤ) - (N : ℤ)) * rConvV21 N ((k : ℤ) - (N : ℤ))
+
+private lemma eventually_den_nonneg :
+    ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+  exact_mod_cast hN
+
+/-! ## The axioms are the spectral coefficient estimates, definitionally -/
+
+/-- `V_m^{(1,1)}` *is* the `κ`-weighted spectral sum of the `(1,1)` coefficients
+(`V11_spectral_kappa'`): no minor-arc integral of a product of generating functions is left. -/
+theorem weightedR11_eq_Vmin11 (N : ℕ) : weightedR11 N = VminComp (majorArcs N) N 1 1 :=
+  (V11_spectral_kappa' N).symm
+
+/-- Same for `(2,1)` (`V21_spectral_kappa'`). -/
+theorem weightedR21_eq_Vmin21 (N : ℕ) : weightedR21 N = VminComp (majorArcs N) N 2 1 :=
+  (V21_spectral_kappa' N).symm
+
+/-- **Theorem 15.7 without the Perron/contour formulation.**  The `(1,1)` axiom is *equivalent* to
+the normalized spectral sum of the explicit coefficients tending to zero — a statement about
+`Finset.range`, `kappaComplex`, `rConvV11` and `logN` only. -/
+theorem Vmin_11_o_of_NL_iff_spectral :
+    (Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+        atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ => ‖weightedR11 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖weightedR11 N‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [weightedR11_eq_Vmin11]
+  rw [key]
+
+/-- Same equivalence for Theorem 15.9. -/
+theorem Vmin_21_o_of_NL_iff_spectral :
+    (Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+        atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ => ‖weightedR21 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖weightedR21 N‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [weightedR21_eq_Vmin21]
+  rw [key]
+
+/-! ## Pointwise and ℓ² sufficient conditions -/
+
+/-- Triangle inequality on the spectral sum. -/
+theorem weightedR11_norm_le_sum (N : ℕ) :
+    ‖weightedR11 N‖ ≤ ∑ k ∈ Finset.range (2 * N + 1),
+      ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ := by
+  unfold weightedR11
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => norm_mul_le _ _)
+
+/-- Triangle inequality on the `(2,1)` spectral sum. -/
+theorem weightedR21_norm_le_sum (N : ℕ) :
+    ‖weightedR21 N‖ ≤ ∑ k ∈ Finset.range (2 * N + 1),
+      ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ := by
+  unfold weightedR21
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => norm_mul_le _ _)
+
+/-- **Component-wise form of Theorem 15.7** (the shape of the paper's §19.5 analysis): the `(1,1)`
+axiom follows once the `|κ|`-weighted sum of the individual `(1,1)` coefficient defects is
+`o(N/L)`. -/
+theorem Vmin_11_o_of_NL_of_pointwise
+    (h : Tendsto (fun N : ℕ => (∑ k ∈ Finset.range (2 * N + 1),
+          ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖)
+          / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  (Vmin_11_o_of_NL_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedR11 N‖ / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hNden)]
+    exact div_le_div_of_nonneg_right (weightedR11_norm_le_sum N) hNden)
+
+/-- Component-wise form of Theorem 15.9. -/
+theorem Vmin_21_o_of_NL_of_pointwise
+    (h : Tendsto (fun N : ℕ => (∑ k ∈ Finset.range (2 * N + 1),
+          ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖)
+          / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  (Vmin_21_o_of_NL_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedR21 N‖ / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hNden)]
+    exact div_le_div_of_nonneg_right (weightedR21_norm_le_sum N) hNden)
+
+/-- The `ℓ²`-mass of the kernel over the spectral range is `≤ 2N+1`, by `‖κ‖ ≤ 1`. -/
+private lemma kappa_sq_sum_le_card (N : ℕ) :
+    ∑ k ∈ Finset.range (2 * N + 1), ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ ^ 2 ≤ ((2 * N + 1 : ℕ) : ℝ) := by
+  refine (Finset.sum_le_sum fun k _ =>
+    (sq_le_sq₀ (norm_nonneg _) (by norm_num)).mpr (norm_kappaComplex_le_one N _)).trans ?_
+  simp only [one_pow, Finset.sum_const, nsmul_eq_mul, mul_one]
+  rw [Finset.card_range]
+
+/-- **Cauchy–Schwarz for the spectral sum** (paper §15.3): the `(1,1)` minor-arc quantity is bounded
+by the `ℓ²`-norm of its coefficients against `√(2N+1)`. -/
+theorem weightedR11_norm_le_L2 (N : ℕ) :
+    ‖weightedR11 N‖
+      ≤ Real.sqrt (((2 * N + 1 : ℕ) : ℝ) * ∑ k ∈ Finset.range (2 * N + 1),
+          ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2) := by
+  set S := ∑ k ∈ Finset.range (2 * N + 1),
+    ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ with hSdef
+  have h1 : ‖weightedR11 N‖ ≤ S := weightedR11_norm_le_sum N
+  have hS0 : 0 ≤ S :=
+    Finset.sum_nonneg fun k _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hcs : S ^ 2 ≤ (∑ k ∈ Finset.range (2 * N + 1),
+      ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have hY : 0 ≤ ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_nonneg fun k _ => pow_two_nonneg _
+  have hfinal : S ^ 2 ≤ ((2 * N + 1 : ℕ) : ℝ)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    hcs.trans (mul_le_mul_of_nonneg_right (kappa_sq_sum_le_card N) hY)
+  exact h1.trans (Real.le_sqrt_of_sq_le hfinal)
+
+/-- Same for `(2,1)`. -/
+theorem weightedR21_norm_le_L2 (N : ℕ) :
+    ‖weightedR21 N‖
+      ≤ Real.sqrt (((2 * N + 1 : ℕ) : ℝ) * ∑ k ∈ Finset.range (2 * N + 1),
+          ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2) := by
+  set S := ∑ k ∈ Finset.range (2 * N + 1),
+    ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ with hSdef
+  have h1 : ‖weightedR21 N‖ ≤ S := weightedR21_norm_le_sum N
+  have hS0 : 0 ≤ S :=
+    Finset.sum_nonneg fun k _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hcs : S ^ 2 ≤ (∑ k ∈ Finset.range (2 * N + 1),
+      ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have hY : 0 ≤ ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_nonneg fun k _ => pow_two_nonneg _
+  have hfinal : S ^ 2 ≤ ((2 * N + 1 : ℕ) : ℝ)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    hcs.trans (mul_le_mul_of_nonneg_right (kappa_sq_sum_le_card N) hY)
+  exact h1.trans (Real.le_sqrt_of_sq_le hfinal)
+
+/-- **Theorem 15.7 from one `ℓ²` bound.**  The `(1,1)` axiom follows from
+`√((2N+1)·Σ_k ‖rConvV11 N (k−N)‖²) = o(N/L)` — a large-sieve/Vaughan shape, with the contour side
+already discharged. -/
+theorem Vmin_11_o_of_NL_of_L2
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (((2 * N + 1 : ℕ) : ℝ)
+          * ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+          / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  (Vmin_11_o_of_NL_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedR11 N‖ / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hNden)]
+    exact div_le_div_of_nonneg_right (weightedR11_norm_le_L2 N) hNden)
+
+/-- Theorem 15.9 from the analogous `(2,1)` `ℓ²` bound. -/
+theorem Vmin_21_o_of_NL_of_L2
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (((2 * N + 1 : ℕ) : ℝ)
+          * ∑ k ∈ Finset.range (2 * N + 1), ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+          / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  (Vmin_21_o_of_NL_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedR21 N‖ / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hNden)]
+    exact div_le_div_of_nonneg_right (weightedR21_norm_le_L2 N) hNden)
+
+/-! ## The coefficients are explicit finite Vaughan–prime convolutions -/
+
+/-- `rConvV11 N (k − N)` is a finite sum of products `Λ₁·ρ`: expanding the definition inside the
+norm bound leaves only `vaughanLambda1`, `rhoWeight` and `Finset.filter`. -/
+theorem rConvV11_norm_le_sum (N k : ℕ) :
+    ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ≤
+      ∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ => m ≤ k ∧ k - m ≤ N),
+        ‖(vaughanLambda1 N m : ℂ)‖ * ‖rhoWeight N (k - m)‖ := by
+  rw [← rConvV11_eq_sum N k]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ => norm_mul_le _ _)
+
+/-- The `(1,1)` coefficients are bounded by a plain arithmetic convolution sum; combined with
+`Vmin_11_o_of_NL_of_pointwise` this exhibits Theorem 15.7 as a bound on
+`Σ_k Σ_m ‖κ‖·‖Λ₁(N,m)‖·‖ρ(N,k−m)‖` — no minor-arc integral of a product of generating functions
+appears. -/
+theorem Vmin_11_o_of_NL_of_coeff
+    (h : Tendsto (fun N : ℕ => (∑ k ∈ Finset.range (2 * N + 1),
+          ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖
+            * ∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ => m ≤ k ∧ k - m ≤ N),
+                ‖(vaughanLambda1 N m : ℂ)‖ * ‖rhoWeight N (k - m)‖)
+          / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  Vmin_11_o_of_NL_of_pointwise (by
+    refine squeeze_zero_norm'
+      (f := fun N : ℕ => (∑ k ∈ Finset.range (2 * N + 1),
+          ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ * ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖)
+          / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs,
+      abs_of_nonneg (div_nonneg
+        (Finset.sum_nonneg fun k _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)) hNden)]
+    refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun k _ =>
+      mul_le_mul_of_nonneg_left (rConvV11_norm_le_sum N k) (norm_nonneg _)) hNden)
+
+/-! ## The `C`-side axioms: `C33_o_of_N` (Thm 19.7) and `C13_o_of_N` (Prop 21.6) -/
+
+/-- The spectral sum of the `(3,3)` coefficients. -/
+abbrev weightedC33 (N : ℕ) : ℂ :=
+  ∑ k ∈ Finset.range (2 * N + 1),
+    rConv33 N ((k : ℤ) - (N : ℤ)) * kappaComplex N ((k : ℤ) - (N : ℤ))
+
+/-- The spectral sum of the `(1,3)` coefficients. -/
+abbrev weightedC13 (N : ℕ) : ℂ :=
+  ∑ k ∈ Finset.range (2 * N + 1),
+    rConv13 N ((k : ℤ) - (N : ℤ)) * kappaComplex N ((k : ℤ) - (N : ℤ))
+
+/-- `C_m^{(3,3)}` *is* a finite spectral sum (`C33_spectral_kappa`). -/
+theorem weightedC33_eq_Cmin33 (N : ℕ) : weightedC33 N = CminComp (majorArcs N) N 3 3 :=
+  (C33_spectral_kappa N).symm
+
+/-- `C_m^{(1,3)}` *is* a finite spectral sum (`C13_spectral_kappa`). -/
+theorem weightedC13_eq_Cmin13 (N : ℕ) : weightedC13 N = CminComp (majorArcs N) N 1 3 :=
+  (C13_spectral_kappa N).symm
+
+/-- **Theorem 19.7 without the minor-arc integral.**  `C33_o_of_N` is *equivalent* to the normalized
+finite spectral sum of the `rConv33` coefficients tending to zero. -/
+theorem C33_o_of_N_iff_spectral :
+    (Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ => ‖weightedC33 N‖ / (N : ℝ)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ))
+      = (fun N : ℕ => ‖weightedC33 N‖ / (N : ℝ)) := by
+    funext N
+    rw [weightedC33_eq_Cmin33]
+  rw [key]
+
+/-- Same equivalence for Proposition 21.6. -/
+theorem C13_o_of_N_iff_spectral :
+    (Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ => ‖weightedC13 N‖ / (N : ℝ)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ))
+      = (fun N : ℕ => ‖weightedC13 N‖ / (N : ℝ)) := by
+    funext N
+    rw [weightedC13_eq_Cmin13]
+  rw [key]
+
+/-- Cauchy–Schwarz for the `(3,3)` spectral sum, using `‖κ‖ ≤ 1`. -/
+theorem weightedC33_norm_le_L2 (N : ℕ) :
+    ‖weightedC33 N‖ ≤ Real.sqrt (((2 * N + 1 : ℕ) : ℝ)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConv33 N ((k : ℤ) - (N : ℤ))‖ ^ 2) := by
+  set S := ∑ k ∈ Finset.range (2 * N + 1),
+    ‖rConv33 N ((k : ℤ) - (N : ℤ))‖ * ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ with hSdef
+  have h1 : ‖weightedC33 N‖ ≤ S := by
+    unfold weightedC33
+    exact (norm_sum_le _ _).trans
+      (Finset.sum_le_sum fun k _ => norm_mul_le _ _)
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun k _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hY : 0 ≤ ∑ k ∈ Finset.range (2 * N + 1), ‖rConv33 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_nonneg fun k _ => pow_two_nonneg _
+  have hcs : S ^ 2 ≤ (∑ k ∈ Finset.range (2 * N + 1), ‖rConv33 N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+      * ((2 * N + 1 : ℕ) : ℝ) :=
+    (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans
+      (mul_le_mul_of_nonneg_left (kappa_sq_sum_le_card N) hY)
+  have hgoal : S ^ 2 ≤ ((2 * N + 1 : ℕ) : ℝ)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConv33 N ((k : ℤ) - (N : ℤ))‖ ^ 2 := by
+    rw [mul_comm]
+    exact hcs
+  exact h1.trans (Real.le_sqrt_of_sq_le hgoal)
+
+/-- Cauchy–Schwarz for the `(1,3)` spectral sum. -/
+theorem weightedC13_norm_le_L2 (N : ℕ) :
+    ‖weightedC13 N‖ ≤ Real.sqrt (((2 * N + 1 : ℕ) : ℝ)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConv13 N ((k : ℤ) - (N : ℤ))‖ ^ 2) := by
+  set S := ∑ k ∈ Finset.range (2 * N + 1),
+    ‖rConv13 N ((k : ℤ) - (N : ℤ))‖ * ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ with hSdef
+  have h1 : ‖weightedC13 N‖ ≤ S := by
+    unfold weightedC13
+    exact (norm_sum_le _ _).trans
+      (Finset.sum_le_sum fun k _ => norm_mul_le _ _)
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun k _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hY : 0 ≤ ∑ k ∈ Finset.range (2 * N + 1), ‖rConv13 N ((k : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_nonneg fun k _ => pow_two_nonneg _
+  have hcs : S ^ 2 ≤ (∑ k ∈ Finset.range (2 * N + 1), ‖rConv13 N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+      * ((2 * N + 1 : ℕ) : ℝ) :=
+    (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans
+      (mul_le_mul_of_nonneg_left (kappa_sq_sum_le_card N) hY)
+  have hgoal : S ^ 2 ≤ ((2 * N + 1 : ℕ) : ℝ)
+      * ∑ k ∈ Finset.range (2 * N + 1), ‖rConv13 N ((k : ℤ) - (N : ℤ))‖ ^ 2 := by
+    rw [mul_comm]
+    exact hcs
+  exact h1.trans (Real.le_sqrt_of_sq_le hgoal)
+
+/-- **Theorem 19.7 from one `ℓ²` bound.**  `C33_o_of_N` follows from
+`√((2N+1)·Σ_k ‖rConv33 N (k−N)‖²) = o(N)`. -/
+theorem C33_o_of_N_of_L2
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (((2 * N + 1 : ℕ) : ℝ)
+          * ∑ k ∈ Finset.range (2 * N + 1), ‖rConv33 N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+          / (N : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
+  (C33_o_of_N_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedC33 N‖ / (N : ℝ)) ?_ h
+    filter_upwards [eventually_ge_atTop 0] with N hN
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (Nat.cast_nonneg N))]
+    exact div_le_div_of_nonneg_right (weightedC33_norm_le_L2 N) (Nat.cast_nonneg N))
+
+/-- Proposition 21.6 from the analogous `(1,3)` `ℓ²` bound. -/
+theorem C13_o_of_N_of_L2
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (((2 * N + 1 : ℕ) : ℝ)
+          * ∑ k ∈ Finset.range (2 * N + 1), ‖rConv13 N ((k : ℤ) - (N : ℤ))‖ ^ 2)
+          / (N : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) atTop (𝓝 0) :=
+  (C13_o_of_N_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedC13 N‖ / (N : ℝ)) ?_ h
+    filter_upwards [eventually_ge_atTop 0] with N hN
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (Nat.cast_nonneg N))]
+    exact div_le_div_of_nonneg_right (weightedC13_norm_le_L2 N) (Nat.cast_nonneg N))
+
+/-! ## The `C_𝔪` axiom (Theorem 19.8, §19.5): component expansion plus the `V`-tail -/
+
+/-- The nine Vaughan index pairs of `F₁,F₂,F₃`. -/
+abbrev compNine : Finset (ℕ × ℕ) :=
+  {(1,1), (1,2), (1,3), (2,1), (2,2), (2,3), (3,1), (3,2), (3,3)}
+
+/-- The `V`-tail in `F = F₁ + F₂ + F₃ + Fsmall` (`F_eq_F1_add_F2_add_F3_add_small`). -/
+abbrev Fsmall (N : ℕ) (α : ℝ) : ℂ :=
+  ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ)),
+    (vonMangoldt n : ℂ) * e (α * (n : ℝ))
+
+/-- The part of `C_𝔪` coming from the `V`-tail: `∫_𝔪 (F_s·(F−F_s) + (F−F_s)·F_s + F_s²)·e(−Nα)`. -/
+noncomputable def CminSmall (N : ℕ) : ℂ :=
+  minorArcIntegral (majorArcs N)
+    (fun α => ((F N α - Fsmall N α) * Fsmall N α + Fsmall N α * (F N α - Fsmall N α)
+      + Fsmall N α * Fsmall N α) * e (-(N : ℝ) * α))
+
+private lemma compNine_sum {β} [AddCommMonoid β] (g : ℕ → ℕ → β) :
+    ∑ p ∈ compNine, g p.1 p.2
+      = g 1 1 + g 1 2 + g 1 3 + g 2 1 + g 2 2 + g 2 3 + g 3 1 + g 3 2 + g 3 3 := by
+  classical
+  unfold compNine
+  simp
+  simp only [add_assoc]
+
+private lemma continuous_expo (N : ℕ) : Continuous (fun α : ℝ => e (-(N : ℝ) * α)) :=
+  continuous_e.comp (continuous_const.mul continuous_id)
+
+private lemma vaughanF_component_one (N : ℕ) (α : ℝ) :
+    vaughanF_component 1 N α = F1 N α := by
+  unfold vaughanF_component
+  simp
+
+private lemma vaughanF_component_two (N : ℕ) (α : ℝ) :
+    vaughanF_component 2 N α = F2 N α := by
+  unfold vaughanF_component
+  simp
+
+private lemma vaughanF_component_three (N : ℕ) (α : ℝ) :
+    vaughanF_component 3 N α = F3 N α := by
+  unfold vaughanF_component
+  simp
+
+private lemma continuous_vaughanF_component (i N : ℕ) :
+    Continuous (fun α : ℝ => vaughanF_component i N α) := by
+  classical
+  by_cases h1 : i = 1
+  · subst h1
+    convert continuous_F1 N using 1
+    funext α
+    exact (vaughanF_component_one N α).symm
+  · by_cases h2 : i = 2
+    · subst h2
+      convert continuous_F2 N using 1
+      funext α
+      exact (vaughanF_component_two N α).symm
+    · convert continuous_F3 N using 1
+      funext α
+      unfold vaughanF_component
+      rw [if_neg h1, if_neg h2]
+
+private lemma continuous_Fsmall (N : ℕ) : Continuous (fun α : ℝ => Fsmall N α) :=
+  continuous_finsetSum _ fun _ _ =>
+    continuous_const.mul (continuous_e.comp (continuous_id.mul continuous_const))
+
+private lemma integrand_F_expand (N : ℕ) (α : ℝ) :
+    F N α * F N α * e (-(N : ℝ) * α)
+      = (∑ p ∈ compNine,
+          vaughanF_component p.1 N α * vaughanF_component p.2 N α * e (-(N : ℝ) * α))
+        + ((F N α - Fsmall N α) * Fsmall N α + Fsmall N α * (F N α - Fsmall N α)
+            + Fsmall N α * Fsmall N α) * e (-(N : ℝ) * α) := by
+  classical
+  rw [compNine_sum (fun i j =>
+    vaughanF_component i N α * vaughanF_component j N α * e (-(N : ℝ) * α))]
+  rw [vaughanF_component_one N α, vaughanF_component_two N α, vaughanF_component_three N α]
+  rw [F_decomp_pt N α]
+  ring
+
+/-- **Component expansion of `C_𝔪`** (paper §19.5): `C_𝔪 = Σ_{i,j} C_𝔪^{(i,j)} + (V-tail)`. -/
+theorem Cmin_eq_components_add_small (N : ℕ) :
+    Cmin (majorArcs N) N
+      = (∑ p ∈ compNine, CminComp (majorArcs N) N p.1 p.2) + CminSmall N := by
+  classical
+  unfold Cmin CminComp CminSmall minorArcIntegral
+  have hmeas : MeasurableSet (Set.Icc (0 : ℝ) 1 \ majorArcs N) :=
+    measurableSet_Icc.diff (measurableSet_majorArcs N)
+  have hg (p : ℕ × ℕ) (hp : p ∈ compNine) :
+      Continuous (fun α : ℝ =>
+        vaughanF_component p.1 N α * vaughanF_component p.2 N α * e (-(N : ℝ) * α)) :=
+    (continuous_vaughanF_component p.1 N).mul (continuous_vaughanF_component p.2 N)
+      |>.mul (continuous_expo N)
+  have hf (p : ℕ × ℕ) (hp : p ∈ compNine) :
+      MeasureTheory.Integrable (fun α : ℝ =>
+        vaughanF_component p.1 N α * vaughanF_component p.2 N α * e (-(N : ℝ) * α))
+      (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1 \ majorArcs N)) :=
+    (hg p hp).continuousOn.integrableOn_compact isCompact_Icc |>.mono_set Set.sdiff_subset
+  have hI : MeasureTheory.IntegrableOn (fun α : ℝ => ∑ p ∈ compNine,
+      vaughanF_component p.1 N α * vaughanF_component p.2 N α * e (-(N : ℝ) * α))
+      (Set.Icc (0 : ℝ) 1 \ majorArcs N) := by
+    have hc : Continuous (fun α : ℝ => ∑ p ∈ compNine,
+        vaughanF_component p.1 N α * vaughanF_component p.2 N α * e (-(N : ℝ) * α)) :=
+      continuous_finsetSum _ hg
+    exact hc.continuousOn.integrableOn_compact isCompact_Icc |>.mono_set Set.sdiff_subset
+  have hJ : MeasureTheory.IntegrableOn
+      (fun α : ℝ => ((F N α - Fsmall N α) * Fsmall N α + Fsmall N α * (F N α - Fsmall N α)
+        + Fsmall N α * Fsmall N α) * e (-(N : ℝ) * α))
+      (Set.Icc (0 : ℝ) 1 \ majorArcs N) := by
+    have h1 : Continuous (fun α : ℝ => (F N α - Fsmall N α) * Fsmall N α) :=
+      Continuous.mul (Continuous.sub (continuous_F N) (continuous_Fsmall N)) (continuous_Fsmall N)
+    have h2 : Continuous (fun α : ℝ => Fsmall N α * (F N α - Fsmall N α)) :=
+      Continuous.mul (continuous_Fsmall N) (Continuous.sub (continuous_F N) (continuous_Fsmall N))
+    have h3 : Continuous (fun α : ℝ => Fsmall N α * Fsmall N α) :=
+      Continuous.mul (continuous_Fsmall N) (continuous_Fsmall N)
+    have hc : Continuous (fun α : ℝ => ((F N α - Fsmall N α) * Fsmall N α
+        + Fsmall N α * (F N α - Fsmall N α) + Fsmall N α * Fsmall N α) * e (-(N : ℝ) * α)) :=
+      Continuous.mul (Continuous.add (Continuous.add h1 h2) h3) (continuous_expo N)
+    exact hc.continuousOn.integrableOn_compact isCompact_Icc |>.mono_set Set.sdiff_subset
+  refine Eq.trans (MeasureTheory.setIntegral_congr_fun hmeas (fun α _ => integrand_F_expand N α)) ?_
+  rw [MeasureTheory.integral_add hI hJ]
+  rw [MeasureTheory.integral_finsetSum compNine
+    (f := fun p α => vaughanF_component p.1 N α * vaughanF_component p.2 N α * e (-(N : ℝ) * α)) hf]
+
+/-- A finite sum of functions each tending to zero tends to zero. -/
+private lemma tendsto_finset_sum_zero {ι} (s : Finset ι) (f : ι → ℕ → ℝ)
+    (h : ∀ i ∈ s, Tendsto (fun N => f i N) atTop (𝓝 0)) :
+    Tendsto (fun N => ∑ i ∈ s, f i N) atTop (𝓝 0) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a t ha ih =>
+      rw [show (fun N => ∑ i ∈ insert a t, f i N) = fun N => f a N + ∑ i ∈ t, f i N from by
+        funext N
+        exact Finset.sum_insert ha]
+      simpa using (h a (Finset.mem_insert_self a t)).add
+        (ih (fun i hi => h i (Finset.mem_insert_of_mem hi)))
+
+/-- **Theorem 19.8 reduced to its components plus the `V`-tail.**  If every component
+`C_𝔪^{(i,j)} = o(N)` and the tail `CminSmall = o(N)`, then `C_𝔪 = o(N)`.  The `(3,3)` component is
+already a contour-free spectral sum (`weightedC33_eq_Cmin33`), so only the remaining eight
+components and the `V`-tail carry integral content. -/
+theorem Cmin_o_of_N_of_nine_components
+    (h : ∀ p ∈ compNine,
+      Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N p.1 p.2‖ / (N : ℝ)) atTop (𝓝 0))
+    (hsmall : Tendsto (fun N : ℕ => ‖CminSmall N‖ / (N : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) atTop (𝓝 0) := by
+  classical
+  have hbound (N : ℕ) : ‖Cmin (majorArcs N) N‖ / (N : ℝ)
+      ≤ (∑ p ∈ compNine, ‖CminComp (majorArcs N) N p.1 p.2‖ + ‖CminSmall N‖) / (N : ℝ) := by
+    refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg N)
+    rw [Cmin_eq_components_add_small]
+    exact (norm_add_le _ _).trans (add_le_add (norm_sum_le _ _) (le_refl _))
+  have hnine : Tendsto (fun N : ℕ =>
+      ∑ p ∈ compNine, ‖CminComp (majorArcs N) N p.1 p.2‖ / (N : ℝ)) atTop (𝓝 0) :=
+    tendsto_finset_sum_zero compNine
+      (fun p N => ‖CminComp (majorArcs N) N p.1 p.2‖ / (N : ℝ)) h
+  have hzero : Tendsto (fun N : ℕ =>
+      (∑ p ∈ compNine, ‖CminComp (majorArcs N) N p.1 p.2‖ + ‖CminSmall N‖) / (N : ℝ))
+      atTop (𝓝 0) := by
+    have hsplit : (fun N : ℕ =>
+        (∑ p ∈ compNine, ‖CminComp (majorArcs N) N p.1 p.2‖ + ‖CminSmall N‖) / (N : ℝ))
+        = (fun N : ℕ => (∑ p ∈ compNine, ‖CminComp (majorArcs N) N p.1 p.2‖ / (N : ℝ))
+          + ‖CminSmall N‖ / (N : ℝ)) := by
+      funext N
+      simp [add_div]
+    rw [hsplit]
+    have hadd := hnine.add hsmall
+    rw [add_zero] at hadd
+    exact hadd
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) ?_ hzero
+  filter_upwards [eventually_ge_atTop 0] with N _
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (Nat.cast_nonneg N))]
+  exact hbound N
+
+/-! ## A single finite spectral sum for `C_𝔪` itself (§19.5, completing the reduction)
+
+Since `F N α = Σ_{n ≤ N} Λ(n)·e(nα)` (`Definitions.lean:138`), the whole of `C_𝔪` — not only its
+Vaughan components — is one convolution against the kernel `κ`.
+-/
+
+/-- The convolution index box of `exp_sum_convolution`. -/
+abbrev convBox (N : ℕ) : Finset (ℕ × ℕ) :=
+  ((Finset.range (2 * N + 1)) ×ˢ (Finset.range (N + 1))).filter
+    (fun q : ℕ × ℕ => q.2 ≤ q.1 ∧ q.1 - q.2 ≤ N)
+
+private lemma exp_sum_convolution' (N : ℕ) (a b : ℕ → ℂ) (α : ℝ) :
+    (∑ m ∈ Finset.range (N + 1), a m * e (α * (m : ℝ)))
+      * (∑ n ∈ Finset.range (N + 1), b n * e (α * (n : ℝ))) * e (-(N : ℝ) * α)
+      = ∑ p ∈ convBox N,
+        a p.2 * b (p.1 - p.2) * e ((((p.1 : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) := by
+  rw [show e (-(N : ℝ) * α) = e (-((N : ℝ) * α)) from by
+    congr 1
+    exact neg_mul (N : ℝ) α]
+  rw [exp_sum_convolution N a b α]
+  unfold convBox
+  refine Finset.sum_congr rfl (fun p _ => ?_)
+  refine congr_arg (fun z : ℝ => a p.2 * b (p.1 - p.2) * e z) ?_
+  push_cast
+  ring
+
+/-- **Generic spectral form of a minor-arc convolution pairing.** For any two coefficient functions
+`a, b` on `{0,…,N}`, the minor-arc integral of `(Σ a e)·(Σ b e)·e(−N·)` is a finite `κ`-weighted sum. -/
+theorem minorArcIntegral_exp_sum_convolution (N : ℕ) (a b : ℕ → ℂ) :
+    minorArcIntegral (majorArcs N)
+      (fun α => (∑ m ∈ Finset.range (N + 1), a m * e (α * (m : ℝ)))
+        * (∑ n ∈ Finset.range (N + 1), b n * e (α * (n : ℝ))) * e (-(N : ℝ) * α))
+      = ∑ q ∈ convBox N,
+        a q.2 * b (q.1 - q.2) * kappaComplex N ((q.1 : ℤ) - (N : ℤ)) := by
+  classical
+  simp_rw [exp_sum_convolution' N a b]
+  rw [minorArcIntegral_finset_sum (majorArcs N) (convBox N)
+    (fun q : ℕ × ℕ => a q.2 * b (q.1 - q.2))
+    (fun q : ℕ × ℕ => (((q.1 : ℤ) - (N : ℤ) : ℤ) : ℝ))]
+  exact Finset.sum_congr rfl (fun k _ => by
+    simp only [kappaComplex, minorArcIntegral, minorArcs, Set.Icc])
+
+/-- **`C_𝔪` is a single finite arithmetic sum.** -/
+theorem Cmin_eq_spectral (N : ℕ) :
+    Cmin (majorArcs N) N
+      = ∑ q ∈ convBox N,
+        (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ)) := by
+  classical
+  unfold Cmin F
+  rw [minorArcIntegral_exp_sum_convolution N (fun n => (vonMangoldt n : ℂ))
+    (fun n => (vonMangoldt n : ℂ))]
+
+/-- **Theorem 19.8 without the minor-arc integral.** `Cmin_o_of_N` holds *iff* the normalized finite
+`Λ·Λ·κ` sum over `convBox N` tends to zero. -/
+theorem Cmin_o_of_N_iff_spectral :
+    (Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ =>
+      ‖∑ q ∈ convBox N,
+        (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / (N : ℝ)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ))
+      = (fun N : ℕ => ‖∑ q ∈ convBox N,
+        (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / (N : ℝ)) := by
+    funext N
+    rw [Cmin_eq_spectral]
+  rw [key]
+
+private lemma norm_kappaComplex_sq_le_one (N : ℕ) (k : ℤ) :
+    ‖kappaComplex N k‖ ^ 2 ≤ (1 : ℝ) := by
+  have h0 : 0 ≤ ‖kappaComplex N k‖ := norm_nonneg _
+  have h1 : ‖kappaComplex N k‖ ≤ 1 := norm_kappaComplex_le_one N k
+  nlinarith
+
+/-- Cauchy–Schwarz for the full `C_𝔪` spectral sum, using `‖κ‖ ≤ 1` on every index of `convBox`. -/
+theorem Cmin_norm_le_L2 (N : ℕ) :
+    ‖Cmin (majorArcs N) N‖ ≤ Real.sqrt ((convBox N).card
+      * ∑ q ∈ convBox N, ‖(vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)‖ ^ 2) := by
+  classical
+  rw [Cmin_eq_spectral]
+  set S := ∑ q ∈ convBox N, ‖(vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)‖
+    * ‖kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ with hSdef
+  have h1 : ‖∑ q ∈ convBox N,
+      (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+        * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ ≤ S :=
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ => norm_mul_le _ _)
+  have hY : 0 ≤ ∑ q ∈ convBox N,
+      ‖(vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)‖ ^ 2 :=
+    Finset.sum_nonneg fun q _ => pow_two_nonneg _
+  have hcs : S ^ 2 ≤ (∑ q ∈ convBox N,
+      ‖(vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)‖ ^ 2)
+      * ∑ q ∈ convBox N, ‖kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ ^ 2 :=
+    Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have hκ : ∑ q ∈ convBox N, ‖kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ ^ 2 ≤ (convBox N).card :=
+    (Finset.sum_le_sum fun q _ => norm_kappaComplex_sq_le_one N _).trans
+      (by rw [Finset.sum_const, nsmul_eq_mul]; simp)
+  have hfinal : S ^ 2 ≤ (convBox N).card
+      * ∑ q ∈ convBox N, ‖(vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)‖ ^ 2 := by
+    have h := hcs.trans (mul_le_mul_of_nonneg_left hκ hY)
+    rw [mul_comm] at h
+    exact h
+  exact h1.trans (Real.le_sqrt_of_sq_le hfinal)
+
+/-- **Theorem 19.8 from one `ℓ²` bound.** `Cmin_o_of_N` follows from
+`√(|convBox N| · Σ_q ‖Λ(q₂)Λ(q₁−q₂)‖²) = o(N)`; the surviving hypothesis is a plain finite
+arithmetic sum — no integral, no contour, no residue. -/
+theorem Cmin_o_of_N_of_L2
+    (h : Tendsto (fun N : ℕ => Real.sqrt ((convBox N).card
+        * ∑ q ∈ convBox N, ‖(vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)‖ ^ 2)
+        / (N : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
+  (Cmin_o_of_N_iff_spectral).mpr (by
+    refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖∑ q ∈ convBox N,
+        (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / (N : ℝ)) ?_ h
+    filter_upwards [eventually_ge_atTop 0] with N _
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (Nat.cast_nonneg N))]
+    refine div_le_div_of_nonneg_right (?_) (Nat.cast_nonneg N)
+    rw [← Cmin_eq_spectral]
+    exact Cmin_norm_le_L2 N)
+
+/-! ## The Perron axiom `Vmin_31_perron_axiom` without its arc integral (Chapter 19 / §15.5)
+
+`VminComp 𝔐 N i j = ∫_𝔐ᶜ F_i·E_j·e(−N·)` (`Chapter14_Vaughan.lean:243`), and both `F₃`
+(`Chapter14_Vaughan.lean:179`) and `E₁` (`Definitions.lean:196`) are finite exponential sums, so the
+generic convolution lemma applies to the Perron term as well.  Everything analytic is then
+concentrated in the kernel values `κ(N,h)` — the Fourier coefficients of the minor-arc indicator —
+which is exactly the form the paper works in (§17).
+-/
+
+/-- The coefficient of `e(nα)` in `E₁ N α`, extended by zero off the primes. -/
+noncomputable def e1Coeff (N n : ℕ) : ℂ := if n.Prime then (weight N n : ℂ) else 0
+
+private lemma E1_eq_expSum (N : ℕ) (α : ℝ) :
+    E1 N α = ∑ n ∈ Finset.range (N + 1), e1Coeff N n * e (α * (n : ℝ)) := by
+  classical
+  unfold E1 e1Coeff
+  rw [Finset.sum_filter]
+  simp only [ite_mul, zero_mul]
+
+private lemma vaughanE_component_one (N : ℕ) (α : ℝ) :
+    vaughanE_component 1 N α = E1 N α :=
+  if_pos rfl
+
+/-- **`V_𝔪^{(3,1)}` is a single finite arithmetic sum.** -/
+theorem VminComp31_eq_spectral (N : ℕ) :
+    VminComp (majorArcs N) N 3 1
+      = ∑ q ∈ convBox N,
+        (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ)) := by
+  classical
+  have hintegrand : (fun α : ℝ => vaughanF_component 3 N α * vaughanE_component 1 N α
+      * e (-(N : ℝ) * α))
+      = (fun α : ℝ => (∑ m ∈ Finset.range (N + 1), (vaughanLambda3 N m : ℂ) * e (α * (m : ℝ)))
+        * (∑ n ∈ Finset.range (N + 1), e1Coeff N n * e (α * (n : ℝ))) * e (-(N : ℝ) * α)) := by
+    funext α
+    rw [vaughanF_component_three]
+    rw [vaughanE_component_one]
+    rw [E1_eq_expSum N]
+    simp only [F3]
+  unfold VminComp
+  rw [hintegrand]
+  rw [minorArcIntegral_exp_sum_convolution N (fun n => (vaughanLambda3 N n : ℂ)) (e1Coeff N)]
+
+/-- **Proposition 15.10 / Theorem 19.6 input, integral-free.** The Perron axiom
+`Vmin_31_perron_axiom` holds *iff* the normalized defect between one finite `κ`-weighted bilinear sum
+and the arithmetic main term `R₁` tends to zero.  No contour integral, residue or Laplace transform
+remains inside the axiom. -/
+theorem Vmin_31_perron_axiom_iff_spectral :
+    (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ =>
+      ‖(∑ q ∈ convBox N,
+        (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))) - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖(∑ q ∈ convBox N,
+        (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))) - R1 N‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [VminComp31_eq_spectral]
+  rw [key]
+
+/-! ## The same `convBox` shape for the two Type-I axioms (Theorems 15.7 and 15.9)
+
+`Vmin_11_o_of_NL` and `Vmin_21_o_of_NL` (`Chapter20b_TypeITargets.lean:150,154`) pair `F₁`/`F₂` with
+`E₁`, so the Perron-term argument above applies verbatim: each becomes one finite `κ`-weighted
+bilinear sum.  All four remaining arc axioms then live in a single normal form
+`Σ_{q ∈ convBox N} (coeff₁ q₂)·(coeff₂ (q₁−q₂))·κ(N, q₁−N)`, which is the shape the paper's §17 and
+§19.5 work in, and it makes the `V`/`C` pairings directly comparable term by term.
+-/
+
+theorem VminComp11_eq_spectral (N : ℕ) :
+    VminComp (majorArcs N) N 1 1
+      = ∑ q ∈ convBox N,
+        (vaughanLambda1 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ)) := by
+  classical
+  have hintegrand : (fun α : ℝ => vaughanF_component 1 N α * vaughanE_component 1 N α
+      * e (-(N : ℝ) * α))
+      = (fun α : ℝ => (∑ m ∈ Finset.range (N + 1), (vaughanLambda1 N m : ℂ) * e (α * (m : ℝ)))
+        * (∑ n ∈ Finset.range (N + 1), e1Coeff N n * e (α * (n : ℝ))) * e (-(N : ℝ) * α)) := by
+    funext α
+    rw [vaughanF_component_one]
+    rw [vaughanE_component_one]
+    rw [E1_eq_expSum N]
+    simp only [F1]
+  unfold VminComp
+  rw [hintegrand]
+  rw [minorArcIntegral_exp_sum_convolution N (fun n => (vaughanLambda1 N n : ℂ)) (e1Coeff N)]
+
+theorem VminComp21_eq_spectral (N : ℕ) :
+    VminComp (majorArcs N) N 2 1
+      = ∑ q ∈ convBox N,
+        (vaughanLambda2 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ)) := by
+  classical
+  have hintegrand : (fun α : ℝ => vaughanF_component 2 N α * vaughanE_component 1 N α
+      * e (-(N : ℝ) * α))
+      = (fun α : ℝ => (∑ m ∈ Finset.range (N + 1), (vaughanLambda2 N m : ℂ) * e (α * (m : ℝ)))
+        * (∑ n ∈ Finset.range (N + 1), e1Coeff N n * e (α * (n : ℝ))) * e (-(N : ℝ) * α)) := by
+    funext α
+    rw [vaughanF_component_two]
+    rw [vaughanE_component_one]
+    rw [E1_eq_expSum N]
+    simp only [F2]
+  unfold VminComp
+  rw [hintegrand]
+  rw [minorArcIntegral_exp_sum_convolution N (fun n => (vaughanLambda2 N n : ℂ)) (e1Coeff N)]
+
+/-- **Theorem 15.7 as one `convBox` bilinear sum** — the alternative to §2f's `rConvV11` form,
+obtained here without any Type-I machinery. -/
+theorem Vmin_11_o_of_NL_iff_convBox :
+    (Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ =>
+      ‖∑ q ∈ convBox N,
+        (vaughanLambda1 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖∑ q ∈ convBox N,
+        (vaughanLambda1 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [VminComp11_eq_spectral]
+  rw [key]
+
+/-- **Theorem 15.9 as one `convBox` bilinear sum** (same remark as for `Vmin_11_o_of_NL_iff_convBox`). -/
+theorem Vmin_21_o_of_NL_iff_convBox :
+    (Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (𝓝 0)) ↔
+    Tendsto (fun N : ℕ =>
+      ‖∑ q ∈ convBox N,
+        (vaughanLambda2 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have key : (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖∑ q ∈ convBox N,
+        (vaughanLambda2 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [VminComp21_eq_spectral]
+  rw [key]
+
+/-! ## Bessel's inequality for the minor-arc kernel (§17's kernel input, built from scratch)
+
+Every §2f/§2f-2/§2g sufficient condition controls `Σ_{q ∈ convBox N} ‖κ(N, q₁−N)‖²`, and so far only
+by the crude `≤ |convBox N| = O(N)` bound (counting each term through `norm_kappaComplex_le_one`).
+Since `κ(N,k) = ∫_{𝔐} e(kα) dα` is exactly the `k`-th Fourier coefficient of `1_{𝔐}` against the
+orthonormal system `{e(k·) : k ∈ ℤ}` of `L²[0,1]`, Bessel's inequality bounds the ℓ²-sum of *any*
+finite collection of them by `‖1_{𝔐}‖₂² = |𝔐| ≤ 1` — uniformly in `N`, in the arcs and in the
+frequency set.  The proof below is the standard duality/Cauchy–Schwarz/Parseval argument spelled out
+with this repository's own primitives (`L2normSq_eq_setIntegral_Icc`, `cauchy_schwarz_Icc`,
+`minorArcIntegral_finset_sum`, `e_integral_orthonormal`); it uses no arc geometry and no axiom.
+-/
+
+/-- The ℝ↔ℂ bridge `‖z‖² = z·star z` (same shape as `Chapter5`'s `hnorm`). -/
+private lemma mul_star_norm_sq (z : ℂ) : (‖z‖ ^ 2 : ℂ) = z * star z := by
+  rw [← Complex.ofReal_pow]
+  rw [← Complex.normSq_eq_norm_sq z]
+  rw [Complex.normSq_eq_conj_mul_self, mul_comm]
+  rfl
+
+/-- The same bridge in the order `star z · z`. -/
+private lemma star_mul_norm_sq (z : ℂ) : star z * z = (‖z‖ : ℂ) ^ 2 := by
+  have h := mul_star_norm_sq (star z)
+  simp only [star_star, norm_star] at h
+  exact h.symm
+
+/-- `Re ∑ ‖a‖² = ∑ ‖a‖²` (the `L2normSq` real-part bookkeeping). -/
+private lemma re_sum_norm_sq (s : Finset ℤ) (a : ℤ → ℂ) :
+    (∑ k ∈ s, (‖a k‖ : ℂ) ^ 2).re = ∑ k ∈ s, ‖a k‖ ^ 2 := by
+  classical
+  refine Finset.induction_on s ?_ ?_
+  · simp
+  · intro k t hkt ih
+    rw [Finset.sum_insert hkt, Finset.sum_insert hkt, Complex.add_re, ih, ← Complex.ofReal_pow,
+      Complex.ofReal_re]
+
+/-- Conjugation of a two-sided exponential sum (`Chapter5`'s `conj_exp_sum` for `ℤ`-frequencies). -/
+private lemma star_exp_sum_int (s : Finset ℤ) (a : ℤ → ℂ) (x : ℝ) :
+    star (∑ k ∈ s, a k * e ((k : ℝ) * x)) = ∑ k ∈ s, star (a k) * e (-((k : ℝ) * x)) := by
+  simp [conj_e]
+
+/-- Parseval on `[0,1]` for `ℤ`-frequencies: `∫₀¹ (Σ u_n e(n x))·(Σ v_m e(−m x)) = Σ_n u_n v_n`.
+This is `integral01_parseval` (`Chapter5`) with the frequency set moved from `ℕ` to `ℤ`, which is
+what the kernel `κ(N,·)` needs because `C_𝔪` and `V_𝔪^{(i,1)}` have frequencies `q₁ − N ≤ 0`. -/
+private lemma integral_Icc_exp_pair_int (s : Finset ℤ) (u v : ℤ → ℂ) :
+    ∫ x in (0 : ℝ)..1, (∑ n ∈ s, u n * e ((n : ℝ) * x)) * (∑ m ∈ s, v m * e (-((m : ℝ) * x)))
+      = ∑ n ∈ s, u n * v n := by
+  classical
+  rw [intervalIntegral.integral_congr (fun x _ => by
+    show (∑ n ∈ s, u n * e ((n : ℝ) * x)) * (∑ m ∈ s, v m * e (-((m : ℝ) * x)))
+        = ∑ n ∈ s, ∑ m ∈ s, (u n * e ((n : ℝ) * x)) * (v m * e (-((m : ℝ) * x)))
+    simp only [Finset.sum_mul_sum])]
+  rw [intervalIntegral.integral_finsetSum (fun n hn => by
+    have hcont : Continuous (fun x : ℝ => ∑ m ∈ s, (u n * e ((n : ℝ) * x)) * (v m * e (-((m : ℝ) * x)))) := by
+      unfold e
+      fun_prop
+    exact hcont.intervalIntegrable 0 1)]
+  rw [Finset.sum_congr rfl (fun n hn => intervalIntegral.integral_finsetSum (fun m hm => by
+    have hcont : Continuous (fun x : ℝ => (u n * e ((n : ℝ) * x)) * (v m * e (-((m : ℝ) * x)))) := by
+      unfold e
+      fun_prop
+    exact hcont.intervalIntegrable 0 1))]
+  have hj (n m : ℤ) : ∫ x in (0 : ℝ)..1, (u n * e ((n : ℝ) * x)) * (v m * e (-((m : ℝ) * x)))
+      = u n * v m * (if n = m then (1 : ℂ) else 0) := by
+    rw [intervalIntegral.integral_congr (fun x _ => mul_mul_mul_comm (u n) (e ((n : ℝ) * x))
+      (v m) (e (-((m : ℝ) * x))))]
+    rw [intervalIntegral.integral_const_mul, e_integral_orthonormal]
+  simp_rw [hj]
+  have hdiag (n : ℤ) (hn : n ∈ s) :
+      (∑ m ∈ s, (u n * v m) * if n = m then (1 : ℂ) else 0) = u n * v n := by
+    simp only [mul_ite, mul_one, mul_zero]
+    simp [hn]
+  rw [Finset.sum_congr rfl hdiag]
+
+/-- **Bessel's inequality for the arc kernel.** For every finite frequency set `s`,
+`Σ_{k ∈ s} ‖κ(N,k)‖² ≤ 1`, uniformly in `N`, in the arcs and in `s`. -/
+theorem kappa_sq_sum_le_one (N : ℕ) (s : Finset ℤ) :
+    ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 ≤ (1 : ℝ) := by
+  classical
+  set P : ℝ → ℂ := fun α => ∑ k ∈ s, star (kappaComplex N k) * e ((k : ℝ) * α) with hP
+  have hPc : Continuous P := by
+    unfold P
+    unfold e
+    fun_prop
+  -- The kernel sum is the real part of the arc integral of `P`.
+  have hsum : (∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 : ℝ) = (minorArcIntegral (majorArcs N) P).re := by
+    rw [hP, minorArcIntegral_finset_sum (majorArcs N) s (fun k : ℤ => star (kappaComplex N k))
+      (fun k : ℤ => (k : ℝ))]
+    have hκ (k : ℤ) : minorArcIntegral (majorArcs N) (fun α : ℝ => e ((k : ℝ) * α)) = kappaComplex N k := by
+      simp only [minorArcIntegral, minorArcs, kappaComplex, Set.Icc]
+    simp_rw [hκ, star_mul_norm_sq]
+    rw [re_sum_norm_sq s (kappaComplex N)]
+  -- Parseval: the `L²` norm of `P` on `[0,1]` is the same sum.
+  have hL2 : L2normSq P = (∫ x in (0 : ℝ)..1, (‖P x‖ ^ 2 : ℂ)).re := rfl
+  have hmain : ∫ x in (0 : ℝ)..1,
+      (∑ k ∈ s, star (kappaComplex N k) * e ((k : ℝ) * x))
+        * (∑ k ∈ s, kappaComplex N k * e (-((k : ℝ) * x)))
+      = ∑ k ∈ s, star (kappaComplex N k) * kappaComplex N k :=
+    integral_Icc_exp_pair_int s (fun k : ℤ => star (kappaComplex N k)) (kappaComplex N)
+  have hstarP (x : ℝ) : star (P x)
+      = ∑ k ∈ s, kappaComplex N k * e (-((k : ℝ) * x)) := by
+    show star (∑ k ∈ s, star (kappaComplex N k) * e ((k : ℝ) * x)) = _
+    rw [star_exp_sum_int s (fun k : ℤ => star (kappaComplex N k)) x]
+    simp only [star_star]
+  have hI : ∫ x in (0 : ℝ)..1, P x * star (P x)
+      = ∑ k ∈ s, star (kappaComplex N k) * kappaComplex N k := by
+    rw [← hmain]
+    refine intervalIntegral.integral_congr (fun x _ => ?_)
+    rw [hstarP x,
+      show P x = ∑ k ∈ s, star (kappaComplex N k) * e ((k : ℝ) * x) from congrFun hP x]
+  have hBessel : ∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ ^ 2 = ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 := by
+    calc ∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ ^ 2
+        = L2normSq P := (L2normSq_eq_setIntegral_Icc P).symm
+      _ = (∫ x in (0 : ℝ)..1, (‖P x‖ ^ 2 : ℂ)).re := hL2
+      _ = (∫ x in (0 : ℝ)..1, P x * star (P x)).re := by
+          congr 1
+          exact intervalIntegral.integral_congr (fun x _ => mul_star_norm_sq (P x))
+      _ = (∑ k ∈ s, star (kappaComplex N k) * kappaComplex N k).re := by rw [hI]
+      _ = ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 := by
+          simp_rw [star_mul_norm_sq]
+          rw [re_sum_norm_sq s (kappaComplex N)]
+  -- Duality + Cauchy–Schwarz.
+  have h1 : ‖minorArcIntegral (majorArcs N) P‖ ≤ ∫ x in minorArcs N, ‖P x‖ := by
+    rw [show minorArcIntegral (majorArcs N) P = ∫ x in minorArcs N, P x from by
+      simp only [minorArcIntegral, minorArcs, Set.Icc]]
+    exact MeasureTheory.norm_integral_le_integral_norm _
+  have h2 : (minorArcIntegral (majorArcs N) P).re ≤ ∫ x in minorArcs N, ‖P x‖ :=
+    (Complex.re_le_norm _).trans h1
+  have h3 : ∫ x in minorArcs N, ‖P x‖ ≤ ∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ := by
+    have hcard : ∀ x, ‖P x‖ ≤ (Finset.card s : ℝ) := by
+      intro x
+      calc ‖∑ k ∈ s, star (kappaComplex N k) * e ((k : ℝ) * x)‖
+          ≤ ∑ k ∈ s, ‖star (kappaComplex N k) * e ((k : ℝ) * x)‖ := norm_sum_le _ _
+        _ ≤ ∑ k ∈ s, (1 : ℝ) := Finset.sum_le_sum (fun k _ => by
+            have h1 : ‖star (kappaComplex N k)‖ ≤ (1 : ℝ) :=
+              norm_star (kappaComplex N k) ▸ norm_kappaComplex_le_one N k
+            have h2 : ‖e ((k : ℝ) * x)‖ = (1 : ℝ) := e_norm _
+            calc ‖star (kappaComplex N k) * e ((k : ℝ) * x)‖
+                ≤ ‖star (kappaComplex N k)‖ * ‖e ((k : ℝ) * x)‖ := norm_mul_le _ _
+              _ ≤ (1 : ℝ) := by
+                  have := mul_le_mul h1 (le_of_eq h2) (norm_nonneg _) (zero_le_one : (0 : ℝ) ≤ 1)
+                  linarith)
+        _ = (Finset.card s : ℝ) := by simp
+    have hfin : MeasureTheory.volume (Set.Icc (0 : ℝ) 1) < ⊤ := by
+      rw [Real.volume_Icc]
+      exact ENNReal.ofReal_lt_top
+    have hint : MeasureTheory.IntegrableOn (fun x : ℝ => ‖P x‖) (Set.Icc (0 : ℝ) 1) :=
+      MeasureTheory.IntegrableOn.of_bound hfin
+        (hPc.norm.continuousOn.aestronglyMeasurable
+          (by measurability : MeasurableSet (Set.Icc (0 : ℝ) 1)))
+        (Finset.card s) (by
+          filter_upwards with x
+          rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg (P x))]
+          exact hcard x)
+    refine MeasureTheory.setIntegral_mono_set hint
+      (Filter.Eventually.of_forall (fun x => norm_nonneg (P x)))
+      (Filter.Eventually.of_forall (fun x hx => minorArcs_subset_Icc' N hx))
+  have h4 : ∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ ≤ Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ ^ 2) := by
+    have h := cauchy_schwarz_Icc P (fun _ => (1 : ℂ)) hPc continuous_const
+    simpa [norm_one, mul_one] using h
+  have hA0 : 0 ≤ ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 :=
+    Finset.sum_nonneg (fun k _ => pow_two_nonneg _)
+  have hle : ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 ≤ Real.sqrt (∑ k ∈ s, ‖kappaComplex N k‖ ^ 2) := by
+    calc ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2
+        = (minorArcIntegral (majorArcs N) P).re := hsum
+      _ ≤ ∫ x in minorArcs N, ‖P x‖ := h2
+      _ ≤ ∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ := h3
+      _ ≤ Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖P x‖ ^ 2) := h4
+      _ = Real.sqrt (∑ k ∈ s, ‖kappaComplex N k‖ ^ 2) := by rw [hBessel]
+  by_contra hgt
+  have hgt1 : (1 : ℝ) < ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 := lt_of_not_ge hgt
+  have hsqrt : Real.sqrt (∑ k ∈ s, ‖kappaComplex N k‖ ^ 2)
+      < ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 :=
+    Real.sqrt_lt hA0 (by linarith) |>.mpr (by nlinarith)
+  linarith
+
+/-- Bessel instantiated on the frequencies that occur in `C_𝔪` / `V_𝔪^{(i,1)}`.  The map
+`q ↦ q₁ − N` is not injective on `convBox N`, so turning this into a sharpened
+`Cmin_norm_le_L2` requires grouping the coefficients by frequency first. -/
+theorem kappa_freq_sq_sum_le_one (N : ℕ) :
+    ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖kappaComplex N k‖ ^ 2 ≤ (1 : ℝ) :=
+  kappa_sq_sum_le_one N _
+
+/-! ## Grouped second moment: removing the counting loss (§17's large-sieve shape, §2i)
+
+The §2f/§2g sufficient conditions all carried a factor `√(2N+1)` that came from bounding
+`Σ_k ‖κ(N,k)‖²` by *counting* (`kappa_sq_sum_le_card`). §2h's Bessel bound replaces that count by `1`,
+but it applies to distinct frequencies, while `q ↦ q₁−N` is `(N+1)`-to-`1` on `convBox N`. So the
+kernel mass must be collected *per frequency* first. This section does that reindexing and states the
+resulting sharp condition: `‖V₃‖ ≤ √(Σ_m ‖Σ_{q₁−N=m} (…)‖²)`, i.e. the second moment of the
+*restricted representation numbers* of paper §17 — no `√(2N+1)`, no Type-I input, no contour geometry.
+Still no axiom: everything here derives from `kappa_sq_sum_le_one` plus Cauchy–Schwarz. -/
+
+private lemma pairwiseDisjoint_fibers' {ι β : Type*} [DecidableEq β] [DecidableEq ι]
+    (s : Finset β) (f : β → ι) :
+    Set.PairwiseDisjoint (↑(s.image f)) fun a => s.filter (fun b => f b = a) :=
+  fun x' hx y' hy hne => by
+    simp_rw [Finset.disjoint_left, Finset.mem_filter]
+    rintro i ⟨_, rfl⟩ ⟨_, rfl⟩
+    exact hne rfl
+
+/-- **Fiber reindexing for sums.** -/
+private lemma sum_fiber {ι α β : Type*} [AddCommMonoid α] [DecidableEq β] [DecidableEq ι]
+    (s : Finset β) (h : β → ι) (g : β → α) :
+    (∑ a ∈ s.image h, ∑ b ∈ s.filter (fun b => h b = a), g b) = ∑ b ∈ s, g b := by
+  classical
+  rw [← Finset.sum_biUnion (pairwiseDisjoint_fibers' s h) (f := g)]
+  rw [Finset.image_biUnion_filter_eq s h]
+
+/-- **Frequency-fiber weight (paper §17's grouping by `q₁−N = m`).** -/
+noncomputable def fiberWeight31 (N : ℕ) (k : ℤ) : ℂ :=
+  ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+    (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+
+/-- **The `(3,1)` minor-arc quantity grouped by kernel frequency.** -/
+theorem VminComp31_eq_grouped (N : ℕ) :
+    VminComp (majorArcs N) N 3 1
+      = ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+        fiberWeight31 N k * kappaComplex N k := by
+  classical
+  rw [VminComp31_eq_spectral]
+  rw [← sum_fiber (convBox N) (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ))
+    (fun q => (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+      * kappaComplex N ((q.1 : ℤ) - (N : ℤ)))]
+  refine Finset.sum_congr rfl (fun k hk => ?_)
+  have hfq (q : ℕ × ℕ) (hq : q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k)) :
+      (q.1 : ℤ) - (N : ℤ) = k := (Finset.mem_filter.mp hq).2
+  rw [Finset.sum_congr rfl (fun q hq => by rw [hfq q hq]), ← Finset.sum_mul]
+  rfl
+
+/-- **Cauchy-Schwarz + Bessel, with no counting loss.** -/
+theorem sum_norm_mul_kappa_le_secondMoment (N : ℕ) (s : Finset ℤ) (a : ℤ → ℂ) :
+    ∑ k ∈ s, ‖a k‖ * ‖kappaComplex N k‖ ≤ Real.sqrt (∑ k ∈ s, ‖a k‖ ^ 2) := by
+  have hA : 0 ≤ ∑ k ∈ s, ‖a k‖ ^ 2 := Finset.sum_nonneg (fun _ _ => pow_two_nonneg _)
+  have hcs : (∑ k ∈ s, ‖a k‖ * ‖kappaComplex N k‖) ^ 2
+      ≤ (∑ k ∈ s, ‖a k‖ ^ 2) * ∑ k ∈ s, ‖kappaComplex N k‖ ^ 2 :=
+    Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have hfinal : (∑ k ∈ s, ‖a k‖ * ‖kappaComplex N k‖) ^ 2 ≤ ∑ k ∈ s, ‖a k‖ ^ 2 :=
+    hcs.trans (mul_le_mul_of_nonneg_left (kappa_sq_sum_le_one N s) hA) |>.trans_eq (mul_one _)
+  exact Real.le_sqrt_of_sq_le hfinal
+
+theorem norm_sum_mul_kappa_le_secondMoment (N : ℕ) (s : Finset ℤ) (a : ℤ → ℂ) :
+    ‖∑ k ∈ s, a k * kappaComplex N k‖ ≤ Real.sqrt (∑ k ∈ s, ‖a k‖ ^ 2) :=
+  ((norm_sum_le _ _).trans (Finset.sum_le_sum (fun _ _ => norm_mul_le _ _))).trans
+    (sum_norm_mul_kappa_le_secondMoment N s a)
+
+/-- **The `(3,1)` term is controlled by its grouped second moment alone.** -/
+theorem VminComp31_norm_le_secondMoment (N : ℕ) :
+    ‖VminComp (majorArcs N) N 3 1‖
+      ≤ Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeight31 N k‖ ^ 2) := by
+  classical
+  rw [VminComp31_eq_grouped]
+  exact norm_sum_mul_kappa_le_secondMoment N _ (fiberWeight31 N)
+
+/-- **§17's target shape as a sufficient condition for Theorem 15.13.** -/
+theorem Vmin_31_o_of_NL_of_secondMoment
+    (h : Tendsto (fun N : ℕ =>
+      Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+        ‖fiberWeight31 N k‖ ^ 2) / (N : ℝ) ^ (3 / 4 : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1‖ / (N : ℝ) ^ (3 / 4 : ℝ)) atTop (𝓝 0) :=
+  squeeze_zero_norm' (f := fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1‖ / (N : ℝ) ^ (3 / 4 : ℝ))
+    (Filter.eventually_atTop.mpr ⟨0, fun N _ => by
+      have hd : 0 ≤ (N : ℝ) ^ (3 / 4 : ℝ) := Real.rpow_nonneg (Nat.cast_nonneg N) _
+      rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd)]
+      show ‖VminComp (majorArcs N) N 3 1‖ / (N : ℝ) ^ (3 / 4 : ℝ)
+          ≤ Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+              ‖fiberWeight31 N k‖ ^ 2) / (N : ℝ) ^ (3 / 4 : ℝ)
+      rw [div_eq_mul_inv, div_eq_mul_inv]
+      refine mul_le_mul_of_nonneg_right (VminComp31_norm_le_secondMoment N)
+        (inv_nonneg.mpr hd)⟩)
+    h
+
+
+/-! ## §2j. Same removal of the counting loss on the `(1,1)` / `(2,1)` sides
+
+§2i removed the spurious `√(2N+1)` from the `(3,1)` obligation.  The two Perron-derived obligations of
+Theorems 15.7/15.9, `weightedR11_norm_le_L2` and `weightedR21_norm_le_L2`, are indexed by `k : ℕ`
+through `κ(N, k−N)`, so §2h's `ℤ`-indexed Bessel bound has to be transferred along the injective map
+`k ↦ k−N` first (`sq_kappa_range_le_one`); after that the same Cauchy–Schwarz gives the sharp form.
+No axiom is used. -/
+
+/-- §2h's Bessel bound transferred to the `ℕ`-indexed spectral range of §2f/§2g. -/
+private lemma sq_kappa_range_le_one (N : ℕ) :
+    ∑ k ∈ Finset.range (2 * N + 1), ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ ^ 2 ≤ (1 : ℝ) := by
+  classical
+  have hinj : Set.InjOn (fun k : ℕ => (k : ℤ) - (N : ℤ)) (Finset.range (2 * N + 1)) := by
+    intro a _ b _ h
+    have : (a : ℤ) = (b : ℤ) := by linarith
+    exact_mod_cast this
+  have he : ∑ k ∈ Finset.range (2 * N + 1), ‖kappaComplex N ((k : ℤ) - (N : ℤ))‖ ^ 2
+      = ∑ x ∈ (Finset.range (2 * N + 1)).image (fun k : ℕ => (k : ℤ) - (N : ℤ)),
+          ‖kappaComplex N x‖ ^ 2 :=
+    (Finset.sum_image (f := fun x : ℤ => ‖kappaComplex N x‖ ^ 2) hinj).symm
+  rw [he]
+  exact kappa_sq_sum_le_one N _
+
+/-- Cauchy–Schwarz against any kernel of total `ℓ²`-mass `≤ 1`. -/
+theorem sum_weight_mul_norm_le_secondMoment {ι : Type*} (s : Finset ι) (a w : ι → ℂ)
+    (hw : ∑ i ∈ s, ‖w i‖ ^ 2 ≤ (1 : ℝ)) :
+    ∑ i ∈ s, ‖w i‖ * ‖a i‖ ≤ Real.sqrt (∑ i ∈ s, ‖a i‖ ^ 2) := by
+  have hA : 0 ≤ ∑ i ∈ s, ‖a i‖ ^ 2 := Finset.sum_nonneg (fun _ _ => pow_two_nonneg _)
+  have hcs : (∑ i ∈ s, ‖w i‖ * ‖a i‖) ^ 2
+      ≤ (∑ i ∈ s, ‖w i‖ ^ 2) * ∑ i ∈ s, ‖a i‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  exact Real.le_sqrt_of_sq_le
+    (hcs.trans (mul_le_mul_of_nonneg_right hw hA |>.trans_eq (one_mul _)))
+
+/-- **`(1,1)`, no counting loss:** compare `weightedR11_norm_le_L2`, where `√(2N+1)` is spurious. -/
+theorem weightedR11_norm_le_secondMoment (N : ℕ) :
+    ‖weightedR11 N‖ ≤ Real.sqrt (∑ k ∈ Finset.range (2 * N + 1),
+      ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2) :=
+  (weightedR11_norm_le_sum N).trans
+    (sum_weight_mul_norm_le_secondMoment (s := Finset.range (2 * N + 1))
+      (a := fun (k : ℕ) => rConvV11 N ((k : ℤ) - (N : ℤ)))
+      (w := fun (k : ℕ) => kappaComplex N ((k : ℤ) - (N : ℤ))) (sq_kappa_range_le_one N))
+
+theorem weightedR21_norm_le_secondMoment (N : ℕ) :
+    ‖weightedR21 N‖ ≤ Real.sqrt (∑ k ∈ Finset.range (2 * N + 1),
+      ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2) :=
+  (weightedR21_norm_le_sum N).trans
+    (sum_weight_mul_norm_le_secondMoment (s := Finset.range (2 * N + 1))
+      (a := fun (k : ℕ) => rConvV21 N ((k : ℤ) - (N : ℤ)))
+      (w := fun (k : ℕ) => kappaComplex N ((k : ℤ) - (N : ℤ))) (sq_kappa_range_le_one N))
+
+/-- **Theorem 15.7 from the sharp `(1,1)` second moment** (no `√(2N+1)`). -/
+theorem Vmin_11_o_of_NL_of_secondMoment
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ Finset.range (2 * N + 1),
+          ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  (Vmin_11_o_of_NL_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedR11 N‖ / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hNden)]
+    exact div_le_div_of_nonneg_right (weightedR11_norm_le_secondMoment N) hNden)
+
+/-- **Theorem 15.9 from the sharp `(2,1)` second moment.** -/
+theorem Vmin_21_o_of_NL_of_secondMoment
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ Finset.range (2 * N + 1),
+          ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  (Vmin_21_o_of_NL_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖weightedR21 N‖ / ((N : ℝ) / logN N)) ?_ h
+    filter_upwards [eventually_den_nonneg] with N hNden
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hNden)]
+    exact div_le_div_of_nonneg_right (weightedR21_norm_le_secondMoment N) hNden)
+
+
+/-! ## §2k. `C_𝔪` (Theorem 19.8) in grouped second-moment form
+
+The same §2i/§2j treatment applied to the main-term coefficient `C_𝔪`, whose arc-side obligation is the
+axiom `Cmin_o_of_N`: `‖C_𝔪‖ ≤ √(|convBox N| · Σ_q ‖Λ Λ‖²)` (which counts) is replaced by
+`‖C_𝔪‖ ≤ √(Σ_m ‖Σ_{q₁−N=m} Λ(q₂)Λ(q₁−q₂)‖²)`.  The fibers are exactly the restricted representation
+numbers of paper §19 (how many `q ∈ convBox N` carry a given `q₁ − N`, weighted by `Λ(q₂)Λ(q₁−q₂)`),
+so this is the shape the paper actually estimates.  `Cmin_eq_spectral`, `Cmin_norm_le_L2`, `Cmin_o_of_N_of_L2` and the axiom
+`Cmin_o_of_N` are all left untouched. -/
+
+/-- Frequency-fiber weight of the main-term coefficient `C_𝔪` (`Λ·Λ`, no Vaughan splitting). -/
+noncomputable def fiberWeightC (N : ℕ) (k : ℤ) : ℂ :=
+  ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+    (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+
+/-- **`C_𝔪` grouped by kernel frequency** — the §2i construction transplanted to Theorem 19.8. -/
+theorem Cmin_eq_grouped (N : ℕ) :
+    Cmin (majorArcs N) N
+      = ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+        fiberWeightC N k * kappaComplex N k := by
+  classical
+  rw [Cmin_eq_spectral]
+  rw [← sum_fiber (convBox N) (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ))
+    (fun q => (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+      * kappaComplex N ((q.1 : ℤ) - (N : ℤ)))]
+  refine Finset.sum_congr rfl (fun k hk => ?_)
+  have hfq (q : ℕ × ℕ) (hq : q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k)) :
+      (q.1 : ℤ) - (N : ℤ) = k := (Finset.mem_filter.mp hq).2
+  rw [Finset.sum_congr rfl (fun q hq => by rw [hfq q hq]), ← Finset.sum_mul]
+  rfl
+
+/-- **`‖C_𝔪‖` bounded by its grouped second moment** — compare `Cmin_norm_le_L2`, whose
+`√|convBox N|` is again a counting artifact. -/
+theorem Cmin_norm_le_secondMoment (N : ℕ) :
+    ‖Cmin (majorArcs N) N‖
+      ≤ Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeightC N k‖ ^ 2) := by
+  classical
+  rw [Cmin_eq_grouped]
+  exact norm_sum_mul_kappa_le_secondMoment N _ (fiberWeightC N)
+
+/-- **Theorem 19.8 from the sharp grouped second moment** (no `|convBox N|` factor). -/
+theorem Cmin_o_of_N_of_secondMoment
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeightC N k‖ ^ 2) / (N : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
+  (Cmin_o_of_N_iff_spectral).mpr (by
+    refine squeeze_zero_norm' (f := fun N : ℕ => ‖∑ q ∈ convBox N,
+        (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / (N : ℝ)) ?_ h
+    filter_upwards [eventually_ge_atTop 0] with N _
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (Nat.cast_nonneg N))]
+    refine div_le_div_of_nonneg_right (?_) (Nat.cast_nonneg N)
+    rw [← Cmin_eq_spectral]
+    exact Cmin_norm_le_secondMoment N)
+
+/-! ## §2l. The Appendix-B checkpoint: arithmetic second moments ⟹ the arc-side obligations
+
+Packaging §2f–§2k: if the finite arithmetic sums (the grouped second moments of the restricted
+representation numbers) satisfy the three displayed limits, then `C_𝔪 = o(N)`, `V_𝔪^{(1,1)} = o(N/L)`
+and `V_𝔪^{(2,1)} = o(N/L)` hold — i.e. the statements currently postulated as `Cmin_o_of_N`,
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` are theses of an axiom-free argument.  The fourth obligation
+`Vmin_31_perron_axiom` is *not* recovered here: its statement concerns `V_𝔪^{(3,1)} − R₁`, so turning
+`‖V_𝔪^{(3,1)}‖ = o(N^{3/4})` into `‖V_𝔪^{(3,1)} − R₁‖ = o(N/L)` also needs the residue estimate
+`R1_target_unconditional` (Chapter 19) and the comparison `log N = o(N^{1/4})`.  That transfer is the
+only analytic step still missing, and it is recorded as such rather than assumed. -/
+
+/-- **Appendix-B checkpoint (§2a–§2k).**  Four purely finite arithmetic limits imply the four
+arc-side obligations that currently enter `strong_goldbach_conjecture` as axioms.  Nothing in this
+reduction uses a Perron representation, a contour shift, a residue, or Type-I input: the analytic
+column of the paper's Appendix B is discharged, and only the arithmetic column (paper §17/§19
+second-moment estimates) is open. -/
+theorem perron_obligations_from_second_moments
+    (hC : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeightC N k‖ ^ 2) / (N : ℝ)) atTop (𝓝 0))
+    (h11 : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ Finset.range (2 * N + 1),
+          ‖rConvV11 N ((k : ℤ) - (N : ℤ))‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0))
+    (h21 : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ Finset.range (2 * N + 1),
+          ‖rConvV21 N ((k : ℤ) - (N : ℤ))‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0))
+    (h31 : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeight31 N k‖ ^ 2) / (N : ℝ) ^ (3 / 4 : ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0)
+      ∧ Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+          atTop (𝓝 0)
+      ∧ Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+          atTop (𝓝 0)
+      ∧ Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / (N : ℝ) ^ (3 / 4 : ℝ))
+          atTop (𝓝 0) :=
+  ⟨Cmin_o_of_N_of_secondMoment hC, Vmin_11_o_of_NL_of_secondMoment h11,
+    Vmin_21_o_of_NL_of_secondMoment h21, Vmin_31_o_of_NL_of_secondMoment h31⟩
+
+/-!
+The checkpoint's first three conclusions are, normalisation and all, the types Lean prints for the
+axioms `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`
+(`Tendsto (fun N => ‖Cmin (majorArcs N) N‖ / ↑N) atTop (𝓝 0)` and
+`Tendsto (fun N => ‖VminComp (majorArcs N) N i 1‖ / (↑N / logN N)) atTop (𝓝 0)`), so once the three
+arithmetic limits are available those axioms can be `exact`ed away at every use site.  The fourth
+axiom `Vmin_31_perron_axiom` is deliberately not claimed: its statement is about `V_𝔪^{(3,1)} − R₁`,
+so the transfer from `‖V_𝔪^{(3,1)}‖ = o(N^{3/4})` additionally needs the residue input
+`R1_target_unconditional` and the comparison `log N = o(N^{1/4})`. -/
+
+/-! ## §2m. The Perron axiom's own statement, discharged modulo one arithmetic limit
+
+`Vmin_31_perron_axiom` is `Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (↑N / logN N))
+atTop (𝓝 0)` (`Chapter19_ZeroResidual.lean:72`).  §2i bounded `‖V_𝔪^{(3,1)}‖` by a grouped second
+moment; renormalising that bound by `N/log N` instead of `N^{3/4}` (§2m's first theorem) and adding the
+already-proved residue bound makes the axiom's statement a theorem whose single remaining hypothesis
+is a finite arithmetic limit.  The axiom itself is left in place: the hypothesis is not yet proved. -/
+
+/-- **`(3,1)` with the `N/log N` normalisation** — the §2i bound read against the denominator the
+paper actually uses, so no `log N = o(N^{1/4})` comparison is needed here. -/
+theorem Vmin_31_o_of_NL_of_secondMoment_NL
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeight31 N k‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [eventually_den_nonneg] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  exact div_le_div_of_nonneg_right (VminComp31_norm_le_secondMoment N) hden
+
+/-- **The statement of `Vmin_31_perron_axiom`, as a theorem.**  One arithmetic hypothesis — the
+grouped second moment of the `(3,1)` fiber weights is `o(N/log N)` — plus the residue estimate
+`R1_target_unconditional` (Theorem 19.3, already proved in `Chapter19_ZeroResidual.lean`, whose only
+input there is the documented `zeta_zeros_critical_strip` axiom) gives
+`‖V_𝔪^{(3,1)} − R₁‖ = o(N/L)`, which is verbatim what the Perron axiom postulates.  No Perron
+representation, contour, or residue computation is used in this file's direction of the argument. -/
+theorem Vmin_31_perron_stmt_from_secondMoment
+    (h : Tendsto (fun N : ℕ =>
+        Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeight31 N k‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have hV : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N))
+      atTop (𝓝 0) := Vmin_31_o_of_NL_of_secondMoment_NL h
+  have hsum : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)
+      + ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa only [add_zero] using Tendsto.add hV R1_target_unconditional
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_den_nonneg] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  rw [← add_div]
+  exact div_le_div_of_nonneg_right (norm_sub_le _ _) hden
+
+/-! ## §2n. Removing `κ` from the `(3,1)` obligation: the total-mass sufficient condition
+
+`sqrt_sum_sq_le_sum`, `norm_fiberWeight31_le`, `sqrt_fiber_sq_sum_le_totalMass` and
+`Vmin_31_perron_stmt_from_totalMass` push the §2m hypothesis further towards paper §17: the grouped
+second moment is dominated by the *ungrouped* total mass `Σ_{q ∈ convBox N} ‖Λ₃(N,q₂)‖·‖e₁(N,q₁−q₂)‖`,
+which contains no `κ`, no minor-arc integral and no fibre structure at all.  Consequently
+`Vmin_31_perron_axiom`'s statement also follows from the single arithmetic limit
+`Σ_q ‖Λ₃‖‖e₁‖ = o(N/log N)`.  That is a *stronger* hypothesis than the §2m one — it asks for the
+obligation without using any cancellation inside the fibres — so it is recorded as a sufficient
+condition only; neither limit is proved, and `Vmin_31_perron_axiom` stays an axiom. -/
+
+private lemma sqrt_sum_sq_le_sum {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    (hx : ∀ i ∈ s, 0 ≤ x i) :
+    Real.sqrt (∑ i ∈ s, x i ^ 2) ≤ ∑ i ∈ s, x i := by
+  have hmid : ∑ i ∈ s, x i ^ 2 ≤ ∑ i ∈ s, (∑ j ∈ s, x j) * x i :=
+    Finset.sum_le_sum (fun i hi => by
+      rw [pow_two]
+      exact mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun j hj => hx j hj) hi) (hx i hi))
+  have hsum : ∑ i ∈ s, (∑ j ∈ s, x j) * x i = (∑ j ∈ s, x j) * ∑ i ∈ s, x i :=
+    (Finset.mul_sum _ _ _).symm
+  have key : ∑ i ∈ s, x i ^ 2 ≤ (∑ i ∈ s, x i) ^ 2 :=
+    hmid.trans (by rw [hsum, pow_two])
+  exact (Real.sqrt_le_sqrt key).trans
+    ((Real.sqrt_sq (Finset.sum_nonneg (fun i hi => hx i hi))).le)
+
+theorem norm_fiberWeight31_le (N : ℕ) (k : ℤ) :
+    ‖fiberWeight31 N k‖ ≤
+      ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+        ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖ := by
+  classical
+  show ‖∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+        (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)‖ ≤
+      ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+        ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖
+  have he : ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+        ‖(vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)‖
+      = ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k),
+        ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖ :=
+    Finset.sum_congr rfl (fun q _ => norm_mul (↑(vaughanLambda3 N q.2)) (e1Coeff N (q.1 - q.2)))
+  exact (norm_sum_le _ _).trans (le_of_eq he)
+
+theorem sqrt_fiber_sq_sum_le_totalMass (N : ℕ) :
+    Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+        ‖fiberWeight31 N k‖ ^ 2)
+      ≤ ∑ q ∈ convBox N, ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖ := by
+  classical
+  refine (sqrt_sum_sq_le_sum _ _ (fun k _ => norm_nonneg _)).trans
+    ((Finset.sum_le_sum (fun _ _ => norm_fiberWeight31_le N _)).trans ?_)
+  rw [← sum_fiber (convBox N) (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ))
+    (fun q => ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖)]
+
+theorem Vmin_31_perron_stmt_from_totalMass
+    (h : Tendsto (fun N : ℕ => (∑ q ∈ convBox N,
+        ‖(vaughanLambda3 N q.2 : ℂ)‖ * ‖e1Coeff N (q.1 - q.2)‖) / ((N : ℝ) / logN N))
+      atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (𝓝 0) := by
+  refine Vmin_31_perron_stmt_from_secondMoment
+    (squeeze_zero' (f := fun N : ℕ => Real.sqrt (∑ k ∈ (convBox N).image
+        (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2)
+        / ((N : ℝ) / logN N))
+      (g := fun N : ℕ => (∑ q ∈ convBox N, ‖(vaughanLambda3 N q.2 : ℂ)‖ *
+        ‖e1Coeff N (q.1 - q.2)‖) / ((N : ℝ) / logN N)) ?_ ?_ h)
+  · filter_upwards [eventually_den_nonneg] with N hden
+    exact div_nonneg (Real.sqrt_nonneg _) hden
+  · filter_upwards [eventually_den_nonneg] with N hden
+    exact div_le_div_of_nonneg_right (sqrt_fiber_sq_sum_le_totalMass N) hden
+
+end Goldbach.TypeIReduction
