@@ -2133,4 +2133,77 @@ theorem pairResidual_o_of_sum_norm_o (h : Tendsto (fun N : ℕ =>
     norm_add_le (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)) (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)),
     norm_sum_le (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (fun j => (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)), norm_sum_le (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (fun j => (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat))]
 
+
+/--  §2gg：ε-极点 κ-层已由 `Chapter19c_V31Difference.lean:839 hpole`（**定理**）无条件证为
+    `o(N/log N)`，且 `poleLayerSum N = Σ_j κ(N,j)·epsilonMPole N (N+j)`（定义级）。
+    于是成对缺口只剩**两项比较**：成对系数和 vs 零点留数和。 -/
+noncomputable def pairZre_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+theorem pairResidual_o_of_pairZre_o (h : pairZre_o) : pairResidual_o := by
+  unfold pairResidual_o
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N)
+        + ‖poleLayerSum N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using h.add hpole
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖
+        / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hrew : (∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)
+      = ((∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)) - poleLayerSum N := by
+    unfold poleLayerSum
+    ring
+  rw [hrew]
+  exact norm_sub_le _ _
+
+theorem pairZre_o_of_pairResidual_o (h : pairResidual_o) : pairZre_o := by
+  unfold pairResidual_o at h
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hrew : ∀ N : ℕ, ((∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat))
+      + poleLayerSum N = (∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) := by
+    intro N
+    unfold poleLayerSum
+    ring
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N)
+        + ‖poleLayerSum N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using h.add hpole
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have htri2 : ‖((∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p)
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat))
+      + poleLayerSum N‖
+      ≤ ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p)
+          - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+              (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)
+          - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+              (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖
+        + ‖poleLayerSum N‖ := norm_add_le _ _
+  rw [hrew N] at htri2
+  exact htri2
+
+/--  §2gg：两项缺口 ⟹ `Vmin_31_perron_axiom` 的语句（`pairZre_o ↔ smoothLayer_o` 经由 §2ee/§2gg）。 -/
+theorem Vmin_31_perron_of_pairZre_o (h : pairZre_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_pairResidual_o (pairResidual_o_of_pairZre_o h)
+
 end Goldbach.TypeIReduction

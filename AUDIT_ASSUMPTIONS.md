@@ -805,3 +805,37 @@ theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
 实测：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error；`lake build` →
 `Build completed successfully (8801 jobs)`；全树 `sorry` = 0；
 `#print axioms pairResidual_o_of_sum_norm_o` → `[propext, Classical.choice, Quot.sound]`。
+
+### §2gg — 缺口压缩到**两项比较**（ε-极点层由 `hpole` 定理消掉）
+
+新的事实来源（本轮实测）：`Chapter19c_V31Difference.lean:566` 定义
+`poleLayerSum N = ∑ j ∈ Icc (2−N) N, (κ N j : ℂ) * epsilonMPole N (N+j)`，
+而同文件 `:839` 的 **`hpole` 是定理**：`‖poleLayerSum N‖ / (N/log N) → 0`。
+也就是说 §2ff/§2ee 中的**第三项（ε-极点 κ-层）不需要任何假设**就已经是 `o(N/log N)`。
+
+据此新增：
+
+1. `noncomputable def pairZre_o : Prop`：
+   `‖Σ_{(m,n) ∈ D31Idx N} κ(N,m+n−N)·D31Coeff N (m,n) − Σ_j κ(N,j)·zeroResidueCoeff N (N+j)‖ = o(N/log N)`
+   —— 只剩**成对系数和**与**零点留数和**两项之差。
+2. `pairResidual_o_of_pairZre_o`、`pairZre_o_of_pairResidual_o`：
+   `pairZre_o ↔ pairResidual_o`（证明只用三角不等式 + `hpole` + 夹逼，`poleLayerSum` 展开是定义级）。
+3. `Vmin_31_perron_of_pairZre_o`：`pairZre_o ⟹ Vmin_31_perron_axiom 的语句`。
+
+因此现在的完整等价链是
+`Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_o`，
+**尚未证明的解析内容被压缩到唯一一条比较界**（论文 §19.5 的"字典"项）：
+
+> `Σ_{(m,n) ∈ D31Idx N} κ(N, m+n−N)·D31Coeff N (m,n) − Σ_j κ(N,j)·zeroResidueCoeff N (N+j) = o(N/log N)`。
+
+实测：`lake env lean` 0 error；`lake build` → `Build completed successfully (8801 jobs)`；全树 `sorry` = 0；
+`#print axioms` 三条新定理均为 `[pnt_effective, propext, Classical.choice, Quot.sound]`
+（**不含** `Vmin_31_perron_axiom`，故无循环；`pnt_effective` 来自 `hpole`）。
+顶层公理集合未变动：`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、
+`siegel_walfisz`、`vinogradov_korobov_L_bound` **原样保留、未删除、未削弱**。
+
+补充检索（本轮）：`zetaZeros = zetaZerosUpTo zetaTruncRadius`，其成员条件是
+`riemannZeta ρ = 0 ∧ ρ.re ∈ Icc (−1) 2 ∧ ρ.im ∈ Icc (−T) T`（`ZetaZeros.lean:262-268`），
+**不含** `0 < ρ.re ∧ ρ.re < 1`；所以 Perron 路线里需要的临界带假设
+`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` 等价于 Re=0 与 Re=1 两条零自由线，属深度解析内容，
+本包装器内无法证明（保留为假设/参数，未伪造）。
