@@ -2383,3 +2383,29 @@ Not proved here, still open: the monotonicity chain itself (the Mathlib name for
 `f ≤ g → ∫ f ≤ ∫ g` step with explicit `hab`/integrability arguments was not pinned down this turn and was
 deliberately not guessed at), any bound on `‖tildeD31 N‖` along the line, and hence `contourShift_o`,
 `diagSlice_o`, `v31MajorArc_o`. The four retained axioms are untouched.
+
+## §2zzz (2026-12-06) - L¹ comparison of the Perron integrand
+
+One declaration added to `Goldbach/PerronTypeIReduction.lean`:
+`norm_perronConvRight_le_L1 (N) (hN : 3 ≤ N)` giving
+
+```
+‖perronConvRight N‖ ≤ ( ∫_{-N·logN N}^{N·logN N} ‖tildeD31 N (perronC N + it)‖ · ‖Φ_N (perronC N + it)‖ dt ) / (2π)
+```
+
+Measured `#print axioms` = `[propext, Classical.choice, Quot.sound]`. It is §2xxx plus
+`intervalIntegral.integral_mono`, whose signature in this Mathlib is
+`integral_mono (hab : a ≤ b) (hf) (hg) (h : f ≤ g)` - the two `IntervalIntegrable` arguments are
+*explicit*, and are discharged by §2yyy / `Continuous.intervalIntegrable`.
+
+State of the chain after this section: the Perron representation (§2ppp-§2uuu), the line relabelling
+identity (§2vvv), the weight size (§2www), the norm bounds (§2xxx) and the integrability preconditions
+(§2yyy) are all theorems. What is still missing for the paper's estimate is one analytic input -
+an L¹ (or pointwise) bound on `‖tildeD31 N (perronC N + it)‖` along `Re s = perronC N`, and the Cauchy
+comparison between that line and `Re s = 2`. Those are exactly the named gaps; the four retained axioms
+(`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) remain unproved and untouched.
+
+Correction to the previous entry: the §2yyy probe run was first reported from an *empty* output file
+(`grep -c error` on nothing is 0), which is not evidence. The run was repeated and the absence of errors
+was confirmed directly, plus the `#print axioms` line for the new theorem. Nothing was spliced on the
+strength of the earlier empty output.

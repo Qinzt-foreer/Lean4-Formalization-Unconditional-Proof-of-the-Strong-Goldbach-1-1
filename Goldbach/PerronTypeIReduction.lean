@@ -5180,4 +5180,47 @@ theorem intervalIntegrable_norm_product_tildeD31_residuePhi (N : ℕ) (hN : 3 �
       (continuous_residuePhi_line N (perronC N)).norm
   exact h.intervalIntegrable (-T) T
 
+
+/-! ## §2zzz - the L¹ comparison of the Perron convolution integrand
+
+`norm_perronConvRight_le_L1` upgrades §2xxx: for every N ≥ 3 the norm of the right Perron convolution
+is bounded by the integral of the product of the *separate* norms
+`‖tildeD31 N (perronC N + it)‖ · ‖Φ_N (perronC N + it)‖` over the segment, divided by 2π. The upgrade
+consumes exactly the §2yyy integrability facts, passed as explicit arguments of
+`intervalIntegral.integral_mono`.
+
+Chained with `norm_residuePhi_le` (§2xxx), `norm_perronNum_eq_rpow` and `perronNum_line_weight_le`
+(§2www), the Perron-side bookkeeping of the paper's §15/Appendix B estimate is now entirely theorem-backed:
+the *only* remaining input for an explicit bound on `perronConvRight N` is an L¹ bound on
+`‖tildeD31 N (perronC N + it)‖` along the Perron line, i.e. the genuine analytic content of the named
+gaps `v31MajorArc_o` / `diagSlice_o` / `contourShift_o`. Nothing here proves those. -/
+
+theorem norm_perronConvRight_le_L1 (N : ℕ) (hN : 3 ≤ N) :
+    ‖perronConvRight N‖
+      ≤ (∫ t in (-((N : ℝ) * logN N))..((N : ℝ) * logN N),
+            ‖tildeD31 N (perronC N + t * I)‖ * ‖residuePhi N (perronC N + t * I)‖) / (2 * Real.pi) := by
+  classical
+  refine (norm_perronConvRight_le_integral N).trans ?_
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  have hAB : -((N : ℝ) * logN N) ≤ (N : ℝ) * logN N := by
+    have h : 0 ≤ (N : ℝ) * logN N := by
+      rcases Nat.eq_zero_or_pos N with h0 | h1
+      · rw [h0]
+        simp
+      · exact mul_nonneg (by positivity)
+          (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N) : (1 : ℝ) ≤ N))
+    linarith
+  have hf : IntervalIntegrable (fun t : ℝ => ‖tildeD31 N (perronC N + t * I) * residuePhi N (perronC N + t * I)‖)
+      MeasureTheory.volume (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) :=
+    Continuous.intervalIntegrable
+      (Continuous.norm
+        (Continuous.mul (continuous_tildeD31_line (perronC_gt_two N hN) N)
+          (continuous_residuePhi_line N (perronC N)))) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+  have hg : IntervalIntegrable (fun t : ℝ =>
+      ‖tildeD31 N (perronC N + t * I)‖ * ‖residuePhi N (perronC N + t * I)‖)
+      MeasureTheory.volume (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) :=
+    intervalIntegrable_norm_product_tildeD31_residuePhi N hN ((N : ℝ) * logN N)
+  exact intervalIntegral.integral_mono hAB hf hg fun t => norm_mul_le _ _
+
 end Goldbach.TypeIReduction
