@@ -943,3 +943,32 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 `#print axioms Goldbach.TypeIReduction.Vmin_31_perron_stmt_iff_diagDefect_o` →
 `[pnt_effective, propext, Classical.choice, Quot.sound]`（不含 `Vmin_31_perron_axiom`）；
 顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
+
+---
+
+## §2kk `Vmin_31_perron_axiom` 的"留数/围道"半边已是无条件定理
+
+追加于 `Goldbach/PerronTypeIReduction.lean`（namespace `Goldbach.TypeIReduction`，+45 行；新增
+`import Goldbach.PerronD31`，无环：全仓库没有文件 import 本模块）：
+
+- 关键发现：`zeta_zeros_critical_strip`（`Chapter19_ZeroResidual.lean:582`）是**定理**而非公理，
+  于是 `PerronD31.lean:7056` 的
+  `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL` 可无条件使用（其证明组合
+  `horizontal_positive/negative_perronC_tendsto_div_NL`（`PerronD31.lean:6924/6952`）与左右竖边估计）。
+- `perronVertRight_o`（新定理）：
+  `‖ vertSegAsym (λs, tildeD31 N s · residuePhi N s) (perronC N) (−N·L) (N·L) /(2πi) − R1 N ‖ = o(N/L)`
+  —— 即"最右竖线（Re = perronC N > 2，在所有奇点右侧）已经给出 `R1 N`"。
+- `perronConvBridge_o`（命名 Prop，**未证**）：算术对角和
+  `Σ_{m+n=N} D31Coeff N (m,n)` 与上述竖线相差 `o(N/L)`，即论文 §19.5 的 Perron 表示步。
+- `Vmin_31_perron_of_convBridge_and_major`：由 `perronConvBridge_o` +
+  `∫_𝔐 F3·E1·e(−N·) = o(N/L)` 推出 `Vmin_31_perron_axiom` 的语句；
+  证明只用 `Vmin_31_of_conv_and_major`（`PerronD31.lean:8263`）与 `perronVertRight_o`，
+  **不引用该公理**。
+
+故 `Vmin_31_perron_axiom` 的内容被切成两块：**Perron 表示桥**（`perronConvBridge_o`，待证的
+"竖线 = 截断狄利克雷和"）与**主弧估计**（`∫_𝔐 F3·E1 = o(N/L)`）；留数计算与围道移动部分已落地。
+
+实测：`lake build` → `Build completed successfully (8801 jobs)`；项级 `sorry` = 0；
+`#print axioms Goldbach.TypeIReduction.perronVertRight_o` → `[pnt_effective, propext, Classical.choice, Quot.sound]`；
+`#print axioms Goldbach.TypeIReduction.Vmin_31_perron_of_convBridge_and_major` → 同上（不含 `Vmin_31_perron_axiom`，
+也未引入新公理）；顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。

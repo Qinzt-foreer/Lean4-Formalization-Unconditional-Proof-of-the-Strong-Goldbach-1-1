@@ -4,6 +4,7 @@ import Goldbach.Chapter19c_V31Difference
 import Goldbach.Chapter15_TypeIEstimate
 import Goldbach.Chapter16_LaplaceMellin
 import Goldbach.Chapter19_ZeroResidual
+import Goldbach.PerronD31
 
 /-!
 # Reduction of the Type-I Perron axioms `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` (paper §15.3–§15.4)
@@ -2364,5 +2365,54 @@ theorem Vmin_31_perron_stmt_iff_diagDefect_o :
         atTop (nhds 0)) ↔ diagDefect_o :=
   ⟨fun h => pairZre_o_iff_diagDefect_o.mp (pairZre_o_of_Vmin_31_perron_stmt h),
    Vmin_31_perron_of_diagDefect_o⟩
+
+/-! ## §2kk: the Perron side of `Vmin_31_perron_axiom` is already unconditional -/
+
+/-- **Unconditional**: the right-hand Perron vertical line at `Re = perronC N` (which is `> 2`, hence
+right of every singularity) agrees with `R1 N` up to `o(N/L)`. All four sides of the moved contour
+are bounded in `PerronD31.lean`, and the only analytic input, the strict critical-strip statement for
+the truncated zero set, is a *theorem* (`zeta_zeros_critical_strip`,
+`Chapter19_ZeroResidual.lean:582`), not an axiom. -/
+theorem perronVertRight_o :
+    Tendsto (fun N : ℕ =>
+        ‖(vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)) - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL zeta_zeros_critical_strip
+
+/-- **`perronConvBridge_o`**: the remaining Perron-representation step of Appendix B §19.5 — the
+arithmetic diagonal `(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0))` agrees with that vertical line up to `o(N/L)`. -/
+noncomputable def perronConvBridge_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I))‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **`Vmin_31_perron_axiom` cut in half**: the axiom's statement follows from the arithmetic↔Perron
+bridge together with the major-arc estimate `∫_𝔐 F3·E1·e(−N·) = o(N/L)`; the residue/contour-moving
+content is supplied by `perronVertRight_o`, so neither the axiom nor any new axiom is used. -/
+theorem Vmin_31_perron_of_convBridge_and_major (hbridge : perronConvBridge_o)
+    (hmajor : Tendsto (fun N : ℕ =>
+        ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+        ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I))‖ / ((N : ℝ) / logN N) + ‖(vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)) - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) := by
+    simpa using hbridge.add perronVertRight_o
+  refine Vmin_31_of_conv_and_major
+    (squeeze_zero_norm'
+      (f := fun N : ℕ => ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖ / ((N : ℝ) / logN N))
+      ?_ hsum)
+    hmajor
+  filter_upwards [eventually_ge_atTop 3] with N hN
+  have hden : 0 < (N : ℝ) / logN N := by
+    have h1 : (1 : ℕ) < N := by omega
+    refine div_pos (Nat.cast_pos.mpr (by omega : 0 < N)) (Real.log_pos ?_)
+    exact_mod_cast h1
+  have htri : (∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N = ((∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I))) + ((vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)) - R1 N) := by abel
+  have hbound : ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖ ≤ ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1), (if m + n = N then D31Coeff N (m, n) else 0)) - (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I))‖ + ‖(vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)) - R1 N‖ := by
+    rw [htri]
+    exact norm_add_le _ _
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (le_of_lt hden)), ← add_div]
+  exact div_le_div_of_nonneg_right hbound (le_of_lt hden)
+
 
 end Goldbach.TypeIReduction
