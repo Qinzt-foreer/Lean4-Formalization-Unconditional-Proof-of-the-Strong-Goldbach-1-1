@@ -1752,3 +1752,24 @@ Integrity at this commit: `lake build` → `Build completed successfully (8801 j
 matches docstring lines that happen to begin with the word "axiom" — the verified count of actual
 `axiom X :` declarations remains 7 in this file, and all five Perron/Type-I axioms are still
 declared verbatim).
+
+## §2hhh (2026-12-06): assembly restated — the Perron/contour hypothesis is gone
+
+`Goldbach/PerronTypeIReduction.lean` (now 4260 lines), sorry-free, `lake build` = 8801 jobs:
+
+* `Vmin_31_perron_stmt_of_convDiag_and_major (hshift : convDiag_o) (hmajor : v31MajorArc_o)` — the
+  statement of `Vmin_31_perron_axiom` now follows from an arithmetic diagonal gap plus a major-arc
+  gap; `contourShift_o` is no longer a hypothesis because §2ggg proves its moved-line half outright.
+* `strong_goldbach_of_named_gaps_convDiag` — the full assembly (sufficiently large even `N` has
+  `goldbachReps N > 0`) under exactly seven named Props: `convDiag_o`, `v31MajorArc_o`, `d11Diag_o`,
+  `v11MajorArc_o`, `rConvV21Zero_o`, `v21MajorArc_o`, and the nine `cminComp_o` components. Measured
+  `#print axioms` for this theorem: `[pnt_effective, siegel_walfisz,
+  Goldbach.VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]` — i.e. the only
+  non-classical inputs are the three analytic *interface* results (PNT, Siegel–Walfisz,
+  Vinogradov–Korobov), and **none** of `perron_representation_axiom`, `Vmin_31_perron_axiom`,
+  `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` is used.
+
+Honest status: this is a *relocation* of the burden, not a proof of it. The seven Props above are still
+open; the five axioms stay declared verbatim (they remain the reference route used by
+Chapter19/Chapter19b/Chapter19c/Chapter20b/Chapter16c/PerronD31), and the goal of turning them into
+theorems is not achieved.

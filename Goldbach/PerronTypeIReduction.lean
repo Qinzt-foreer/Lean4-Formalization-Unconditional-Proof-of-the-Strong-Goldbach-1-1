@@ -4231,4 +4231,29 @@ theorem contourShift_o_of_convDiag_o (h : convDiag_o) : contourShift_o := by
   exact div_le_div_of_nonneg_right (norm_sub_le _ _) hden
 
 
+/-! ## §2hhh: the assembly restated with the arithmetic diagonal as the only Perron-side input -/
+
+/-- **§2ggg inside the `(3,1)` component statement**: `Vmin_31_perron_axiom`'s conclusion follows from
+the arithmetic diagonal gap `convDiag_o` plus the major-arc gap `v31MajorArc_o` — the contour move
+itself no longer appears as a hypothesis, because its moved-line term is `o(N / logN N)`
+unconditionally (`perronConvRight_o`). No axiom is used. -/
+theorem Vmin_31_perron_stmt_of_convDiag_and_major (hshift : convDiag_o)
+    (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_named_gaps (contourShift_o_of_convDiag_o hshift) hmajor
+
+/-- **§2hhh: the strong-Goldbach assembly with the Perron/contour hypothesis removed.** The six
+analytic gaps of §2ccc become `convDiag_o` (arithmetic diagonal), `v31MajorArc_o`, `d11Diag_o`,
+`v11MajorArc_o`, `rConvV21Zero_o`, `v21MajorArc_o`, plus the nine `cminComp_o` components. No Perron
+or Type-I axiom is used anywhere. -/
+theorem strong_goldbach_of_named_gaps_convDiag
+    (hshift : convDiag_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps_without_tail
+    (contourShift_o_of_convDiag_o hshift) hmajor31 hd11 hm11 hc21 hm21 hcomp
+
+
 end Goldbach.TypeIReduction
