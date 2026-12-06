@@ -3760,5 +3760,42 @@ theorem fsmallL2_o_sqrt :
   exact squeeze_zero hnonneg hle hf0
 
 
-end Goldbach.TypeIReduction
 
+/-- **§2aaa**: with `L2normSq (Fsmall N) = o(√N)` (§2zz) and `√N → ∞`, the `L²` mass of the
+`Fsmall` part is `o(N)`, so the *only* surviving analytic content of the `Cmin` tail is the
+cross term `2·‖F − Fsmall‖₂·‖Fsmall‖₂ = o(N)`. -/
+noncomputable def ftailL2_o : Prop :=
+  Tendsto (fun N : ℕ => 2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+      * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)) Filter.atTop (𝓝 0)
+
+lemma L2normSq_Fsmall_div_N :
+    Tendsto (fun N : ℕ => L2normSq (Fsmall N) / (N : ℝ)) Filter.atTop (𝓝 0) := by
+  have hsqr : Tendsto (fun N : ℕ => Real.sqrt (N : ℝ)) Filter.atTop Filter.atTop :=
+    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have h := fsmallL2_o_sqrt.div_atTop hsqr
+  refine h.congr' (by
+    filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+    have hposN : (0 : ℝ) < N := by positivity
+    field_simp
+    rw [Real.sq_sqrt (le_of_lt hposN)])
+
+theorem fsmallL2_o_of_ftailL2_o (h : ftailL2_o) : fsmallL2_o := by
+  unfold fsmallL2_o
+  have hh := Tendsto.add h L2normSq_Fsmall_div_N
+  rw [add_zero] at hh
+  exact hh
+
+theorem Cmin_stmt_of_components_and_ftailL2 (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2)
+    (h : ftailL2_o) : Cmin_stmt :=
+  Cmin_stmt_of_components_and_fsmallL2 hcomp (fsmallL2_o_of_ftailL2_o h)
+
+theorem strong_goldbach_of_named_gaps_and_ftailL2 (hshift : contourShift_o)
+    (hmajor31 : v31MajorArc_o) (hd11 : d11Diag_o) (hm11 : v11MajorArc_o)
+    (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (h : ftailL2_o) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps_and_fsmallL2 hshift hmajor31 hd11 hm11 hc21 hm21 hcomp
+    (fsmallL2_o_of_ftailL2_o h)
+
+
+end Goldbach.TypeIReduction

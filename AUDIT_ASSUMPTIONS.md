@@ -1460,3 +1460,37 @@ which is literally the first component of `fsmallL2_o` and is discharged by comb
 saving; equivalently one needs `A(N) * L2normSq (Fsmall N) = o(N²)`, i.e.
 `C · N · log⁵N · o(√N)² = o(N²)` — this is exactly where the paper's "tail is `o(N^ε)` for
 every ε" statement earns its keep.
+
+## §2aaa (merged) — the tail gap is now exactly one cross term
+
+`Goldbach/PerronTypeIReduction.lean`:
+
+```
+noncomputable def ftailL2_o : Prop :=
+  Tendsto (fun N => 2 * (√(L2normSq (fun α => F N α - Fsmall N α))
+    * √(L2normSq (Fsmall N))) / (N : ℝ)) atTop (𝓝 0)
+lemma  L2normSq_Fsmall_div_N : Tendsto (fun N => L2normSq (Fsmall N) / (N : ℝ)) atTop (𝓝 0)
+theorem  fsmallL2_o_of_ftailL2_o (h : ftailL2_o) : fsmallL2_o
+theorem  Cmin_stmt_of_components_and_ftailL2 (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2)
+           (h : ftailL2_o) : Cmin_stmt
+theorem  strong_goldbach_of_named_gaps_and_ftailL2 (hshift) (hmajor31) (hd11) (hm11) (hc21)
+           (hm21) (hcomp) (h : ftailL2_o) : ∃ N₀, ∀ N ≥ N₀, Even N → 0 < goldbachReps N
+```
+
+`L2normSq_Fsmall_div_N` is `fsmallL2_o_sqrt` (§2zz) divided by `√N → ∞` (`Tendsto.div_atTop`),
+so it is unconditional.  Hence `fsmallL2_o` (the gap introduced in §2xx) is equivalent-in-practice
+to `ftailL2_o`: the entire `Cmin` tail assumption has collapsed onto the single cross term
+`‖F − Fsmall‖₂ · ‖Fsmall‖₂ = o(N)`.
+
+To finish that off one needs the tail `L²` bound with the *exact* power of the logarithm:
+`L2normSq (fun α => F N α - Fsmall N α) ≤ C · N · (logN N)^k` eventually.  This is available from
+`Chapter15_TypeIEstimate.lean:920 F_eq_F1_add_F2_add_F3_add_small` together with
+`L2normSq_F1_le_N` / `L2normSq_F2_le_N` / `L2normSq_F3_le_N` (each `≤ N (1+log(N+1))³ log(N+1)²`)
+via `(a+b+c)² ≤ 3(a²+b²+c²)` under the integral — but `L2normSq` has no Minkowski/triangle lemma in
+the library yet, so that step (plus `setIntegral_mono_on`'s a.e. hypotheses) is the next task.
+Given such a bound, `2√A√B/N ≤ √(C (logN N)^k · (B/√N)/√N · N)`, and since `B = o(√N)` while
+`(logN N)^k = o(√N)`, the cross term is `o(N)`; i.e. `ftailL2_o` becomes a theorem and
+`cminSmall_o` — half of `Cmin_o_of_N` — is discharged.
+
+`lake build` → `Build completed successfully (8801 jobs)`.
+`#print axioms` for `L2normSq_Fsmall_div_N`: `[propext, Classical.choice, Quot.sound]`.
