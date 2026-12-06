@@ -2825,3 +2825,25 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 （PerronD31.lean:6573）的**下端点从 0 一般化**——其界 `≤ (3/2)·horizontalAsymConst·paramP N·logN³` 里对 `a`
 的唯一依赖是 `horizSeg_tildeD31_phi_norm_le`（:3924）中的因子 `(b − a)` 与 `‖·‖/(h − im ρ)` 项，
 取 `b = perronC N`、`a = c > 2` 时 `(b − a) ≤ 1` 反而优于 `a = 0` 的 `≤ 3`。该一般化不引入任何新公理。
+
+
+---
+
+## §2aam 阶段（commit 见 `git log`）：两条解析缺口被证明**有序**
+- `perronHSegNorm_o_of_perronHSegL1_o`：`perronHSegL1_o c → perronHSegNorm_o c`（需 `2 < c` 且
+  `∀ᶠ N, c ≤ perronC N`）。逐点内容是 `‖∫ f‖ ≤ ∫ ‖f‖`（§2aaf 的 `norm_perronHSeg_le`）＋ `horizSeg` 与积分
+  两种表记之间的桥接（`simp only [horizSeg, Complex.ofReal_mul, Complex.ofReal_neg]`），再用 `squeeze_zero_norm'`
+  抬到 `N/logN` 尺度。
+- 依赖实测：`[propext, Classical.choice, Quot.sound]`——**不含任何文献公理**。
+
+于是围道侧目标成为一条链：`perronHSegL1_o → perronHSegNorm_o →（§2aal）任一固定无极点 abscissa 的模型竖线
+= o(N/logN)`。Appendix B 复分析部分现在只剩**一个**需要攻克的量：`perronHSegL1_o`（或更弱的 `perronHSegNorm_o`）；
+其余三个具名缺口（`convDiagL1Diag_o`、`endpointSum_o`、`d31ModelDiff_o`/`v31MajorArc_o`）已被证明是算术内容。
+
+### 攻克 `perronHSegNorm_o` 的最短路径（已核对，尚未执行）
+`horizontal_perronC_bound_of_abs_height`（PerronD31.lean:6573）目前是 `a = 0` 版本；其对下端点的唯一依赖来自
+`horizSeg_tildeD31_phi_norm_le(_abs)`（:3924 / :5739）里的因子 `(b − a)` 与 `/ (h − ρ.im)` 项。
+把该引理一般化为 `{a} (ha1 : 1 ≤ a) (hab : a ≤ perronC N)` 版本后，取 `a = c > 2` 得 `(b − a) ≤ 1`，
+配合既有 `hrpow : (2N)^(perronC N − 1) ≤ 2N·logN²` 与 `K ≤ 32·paramP·logN²`，界为
+`O(paramP·logN³)`；又 `paramP N ≤ √(N/2)`（`hP : 2·paramP² ≤ N`），故
+`O(√N·logN³) = o(N/logN)` ✓ —— 这正好把缺口关在**已有引理的端点参数化**上，不需要新的复分析思想。
