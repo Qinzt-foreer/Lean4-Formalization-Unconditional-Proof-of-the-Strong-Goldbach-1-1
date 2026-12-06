@@ -5694,4 +5694,104 @@ theorem tildePhiTruncSegments_o :
     simpa using perronConvRight_sub_residues_o.const_mul (2 * Real.pi)
   exact hmul.congr' heq.symm
 
+--! §2aaj  *Two-sided pole-free line-shift sandwich and the `L¹` model-line gap*.
+--! §2aad/§2aae pinned the contour move from one side (`perronConvRight` bounded by a test line plus the
+--! horizontal segments).  Here we close the *reverse* direction, which is what Appendix B needs in order to
+--! compare the model `D̃₃₁` with the explicit-formula side at a *single* abscissa: the strip
+--! `{s : 2 < Re s ≤ perronC N}` contains no pole of `Φ` (the poles sit at `s = 1, 2` and in the `1 + ρ`
+--! layer, all at abscissa `≤ 2`), so Cauchy's theorem (§2aac) gives an identity with *no* residue term,
+--! whence `‖model line at c‖ ≤ ‖perronConvRight N‖ · 2π + ‖two horizontal segments‖` for every `c ∈ (2,
+--! perronC N]` (`norm_vertSegAsym_model_line_le`); the triangle inequality plus `norm_perronHSeg_le`
+--! (§2aaf) turn the segment term into an `L¹` mass (`norm_perronHSeg_pair_sub_le_L1`,
+--! `norm_vertSegAsym_model_line_le_L1`).  Since `perronConvRight_o` is already a theorem, the entire
+--! pole-free family of model lines is `o(N / logN)` as soon as the single named gap `perronHSegL1_o` -
+--! the horizontal `L¹` mass at height `± N logN` - is discharged (`vertSegAsym_model_line_o_of_perronHSegL1_o`).
+--! No axiom is used anywhere in this chain.
+
+
+/-- **Pole-free model lines are trapped by `perronConvRight` (§2aaj)**: for any abscissa `c` with
+`2 < c ≤ perronC N`, the model vertical line at `c` differs from `perronConvRight N · 2πi` only by the two
+horizontal segments crossing the strip `[c, perronC N]`, which is pole-free by `tildeD31_pole_free` - so no
+residue term appears.  This is the reverse direction of `norm_perronConvRight_le` (§2aae), and it is what
+lets a model comparison be localised at a *single* abscissa.  No axiom is used. -/
+theorem norm_vertSegAsym_model_line_le (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c) (hcb : c ≤ perronC N) :
+    ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ ≤ ‖perronConvRight N‖ * (2 * Real.pi) + ‖(∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) - (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I))‖ := by
+  classical
+  have hden : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
+    rw [norm_mul, norm_mul, show ‖(2 : ℂ)‖ = (2 : ℝ) by norm_num, Complex.norm_I, norm_real,
+      mul_one, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have key : vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) = perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - (perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)) := by ring
+  have h1 : ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ ≤ ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)‖ + ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ :=
+    calc ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+        = ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - (perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))‖ := congrArg norm key
+      _ ≤ ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)‖ + ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ :=
+          norm_sub_le (perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)) (perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+  have h2 : perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) = (∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) - (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)) := perronConvRight_line_shift_diff N hc hcb
+  have h3 : ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I) - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ = ‖(∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) - (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I))‖ := congrArg norm h2
+  have h4 : ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)‖ = ‖perronConvRight N‖ * (2 * Real.pi) := by rw [norm_mul, hden]
+  linarith
+
+/-- The horizontal-segment pair of §2aaj is bounded by its own `L¹` mass (§2aaf). -/
+theorem norm_perronHSeg_pair_sub_le_L1 (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c) (hcb : c ≤ perronC N) :
+    ‖(∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) - (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I))‖ ≤ (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) := by
+  classical
+  have h := norm_sub_le (∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I))
+  have ht := norm_perronHSeg_le N hc hcb ((N : ℝ) * logN N)
+  have hb := norm_perronHSeg_le N hc hcb (-((N : ℝ) * logN N))
+  simp only [Complex.ofReal_mul, Complex.ofReal_neg] at ht hb
+  linarith
+
+/-- **§2aaj, `L¹` form**: every pole-free model line lies within `‖perronConvRight N‖ · 2π` plus the `L¹`
+mass of the horizontal segments joining it to `Re s = perronC N`. -/
+theorem norm_vertSegAsym_model_line_le_L1 (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c) (hcb : c ≤ perronC N) :
+    ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ ≤ ‖perronConvRight N‖ * (2 * Real.pi) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) := by
+  classical
+  have h1 := norm_vertSegAsym_model_line_le N hc hcb
+  have h2 := norm_perronHSeg_pair_sub_le_L1 N hc hcb
+  linarith
+
+/-- **Named gap for the pole-free model line (§2aaj)**: the `L¹` mass of the two horizontal segments at
+height `± N log N`, over the strip `[c, perronC N]`, is `o(N / log N)`. -/
+noncomputable def perronHSegL1_o (c : ℝ) : Prop :=
+  Tendsto (fun N : ℕ =>
+      (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **Model lines at any pole-free abscissa are `o(N / logN)` (§2aaj)**.  Combined with
+`perronConvRight_o` (a theorem) this reduces `d31ModelDiff_o`-style comparisons to the single named gap
+`perronHSegL1_o`. -/
+theorem vertSegAsym_model_line_o_of_perronHSegL1_o {c : ℝ} (hc : (2 : ℝ) < c)
+    (hev : ∀ᶠ N in atTop, c ≤ perronC N) (h : perronHSegL1_o c) :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N))
+      (a := fun N : ℕ =>
+          ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)
+            + ((∫ x : ℝ in c..perronC N,
+                    ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                      * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+              + (∫ x : ℝ in c..perronC N,
+                  ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                    * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N))) ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1, hev] with N hN hcN
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (Nat.cast_nonneg N)
+        (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+    have h1 : ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)
+        ≤ (‖perronConvRight N‖ * (2 * Real.pi) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖)) / ((N : ℝ) / logN N) :=
+      div_le_div_of_nonneg_right (norm_vertSegAsym_model_line_le_L1 N hc hcN) hden
+    have h2 : (‖perronConvRight N‖ * (2 * Real.pi) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖)) / ((N : ℝ) / logN N)
+        = ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)
+          + ((∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)) := by
+      rw [add_div, add_div]
+      ring
+    linarith
+  · have hp : Tendsto (fun N : ℕ =>
+        ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
+        perronConvRight_o.const_mul (2 * Real.pi)
+    simpa using hp.add h
+
 end Goldbach.TypeIReduction
