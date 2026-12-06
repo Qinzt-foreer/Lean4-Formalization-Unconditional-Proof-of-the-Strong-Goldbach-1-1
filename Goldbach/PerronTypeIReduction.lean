@@ -5479,4 +5479,134 @@ theorem norm_perronHSeg_le (N : ℕ) {a b : ℝ} (ha : (2 : ℝ) < a) (hab : a �
   exact intervalIntegral.integral_mono hab hprod.intervalIntegrable hg.intervalIntegrable
     (fun x => norm_mul_le _ _)
 
+/-! ## §2aag: the residue-carrying contour move assembled at the `perronConvRight` level (paper
+Appendix B, §18.4b / Theorem 19.5).  §2aac-§2aaf handled the *pole-free* shift; here the rectangle
+`(a, perronC N) x (-N logN, N logN)` **straddles** the poles `2, 1, rho, 1+rho`, and the Perron line is
+identified *exactly* with `R1 N + perronResidueTail N` plus the three truncation segments, together with
+the norm bound those segments give.  No axiom is introduced: the only analytic input is the already-proved
+multi-pole residue summation of `PerronD31.lean`. -/
+
+
+/-- **`perronResidueTail N`**: the residue content of the moved Perron contour *other than* `R1 N`,
+namely the `s = 2` simple and double poles, the `s = 1` simple and double poles, and the `ρ`-layer. -/
+noncomputable def perronResidueTail (N : ℕ) : ℂ :=
+  ((-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ))) * residuePhi N 2
+    + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * residuePhiDeriv N 2
+    + (g0 : ℂ) * residuePhi N 1
+    + (-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)) * residuePhiDeriv N 1
+    + ∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) * residuePhi N ρ)
+
+/-- **Residue-carrying contour crossing, regrouped** (paper Appendix B / Theorem 19.5): the difference of
+the two vertical segments equals the two horizontal segments plus `(2πi)·(R1 N + perronResidueTail N)`,
+where `perronResidueTail N` is the explicit `s = 2, 1` and `ρ`-layer residue content. No axiom, no limit. -/
+theorem vertSegAsym_tildePhi_eq_residues (N : ℕ) {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      a < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T) :
+    vertSegAsym (fun s => tildeD31 N s * residuePhi N s) b (-T) T
+      = vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a (-T) T
+        + horizSeg (fun s => tildeD31 N s * residuePhi N s) T a b
+        - horizSeg (fun s => tildeD31 N s * residuePhi N s) (-T) a b
+        + (2 * (Real.pi : ℂ) * Complex.I) * (R1 N + perronResidueTail N) := by
+  classical
+  rw [tildeD31_phi_vertSegAsym_shift N h2 h1 hρ h1ρ]
+  refine congrArg (fun z => vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a (-T) T
+    + horizSeg (fun s => tildeD31 N s * residuePhi N s) T a b
+    - horizSeg (fun s => tildeD31 N s * residuePhi N s) (-T) a b + z) ?_
+  unfold perronResidueTail
+  ring
+
+/-- **The moved Perron line is `R1 + tail` up to the three truncation segments** — the exact identity:
+`(perronConvRight N − R1 N − tail N)·(2πi)` is the left vertical segment plus the difference of the two
+horizontal segments. This is the structural half of `Vmin_31_perron_axiom`. -/
+theorem perronConvRight_mul_sub_residues_eq_segments (N : ℕ) {a : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < perronC N
+      ∧ -((N : ℝ) * logN N) < (2 : ℂ).im ∧ (2 : ℂ).im < (N : ℝ) * logN N)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < perronC N
+      ∧ -((N : ℝ) * logN N) < (1 : ℂ).im ∧ (1 : ℂ).im < (N : ℝ) * logN N)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < perronC N
+      ∧ -((N : ℝ) * logN N) < ρ.im ∧ ρ.im < (N : ℝ) * logN N)
+    (h1ρ : ∀ ρ ∈ zetaZeros, a < (1 + ρ).re ∧ (1 + ρ).re < perronC N
+      ∧ -((N : ℝ) * logN N) < (1 + ρ).im ∧ (1 + ρ).im < (N : ℝ) * logN N) :
+    (perronConvRight N - (R1 N + perronResidueTail N)) * (2 * (Real.pi : ℂ) * Complex.I)
+      = vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+        + horizSeg (fun s => tildeD31 N s * residuePhi N s)
+            ((N : ℝ) * logN N) a (perronC N)
+        - horizSeg (fun s => tildeD31 N s * residuePhi N s)
+            (-((N : ℝ) * logN N)) a (perronC N) := by
+  classical
+  have hshift := vertSegAsym_tildePhi_eq_residues N h2 h1 hρ h1ρ
+  have hmul : ∀ V : ℂ,
+      V / (2 * (Real.pi : ℂ) * Complex.I) * (2 * (Real.pi : ℂ) * Complex.I) = V := by
+    intro V
+    field_simp [perronDen_ne_zero]
+  unfold perronConvRight
+  rw [sub_mul, hmul]
+  rw [hshift]
+  ring
+
+/-- **Norm form of the contour move**: `‖perronConvRight N − R1 N − tail N‖·2π` is bounded by the left
+vertical segment at `a` plus the two horizontal truncation segments — the quantity that has to be shown
+`o(N / logN)` to turn `Vmin_31_perron_axiom` into a theorem. -/
+theorem norm_perronConvRight_sub_residues_le (N : ℕ) {a : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < perronC N
+      ∧ -((N : ℝ) * logN N) < (2 : ℂ).im ∧ (2 : ℂ).im < (N : ℝ) * logN N)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < perronC N
+      ∧ -((N : ℝ) * logN N) < (1 : ℂ).im ∧ (1 : ℂ).im < (N : ℝ) * logN N)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < perronC N
+      ∧ -((N : ℝ) * logN N) < ρ.im ∧ ρ.im < (N : ℝ) * logN N)
+    (h1ρ : ∀ ρ ∈ zetaZeros, a < (1 + ρ).re ∧ (1 + ρ).re < perronC N
+      ∧ -((N : ℝ) * logN N) < (1 + ρ).im ∧ (1 + ρ).im < (N : ℝ) * logN N) :
+    ‖perronConvRight N - (R1 N + perronResidueTail N)‖ * (2 * Real.pi)
+      ≤ ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s)
+            ((N : ℝ) * logN N) a (perronC N)‖
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s)
+            (-((N : ℝ) * logN N)) a (perronC N)‖ := by
+  classical
+  have hden : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
+    rw [norm_mul, norm_mul, show ‖(2 : ℂ)‖ = (2 : ℝ) by norm_num, Complex.norm_I, norm_real,
+      mul_one, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have h := perronConvRight_mul_sub_residues_eq_segments N h2 h1 hρ h1ρ
+  have htri : ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a
+        (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+      + horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) a (perronC N)
+      - horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) a (perronC N)‖
+      ≤ ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) a (perronC N)‖
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s)
+          (-((N : ℝ) * logN N)) a (perronC N)‖ := by
+    have e1 := norm_add_le (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a
+        (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+        (horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) a (perronC N))
+    have e2 := norm_sub_le (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a
+        (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+      + horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) a (perronC N))
+        (horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) a (perronC N))
+    linarith
+  calc ‖perronConvRight N - (R1 N + perronResidueTail N)‖ * (2 * Real.pi)
+      = ‖(perronConvRight N - (R1 N + perronResidueTail N))
+        * (2 * (Real.pi : ℂ) * Complex.I)‖ := by rw [norm_mul, hden]
+    _ = ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+        + horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) a (perronC N)
+        - horizSeg (fun s => tildeD31 N s * residuePhi N s)
+          (-((N : ℝ) * logN N)) a (perronC N)‖ := congrArg norm h
+    _ ≤ _ := htri
+
+/-- **`Vmin_31_perron_axiom` reduced to the two named analytic Props plus the major-arc estimate**:
+centred truncation `perronTruncDiag_o` and model comparison `d31ModelDiff_o`. No axiom is introduced. -/
+theorem Vmin_31_perron_of_trunc_model_major (htrunc : perronTruncDiag_o) (hmodel : d31ModelDiff_o)
+    (hmajor : Tendsto (fun N : ℕ =>
+        ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_convBridge_and_major
+    (perronConvBridge_o_of_trunc_and_model htrunc hmodel) hmajor
+
 end Goldbach.TypeIReduction

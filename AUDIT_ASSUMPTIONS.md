@@ -2588,3 +2588,60 @@ Lean 侧已知坑（本轮实测，务必沿用）：`[[a,b]]` 需 `open scoped 
 （先 `rw [Set.uIcc_of_le hab]`）；`integral_mono` 的可积性是**显式**参数；路径连续性用 `by continuity`；
 `exact`/`ring` 对积分内部 `↑(A*B)` 与 `↑A*↑B` 的形状差需用
 `intervalIntegral.integral_congr (fun x _ => congrArg _ (by simp [Complex.ofReal_mul]))` 吸收。
+
+### §2aag — 含留数的围道移动在 `perronConvRight` 层完成合成（commit 本轮）
+
+目标：把论文 Appendix B / Theorem 19.5 的"**跨越临界带的换线**"与我此前的 §2aac–§2aaf
+（**不跨极点的换线**）在 PTIR 层合成，得到 Perron 竖线项与留数和之间的**精确恒等式**。
+
+勘查结论（避免重造轮子）：`PerronD31.lean` 里多极点留数求和引擎**已存在**且已被证明——
+`rectBoundaryAsym_zeroLayer_phi_eq_two_pi_I_mul_R1`(:6207)、
+`rectBoundaryAsym_rhoLayer_phi`(:6237)、`rectBoundaryAsym_explicitPart_phi`(:6265)、
+`rectBoundaryAsym_eq_segments`(:6427)、`tildeD31_phi_vertSegAsym_shift`(:6440)、
+以及极限形式 `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`(:7056)。
+新工作 = 把它接到 PTIR 的 Perron 项上，并**显式分离** `R1` 与其余留数。
+
+新增（`Goldbach/PerronTypeIReduction.lean`，§2aag，123 行，`lake build` 8801 jobs 通过）：
+
+* `perronResidueTail (N)`：除 `R1 N` 之外的全部留数内容——`s=2` 单/双极点、
+  `s=1` 单/双极点、以及 `ρ`-层有限和。
+* `vertSegAsym_tildePhi_eq_residues`：矩形 `(a,b)×(-T,T)` 跨越 `2,1,ρ,1+ρ` 时
+  `vertSegAsym(model) b − vertSegAsym(model) a = 水平段差 + (2πi)·(R1 N + perronResidueTail N)`。
+* `perronConvRight_mul_sub_residues_eq_segments`：**精确恒等式**
+  `(perronConvRight N − R1 N − perronResidueTail N)·(2πi)
+   = vertSegAsym(model) a (-T) T + horizSeg(T) a (perronC N) − horizSeg(−T) a (perronC N)`，
+  其中 `T = N·logN N`。这就是任务 #23 要的 `V31 = R1 + (截断项)` 的**结构**部分（无极限、无公理）。
+* `norm_perronConvRight_sub_residues_le`：取范数得
+  `‖perronConvRight N − R1 N − tail N‖·2π ≤ ‖左竖线段‖ + ‖上水平段‖ + ‖下水平段‖`。
+  右端三项各自都是**具名可估对象**，其中水平段可由 §2aaf `norm_perronHSeg_le`
+  及 `PerronD31.lean:3924/5739` 的 `horizSeg_tildeD31_phi_norm_le*` 继续放大。
+* `Vmin_31_perron_of_trunc_model_major`：把 `Vmin_31_perron_axiom` 的陈述一次性归约为
+  **两条具名解析 Prop** `perronTruncDiag_o`、`d31ModelDiff_o` 加**大弧估计**，
+  链路 `endpointSum_o → perronTruncDiag_o → perronConvBridge_o → 公理陈述` 全部为定理。
+
+依赖实测（`#print axioms`，spliced 模块内）：
+`norm_perronConvRight_sub_residues_le → [propext, Classical.choice, Quot.sound]`；
+`Vmin_31_perron_of_trunc_model_major → [pnt_effective, propext, Classical.choice, Quot.sound]`
+（`pnt_effective` 经 §2kk 的 `perronVertRight_o` 传入，属保留文献公理）。
+**无 `sorryAx`，无新公理，且不依赖 `Vmin_31_perron_axiom` 本身**（已实测无循环）。
+
+保留公理状态未变：`Vmin_31_perron_axiom`、`Cmin_o_of_N`（Chapter19_ZeroResidual.lean:644,649）、
+`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`（PerronTypeIReduction.lean:16,17），全库 `^axiom ` 计数 15。
+下游依赖集与本轮之前一致：
+`Vmin_target_of_named_gaps → [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, propext, Classical.choice, Quot.sound]`，
+`strong_goldbach_of_named_gaps_all → [pnt_effective, propext, siegel_walfisz, Classical.choice, Quot.sound, VK.vinogradov_korobov_L_bound]`。
+
+仍未消除的实质差距（诚实记录）：
+1. `endpointSum_o`（`‖D31Coeff‖` 加权的端点误差和 = `o(N/L)`）尚未证明；用现成的
+   `perronEndpointError_uniform{,_rpow}`（PerronD31:489/7168）做三角形估计会把
+   `∑‖coeff‖/(m+n)² = o(1/N²)` 这种**不成立**的量当作前提——即该路线必须使用
+   **带抵消的** 端点权 `perronEndpointWeight_centered_sub`，而非逐项放缩。这是一个真实的
+   技术障碍，不能靠包装绕过。
+2. `d31ModelDiff_o`（`Re=3` 上"真级数 ↔ `tildeD31·Φ` 模型"）需要零点区域/VK 型输入。
+   注意 §2aag 的范数形式给出：把 `a` 取为 `perronC N` 之外更靠左的横线时，代价项显式可控，
+   但**放大到 `abscissa 3` 会使 `Φ` 增长因子 `(2N)^(b−1)` 从 `2N·logN²` 退化到 `4N²`**，
+   这正是论文选 `perronC N → 2⁺` 的原因（记录以免后续重复尝试）。
+
+Lean 侧新坑（本轮实测）：`norm_add_le _ _` / `norm_sub_le _ _` 在全是长项的目标里会让
+`SeminormedAddGroup ?m` 实例卡住 → 必须写成显式 `norm_add_le (X) (Y)`；
+`unfold perronConvRight` 后要先 `rw [sub_mul, hmul]`（`hmul : ∀ V, V/D*D = V` 来自 §2aad）再 `ring`。
