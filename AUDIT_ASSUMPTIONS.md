@@ -624,3 +624,21 @@ kernel exists. That is the first thing to test next: try
    `V31_eq_abel`（`Chapter19b_V31Major.lean:641`）做 Abel 求和过渡。
 
 本节为纯读码记录，未改动任何 `.lean` 文件；仓库仍为 §2x/§2y 提交后的绿态。
+
+## §2z-补 `Vmin_31_perron_of_centeredAlt`（已提交）
+
+新增 `centeredPerronAlt N := centeredPerronPhi N (2 + perronEps N / 2) (N ^ (4 + perronEps N))`
+（标准 Perron 核，`1/s` 已含在 `centeredPerronVert` 内），并证明同型归约：
+
+    (‖convD31 N − majorInt N − centeredPerronAlt N‖ = o(N/log N))
+    → (‖centeredPerronAlt N − R1 N‖ = o(N/log N))
+    → ‖VminComp (majorArcs N) N 3 1 − R1 N‖ = o(N/log N)
+
+这条路线与 §2x 的区别在于核的归一化：§2x 的 `perronVert` 来自
+`tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`（无 `/s`），而本定理需要的两条假设
+各自都有仓库内的候选来源——截断误差端已有
+`PerronCenteredTruncation.lean:430 centeredPerronPhi_truncation_endpoint_paper_tendsto`，
+`V31` 与卷积/对角线的识别端已有 `Chapter19b_V31Major.lean:123/514/541/641`。
+
+验证：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error，`sorry` 计数 0；
+公理未删除、未削弱（`Vmin_31_perron_axiom` 仍在最终依赖列表中）。

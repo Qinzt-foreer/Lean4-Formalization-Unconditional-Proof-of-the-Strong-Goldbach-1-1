@@ -1843,4 +1843,38 @@ theorem Vmin_31_of_d31_perronInversion_and_major (h : d31_perronInversion_o)
     (convD31_sub_R1_o_of_perronInversion_and_vert_and_major h
       (tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL hZ) hm) hm
 
+
+/--  §2z：论文标准 Perron 核（带 `1/s`）版本的截断反转对象。 -/
+private noncomputable def centeredPerronAlt (N : ℕ) : ℂ :=
+  centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
+
+/--  §2z：用带 `1/s` 的标准 Perron 核改写的同型归约。两条假设分别对应已有的
+    `PerronCenteredTruncation.lean:430 centeredPerronPhi_truncation_endpoint_paper_tendsto`
+    （截断误差）与 `Chapter19b_V31Major.lean` 的 `V31` ↔ 卷积识别链。 -/
+theorem Vmin_31_perron_of_centeredAlt (h : Tendsto (fun N : ℕ =>
+      ‖convD31 N - majorInt N - centeredPerronAlt N‖ / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (hphi : Tendsto (fun N : ℕ =>
+      ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hsum : Tendsto (fun N : ℕ => ‖convD31 N - majorInt N - centeredPerronAlt N‖ / ((N : ℝ) / logN N)
+      + ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using h.add hphi
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hne : VminComp (majorArcs N) N 3 1 - R1 N
+      = (convD31 N - majorInt N - centeredPerronAlt N) + (centeredPerronAlt N - R1 N) := by
+    rw [VminComp_eq_D31Conv_sub_major]
+    unfold convD31 majorInt centeredPerronAlt
+    ring
+  rw [hne]
+  exact norm_add_le _ _
+
 end Goldbach.TypeIReduction
