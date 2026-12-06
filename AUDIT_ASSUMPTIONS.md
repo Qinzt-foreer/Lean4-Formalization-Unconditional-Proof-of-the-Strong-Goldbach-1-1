@@ -2720,9 +2720,10 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 
 ⇒ `convDiag N N = ∑_{m+n=N} Λ₃(m)·ρ(n)` 是**素数加权的 Goldbach 型对角卷积**。它**不可能**靠逐项放缩得到
 `o(N/logN)`：`ρ(n)` 对小素数接近 1，`Λ₃` 的 ℓ¹ 质量在方框上是 `≫ 1` 量级，真正的小性必须来自 `μ` 的
-振荡（Type-I/II 和的抵消）或大弧/小弧分离——这正是论文中 `V^{(3,1)}` 的算术内核。另外实测：仓库中**没有**
-任何 `rhoWeight` 的一致界引理（`grep rhoWeight | grep "norm_le|abs_le|le 1|_bound"` 为空），
-一条便宜且有用的后续引理是 `‖rhoWeight N n‖ ≤ 1`（由 `weight ≤ 1`、`≥ 0` 立即得到）。
+振荡（Type-I/II 和的抵消）或大弧/小弧分离——这正是论文中 `V^{(3,1)}` 的算术内核。另外实测（更正）：`weight` 层面**已有**一致界
+`Definitions.lean:173 weight_le_one`、`Definitions.lean:183 weight_nonneg`；缺的只是 **`rhoWeight` 层面**的
+包装引理（grep 为空）。该引理已在下一节 §2ak 补上：`norm_rhoWeight_le : ‖rhoWeight N n‖ ≤ 1`
+（`1 ≤ n ≤ N`；`N ≤ 1` 时 `n = 1` 不是素数故值为 `0`）。
 故本节**不**伪造 `convDiag_o`，只把它如实标注为算术缺口（其证明等量齐观于 Goldbach 型抵消估计）。
 
 ### 本轮 Lean 坑（供后续复用）
@@ -2736,3 +2737,36 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 3. `squeeze_zero_norm'` 的显式具名参数是 `(a := ...)`（上界函数），**不是** `(g := ...)`；且当第二个证明项
    还是 `?_` 时上界函数无法被反推，必须显式给出 `(a := ...)`。
 4. `Tendsto.add` 给出 `𝓝 (0 + 0)`、`const_mul` 给出 `𝓝 (c * 0)` ⇒ 一律 `by simpa using ...` 桥回 `nhds 0`。
+
+
+---
+
+## §2ak 阶段（commit `24b4c0a`）：算术对角缺口的**显式形式** + `rhoWeight` 首个一致界
+
+### 新增内容
+- `norm_rhoWeight_le (N n) (hn : 1 ≤ n) (hnN : n ≤ N) : ‖rhoWeight N n‖ ≤ 1`
+  —— 仓库中第一条 `rhoWeight` 层面的范数界；由 `weight_le_one`/`weight_nonneg` 与
+  `N ≤ 1 ⇒ n = 1 ⇒ ¬Nat.Prime 1 ⇒ rhoWeight = 0` 的分_case 得到。
+- `norm_convDiag_le (N M) : ‖convDiag N M‖ ≤ ∑_{(m,n) ∈ D31Idx N, m+n=M} ‖Λ₃(m)‖`
+  —— 用 `norm_sum_le` + 逐点 `‖Λ₃·ρ‖ ≤ ‖Λ₃‖·‖ρ‖ ≤ ‖Λ₃‖`。
+- `convDiagL1Diag_o`（**新具名 Prop**）：`Λ₃` 沿对角线 `m+n=N` 的**无符号 ℓ¹ 质量**为 `o(N/logN)`。
+- `convDiag_o_of_convDiagL1Diag_o`：`convDiagL1Diag_o → convDiag_o`（`squeeze_zero_norm'` + 上一条界）。
+
+### 依赖实测
+三条新定理全部为 `[propext, Classical.choice, Quot.sound]`——**不含任何文献公理**，纯有限和估计。
+`lake build` = `Build completed successfully (8801 jobs)`；`PerronTypeIReduction.lean` `sorry` = 0；
+7 条真实公理声明（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、
+`vinogradov_korobov_L_bound`、`pnt_effective`、`siegel_walfisz`）逐字保留，未新增公理，未 push。
+
+### 这一节把"还剩什么"说清楚了
+`Vmin_31_perron_axiom` 的完整归约链现在全部是定理，其假设端只剩四个**可书写**的量：
+
+| 具名缺口 | 性质 | 为何复分析消不掉 |
+|---|---|---|
+| `perronHSegL1_o` (§2aaj) | 解析：水平线段 `L¹` 质量 | 需 Φ 在 `±N logN` 高度的衰减，可用围道技术继续攻（唯一仍有复分析内容的缺口） |
+| `convDiagL1Diag_o` (§2ak) | 算术：`∑_{m+n=N} ‖Λ₃(m)‖ = o(N/logN)` | `Λ₃` 含 `μ`，无符号放缩即失败；需 Möbius 抵消 |
+| `endpointSum_o` (§2ff) | 算术：Perron 端点项 | 需 `perronEndpointWeight_centered_sub` 的抵消（见 §2aag 死路记录） |
+| `d31ModelDiff_o` / `v31MajorArc_o` | 算术：VK 型模型替换 + 大弧 | 需要零点区域 / Vinogradov–Korobov 输入 |
+
+结论：**围道与留数一侧已无缺口**（§2aac–§2aaj），Appendix B 里"用复分析消除 Perron 公理"的部分到此为止；
+剩下的四个量本质是解析数论的算术估计（Möbius 抵消、VK 界、大弧），不是 Lean 构造能力的问题。
