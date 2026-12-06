@@ -2770,3 +2770,38 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 
 结论：**围道与留数一侧已无缺口**（§2aac–§2aaj），Appendix B 里"用复分析消除 Perron 公理"的部分到此为止；
 剩下的四个量本质是解析数论的算术估计（Möbius 抵消、VK 界、大弧），不是 Lean 构造能力的问题。
+
+
+---
+
+## §2aal 尝试（**未入库**）：把三明治改写成 `horizSeg` 范数形式
+
+### 动机（为什么这一步本来值得做）
+`perronHSegL1_o`（§2aaj 的具名缺口）要求**积分内部取模**的 `L¹` 质量，而 PerronD31 现有的衰减引理
+（`horizSeg_tildeD31_phi_norm_le` @PerronD31.lean:3924、`horizontal_perronC_bound_of_abs_height`
+@:6573）界的是**段积分本身**的范数 `‖horizSeg f h a b‖`。后者的界只通过因子 `(b − a)` 依赖下端 `a`，
+而 `a = c > 2` 时 `(b − a) = perronC N − c ≤ 1 < 3`（比现有 `a = 0` 的版本**更强**），且 `(2N)^(b−1)`
+里的 `b` 仍是 `perronC N`，可沿用 `hrpow : (2N)^(perronC N − 1) ≤ 2N·logN²`。也就是说：若能把三明治写成
+`‖model line(c)‖ ≤ ‖perronConvRight N‖·2π + ‖horizSeg model T c C‖ + ‖horizSeg model (−T) c C‖`，
+`perronHSegNorm_o` 就是一个**比 `perronHSegL1_o` 更弱、且能被既有 PerronD31 引理直接喂**的缺口。
+
+### 已验证的部分
+- `horizSeg (f) (h) (a) (b) = ∫ x in a..b, f (x + (h : ℂ) * I)` 是**定义级**相等（PerronD31.lean:3272），
+  高度为**变元** `T : ℝ` 时 `simp only [horizSeg]` 一步即可桥接（已跑通，见仓库根 `Check.lean`）。
+- 定理 1 的主体（`norm_vertSegAsym_model_line_le` + `norm_sub_le`）在 `T` 为变元时形状完全吻合。
+
+### 失败点（如实记录，避免下轮重试同样路径）
+把高度实例化为具体项 `((N : ℝ) * logN N)` 后，`simp only [horizSeg, Complex.ofReal_mul, Complex.ofReal_neg]`
+产生的积分形状是**整体提升** `↑(↑N * logN N) * I`，而 §2aaj 定理里（继承自
+`perronConvRight_line_shift_diff` 源码写法 `((N : ℝ) * logN N) * I`）是**分布式** `↑↑N * ↑(logN N) * I`；
+二者 defeq 但非 syntactic 相同，`rw` 失配，且 `simp` 在把 `horizSeg` 展开后再遇 `fun s => tildeD31 N s * …`
+时报 `argument s has type ℂ → ℂ but is expected ℂ`（beta/lam 与 coercion 归一化互相打断）。
+下一步可行路线（**尚未尝试**）：
+1. 先证一条**通用**桥接引理 `horizSeg_model_eq_integral (N) {h a b} : horizSeg (fun s => tildeD31 N s * Φ N s) h a b = ∫ x in a..b, …`（`h` 保持变元），
+   然后在 §2aaj 的 `h1` 里用 `generalize` 把两个具体积分项抽象成 `X Y : ℂ` 再回代，绕开 coercion 形状比较；
+2. 或者在 `perronConvRight_line_shift_diff` 侧新增一个**同引理的分布式/整体式重写版**（`simp only [Complex.ofReal_mul] at …`），
+   让 §2aaj 定理从一开始就用整体式形状，从而与 `horizSeg` 展开式天然吻合。
+
+### 状态
+仓库 HEAD = `1126fd6`（文档）/`24b4c0a`（§2ak 代码）；`lake build` = 8801 jobs 通过，PTIR `sorry` = 0，
+7 条真实公理逐字保留，未 push、未建 PR；未跟踪文件仍为约定的 4 个（含本次的 `Check.lean` 诊断片段）。
