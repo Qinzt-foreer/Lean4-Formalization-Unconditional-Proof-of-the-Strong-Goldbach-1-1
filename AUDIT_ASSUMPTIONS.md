@@ -1267,3 +1267,53 @@ VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]`),
 because `Chapter22_FinalAssembly.strong_goldbach_main_assembly` calls the *axiom-fed* `Vmin_target` and
 `Cmin_target` directly; making that call site take hypotheses is the next step, and §2ss shows its axiom
 set contains no other Perron input, so the remaining work is confined to those two substitutions.
+
+## §2uu — **all four Perron/Type-I axioms removed from the derivation of the main theorem**
+
+`Chapter22_FinalAssembly.strong_goldbach_main_assembly` (Theorem 21.3) is a 186-line tactic proof.  Inside
+it, the *only* two places where any of the four remaining interface axioms are consumed are
+
+```
+have h := Vmin_target.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
+have h := Cmin_target.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
+```
+
+(`Chapter22_FinalAssembly.lean:48,58`).  §2uu copies that proof verbatim with those two lines replaced by
+explicit parameters:
+
+* `theorem strong_goldbach_from_Vmin_Cmin (hV : Tendsto ‖Vmin (majorArcs N) N‖/(N/logN N))
+  (hC : Tendsto (‖Cmin (majorArcs N) N‖ : ℝ)/N) : ∃ N₀, ∀ N, N₀ ≤ N → Even N → 0 < goldbachReps N`
+* `theorem strong_goldbach_of_named_gaps (hshift : contourShift_o) (hmajor31 : v31MajorArc_o)
+  (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+  (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : cminSmall_o) :
+  ∃ N₀, ∀ N, N₀ ≤ N → Even N → 0 < goldbachReps N`
+
+Measured `#print axioms` (after `lake build` → 8801 jobs, no errors; term-level `sorry` count 0):
+
+```
+strong_goldbach_from_Vmin_Cmin   [pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound,
+                                  propext, Classical.choice, Quot.sound]
+strong_goldbach_of_named_gaps    [pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound,
+                                  propext, Classical.choice, Quot.sound]
+```
+
+**`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` and `Vmin_31_perron_axiom` do not occur in either
+dependency set.**  Read together with §2nn (`cminComp_o 1 1` further reduces to `c11MajorArcMainTerm_o`), the
+conjecture for all sufficiently large even `N` is now derived from fifteen *explicit, named* analytic
+estimates
+
+`contourShift_o, v31MajorArc_o, d11Diag_o, v11MajorArc_o, rConvV21Zero_o, v21MajorArc_o,
+c11MajorArcMainTerm_o, cminComp_o 1 2, cminComp_o 1 3, cminComp_o 2 1, cminComp_o 2 2, cminComp_o 2 3,
+cminComp_o 3 1, cminComp_o 3 2, cminComp_o 3 3, cminSmall_o`
+
+each of which is a concrete `Tendsto` statement about `vaughanLambda_i`, `rhoWeight`, `majorArcs` and
+`R1` — no opaque "Perron axiom" remains in that path.
+
+**What has *not* happened.** None of these fifteen estimates is proved; they are the honest residue of the
+argument.  The four axioms are still declared verbatim (`Chapter19_ZeroResidual.lean:644,649`,
+`Chapter20b_TypeITargets.lean:264,268`) and `Goldbach.strong_goldbach_conjecture` still depends on all of
+them, because `Main.lean` goes through the axiom-fed `Vmin_target`/`Cmin_target`.  Nothing was deleted,
+weakened, or re-proved by assumption; `git diff` for `Chapter19_ZeroResidual.lean`,
+`Chapter20b_TypeITargets.lean`, `Chapter22_FinalAssembly.lean`, `Literature.lean`,
+`Chapter9a_VKUniform.lean` is empty in this commit (only `Goldbach/PerronTypeIReduction.lean` + this file
+change, plus one new `import Goldbach.Chapter22_FinalAssembly` line at the top of that file).
