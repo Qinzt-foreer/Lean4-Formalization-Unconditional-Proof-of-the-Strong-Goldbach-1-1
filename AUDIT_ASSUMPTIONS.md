@@ -2530,3 +2530,10 @@ Lean 坑（本轮实测）：
   实→复 coercion 形状差 `↑(↑N * logN N)` vs `↑↑N * ↑(logN N)` 用
   `simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_natCast, map_neg, map_mul]` 吸收；
   `inv_mul_cancel` 在本版本首参为类型，`V/den*den = V` 用 `field_simp [hden]` 证最稳。
+
+### §2aae 落地
+
+- `norm_perronConvRight_le_line_shift`（`‖perronConvRight N‖·2π ≤ ‖竖线 c‖ + ‖上水平‖ + ‖下水平‖`）进入 PTIR，
+  `#print axioms` 仅 `[propext, Classical.choice, Quot.sound]`；`lake build` 通过、`sorry` 计数 0。
+- 实测坑：`‖a + (X - Y)‖` 这类嵌套会让 `‖ · ‖` 解析成 `‖·‖ₑ`（ENNReal）⇒ 先 `rw [sub_eq_iff_eq_add, ← add_sub] at h`
+  把假设改成平坦的 `a + X - Y` 形式再写 calc；calc 各步用 `congrArg Norm.norm`、`norm_sub_le`、`add_le_add_right (norm_add_le _ _) _`。

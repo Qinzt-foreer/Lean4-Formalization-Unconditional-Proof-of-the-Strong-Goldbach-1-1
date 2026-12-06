@@ -5378,4 +5378,66 @@ theorem perronConvRight_line_shift_diff (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c)
     exact congrArg (fun w : ℂ => tildeD31 N w * residuePhi N w)
       (by simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_natCast, map_neg, map_mul])
 
+/-- **§2aae: norm form of the line shift.** Triangle inequality applied to §2aad: for `2 < c ≤ perronC N`
+the moved-line Perron term satisfies
+`‖perronConvRight N‖ · 2π ≤ ‖vertical segment at c‖ + ‖upper horizontal segment‖ + ‖lower horizontal segment‖`,
+where the two horizontal terms are single real integrals of the truncated integrand along
+`Im s = ±N·logN N`. No analytic input beyond Cauchy–Goursat is used, so this is unconditional. -/
+
+
+
+theorem norm_perronConvRight_le_line_shift (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c) (hcb : c ≤ perronC N) :
+    ‖perronConvRight N‖ * (2 * Real.pi)
+      ≤ ‖∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)
+              * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+        + ‖∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)
+              * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ := by
+  classical
+  have hden : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
+    rw [norm_mul, norm_mul, show ‖(2 : ℂ)‖ = (2 : ℝ) by norm_num, Complex.norm_I, norm_real,
+      mul_one, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have h := perronConvRight_line_shift_diff N hc hcb
+  have h2 : ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)‖
+      ≤ ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)
+          - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ := by
+    have := norm_add_le (perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)
+        - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+      (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+    rwa [sub_add_cancel] at this
+  calc ‖perronConvRight N‖ * (2 * Real.pi)
+      = ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)‖ := by rw [norm_mul, hden]
+    _ ≤ ‖perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)
+            - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+                (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ := h2
+    _ = ‖(∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)
+              * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I))
+          - ∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)
+              * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ :=
+        congrArg (fun z => ‖z‖ + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖) h
+    _ ≤ ‖∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)
+              * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+        + ‖∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)
+              * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ :=
+        add_le_add_left (norm_sub_le _ _) _
+
 end Goldbach.TypeIReduction
