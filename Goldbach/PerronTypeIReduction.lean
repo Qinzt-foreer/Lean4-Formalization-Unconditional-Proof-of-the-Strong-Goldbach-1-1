@@ -2415,4 +2415,39 @@ theorem Vmin_31_perron_of_convBridge_and_major (hbridge : perronConvBridge_o)
   exact div_le_div_of_nonneg_right hbound (le_of_lt hden)
 
 
+/-! ## §2ll: Perron representation of the arithmetic diagonal (limit form) -/
+
+/-- **Perron's formula in centred form, at infinite height**: for every abscissa `c > 0` the centred
+vertical integral of `D31` against the jump kernel `(x+1/2)̂ − (x−1/2)̂` divided by `2πi` tends to the
+arithmetic diagonal coefficient `convDiag N M`. This is the "Perron representation" step of Appendix
+B §19.5 in its exact (untruncated) form, and it needs no hypothesis beyond `1 ≤ M`. -/
+theorem centeredPerronVert_tendsto_convDiag (N M : ℕ) (hM : 1 ≤ M) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ =>
+        centeredPerronVert N M c T / (2 * Real.pi * Complex.I : ℂ)) atTop
+      (𝓝 (convDiag N M)) := by
+  classical
+  have hne : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+      Complex.I_ne_zero
+  have hrew : (2 * Real.pi * Complex.I : ℂ) *
+        (∑ p ∈ D31Idx N, if p.1 + p.2 = M then D31Coeff N p else 0)
+      / (2 * Real.pi * Complex.I : ℂ) = convDiag N M := by
+    unfold convDiag
+    field_simp [hne]
+  rw [← hrew]
+  exact (centeredPerronVert_tendsto N M hM hc).div_const (2 * Real.pi * Complex.I : ℂ)
+
+/-- The centred Perron integral reads off the shifted convolution coefficient `rConv N (M − N)`;
+combined with §2dd–§2ii this is the bridge between the `κ`-weighted layer sums and Perron's formula. -/
+theorem centeredPerronVert_tendsto_rConv (N M : ℕ) (hM : 1 ≤ M) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ =>
+        centeredPerronVert N M c T / (2 * Real.pi * Complex.I : ℂ)) atTop
+      (𝓝 (rConv N ((M : ℤ) - (N : ℤ)))) := by
+  classical
+  have hrew : convDiag N M = rConv N ((M : ℤ) - (N : ℤ)) := by
+    unfold convDiag
+    rw [← Finset.sum_filter, ← D31_diagonal_eq_rConv]
+  rw [← hrew]
+  exact centeredPerronVert_tendsto_convDiag N M hM hc
+
 end Goldbach.TypeIReduction

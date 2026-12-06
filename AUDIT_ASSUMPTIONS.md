@@ -972,3 +972,28 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 `#print axioms Goldbach.TypeIReduction.perronVertRight_o` → `[pnt_effective, propext, Classical.choice, Quot.sound]`；
 `#print axioms Goldbach.TypeIReduction.Vmin_31_perron_of_convBridge_and_major` → 同上（不含 `Vmin_31_perron_axiom`，
 也未引入新公理）；顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
+
+---
+
+## §2ll 精确（无限高度）中心化 Perron 表示定理 —— 零公理依赖
+
+追加于 `Goldbach/PerronTypeIReduction.lean`（namespace `Goldbach.TypeIReduction`，+36 行）：
+
+- `centeredPerronVert_tendsto_convDiag (N M) (hM : 1 ≤ M) {c} (hc : 0 < c)`：
+  `Tendsto (λ T, centeredPerronVert N M c T / (2πi)) atTop (𝓝 (convDiag N M))`
+  —— 这就是论文附录 B §19.5 所说的 **Perron 表示**（中心跳变核 `(x+1/2)̂ − (x−1/2)̂`）的精确形式，
+  对任意 `c > 0`、无需任何未证假设成立。证明组合 `PerronD31.lean:7933`
+  (`centeredPerronVert_tendsto`)、`7915` (`centeredPerronVert_eq_sum`) 与 `convDiag` 定义。
+- `centeredPerronVert_tendsto_rConv`：同一积分读出的其实是平移卷积系数
+  `rConv N (M − N)`（用 `D31_diagonal_eq_rConv`，`PerronD31.lean:7957` + `← Finset.sum_filter`）。
+
+与 §2kk 的关系：§2kk 把"最右竖线（`Re = perronC N`、有限高度 `T = N·log N`）= `R1 N + o(N/L)`"
+变成定理；§2ll 把"同一类竖线在 `T → ∞` 极限下 = 算术对角系数 `convDiag N M`"变成定理。
+因此 `perronConvBridge_o` 的剩余内容被精确定位为两笔误差之差：
+(i) Perron 核的**截断误差** `perronEndpointError c T x`（`PerronCenteredTruncation.lean:10`
+已给出逐点上界），(ii) `tildeD31 − D31` 的**亚纯模型差**（`PerronD31.lean:7140`
+`tildeD31_sub_D31_phi_vertSegAsym_shift` 已在轮廓上把它写成显式积分）。
+
+实测：`lake build` → `Build completed successfully (8801 jobs)`；项级 `sorry` = 0；
+`#print axioms` 两条定理均为 `[propext, Classical.choice, Quot.sound]`（**不含任何解析公理**）；
+顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
