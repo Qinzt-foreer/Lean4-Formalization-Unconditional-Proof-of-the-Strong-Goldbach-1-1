@@ -1721,4 +1721,32 @@ normalisations differ quantitatively. -/
 theorem log_vaughanU (N : ℕ) : Real.log (vaughanU N) = Real.log (paramP N) / 2 := by
   rw [vaughanU_eq_sqrt_paramP, Real.log_sqrt (le_of_lt (paramP_pos N))]
 
+/-- The major-arc cutoff tends to infinity (restated for the merge). -/
+theorem tendsto_paramP_atTop : Tendsto paramP atTop atTop := arcCutoff_tendsto_atTop
+
+/-- The Vaughan parameter tends to infinity as well, being `√P`. -/
+theorem tendsto_vaughanU_atTop : Tendsto vaughanU atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp tendsto_paramP_atTop
+
+/-- **Safe substitution for rate estimates.**  For a non-negative exponent, `U^a ≤ P^a`; any error
+term of the shape `(P^a * (log N)^b)/N → 0` therefore also holds with `U` in place of `P`. -/
+theorem rpow_vaughanU_le_rpow_paramP (N : ℕ) {a : ℝ} (ha : 0 ≤ a) :
+    (vaughanU N) ^ a ≤ (paramP N) ^ a :=
+  Real.rpow_le_rpow (Real.sqrt_nonneg _) (vaughanU_le_paramP N) ha
+
+/-- The Mertens cutoff sum is `≤ 1` in absolute value eventually, with the `paramP` cutoff. -/
+theorem eventually_abs_M1U_paramP_le_one :
+    ∀ᶠ N : ℕ in atTop, |M1U (paramP N)| ≤ 1 := by
+  have h := M1U_tendsto_zero_real.comp tendsto_paramP_atTop
+  filter_upwards [h.eventually (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)] with N hN
+  exact le_of_lt (by rwa [Real.dist_eq, sub_zero] at hN)
+
+/-- The same with the `vaughanU` cutoff: whichever parameter a module uses, the boundedness of the
+Mertens sum is available, so every lemma that only needs boundedness transfers unchanged. -/
+theorem eventually_abs_M1U_vaughanU_le_one :
+    ∀ᶠ N : ℕ in atTop, |M1U (vaughanU N)| ≤ 1 := by
+  have h := M1U_tendsto_zero_real.comp tendsto_vaughanU_atTop
+  filter_upwards [h.eventually (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)] with N hN
+  exact le_of_lt (by rwa [Real.dist_eq, sub_zero] at hN)
+
 end Goldbach.TypeIReduction

@@ -350,3 +350,35 @@ primitive; it is a naming convention, not a change of mathematics.
 Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 errors / 0 warnings,
 0 `sorry`, 9 `axiom` declarations unchanged; the five new lemmas print
 `[propext, Classical.choice, Quot.sound]`.
+
+
+## §2s2: the measured cost of the `vaughanU` / `paramP` unification
+
+Five further lemmas (`Goldbach/PerronTypeIReduction.lean`, now 1748 lines):
+`tendsto_paramP_atTop`, `tendsto_vaughanU_atTop`, `rpow_vaughanU_le_rpow_paramP`
+(`U^a ≤ P^a` for `0 ≤ a`, via `Real.rpow_le_rpow`), and
+`eventually_abs_M1U_paramP_le_one` / `eventually_abs_M1U_vaughanU_le_one`.
+
+Evidence gathered while measuring the merge (on the scratch branch `perron-rebase-attempt`, *not*
+merged): the single remaining error there is `PerronCenteredResidue.lean:843`, where my
+`centeredDoublePole_one_o_of_NL` is stated with `M1U (vaughanU N)` but upstream's
+`doublePole_one_o_of_NL` is stated with `M1U (paramP N)`.  `M1U U = Σ_{0 < d ≤ ⌈U⌉} μ(d)/d`
+(`Chapter14_Vaughan.lean:52`) is the *Mertens cutoff sum*, so §2s + §2s2 show the choice is
+invisible to every argument that only uses `|M1U| ≤ 1` (or `M1U → 0`, or a polynomial rate in the
+cutoff): both parameters tend to infinity, `1 ≤ U ≤ P`, and the Mertens bound holds for either.
+Only statements that pin the cutoff's *exact value* — e.g. `U·V = P`, `log U = (log P)/2` — differ.
+
+Measured scope of the two directions (`grep -c "M1U (vaughanU"` / `"M1U (paramP"`):
+
+* `M1U (vaughanU …)`: 19 files, led by `PerronCoefficientKernel` 89, `PerronCenteredHorizontal` 62,
+  `PerronCenteredResidue` 32, `PerronCoefficientError` 36, `PerronProductSecondClass` 26,
+  `PerronCoefficientPoleBounds` 27, `PerronCoefficientSmoothing` 22, `Chapter14b_Lambda1Mean` 17.
+* `M1U (paramP …)`: 4 files — `PerronD31` 213, `Chapter18_PoleCancellation` 91,
+  `Chapter19c_V31Difference` 39, `Chapter19_ZeroResidual` 12.
+
+So converging on `paramP` means editing ~460 sites in my modules; converging on `vaughanU` means
+~355 sites in upstream's files; either way the lemmas above are what the seams need.  Nothing was
+merged on this point and `perron-contour-synthesis` / `perron-rebase-attempt` are unchanged by it.
+
+Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 errors / 0 warnings,
+0 `sorry`, 9 `axiom` declarations; the four new lemmas print `[propext, Classical.choice, Quot.sound]`.
