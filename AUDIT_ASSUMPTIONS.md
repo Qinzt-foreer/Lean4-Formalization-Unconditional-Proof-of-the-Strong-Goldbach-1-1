@@ -532,3 +532,33 @@ beat `N/L` (they are stated with the same `T`-dependent kernel the paper uses), 
 kernel exists. That is the first thing to test next: try
 `calc`-composing `VminComp_eq_D31Conv_sub_major` + the truncation endpoint `tendsto` +
 `tildeD31_phi_contour_sub_R1_o_of_NL` and see which side fails to close.
+
+## §2x  `Vmin_31_perron_axiom` 的结论已归约为一条具名缺口（`d31_perronInversion_o`）
+
+`Goldbach/PerronTypeIReduction.lean` 末尾（`end Goldbach.TypeIReduction` 之前）新增：
+
+* `noncomputable def d31_perronInversion_o : Prop`，其中
+  * `convD31 N   = Σ_{m≤N} Σ_{n≤N} [m+n=N] D31Coeff N (m,n)`（D31 系数卷积）
+  * `majorInt N  = ∫_{majorArcs N} F3 N α · E1 N α · e(−Nα)`（主弧积分）
+  * `perronVert N = vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N) (−N·logN N) (N·logN N) / (2πi)`
+  缺口内容：`‖convD31 N − majorInt N − perronVert N‖ = o(N / log N)`。
+* `theorem Vmin_31_perron_of_d31_perronInversion (h : d31_perronInversion_o)
+  (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) : ‖VminComp (majorArcs N) N 3 1 − R1 N‖ = o(N / log N)`。
+
+证明只用上游已证的 `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`（`PerronD31.lean:7056`）、
+`VminComp_eq_D31Conv_sub_major` 和三角不等式 + `squeeze_zero_norm'`；**没有引入新公理**。
+实测（`#print axioms`）：
+
+    'Goldbach.TypeIReduction.Vmin_31_perron_of_d31_perronInversion' depends on axioms:
+      [pnt_effective, propext, Classical.choice, Quot.sound]
+
+即：`Vmin_31_perron_axiom` 的**全部内容**现在被压缩成一句话——
+"把主弧上的二维卷积 `Σ_{m+n=N} D31Coeff` 认成中心 `c = perronC N` 处截断 Perron 竖直积分，
+误差 `o(N/log N)`"。这正是论文 Appendix B.3 里由 `min(1, 1/(T|log(n/M)|))` 核误差给出的那一步
+（取 `c = 2+ε'`、`T = N^{1+ε}`、逐点界 `|c_n^{(3,1)}| ≪ N log²N`，误差 `N^c P L²/T = o(N/L²)`）。
+仓库里已有的 `min(1,·)` 型核机器在 `PerronCenteredTruncation.lean`（第 10/80/253/430/547 行）、
+`Chapter18c_TypeIPerron.lean`、`PerronContour.lean`、`PerronLogMellinCoefficient.lean`；
+下一步是把这些核与 `D31Coeff` 的逐点界对接，从而把 `d31_perronInversion_o` 变成定理。
+
+**仍未消除任何公理**：`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Axioms.lean`；
+本节只给出"缺口 ⇒ 公理结论"的方向（这是可复用的归约，不是证明完成）。

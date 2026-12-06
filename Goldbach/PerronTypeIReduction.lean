@@ -1749,4 +1749,54 @@ theorem eventually_abs_M1U_vaughanU_le_one :
   filter_upwards [h.eventually (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)] with N hN
   exact le_of_lt (by rwa [Real.dist_eq, sub_zero] at hN)
 
+-- §2x 草稿：以下内容仅为条件归约，未删除任何公理。
+private noncomputable def convD31 (N : ℕ) : ℂ :=
+  ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+    (if m + n = N then D31Coeff N (m, n) else 0)
+
+private noncomputable def majorInt (N : ℕ) : ℂ :=
+  ∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)
+
+private noncomputable def perronVert (N : ℕ) : ℂ :=
+  vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+    (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)
+
+/--  §2x：D31 型卷积的截断 Perron 反转缺口（论文 Appendix B.3 的 min(1,·) 核误差项）。
+    把 `convD31 N - majorInt N` 认成竖直 Perron 积分 `perronVert N`，误差为 `o(N/log N)`。 -/
+noncomputable def d31_perronInversion_o : Prop :=
+  Tendsto (fun N : ℕ => ‖convD31 N - majorInt N - perronVert N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/--  §2x：把 `Vmin_31_perron_axiom` 的结论归约到具名缺口 `d31_perronInversion_o`。
+    组合上游 `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`（围道移动后竖直段主项 = `R1 + o(N/log N)`）
+    与 `VminComp_eq_D31Conv_sub_major`（`VminComp` = 卷积 − 主弧积分），由三角不等式闭合。 -/
+theorem Vmin_31_perron_of_d31_perronInversion (h : d31_perronInversion_o)
+    (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hv := tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL hZ
+  have hsum : Tendsto (fun N : ℕ => ‖convD31 N - majorInt N - perronVert N‖ / ((N : ℝ) / logN N)
+      + ‖perronVert N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    convert h.add hv using 1
+    · funext N
+      rfl
+    · simp
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  rw [VminComp_eq_D31Conv_sub_major]
+  show ‖convD31 N - majorInt N - R1 N‖ ≤ ‖convD31 N - majorInt N - perronVert N‖ + ‖perronVert N - R1 N‖
+  have hring : convD31 N - majorInt N - R1 N
+      = (convD31 N - majorInt N - perronVert N) + (perronVert N - R1 N) := by
+    unfold convD31 majorInt perronVert
+    ring
+  rw [hring]
+  exact norm_add_le _ _
+
 end Goldbach.TypeIReduction
