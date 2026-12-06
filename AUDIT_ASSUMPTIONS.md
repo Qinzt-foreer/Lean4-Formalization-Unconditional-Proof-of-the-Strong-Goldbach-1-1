@@ -1684,3 +1684,37 @@ Audit state at this commit: `lake build` → `Build completed successfully (8801
 `sorry` occurrences in `Goldbach/*.lean` = 1 (the word inside a Chapter19 docstring, not a tactic);
 `grep -c "^axiom " Goldbach/PerronTypeIReduction.lean` = 7, unchanged; no axiom statement was edited
 or removed anywhere in the chain.
+
+## §2fff (2026-12-06): measured ledger — none of the five Perron/Type-I axioms is on the assembly chain
+
+`#print axioms` output, measured with `lake env lean` at `2efbb7a` (verbatim):
+
+| declaration | axioms it depends on |
+| --- | --- |
+| `centeredPerronPhi_truncation_endpoint_paper_tendsto` | `[propext, Classical.choice, Quot.sound]` |
+| `Goldbach.TypeIReduction.convD31_sub_major_eq_centeredAlt_o` | `[propext, Classical.choice, Quot.sound]` |
+| `Goldbach.TypeIReduction.Vmin_31_perron_stmt_of_named_gaps` | `[pnt_effective, propext, Classical.choice, Quot.sound]` |
+| `Goldbach.TypeIReduction.strong_goldbach_of_named_gaps_without_tail` | `[pnt_effective, siegel_walfisz, Goldbach.VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]` |
+
+Consequences, stated carefully:
+
+1. **The Perron truncation/inversion half is a real theorem.**
+   `centeredPerronPhi_truncation_endpoint_paper_tendsto` is a *diagonal* limit (`N → ∞` with the
+   height growing as `N ^ (4 + perronEps N)`) and it is logical-axioms-only; §2z–§2aa reuse it to
+   prove `convD31_sub_major_eq_centeredAlt_o`
+   (`‖convD31 N − majorInt N − centeredPerronAlt N‖ = o(N / logN N)`), also logical-axioms-only. So
+   the direction that `perron_representation_axiom` used to supply is **already established without
+   that axiom** — Lean's axiom printer confirms it never fires.
+2. **`Vmin_31_perron_axiom` and `Cmin_o_of_N` are formally bypassed** on the named-gap route
+   (`Vmin_31_perron_stmt_of_named_gaps`, `Cmin_stmt_of_components`,
+   `strong_goldbach_of_named_gaps_without_tail`): they do not appear in the dependency lists above.
+3. **What this does *not* mean.** The axioms are still declared, verbatim and untouched, because the
+   analytic content has been *moved into* seven still-open named Props (`contourShift_o`,
+   `v31MajorArc_o`, `d11Diag_o`, `v11MajorArc_o`, `rConvV21Zero_o`, `v21MajorArc_o`, and the nine
+   `cminComp_o` components). A gap-free proof would require discharging those Props; the axioms are
+   not removable by deletion, only by proof. Chapter19/Chapter19b/Chapter19c/Chapter20b/PerronD31/
+   Chapter16c still reference them, and `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL` remain the only route
+   for the `(1,1)` and `(2,1)` components.
+4. The single remaining Perron-side obstruction for the `(3,1)` component is therefore exactly
+   `centeredPerronPhi_R1_o` (`‖centeredPerronAlt N − R1 N‖ = o(N / logN N)`, PTIR:1914): the
+   **residue/contour-move** side, i.e. paper §18.4b–§19.2, not a truncation or norm estimate.
