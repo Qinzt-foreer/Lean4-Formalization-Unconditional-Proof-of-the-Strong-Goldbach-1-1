@@ -2676,3 +2676,63 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 `by simpa using` 桥接；`unfold perronConvRight` 之后旧假设里的 `perronConvRight N` 会失去匹配，
 应改用 `rw [sub_add_eq_sub_sub]` 在目标内部展开；`norm_sub_le _ _` 的 `SeminormedAddGroup ?m` 实例卡住
 时必须写显式项；`Tendsto.congr'` 参数方向是 `h_new =ᶠ h_old`，必要时 `.symm`。
+
+
+---
+
+## §2aaj 阶段（commit `e6d0f2f`）：无极点换线的**双向三明治** + 具名 `L¹` 缺口 `perronHSegL1_o`
+
+### 本阶段做了什么
+围道侧此前只有"单向"界（§2aae：`perronConvRight` 被测试竖线 + 水平线段控制）。Appendix B 在把模型
+`D̃₃₁` 与显式公式侧在同一 abscissa 对齐时需要**反方向**：任一固定 `c ∈ (2, perronC N]` 上的模型竖线被
+`perronConvRight` 控制。因为 `Φ` 的极点全在 `Re s ≤ 2`（`s=1,2` 与 `1+ρ` 层），条带
+`{2 < Re s ≤ perronC N}` 内**无极点**，§2aac 的 Cauchy 恒等式给出**不含留数项**的换线式，于是：
+
+- `norm_vertSegAsym_model_line_le`：`‖模型竖线(c)‖ ≤ ‖perronConvRight N‖·2π + ‖上水平段 − 下水平段‖`
+- `norm_perronHSeg_pair_sub_le_L1`：水平段差 ≤ 二者 `L¹` 质量之和（用 §2aaf 的 `norm_perronHSeg_le`）
+- `norm_vertSegAsym_model_line_le_L1`：`L¹` 形式的三明治
+- `perronHSegL1_o (c)`（**新具名 Prop**）：高度 `±N·logN` 的两条水平线段 `L¹` 质量为 `o(N/logN)`
+- `vertSegAsym_model_line_o_of_perronHSegL1_o`：结合**已证**的 `perronConvRight_o`，`perronHSegL1_o c`
+  即推出**整族无极点模型竖线**都是 `o(N/logN)`
+
+### 依赖实测（`#print axioms`）
+- `norm_vertSegAsym_model_line_le`、`norm_perronHSeg_pair_sub_le_L1`：`[propext, Classical.choice, Quot.sound]`（纯不等式，无论文献公理）
+- `vertSegAsym_model_line_o_of_perronHSegL1_o`：`[pnt_effective, propext, Classical.choice, Quot.sound]`
+  （只因引用了既有的 `perronConvRight_o`，其本身经 §2aai 依赖 `pnt_effective`）
+- 本节未新增公理，未删除任何公理；`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、
+  `Vmin_21_o_of_NL`、`vinogradov_korobov_L_bound`、`pnt_effective`、`siegel_walfisz` **全部原样保留**。
+  `lake build` = `Build completed successfully (8801 jobs)`，`PerronTypeIReduction.lean` 的 `sorry` 计数为 0。
+
+### 结论：围道/留数机制现在只剩**一个**可书写量
+§2aac–§2aaj 之后，Appendix B 的复分析部分不再有需要"新构造"的引理：
+1. 含留数的换线恒等式（§2aag）→ 2. 截断片段无条件 `o(N/logN)`（§2aai）→ 3. 无极点条带内双向三明治
+（§2aaj）→ 4. 于是模型线族的小性 ⟺ 具名缺口 `perronHSegL1_o`（水平段 `L¹` 质量）。
+其余缺口全部落在**算术侧**，不是复分析能消掉的（见下）。
+
+### `convDiag_o` 可行性勘查（本轮实测的定义证据）
+- `PerronD31.lean:26`：`D31Idx N = (Finset.Icc 1 N).product (Finset.Icc 1 N)`（**全方框**，无范围限制）
+- `PerronD31.lean:29`：`D31Coeff N (m,n) = (vaughanLambda3 N m : ℂ) * rhoWeight N n`
+- `Chapter14_Vaughan.lean:153`：`vaughanLambda3 N n = ∑_{d ∣ n, d > U} μ(d) · ∑_{e ∣ n/d, e > V} Λ(e)`
+  —— Vaughan 分解中的**大因子双线性剩余项**，带 `μ` 符号振荡
+- `Definitions.lean:142`：`weight N p = log(N/p)/log N = 1 − log p/log N`（Harman 型光滑权重，
+  `weight N N = 0`，`p ≪ N^{o(1)}` 时接近 1）；`Chapter16_LaplaceMellin.lean:43`：
+  `rhoWeight N n = if n.Prime then weight N n else 0`
+
+⇒ `convDiag N N = ∑_{m+n=N} Λ₃(m)·ρ(n)` 是**素数加权的 Goldbach 型对角卷积**。它**不可能**靠逐项放缩得到
+`o(N/logN)`：`ρ(n)` 对小素数接近 1，`Λ₃` 的 ℓ¹ 质量在方框上是 `≫ 1` 量级，真正的小性必须来自 `μ` 的
+振荡（Type-I/II 和的抵消）或大弧/小弧分离——这正是论文中 `V^{(3,1)}` 的算术内核。另外实测：仓库中**没有**
+任何 `rhoWeight` 的一致界引理（`grep rhoWeight | grep "norm_le|abs_le|le 1|_bound"` 为空），
+一条便宜且有用的后续引理是 `‖rhoWeight N n‖ ≤ 1`（由 `weight ≤ 1`、`≥ 0` 立即得到）。
+故本节**不**伪造 `convDiag_o`，只把它如实标注为算术缺口（其证明等量齐观于 Goldbach 型抵消估计）。
+
+### 本轮 Lean 坑（供后续复用）
+1. **`↑(a*b)` vs `↑a * ↑b` 形状失配**：`norm_perronHSeg_le` 以 `(T : ℂ) * I`（`T : ℝ` 实例化为
+   `(N:ℝ)*logN N`）产生 `↑(↑N * logN N) * I`，而 `perronConvRight_line_shift_diff` 源码写成
+   `((N : ℝ) * logN N) * I` 展开为 `↑↑N * ↑(logN N) * I`；`linarith` 视二者为不同原子 ⇒ 先
+   `simp only [Complex.ofReal_mul, Complex.ofReal_neg] at ht hb` 归一化再 `linarith`。
+2. **`intervalIntegral` 的贪心右结合**：`‖(∫ x in a..b, f) - ∫ x in a..b, g‖` 若不把第一个积分**加括号**，
+   `- ∫ g` 会被吞进第一个 integrand；同理 `∫ x in a..b, ‖f‖ * ‖g‖ / d` 会把 `/ d` 吞进 integrand，
+   必须写成 `(∫ x in a..b, ...) / d`。
+3. `squeeze_zero_norm'` 的显式具名参数是 `(a := ...)`（上界函数），**不是** `(g := ...)`；且当第二个证明项
+   还是 `?_` 时上界函数无法被反推，必须显式给出 `(a := ...)`。
+4. `Tendsto.add` 给出 `𝓝 (0 + 0)`、`const_mul` 给出 `𝓝 (c * 0)` ⇒ 一律 `by simpa using ...` 桥回 `nhds 0`。
