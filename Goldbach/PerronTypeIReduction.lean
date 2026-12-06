@@ -2974,5 +2974,44 @@ theorem Vmin_31_perron_of_contourShift_and_major (hshift : contourShift_o)
       atTop (nhds 0) :=
   Vmin_31_perron_of_convBridge_and_major (perronConvBridge_o_of_contourShift hshift) hmajor
 
+/-! ## §2rr: the gap ledger - `Vmin_31_perron_axiom` removed from the downstream chain -/
+
+/-- `v31MajorArc_o` names the major-arc half of the `(3,1)` target, i.e.
+`∫_𝔐 F3 * E1 * e(-N * ·) = o(N / logN)`.  It is the only non-Perron input the assembly needs
+from the `(3,1)` component. -/
+noncomputable def v31MajorArc_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- **The statement of `Vmin_31_perron_axiom` from the two named gaps** (`contourShift_o`,
+`v31MajorArc_o`), with no use of the axiom. -/
+theorem Vmin_31_perron_stmt_of_named_gaps (hshift : contourShift_o) (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_contourShift_and_major hshift hmajor
+
+/-- **Theorem 19.6 with `Vmin_31_perron_axiom` replaced by the named gaps**: the `(3,1)` component
+target `V_𝔪^(3,1) = o(N / L)` follows from `contourShift_o` and `v31MajorArc_o` alone (the axiom is
+passed nowhere; `Vmin_31_target` takes its input as an explicit hypothesis). -/
+theorem Vmin_31_target_of_named_gaps (hshift : contourShift_o) (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target zeta_zeros_critical_strip (Vmin_31_perron_stmt_of_named_gaps hshift hmajor)
+
+/-- **Theorem 21.1 (`V_𝔪 = o(N / L)`) with the `(3,1)` Perron axiom out of the dependency chain**:
+`Vmin_o_bound_proof` consumes the `(3,1)` statement as a hypothesis, so supplying
+`Vmin_31_perron_stmt_of_named_gaps` removes `Vmin_31_perron_axiom` from `#print axioms`. -/
+theorem Vmin_target_of_named_gaps (hshift : contourShift_o) (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_proof zeta_zeros_critical_strip
+    (Vmin_31_perron_stmt_of_named_gaps hshift hmajor)
+
+/-- **The same for the restated form used by Theorem 21.7** (`2 V_𝔪 / L = o(N / L²)`). -/
+theorem Vmin_div_log_tendsto_of_named_gaps (hshift : contourShift_o) (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖ / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) :=
+  Vmin_div_log_tendsto zeta_zeros_critical_strip
+    (Vmin_31_perron_stmt_of_named_gaps hshift hmajor)
+
 
 end Goldbach.TypeIReduction

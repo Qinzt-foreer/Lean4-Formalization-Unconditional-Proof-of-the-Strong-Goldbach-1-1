@@ -1165,3 +1165,38 @@ Verification actually run:
   `#print axioms strong_goldbach_conjecture` still reports
   `[Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, siegel_walfisz,
   VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]`.
+
+## §2rr — gap ledger: `Vmin_31_perron_axiom` removed from the downstream chain
+
+New in `Goldbach/PerronTypeIReduction.lean`:
+
+* `noncomputable def v31MajorArc_o : Prop` — `∫_𝔐 F3 * E1 * e(-N·) = o(N / logN)`.
+* `theorem Vmin_31_perron_stmt_of_named_gaps : contourShift_o → v31MajorArc_o →`
+  `Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (N / logN N)) atTop (𝓝 0)`
+  (this is *verbatim* the statement of `Vmin_31_perron_axiom`, Chapter19_ZeroResidual.lean:644).
+* `theorem Vmin_31_target_of_named_gaps` — Theorem 19.6, `V_𝔪^(3,1) = o(N/L)`, from the two named gaps.
+* `theorem Vmin_target_of_named_gaps` — **Theorem 21.1**, `V_𝔪 = o(N/L)`, obtained by feeding
+  `Vmin_31_perron_stmt_of_named_gaps` into `Chapter20b_TypeITargets.Vmin_o_bound_proof`, which takes the
+  `(3,1)` statement as an *explicit hypothesis* rather than citing the axiom.
+* `theorem Vmin_div_log_tendsto_of_named_gaps` — the same for `2 V_𝔪 / L = o(N / L²)` (Theorem 21.7 input).
+
+Measured `#print axioms` (after a full `lake build`, 8801 jobs, no errors):
+
+```
+Vmin_31_perron_stmt_of_named_gaps   [pnt_effective, propext, Classical.choice, Quot.sound]
+Vmin_31_target_of_named_gaps        [pnt_effective, propext, Classical.choice, Quot.sound]
+Vmin_target_of_named_gaps           [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective,
+                                     propext, Classical.choice, Quot.sound]
+Vmin_div_log_tendsto_of_named_gaps  [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective,
+                                     propext, Classical.choice, Quot.sound]
+```
+
+**`Vmin_31_perron_axiom` does not occur in any of these four dependency sets.**  So for the minor-arc
+assembly (Theorem 21.1 and its restatement feeding Theorem 21.7) the truncated-Perron/contour-move
+assumption has been *replaced* by the two explicit analytic statements `contourShift_o` and
+`v31MajorArc_o`; the axiom itself is untouched and still declared (Chapter19_ZeroResidual.lean:644)
+because the top-level `strong_goldbach_conjecture` goes through `Chapter19_ZeroResidual.Cmin_target` /
+`Vmin_31_target_unconditional` and `Chapter20b.Vmin_target`, which cite it directly.  `Cmin_o_of_N`,
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` remain in force (the latter two still appear above, as expected),
+so nothing was deleted, weakened or re-proved by assumption.  `sorry` count unchanged: 1 prose match at
+`Chapter19_ZeroResidual.lean:577`, zero term-level `sorry`.
