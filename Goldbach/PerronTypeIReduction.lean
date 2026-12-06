@@ -5341,4 +5341,41 @@ theorem vertSegAsym_tildePhi_shift (N : ℕ) {a b : ℝ} (ha : (2 : ℝ) < a) (h
   simp only [smul_eq_mul] at h ⊢
   linear_combination h
 
+/-- **§2aad: the line-shift identity in `perronConvRight` form.** Combining §2aac with the
+definition of `perronConvRight`, for `2 < c ≤ perronC N` the moved-line term, multiplied by `2πi`,
+differs from the vertical segment at abscissa `c` only by the two horizontal segments of the
+rectangle `[c, perronC N] × [-N·logN N, N·logN N]`. Unconditional consequence of Cauchy–Goursat. -/
+
+
+
+lemma perronDen_ne_zero : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
+  refine mul_ne_zero (mul_ne_zero (by norm_num) ?_) Complex.I_ne_zero
+  exact Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
+
+theorem perronConvRight_line_shift_diff (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c) (hcb : c ≤ perronC N) :
+    perronConvRight N * (2 * (Real.pi : ℂ) * Complex.I)
+      - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+      = (∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + ((N : ℝ) * logN N) * I)
+              * residuePhi N (x + ((N : ℝ) * logN N) * I))
+        - ∫ x : ℝ in c..perronC N,
+              tildeD31 N (x + (-((N : ℝ) * logN N)) * I)
+              * residuePhi N (x + (-((N : ℝ) * logN N)) * I) := by
+  classical
+  have hmul : ∀ V : ℂ,
+      V / (2 * (Real.pi : ℂ) * Complex.I) * (2 * (Real.pi : ℂ) * Complex.I) = V := by
+    intro V
+    field_simp [perronDen_ne_zero]
+  unfold perronConvRight
+  rw [hmul]
+  refine (vertSegAsym_tildePhi_shift N hc hcb ((N : ℝ) * logN N)).trans ?_
+  congr 1
+  · refine intervalIntegral.integral_congr (fun x _ => ?_)
+    exact congrArg (fun w : ℂ => tildeD31 N w * residuePhi N w)
+      (by simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_natCast, map_neg, map_mul])
+  · refine intervalIntegral.integral_congr (fun x _ => ?_)
+    exact congrArg (fun w : ℂ => tildeD31 N w * residuePhi N w)
+      (by simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_natCast, map_neg, map_mul])
+
 end Goldbach.TypeIReduction

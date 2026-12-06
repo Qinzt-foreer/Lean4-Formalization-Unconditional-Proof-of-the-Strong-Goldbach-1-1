@@ -2516,3 +2516,17 @@ Lean 坑（本轮实测）：
   `refine (vertSegAsym_tildePhi_shift N hc hcb ((N : ℝ) * logN N)).trans ?_` +
   `congr 1` + `intervalIntegral.integral_congr (fun x => congrArg (fun w => tildeD31 N w * residuePhi N w) (by simp [Complex.ofReal_mul]; ring))`，
   即把“被积函数自变量的 coercion 形状差”显式用 `simp [Complex.ofReal_mul, Complex.ofReal_neg]`+`ring` 吸收。
+
+### §2aad 落地（提交于本轮）
+
+- `perronDen_ne_zero`、`perronConvRight_line_shift_diff` 进入 `PerronTypeIReduction.lean`，
+  `#print axioms` 仅 `[propext, Classical.choice, Quot.sound]`；`lake build` 通过、PTIR `sorry` 计数 0。
+- 内容：`2 < c ≤ perronC N` 时
+  `perronConvRight N * (2πi) − vertSegAsym (tildeD31·Φ) c (−A) A = ∫_c^{perronC N} (上水平) − ∫_c^{perronC N} (下水平)`，
+  `A = N·logN N`。即论文 Appendix B 的“把 Perron 线从 `perronC N` 往下移到任意 `c > 2`”这一步，
+  对截断被积函数无条件成立（无极点 ⇒ 无留数项）。
+- 关键 Lean 事实（实测）：
+  `intervalIntegral.integral_congr` 形如 `(h : ∀ x ∈ Icc a b, f x = g x)`，必须写 `fun x _ => ?_`；
+  实→复 coercion 形状差 `↑(↑N * logN N)` vs `↑↑N * ↑(logN N)` 用
+  `simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_natCast, map_neg, map_mul]` 吸收；
+  `inv_mul_cancel` 在本版本首参为类型，`V/den*den = V` 用 `field_simp [hden]` 证最稳。
