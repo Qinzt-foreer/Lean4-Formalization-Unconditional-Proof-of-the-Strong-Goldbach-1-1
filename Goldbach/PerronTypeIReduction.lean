@@ -2108,4 +2108,29 @@ theorem Vmin_31_perron_of_pairResidual_o (h : pairResidual_o) :
       atTop (nhds 0) :=
   Vmin_31_perron_stmt_of_smoothLayer (smoothLayer_o_of_pairResidual_o h)
 
+
+/--  §2ff：`pairResidual_o` 的**无相消**逐点充分条件 —— 成对项与两个补偿项各自取模求和后仍为
+    `o(N / log N)`（论文 Prop. 18.4b 量级要求的显式系数形式）。 -/
+theorem pairResidual_o_of_sum_norm_o (h : Tendsto (fun N : ℕ =>
+      (∑ p ∈ D31Idx N, ‖(kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p‖ + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖)
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) : pairResidual_o := by
+  unfold pairResidual_o
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖(∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖
+        / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hrew : (∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)
+      = (∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p) - (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)) := by ring
+  rw [hrew]
+  refine (norm_sub_le _ _).trans ?_
+  linarith [norm_sum_le (D31Idx N) (fun p => (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p),
+    norm_add_le (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)) (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)),
+    norm_sum_le (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (fun j => (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)), norm_sum_le (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (fun j => (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat))]
+
 end Goldbach.TypeIReduction

@@ -785,3 +785,23 @@ theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
 'Goldbach.TypeIReduction.smoothLayer_sum_eq_pair_sub_residues' depends on axioms: [propext, Classical.choice, Quot.sound] 'Goldbach.TypeIReduction.Vmin_31_perron_of_pairResidual_o' depends on axioms: [pnt_effective, propext, Classical.choice, Quot.sound] 'Goldbach.TypeIReduction.eventuallyEq_pairResidual_smoothLayer' depends on axioms: [propext, Classical.choice, Quot.sound] 
 即两条恒等/等价引理只用逻辑公理，`Vmin_31_perron_of_pairResidual_o` 仅额外用到 `pnt_effective`，
 **不使用** `Vmin_31_perron_axiom`（无循环）。顶层公理集合未变动：`Vmin_31_perron_axiom` 等**原样保留、未删除、未削弱**。
+
+### §2ff — 成对缺口的无相消逐点充分条件 + `zeroResidueCoeff` 检索结论
+
+同文件新增定理 `pairResidual_o_of_sum_norm_o`：
+若
+`(Σ_{p ∈ D31Idx N} ‖κ(N,m+n−N)·D31Coeff N p‖ + Σ_j ‖κ(N,j)·zeroResidueCoeff N (N+j)‖
+   + Σ_j ‖κ(N,j)·epsilonMPole N (N+j)‖) / (N/log N) → 0`，
+则 `pairResidual_o`（从而 —— §2ee+§2bb —— `Vmin_31_perron_axiom` 的语句）成立。
+证明只用 `norm_sub_le / norm_add_le / norm_sum_le / div_le_div_of_nonneg_right / squeeze_zero_norm'`
+与 `ring` 重排，**不引入任何数论公理**。
+
+检索证据（本轮实测）：`grep -rn "zeroResidueCoeff" Goldbach/*.lean` 只有
+`Chapter19c_V31Difference.lean:26`（定义）、`:32`（`smoothDiffCoeff` 用到它）与文档注释命中，
+**没有任何 `‖zeroResidueCoeff‖` / `Tendsto` 形式的估计**；`smoothDiffCoeff`、`D31Coeff` 侧同样
+没有达到 `o(N/log N)` 所需的界。因此 §2ff 的条件目前是**未被满足**的开放目标，
+`Vmin_31_perron_axiom` 仍作为公理存在（未删除、未削弱）。
+
+实测：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error；`lake build` →
+`Build completed successfully (8801 jobs)`；全树 `sorry` = 0；
+`#print axioms pairResidual_o_of_sum_norm_o` → `[propext, Classical.choice, Quot.sound]`。
