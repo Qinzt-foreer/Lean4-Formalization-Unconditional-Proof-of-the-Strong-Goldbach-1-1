@@ -2336,7 +2336,7 @@ Complex.ofReal_re]` - supply `have htwo : ((2 : ℂ)).re = (2 : ℝ) := by simp`
 
 ## §2xxx (2026-12-06) - norm bounds read off the representation
 
-Two declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5133 lines), both measured
+Two declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5132 lines), both measured
 `#print axioms` = `[propext, Classical.choice, Quot.sound]`:
 
 * `norm_residuePhi_le (N) (s)` - `‖Φ_N(s)‖ ≤ Σ_k |κ(N,k)/(N+k)| · (N+k)^{Re s}`, from
