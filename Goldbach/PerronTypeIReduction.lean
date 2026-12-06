@@ -5223,4 +5223,61 @@ theorem norm_perronConvRight_le_L1 (N : ℕ) (hN : 3 ≤ N) :
     intervalIntegrable_norm_product_tildeD31_residuePhi N hN ((N : ℝ) * logN N)
   exact intervalIntegral.integral_mono hAB hf hg fun t => norm_mul_le _ _
 
+
+/-! ## §2aab - the explicit summed L¹ bound for the Perron convolution
+
+`residuePhi_norm_line` is §2xxx's bound with the abscissa made explicit: on the line `Re s = c`,
+`‖Φ_N(s)‖ ≤ Σ_k |κ(N,k)/(N+k)| · (N+k)^c` (the height `t` drops out because `Re(c + it) = c`,
+`re_of_line_eq`). `norm_perronConvRight_le_sum_L1` substitutes it into §2zzz:
+
+```
+‖perronConvRight N‖ ≤ ( ∫_{-N·logN N}^{N·logN N} ‖tildeD31 N (perronC N + it)‖ · Σ_k |κ(N,k)/(N+k)| (N+k)^{perronC N} dt ) / 2π
+```
+
+for every N ≥ 3, with the coefficient sum independent of `t`. Combined with §2ppp-§2uuu (representation),
+§2vvv (line relabelling), §2www (weight size) and §2yyy (integrability), the whole Perron/Φ machinery of
+paper §15 is now theorem-backed and the *single* remaining input for an explicit estimate of
+`perronConvRight N` is an L¹ bound on `‖tildeD31 N (perronC N + it)‖` along the Perron line. That bound,
+and the Cauchy comparison with the line `Re s = 2`, are precisely the open named gaps - not proved here. -/
+
+lemma re_of_line_eq (c t : ℝ) : ((c : ℂ) + (t : ℂ) * I).re = c := by
+  simp [Complex.add_re, Complex.mul_re]
+
+theorem residuePhi_norm_line (N : ℕ) (c : ℝ) (t : ℝ) :
+    ‖residuePhi N (c + t * I)‖
+      ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) N, ‖(kappa N k : ℂ) / ((N : ℝ) + k)‖ * ((N : ℝ) + k) ^ c := by
+  classical
+  refine le_trans (norm_residuePhi_le N (c + t * I)) (Finset.sum_le_sum fun k hk => ?_)
+  refine mul_le_mul_of_nonneg_left (le_of_eq (congrArg (fun y : ℝ => ((N : ℝ) + k) ^ y) (re_of_line_eq c t)))
+    (norm_nonneg _)
+
+theorem norm_perronConvRight_le_sum_L1 (N : ℕ) (hN : 3 ≤ N) :
+    ‖perronConvRight N‖
+      ≤ (∫ t in (-((N : ℝ) * logN N))..((N : ℝ) * logN N),
+            ‖tildeD31 N (perronC N + t * I)‖
+            * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) N,
+                ‖(kappa N k : ℂ) / ((N : ℝ) + k)‖ * ((N : ℝ) + k) ^ (perronC N))
+          / (2 * Real.pi) := by
+  classical
+  refine (norm_perronConvRight_le_L1 N hN).trans ?_
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  have hAB : -((N : ℝ) * logN N) ≤ (N : ℝ) * logN N := by
+    have h : 0 ≤ (N : ℝ) * logN N := by
+      rcases Nat.eq_zero_or_pos N with h0 | h1
+      · rw [h0]
+        simp
+      · exact mul_nonneg (by positivity)
+          (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N) : (1 : ℝ) ≤ N))
+    linarith
+  have hf : IntervalIntegrable (fun t : ℝ =>
+      ‖tildeD31 N (perronC N + t * I)‖ * ‖residuePhi N (perronC N + t * I)‖)
+      MeasureTheory.volume (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) :=
+    intervalIntegrable_norm_product_tildeD31_residuePhi N hN ((N : ℝ) * logN N)
+  refine intervalIntegral.integral_mono hAB hf ?_ (fun t => ?_)
+  · refine Continuous.intervalIntegrable ?_ (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+    exact Continuous.mul (Continuous.norm (continuous_tildeD31_line (perronC_gt_two N hN) N))
+      continuous_const
+  · refine mul_le_mul_of_nonneg_left (residuePhi_norm_line N (perronC N) t) (norm_nonneg _)
+
 end Goldbach.TypeIReduction

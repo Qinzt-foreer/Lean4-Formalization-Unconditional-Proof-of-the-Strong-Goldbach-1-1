@@ -2409,3 +2409,23 @@ Correction to the previous entry: the §2yyy probe run was first reported from a
 (`grep -c error` on nothing is 0), which is not evidence. The run was repeated and the absence of errors
 was confirmed directly, plus the `#print axioms` line for the new theorem. Nothing was spliced on the
 strength of the earlier empty output.
+
+## §2aab (2026-12-06) - summed L¹ bound with the coefficient sum pulled out of the integral
+
+Three declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5272 lines): `re_of_line_eq`,
+`residuePhi_norm_line`, `norm_perronConvRight_le_sum_L1`. All measured
+`#print axioms` = `[propext, Classical.choice, Quot.sound]` (probe re-run: zero `error` lines, zero
+`sorryAx`). `norm_perronConvRight_le_sum_L1 (N) (hN : 3 ≤ N)` states
+
+`‖perronConvRight N‖ ≤ (∫_{-N·logN N}^{N·logN N} ‖tildeD31 N (perronC N + it)‖ · Σ_k |κ(N,k)/(N+k)|·(N+k)^{perronC N} dt) / 2π`
+
+with the `t`-independent coefficient sum. So the estimate is now reduced to one analytic scalar:
+the L¹ size of `‖tildeD31 N (perronC N + it)‖` along the Perron line. Not proved: that L¹ bound, the
+Cauchy comparison to `Re s = 2`, `contourShift_o`, `diagSlice_o`, `v31MajorArc_o`, `rConvV21Zero_o`,
+`cminComp_o`/`cminSmall_o`. The four axioms `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`,
+`Vmin_21_o_of_NL` remain in the tree verbatim and are cited nowhere in §2ppp-§2aab.
+
+Lean notes: `intervalIntegral.integral_mono` in this Mathlib takes `(hab) (hf) (hg) (h : f ≤ g)` with the
+integrabilities explicit (not instances); dot-chaining `(h.continuous).norm.mul X` mis-parses in term mode
+- write `Continuous.mul (Continuous.norm h) X`; `(↑c + ↑t * I).re = c` needs `simp [Complex.add_re,
+Complex.mul_re]` (a `simp only` list leaves `c + (0 - 0 * 1) = c` because of the rewrite order).
