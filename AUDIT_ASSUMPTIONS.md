@@ -2929,3 +2929,26 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
    除 `sorryAx` 外只依赖 `pnt_effective`（经由既有 `tendsto_paramP_log4_div_N` 链）。
    注意：即便闭合，它给出的是 `c = 2` 处的 `perronHSegNorm_o`，
    仍受第 2 条限制，不能直接喂给 §2aal 的 `vertSegAsym_model_line_o_of_perronHSegNorm_o`。
+## §2aao（本轮，commit `8eb573d`）：具名解析缺口 `perronHSegNorm_o` 在 abscissa `2` 处**无条件闭合**
+
+用 §2aan 的左端点一般化引理把 `perronHSegNorm_o` 从"缺口"变成"定理"：
+
+| 新增定理（均在 `Goldbach.TypeIReduction`） | 内容 |
+|---|---|
+| `hseg_left_bound_aux` | 逐 N 的引理：任取高度 `s` 满足 `s ≠ 0`、`\|s\| = N·logN N`、`2N ≤ \|s\|`、`∀ ρ, ρ.im ≠ s`，则 `‖horizSeg (λ s => tildeD31 N s * residuePhi N s) s 2 (perronC N)‖ ≤ (3/2)·horizontalAsymConst·paramP N·logN N³` |
+| `hseg_left_bound_two_eventually` | 对 `s = ±N·logN N` 两个高度**无条件**成立（eventually），前提全部由既有 5 条引理提供：`perronC_le_three_eventually`、`perronC_rpow_bound_eventually`、`horizontal_height_eventually`、`horizontal_coeff_bound_eventually`、`eventually_two_mul_paramP_sq_lt` |
+| `hseg_left_pos_tendsto_div_NL` / `hseg_left_neg_tendsto_div_NL` | `squeeze_zero'` + `tendsto_paramP_log4_div_N`，得 `‖horizSeg … 2 (perronC N)‖ / (N/logN) → 0` |
+| `perronHSegNorm_o_two : perronHSegNorm_o 2` | **缺口 `perronHSegNorm_o` 的一个实例被证明**（两条相加 + `add_div`） |
+
+`#print axioms` 实测（探针阶段）：`hseg_left_bound_aux` = `[propext, Classical.choice, Quot.sound]`（连文献公理都不用）；`perronHSegNorm_o_two` = `[pnt_effective, propext, Classical.choice, Quot.sound]`，**无 `sorryAx`**。
+
+### 为什么是 `2`，以及仍存在的限制
+- `perronC N = 2 + Real.log (logN N) / logN N`（`PerronD31.lean:6487`）单调下降到 `2`，故固定 abscissa 中唯一满足"最终 `c ≤ perronC N` 且 `2 ≤ c`"的就是 `c = 2`；`2 ≤ perronC N` 由 `2N ≤ N·logN N ⇒ 2 ≤ logN N ⇒ log(logN N) ≥ 0` 得到（探针里写成 `hsNp`/`hL2`/`hctwo` 三步，其中 `div_nonneg (Real.log_nonneg …)`）。
+- **不能**把 `perronHSegNorm_o 2` 直接喂给 §2aaj/§2aal 的模型竖线三明治：那些定理的前提是严格的 `hc : (2 : ℝ) < c`，其严格性来自 `vertSegAsym_tildePhi_shift`(:5332) → `rectBoundary_tildePhi_eq_zero` 的 `ha : (2 : ℝ) < a`。
+- 下一轮最短的一步：检查 `rectBoundary_tildePhi_eq_zero` 是否只用到"极点都在 `Re < a` 左侧"（即真正需要的是 `1 < a`）。若是，则把这条链上的 `2 < a` 弱化为 `2 ≤ a`（或 `1 < a`），`perronHSegNorm_o 2` 立刻通过 §2aal 给出**模型竖线 `‖vertSegAsym … 2 …‖ = o(N/logN)` 无条件成立**。
+
+### 主链状态复核（本轮实测行号，用于避免重复劳动）
+`Vmin_31_perron_of_trunc_model_major`(:5603) 的三个前提 = `perronTruncDiag_o` + `d31ModelDiff_o` + 主弧；
+`perronTruncDiag_o`(:2480) 又由 `endpointSum_o` 经 `perronTruncDiag_o_of_endpointSum_o`(:2611) 得到。
+⇒ **`Vmin_31_perron_axiom` 的归约链上已不存在解析侧缺口**，剩余全是算术/均值型具名缺口
+（`endpointSum_o`、`d31ModelDiff_o`、`v31MajorArc_o`、`convDiagL1Diag_o`），以及 (1,1)/(2,1) 与 `Cmin` 的对应分量。
