@@ -482,3 +482,35 @@ centered version of that identification — same shape as §2h–§2n, with the 
 these four geometric hypotheses discharged by choosing e.g. `a = 1/2`, `b = 3`, `T = N^(1+ε)`;
 it is the last step that could turn `Vmin_31_perron_axiom` into a theorem without any new analytic
 input beyond what is already in the repo.
+
+## §2w: §2v's bridge is not available as stated — the Perron representation on main is only `O(N·P)`
+
+Following up §2v with the actual statements (rather than the file names) changes the conclusion.
+What exists on `origin/main`:
+
+* `PerronD31.lean:3037 tildeD31_phi_contour_sub_R1_o_of_NL` — proved: for any rectangle straddling
+  all poles, `‖rectBoundary (tildeD31·residuePhi) a b T / (2πi) − R1 N‖ = o(N/L)`.
+* `PerronCenteredR1.lean:1253 centeredR1_sub_R1_o_of_NL` — proved.
+* `PerronD31.lean:~3134 VminComp_eq_D31Conv_sub_major` — proved identity
+  `VminComp (majorArcs N) N 3 1 = Σ_{m+n=N} D31Coeff N (m,n) − ∫_{majorArcs} F₃·E₁·e(−Nα)`.
+* `PerronD31.lean:8262 Vmin_31_of_conv_and_major` — proved reduction of the axiom to
+  `hconv : ‖Σ_{m+n=N} D31Coeff − R1 N‖ = o(N/L)` and `hmajor : ‖∫_{majorArcs} F₃·E₁·e(−Nα)‖ = o(N/L)`.
+* `PerronRepresentation.lean:47 perron_representation` — the theorem that replaced
+  `perron_representation_axiom` states only
+  `‖V31 N − (1/(2πi))·D31 N 2·residuePhi N 2‖ = O(N·paramP N)`, proved from the crude bound
+  `‖V31 N‖ ≤ N·P` plus `576·(N·P)`.
+
+`grep VminComp` over `PerronD31.lean` finds no theorem connecting `VminComp` to `rectBoundary`, so
+§2v's hoped-for composition is not there. More importantly the `O(N·P)` form cannot give an `o(N/L)`
+conclusion (`N·P ≫ N/L`), which is the same obstruction §2n/§2q hit from the arithmetic side.
+
+The honest gap, matching Appendix B.3: a **truncated Perron formula with explicit error kernel** for
+the finite coefficients — `Σ_{n≤M} a_n = (1/2πi)∫_{c−iT}^{c+iT} A(s) M^s/s ds + a_M/2 +
+O(M^c Σ_n |a_n| n^{−c} min(1, 1/(T|log(n/M)|)))`, instantiated at `a = D31Coeff N (·,N−·)`,
+`c = 2+ε'`, `T = N^{1+ε}`, where the paper's pointwise bound `|c_n^{(3,1)}| ≪ N log²N` turns the
+error into `N^c P L²/T = o(N/L²)`. Constructing that kernel estimate is the next paper-aligned
+build; it is a finite, purely one-dimensional object (no residue theorem, no contour shift), so it
+is independent of the paramP/vaughanU tangle in §2t/§2u. Until it exists, `Vmin_31_perron_axiom`
+stays an axiom, and `#print axioms strong_goldbach_conjecture` correctly lists
+`Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, siegel_walfisz,
+Goldbach.VK.vinogradov_korobov_L_bound` plus the three logical axioms.
