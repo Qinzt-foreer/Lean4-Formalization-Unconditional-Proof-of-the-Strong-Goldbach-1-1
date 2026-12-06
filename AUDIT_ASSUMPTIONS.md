@@ -710,3 +710,10 @@ kernel exists. That is the first thing to test next: try
 本次改动：`PerronTypeIReduction.lean` 顶部新增 `import Goldbach.Chapter19c_V31Difference`
 （无环：该模块只 import `Goldbach.Chapter19b_V31Major`）。
 验证：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error、`sorry` 计数 0。
+
+## §2cc 光滑层缺口的逐点充分条件
+
+新增 `smoothLayer_o_of_sum_norm_o`：只要
+`Σ_j ‖κ(N,j)‖·‖smoothDiffCoeff N (N+j)‖ = o(N / log N)`（论文 Prop. 18.4b 的量级，无相消），
+即得 `smoothLayer_o`，从而（§2bb）得到 `Vmin_31_perron_axiom` 的语句。
+证明只用 `Finset.norm_sum_le` 与 `norm_mul`。验证：`lake env lean` 0 error、`sorry` 0。

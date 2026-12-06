@@ -1964,4 +1964,30 @@ theorem smoothLayer_of_Vmin_31_perron_stmt
   rw [hid]
   exact norm_sub_le _ _
 
+
+/--  §2cc：`smoothLayer_o` 的逐点（无相消）充分条件 —— 正是论文 Prop. 18.4b 需要的量级
+    `Σ_j ‖κ(N,j)‖·‖smoothDiffCoeff N (N+j)‖ = o(N / log N)`。 -/
+theorem smoothLayer_o_of_sum_norm_o (h : Tendsto (fun N : ℕ =>
+      (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖(kappa N j : ℂ)‖ * ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖) / ((N : ℝ) / logN N))
+      atTop (nhds 0)) : smoothLayer_o := by
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  calc ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+      _ ≤ ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            ‖(kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ :=
+        norm_sum_le _ _
+      _ = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            ‖(kappa N j : ℂ)‖ * ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ :=
+        Finset.sum_congr rfl (fun j _ => norm_mul _ _)
+
 end Goldbach.TypeIReduction
