@@ -6582,4 +6582,42 @@ theorem modelVertSegAsym_o :
     refine hsum.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with N hN
     ring_nf
+
+/-- **§2aaq: the whole moved contour is `o(N / logN)`, unconditionally.**  The rectangle with vertical
+sides `Re s = modelAbscissa N` and `Re s = perronC N` and horizontal sides `Im s = ± N * logN N` has
+four edges, each of which is now a proved `o(N / logN)`: the right side is `perronConvRight_o`, the left
+side is `modelVertSegAsym_o`, the two horizontal sides are §2aap.  The right edge of the contour
+integral itself is `‖perronConvRight N‖ * 2 * Real.pi` (definition of `perronConvRight`), so the constant
+factor is irrelevant for `o(·)`.  No Perron-side named gap is used anywhere. -/
+theorem contourMove_edges_o :
+    Tendsto (fun N : ℕ =>
+      (‖perronConvRight N‖
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (modelAbscissa N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+            (modelAbscissa N) (perronC N)‖
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+            (modelAbscissa N) (perronC N)‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖perronConvRight N‖ / ((N : ℝ) / logN N)
+        + ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (modelAbscissa N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+            (modelAbscissa N) (perronC N)‖ / ((N : ℝ) / logN N)
+        + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+            (modelAbscissa N) (perronC N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      have h := ((perronConvRight_o.add modelVertSegAsym_o).add
+        hseg_model_pos_tendsto_div_NL).add hseg_model_neg_tendsto_div_NL
+      simpa using h
+  refine Tendsto.congr' ?_ hsum
+  filter_upwards [eventually_ge_atTop 3] with N hN
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1 : ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith [Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3, Real.log_three_gt_d9]
+  have hden : (N : ℝ) / logN N ≠ 0 :=
+    div_ne_zero hNpos.ne' (by linarith : logN N ≠ 0)
+  field_simp [hden]
 end Goldbach.TypeIReduction
