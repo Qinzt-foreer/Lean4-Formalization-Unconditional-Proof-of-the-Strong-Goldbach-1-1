@@ -3014,4 +3014,131 @@ theorem Vmin_div_log_tendsto_of_named_gaps (hshift : contourShift_o) (hmajor : v
     (Vmin_31_perron_stmt_of_named_gaps hshift hmajor)
 
 
+/-! ## §2tt: `Vmin_o_bound_proof` re-cut so that ALL THREE Type-I/Perron `V_𝔪` axioms become parameters -/
+
+/-- **The parameterised form of Theorem 21.1**.  `Chapter20b.Vmin_o_bound_proof` proves
+`V_𝔪 = o(N / logN)` from the zero-free-region input `hZ` and the `(3,1)` Perron statement `hperron`, but it
+cites `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` and `Vmin_31_perron_axiom` *inside* its body.  The copy below is
+the same argument with those three internal citations lifted into explicit hypotheses: everything else
+(`Vmin_decomp`, `Vmin_i2_target`, `small_term_tendsto`, the `squeeze_zero'` estimate) is verbatim from
+`Chapter20b_TypeITargets.lean:2384-2477` and is already proved without axioms. -/
+theorem Vmin_o_bound_of_typeI_components
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h31 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N:ℝ)/logN N)
+      + (‖VminComp (majorArcs N) N 1 2‖ : ℝ) / ((N:ℝ)/logN N)
+      + (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N:ℝ)/logN N)
+      + (‖VminComp (majorArcs N) N 2 2‖ : ℝ) / ((N:ℝ)/logN N)
+      + (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N:ℝ)/logN N)
+      + (‖VminComp (majorArcs N) N 3 2‖ : ℝ) / ((N:ℝ)/logN N)
+      + ‖minorArcIntegral (majorArcs N)
+          (fun α => (∑ n ∈ (Finset.range (N+1)).filter (fun n : ℕ => ¬ vaughanV N < (n:ℝ)),
+            (vonMangoldt n : ℂ) * e (α * (n:ℝ))) * (E1 N α - E2 N α) * e (-(N:ℝ)*α))‖
+          / ((N:ℝ)/logN N)) atTop (nhds 0) := by
+    have h1 := h11.add (Vmin_i2_target 1)
+    have h2 := h1.add h21
+    have h3 := h2.add (Vmin_i2_target 2)
+    have h4 := h3.add h31
+    have h5 := h4.add (Vmin_i2_target 3)
+    have h6 := h5.add small_term_tendsto
+    simpa using h6
+  refine squeeze_zero' ?_ ?_ hsum
+  · filter_upwards [eventually_gt_atTop 4] with N hN
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    positivity
+  · filter_upwards [eventually_gt_atTop 4] with N hN
+    have hd := Vmin_decomp N
+    rw [hd]
+    set sm : ℝ → ℂ := fun α => (∑ n ∈ (Finset.range (N+1)).filter (fun n : ℕ => ¬ vaughanV N < (n:ℝ)),
+      (vonMangoldt n : ℂ) * e (α * (n:ℝ))) * (E1 N α - E2 N α) * e (-(N:ℝ)*α) with hsm
+    have hA1 : (0:ℝ) ≤ (‖VminComp (majorArcs N) N 1 1‖ : ℝ) := norm_nonneg _
+    have hB1 : (0:ℝ) ≤ (‖VminComp (majorArcs N) N 1 2‖ : ℝ) := norm_nonneg _
+    have hA2 : (0:ℝ) ≤ (‖VminComp (majorArcs N) N 2 1‖ : ℝ) := norm_nonneg _
+    have hB2 : (0:ℝ) ≤ (‖VminComp (majorArcs N) N 2 2‖ : ℝ) := norm_nonneg _
+    have hA3 : (0:ℝ) ≤ (‖VminComp (majorArcs N) N 3 1‖ : ℝ) := norm_nonneg _
+    have hB3 : (0:ℝ) ≤ (‖VminComp (majorArcs N) N 3 2‖ : ℝ) := norm_nonneg _
+    have hS : (0:ℝ) ≤ ‖minorArcIntegral (majorArcs N) sm‖ := norm_nonneg _
+    have htri : ‖((VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+        + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)
+        + (VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2))
+        + minorArcIntegral (majorArcs N) sm‖
+        ≤ ‖VminComp (majorArcs N) N 1 1‖ + ‖VminComp (majorArcs N) N 1 2‖
+        + ‖VminComp (majorArcs N) N 2 1‖ + ‖VminComp (majorArcs N) N 2 2‖
+        + ‖VminComp (majorArcs N) N 3 1‖ + ‖VminComp (majorArcs N) N 3 2‖
+        + ‖minorArcIntegral (majorArcs N) sm‖ := by
+      have e1 : ‖((VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+          + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)
+          + (VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2))
+          + minorArcIntegral (majorArcs N) sm‖
+          ≤ ‖(VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+          + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)
+          + (VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2)‖
+          + ‖minorArcIntegral (majorArcs N) sm‖ := norm_add_le _ _
+      have e2 : ‖(VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+          + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)
+          + (VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2)‖
+          ≤ ‖(VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+          + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)‖
+          + ‖VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2‖ := norm_add_le _ _
+      have e3 : ‖(VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+          + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)‖
+          ≤ ‖VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2‖
+          + ‖VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2‖ := norm_add_le _ _
+      have e4 : ‖VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2‖
+          ≤ ‖VminComp (majorArcs N) N 1 1‖ + ‖VminComp (majorArcs N) N 1 2‖ := norm_sub_le _ _
+      have e5 : ‖VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2‖
+          ≤ ‖VminComp (majorArcs N) N 2 1‖ + ‖VminComp (majorArcs N) N 2 2‖ := norm_sub_le _ _
+      have e6 : ‖VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2‖
+          ≤ ‖VminComp (majorArcs N) N 3 1‖ + ‖VminComp (majorArcs N) N 3 2‖ := norm_sub_le _ _
+      linarith
+    have hdpos : (0:ℝ) < (N:ℝ)/logN N := div_pos (by exact_mod_cast (by omega : 0 < N)) (logN_pos N (by omega))
+    calc ‖((VminComp (majorArcs N) N 1 1 - VminComp (majorArcs N) N 1 2)
+        + (VminComp (majorArcs N) N 2 1 - VminComp (majorArcs N) N 2 2)
+        + (VminComp (majorArcs N) N 3 1 - VminComp (majorArcs N) N 3 2))
+        + minorArcIntegral (majorArcs N) sm‖ / ((N:ℝ)/logN N)
+        ≤ (‖VminComp (majorArcs N) N 1 1‖ + ‖VminComp (majorArcs N) N 1 2‖
+          + ‖VminComp (majorArcs N) N 2 1‖ + ‖VminComp (majorArcs N) N 2 2‖
+          + ‖VminComp (majorArcs N) N 3 1‖ + ‖VminComp (majorArcs N) N 3 2‖
+          + ‖minorArcIntegral (majorArcs N) sm‖) / ((N:ℝ)/logN N) :=
+          div_le_div_of_nonneg_right htri hdpos.le
+      _ = (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N:ℝ)/logN N)
+          + (‖VminComp (majorArcs N) N 1 2‖ : ℝ) / ((N:ℝ)/logN N)
+          + (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N:ℝ)/logN N)
+          + (‖VminComp (majorArcs N) N 2 2‖ : ℝ) / ((N:ℝ)/logN N)
+          + (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N:ℝ)/logN N)
+          + (‖VminComp (majorArcs N) N 3 2‖ : ℝ) / ((N:ℝ)/logN N)
+          + ‖minorArcIntegral (majorArcs N) sm‖ / ((N:ℝ)/logN N) := by
+          rw [add_div, add_div, add_div, add_div, add_div, add_div]
+
+/-- **Theorem 21.1 with all three `V_𝔪` axioms replaced by named gaps**: feeding
+`Vmin_11_stmt_of_named` (`d11Diag_o`, `v11MajorArc_o`), `Vmin_21_stmt_of_coeff_and_major`
+(`rConvV21Zero_o`, `v21MajorArc_o`) and `Vmin_31_target_of_named_gaps` (`contourShift_o`,
+`v31MajorArc_o`) into the parameterised bound gives `V_𝔪 = o(N / logN)` with no use of
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` or `Vmin_31_perron_axiom`. -/
+theorem Vmin_target_of_named_gaps_all (hshift : contourShift_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_of_typeI_components
+    (Vmin_11_stmt_of_named hd11 hm11)
+    (Vmin_21_stmt_of_coeff_and_major hc21 hm21)
+    (Vmin_31_target_of_named_gaps hshift hmajor31)
+
+/-- **Theorem 21.7's first constant bound from the named gaps**: `constant_fraction_Vmin` already takes
+`V_𝔪 = o(N / logN)` as an explicit hypothesis, so the six named gaps give
+`‖V_𝔪‖ ≤ (𝔖(N)/8) · N / logN` for all large even `N` without `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` or
+`Vmin_31_perron_axiom`. -/
+theorem constant_fraction_Vmin_of_named_gaps (hshift : contourShift_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
+  constant_fraction_Vmin (Vmin_target_of_named_gaps_all hshift hmajor31 hd11 hm11 hc21 hm21)
+
+
 end Goldbach.TypeIReduction

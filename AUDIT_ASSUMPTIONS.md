@@ -1228,3 +1228,42 @@ Two structural consequences, both measured rather than assumed:
    `Vmin_o_bound_proof` (its `hsum` argument already lists the seven component bounds
    `Chapter20b_TypeITargets.lean:2388-2398`, so a `(h11 h12 h21 h22 h31 h32 hsm)`-indexed variant is the
    natural next construction — recorded as the concrete follow-up, not done here).
+
+## §2tt / §2tt2 — all three `V_𝔪` axioms lifted out of Theorem 21.1 and 21.7
+
+`Chapter20b_TypeITargets.Vmin_o_bound_proof` proves `V_𝔪 = o(N / logN)` but cites
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` and `Vmin_31_perron_axiom` *inside* its body.  Its internal structure is
+
+```
+have hsum : Tendsto (fun N => t11 + t12 + t21 + t22 + t31 + t32 + tsmall) atTop (𝓝 0)   ← the three axioms
+refine squeeze_zero' ?_ ?_ hsum                                                          ← Vmin_decomp + triangle
+```
+
+so the three citations sit in exactly one `have` block.  §2tt extracts that proof verbatim
+(`Chapter20b_TypeITargets.lean:2384-2475`) with `Vmin_11_target`, `Vmin_21_target`,
+`Vmin_31_target hZ hperron` replaced by three explicit parameters:
+
+* `theorem Vmin_o_bound_of_typeI_components (h11 h21 h31 : …) :
+  Tendsto (fun N => ‖Vmin (majorArcs N) N‖ / (N / logN N)) atTop (𝓝 0)`
+* `theorem Vmin_target_of_named_gaps_all (hshift : contourShift_o) (hmajor31 : v31MajorArc_o)
+  (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o) : …`
+* `theorem constant_fraction_Vmin_of_named_gaps …` — Theorem 21.7's first constant bound
+  `‖V_𝔪‖ ≤ (𝔖(N)/8)·N/logN`, obtained because `constant_fraction_Vmin` already takes `hV` as a hypothesis.
+
+Measured `#print axioms` (full `lake build` → 8801 jobs, no errors, no term-level `sorry`):
+
+```
+Vmin_o_bound_of_typeI_components   [propext, Classical.choice, Quot.sound]        ← no number-theory axiom
+Vmin_target_of_named_gaps_all      [pnt_effective, propext, Classical.choice, Quot.sound]
+constant_fraction_Vmin_of_named_gaps [pnt_effective, propext, Classical.choice, Quot.sound]
+```
+
+So **Theorem 21.1 and the `V_𝔪` half of Theorem 21.7 no longer need `Vmin_11_o_of_NL`,
+`Vmin_21_o_of_NL` or `Vmin_31_perron_axiom`** — they need the six explicit named estimates listed above.
+The axioms themselves are still declared and `strong_goldbach_conjecture` still depends on all four
+(re-measured in the same run:
+`[Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, siegel_walfisz,
+VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]`),
+because `Chapter22_FinalAssembly.strong_goldbach_main_assembly` calls the *axiom-fed* `Vmin_target` and
+`Cmin_target` directly; making that call site take hypotheses is the next step, and §2ss shows its axiom
+set contains no other Perron input, so the remaining work is confined to those two substitutions.
