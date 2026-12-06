@@ -1591,4 +1591,92 @@ theorem Vmin_31_perron_stmt_from_Lambda3Mass
   · filter_upwards [eventually_den_nonneg, eventually_gt_atTop 1] with N hden hN
     exact div_le_div_of_nonneg_right (totalMass_le_Lambda3Mass N hN) hden
 
+/-! ## §2r. Naming the real gap: the Type-III second moment, and its two §17.2 pieces
+
+§2i–§2q give `‖V_𝔪^{(3,1)} − R₁‖ = o(N/log N)` from
+`√(Σ_k ‖fiberWeight31 N k‖²) = o(N/log N)` (the Bessel bound `Σ_k ‖κ(N,k)‖² ≤ 1` already absorbs
+the kernel, so no stronger `κ`-weighted formulation can help).  Magnitudes: `Σ_k ‖fiber_k‖²` has
+`~N` fibres indexed by `p = k + N`, each a Type-III Goldbach sum for that `p`; the triangle
+inequality gives only `~N²·(mean of ‖Λ₃‖²)`, which is *far* larger than `(N/log N)²`.  So the
+sufficient conditions of §2n (total `ℓ¹` mass) and §2q (`ℓ¹` mass of `Λ₃` alone) are valid
+implications but far too strong ever to hold: they are dead ends, kept only to show which
+quantities the reduction *does not* need.  What is actually required — paper §17.2 — is a
+mean-value / large-sieve estimate for the fibre sums themselves, and §2o is the identity that
+puts it in the form in which such an estimate is applied: diagonal mass plus off-diagonal
+pair sum, both `o((N/log N)²)`. -/
+
+/-- Diagonal mass of the Type-III pair sum (§2o). -/
+noncomputable def diagMass31 (N : ℕ) : ℝ := ∑ q ∈ convBox N, ‖a31 N q‖ ^ 2
+
+/-- Off-diagonal part of the Type-III pair sum (§2o): the only place where cancellation can be
+exploited. -/
+noncomputable def offDiag31 (N : ℕ) : ℝ :=
+  ∑ p ∈ convBox N,
+      ∑ q ∈ ((convBox N).filter (fun q : ℕ × ℕ =>
+            (q.1 : ℤ) - (N : ℤ) = (p.1 : ℤ) - (N : ℤ))).filter (fun q => q ≠ p),
+          (a31 N p * star (a31 N q)).re
+
+/-- **The single remaining arithmetic obligation** behind `Vmin_31_perron_axiom`'s statement:
+the fibre-grouped Type-III second moment is `o((N/log N)²)` in `ℓ²`. -/
+def typeIII_secondMoment_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      Real.sqrt (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)),
+          ‖fiberWeight31 N k‖ ^ 2) / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- `typeIII_secondMoment_o` is exactly the hypothesis §2m needs; nothing else about
+`Vmin_31_perron_axiom`'s statement is missing. -/
+theorem Vmin_31_perron_stmt_of_typeIII_secondMoment_o
+    (h : typeIII_secondMoment_o) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) :=
+  Vmin_31_perron_stmt_from_secondMoment h
+
+private lemma sqrt_add_le_sqrt_add (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Real.sqrt (x + y) ≤ Real.sqrt x + Real.sqrt y := by
+  refine Real.sqrt_le_iff.mpr ⟨add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _), ?_⟩
+  nlinarith [Real.mul_self_sqrt hx, Real.mul_self_sqrt hy, Real.sqrt_nonneg x, Real.sqrt_nonneg y,
+    mul_self_nonneg (Real.sqrt x - Real.sqrt y)]
+
+/-- §2o's decomposition as one equation between the two named quantities. -/
+theorem fiber31_secondMoment_eq_diagMass_add_offDiag31 (N : ℕ) :
+    ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2
+      = diagMass31 N + offDiag31 N := by
+  classical
+  exact fiber31_secondMoment_diag_offDiag N
+
+/-- **Paper §17.2 as a usable sufficient condition.**  If the diagonal mass and the (absolute
+value of the) off-diagonal pair sum are each `o(N/log N)` in `ℓ²` normalisation, then the statement
+of `Vmin_31_perron_axiom` follows.  Unlike §2n/§2q these two hypotheses have the right magnitude to
+be attackable: the first is a plain non-negative arithmetic count, the second is where cancellation
+enters. -/
+theorem Vmin_31_perron_stmt_from_diag_and_offDiag
+    (hd : Tendsto (fun N : ℕ => Real.sqrt (diagMass31 N) / ((N : ℝ) / logN N)) atTop (𝓝 0))
+    (ho : Tendsto (fun N : ℕ =>
+        Real.sqrt |offDiag31 N| / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  have hle : ∀ N : ℕ, Real.sqrt (∑ k ∈ (convBox N).image
+        (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2)
+      ≤ Real.sqrt (diagMass31 N) + Real.sqrt |offDiag31 N| := by
+    intro N
+    have hnonneg : 0 ≤ diagMass31 N := by
+      show ∑ q ∈ convBox N, ‖a31 N q‖ ^ 2 ≥ 0
+      exact Finset.sum_nonneg (fun _ _ => pow_two_nonneg _)
+    have h1 : diagMass31 N + offDiag31 N ≤ diagMass31 N + |offDiag31 N| :=
+      add_le_add (le_refl (diagMass31 N)) (le_abs_self (offDiag31 N))
+    rw [fiber31_secondMoment_eq_diagMass_add_offDiag31 N]
+    exact (Real.sqrt_le_sqrt h1).trans
+      (sqrt_add_le_sqrt_add (diagMass31 N) |offDiag31 N| hnonneg (abs_nonneg _))
+  refine Vmin_31_perron_stmt_of_typeIII_secondMoment_o (squeeze_zero'
+    (f := fun N : ℕ => Real.sqrt (∑ k ∈ (convBox N).image
+        (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2) / ((N : ℝ) / logN N))
+      (g := fun N : ℕ => Real.sqrt (diagMass31 N) / ((N : ℝ) / logN N)
+        + Real.sqrt |offDiag31 N| / ((N : ℝ) / logN N)) ?_ ?_ (by simpa only [add_zero] using Tendsto.add hd ho))
+  · filter_upwards [eventually_den_nonneg] with N hden
+    exact div_nonneg (Real.sqrt_nonneg _) hden
+  · filter_upwards [eventually_den_nonneg] with N hden
+    refine (div_le_div_of_nonneg_right (hle N) hden).trans_eq ?_
+    rw [add_div]
+
 end Goldbach.TypeIReduction

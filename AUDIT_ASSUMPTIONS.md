@@ -282,3 +282,42 @@ or the pattern does not match); the working idiom in this package is
 `rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg h]`.  `omega` cannot discharge the
 `0 < (p : ℝ)` / `(p : ℝ) ≤ (N : ℝ)` side conditions of `weight_nonneg`, so pass them as
 `by exact_mod_cast ...`.
+
+
+## §2r: the gap is named — and §2n/§2q are dead ends
+
+`Goldbach/PerronTypeIReduction.lean` now 1682 lines.  §2r states the whole remaining arithmetic
+content of `Vmin_31_perron_axiom`'s statement as one named proposition,
+
+* `typeIII_secondMoment_o : Prop` —
+  `√(Σ_{k ∈ convBox N.image (q ↦ q.1 − N)} ‖fiberWeight31 N k‖²) = o(N/log N)`,
+
+plus `Vmin_31_perron_stmt_of_typeIII_secondMoment_o : typeIII_secondMoment_o → ‖V_𝔪^{(3,1)} − R₁‖ =
+o(N/log N)` (`Chapter19_ZeroResidual.lean:644`'s conclusion, as a theorem modulo that one limit), and
+two `noncomputable def`s `diagMass31`, `offDiag31` naming §2o's two pieces, with
+
+* `Vmin_31_perron_stmt_from_diag_and_offDiag` — paper §17.2's usable shape:
+  `√(diagMass31 N) = o(N/log N)` and `√|offDiag31 N| = o(N/log N)` ⟹ the axiom's statement.
+
+**Audit of §2n / §2q (important correction).**  Both of those sufficient conditions are *far too
+strong to ever hold*, so they are implications with unattainable hypotheses, not routes to a proof.
+Informal magnitude count (not a Lean result): a fibre `fiberWeight31 N k` is the Type-III Goldbach
+sum for the single even integer `p = k + N`, `Σ_{n, p−n prime} Λ₃ N n · weight N (p−n)`, and there are
+`~N` non-empty fibres.  Hence `Σ_{q ∈ convBox N} ‖Λ₃ N q.2‖ · ‖e1Coeff N (q.1 − q.2)‖` — the §2n
+hypothesis divided by `N/log N` — is of order `N · Σ_{n ≤ N} |Λ₃ N n|` up to the prime density, i.e.
+`≫ N/log N` for any truncation `vaughanU N`, and the §2q `ℓ¹`-mass hypothesis is larger still.  The
+saving the paper gets in §17.2 is *cancellation inside each fibre* (large-sieve / mean-value theorem
+for the Dirichlet-polynomial-type sums), which the triangle inequality used in §2n/§2q throws away.
+Both theorems are kept because they are true and they record which structures (kernel `κ`, smooth
+weight) are *not* needed on the hypothesis side; the feasible target is `typeIII_secondMoment_o`,
+equivalently the pair of `diagMass31` / `offDiag31` estimates.
+
+Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 errors / 0 warnings,
+0 `sorry`, 9 `axiom` declarations unchanged; `#print axioms` for the three new theorems →
+`[propext, Classical.choice, Quot.sound]`.
+
+Lean facts: `Real.sqrt_add_le_sqrt` does not exist — subadditivity of `√` is `sqrt_add_le_sqrt_add`
+proved here via `Real.sqrt_le_iff` + `Real.mul_self_sqrt` + `nlinarith`; `add_le_add_left (h : a ≤ b) c`
+in this build yields `c + a ≤ c + b` but the elaborator reordered the sum in a way that broke `.trans`,
+so pin the inequality with an explicit `have ... := add_le_add (le_refl _) (le_abs_self _)`;
+`Tendsto.add` again gives `𝓝 (0 + 0)` and needs `by simpa only [add_zero]`.
