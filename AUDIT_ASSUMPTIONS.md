@@ -1200,3 +1200,31 @@ because the top-level `strong_goldbach_conjecture` goes through `Chapter19_ZeroR
 `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` remain in force (the latter two still appear above, as expected),
 so nothing was deleted, weakened or re-proved by assumption.  `sorry` count unchanged: 1 prose match at
 `Chapter19_ZeroResidual.lean:577`, zero term-level `sorry`.
+
+## §2ss — measured axiom → consumer map (where each Perron axiom actually enters the assembly)
+
+`#print axioms` on the intermediate theorems of the final chain (run after `lake build`, 8801 jobs):
+
+| theorem | axioms it pulls |
+|---|---|
+| `coefficient_cancellation` (Thm 13.1) | `pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound` + logical — **no Perron axiom** |
+| `R1_target_unconditional` (Thm 19.3) | `propext, Classical.choice, Quot.sound` only — fully proved |
+| `Cmin_target` (Thm 21.2) | `Cmin_o_of_N` |
+| `Vmin_31_target_unconditional` (Thm 19.6) | `Vmin_31_perron_axiom` |
+| `Vmin_target` (Thm 21.1) | `Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom` |
+| `constant_fraction_Vmin_unconditional` (Thm 21.7 input) | `Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom` |
+| `strong_goldbach_main_assembly` (Thm 21.3) | `Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound` |
+
+Two structural consequences, both measured rather than assumed:
+
+1. The major-arc coefficient cancellation half of the proof needs **no** contour/Perron input at all; the
+   whole Perron burden is carried by `Vmin_target` / `Vmin_31_target_unconditional`.
+2. `Vmin_o_bound_proof (hZ) (hperron)` takes the `(3,1)` statement `Tendsto ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (N/L)`
+   as an **explicit argument** (`Chapter20b_TypeITargets.lean:2384-2387`), while it cites
+   `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL` internally.  That is precisely why §2rr's
+   `Vmin_target_of_named_gaps` / `Vmin_div_log_tendsto_of_named_gaps` are the only call sites that have to
+   change to retire `Vmin_31_perron_axiom` from Theorem 21.1, and why retiring `Vmin_11_o_of_NL` /
+   `Vmin_21_o_of_NL` from the same theorem additionally needs a *parameterised* version of
+   `Vmin_o_bound_proof` (its `hsum` argument already lists the seven component bounds
+   `Chapter20b_TypeITargets.lean:2388-2398`, so a `(h11 h12 h21 h22 h31 h32 hsm)`-indexed variant is the
+   natural next construction — recorded as the concrete follow-up, not done here).
