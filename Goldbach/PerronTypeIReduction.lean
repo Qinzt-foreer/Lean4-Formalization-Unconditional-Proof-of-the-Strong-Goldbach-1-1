@@ -3591,4 +3591,83 @@ theorem strong_goldbach_of_named_gaps_and_fsmallL2 (hshift : contourShift_o)
   strong_goldbach_of_named_gaps hshift hmajor31 hd11 hm11 hc21 hm21 hcomp
     (cminSmall_o_of_smallTailL2 (smallTailL2_o_of_fsmallL2_o hsmall))
 
+/-- **§2yy(1)**: the arc width's square root (which is `vaughanV N`, the support cut-off of the
+`V`-tail) is bounded by `exp ((1 + √(log N)) / 2)`, obtained from
+`Chapter9.arcCutoff_le_exp_one_add_sqrt_log` by taking square roots. -/
+lemma sqrt_arcCutoff_le_exp_half (N : ℕ) (hN : 1 < N) :
+    Real.sqrt (arcCutoff N) ≤ Real.exp ((1 + Real.sqrt (Real.log (N : ℝ))) / 2) := by
+  have hpos : 0 ≤ arcCutoff N := by
+    unfold arcCutoff
+    positivity
+  calc Real.sqrt (arcCutoff N)
+      ≤ Real.sqrt (Real.exp (1 + Real.sqrt (Real.log (N : ℝ)))) :=
+        Real.sqrt_le_sqrt (arcCutoff_le_exp_one_add_sqrt_log N hN)
+    _ = Real.exp ((1 + Real.sqrt (Real.log (N : ℝ))) / 2) := by
+        set t : ℝ := 1 + Real.sqrt (Real.log (N : ℝ))
+        have heq : Real.exp t = Real.exp (t / 2) * Real.exp (t / 2) := by
+          rw [← Real.exp_add]
+          congr 1
+          ring
+        rw [heq, Real.sqrt_mul_self]
+        positivity
+
+/-- **§2yy(2)** — the growth fact behind "the `V`-tail is subpolynomial in `N`": for every power
+`k`, `exp (x / 2) · x ^ k = o(exp (x² / 2))` as `x → ∞`.  Proved by `x / 2 − x² / 2 ≤ −x / 4` for
+large `x` and `Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero` applied to `x / 4`. -/
+lemma tendsto_exp_half_mul_pow_div_exp_half_sq (k : ℕ) :
+    Tendsto (fun x : ℝ => Real.exp (x / 2) * x ^ (2 * k) / Real.exp (x ^ 2 / 2))
+      Filter.atTop (𝓝 0) := by
+  classical
+  have hdiv4 : Tendsto (fun x : ℝ => x / 4) Filter.atTop Filter.atTop := by
+    convert tendsto_id.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 4) using 1
+    ext x
+    simp only [id_eq]
+    ring
+  have hexp_neg : Tendsto (fun x : ℝ => (x / 4) ^ (2 * k) * Real.exp (-(x / 4)))
+      Filter.atTop (𝓝 0) :=
+    (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (2 * k)).comp hdiv4
+  have hdom : Tendsto (fun x : ℝ =>
+      Real.exp (5 / 8) * (4 : ℝ) ^ (2 * k) * (x / 4) ^ (2 * k) * Real.exp (-(x / 4)))
+      Filter.atTop (𝓝 0) := by
+    convert hexp_neg.const_mul (Real.exp (5 / 8) * (4 : ℝ) ^ (2 * k)) using 1
+    · ext x
+      ring
+    · simp
+  have h18 : ∀ x : ℝ, x / 2 - x ^ 2 / 2 ≤ 1 / 8 := by
+    intro x
+    nlinarith [sq_nonneg (2 * x - 1)]
+  have hex_le : ∀ x : ℝ,
+      Real.exp (x / 2 - x ^ 2 / 2) ≤ Real.exp (5 / 8) * Real.exp (-(x / 4)) := by
+    intro x
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.mpr ?_
+    by_cases hx : x < (2 : ℝ)
+    · nlinarith [h18 x]
+    · nlinarith [h18 x, sq_nonneg x, not_lt.mp hx]
+  have hfg : ∀ x : ℝ,
+      Real.exp (x / 2) * x ^ (2 * k) / Real.exp (x ^ 2 / 2)
+        ≤ Real.exp (5 / 8) * (4 : ℝ) ^ (2 * k) * (x / 4) ^ (2 * k) * Real.exp (-(x / 4)) := by
+    intro x
+    have hexp : Real.exp (x / 2) / Real.exp (x ^ 2 / 2) = Real.exp (x / 2 - x ^ 2 / 2) :=
+      (Real.exp_sub _ _).symm
+    have hp0 : 0 ≤ x ^ (2 * k) := by
+      rw [pow_mul]
+      exact pow_nonneg (sq_nonneg x) k
+    have hpow : x ^ (2 * k) = (4 : ℝ) ^ (2 * k) * (x / 4) ^ (2 * k) := by
+      rw [show (4 : ℝ) ^ (2 * k) * (x / 4) ^ (2 * k) = (4 * (x / 4)) ^ (2 * k) by rw [mul_pow]]
+      rw [show (4 : ℝ) * (x / 4) = x by field_simp]
+    calc Real.exp (x / 2) * x ^ (2 * k) / Real.exp (x ^ 2 / 2)
+        = (Real.exp (x / 2) / Real.exp (x ^ 2 / 2)) * x ^ (2 * k) := by ring
+      _ = Real.exp (x / 2 - x ^ 2 / 2) * x ^ (2 * k) := by rw [hexp]
+      _ ≤ (Real.exp (5 / 8) * Real.exp (-(x / 4))) * x ^ (2 * k) :=
+        mul_le_mul_of_nonneg_right (hex_le x) hp0
+      _ = Real.exp (5 / 8) * (4 : ℝ) ^ (2 * k) * (x / 4) ^ (2 * k) * Real.exp (-(x / 4)) := by
+          rw [hpow]
+          ring
+  have hnonneg : ∀ x : ℝ, 0 ≤ Real.exp (x / 2) * x ^ (2 * k) / Real.exp (x ^ 2 / 2) := by
+    intro x
+    refine div_nonneg (mul_nonneg (le_of_lt (Real.exp_pos _)) ?_) (le_of_lt (Real.exp_pos _))
+    rw [pow_mul]
+    exact pow_nonneg (sq_nonneg x) k
+  exact squeeze_zero hnonneg hfg hdom
 end Goldbach.TypeIReduction
