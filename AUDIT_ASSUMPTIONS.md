@@ -3053,3 +3053,46 @@ Vinogradov-Korobov input and the residue calculus enter; it is **the analytic ha
 
 **未动的东西。** 9 条 `axiom` 声明（PTIR:16,17 / Chapter19:644,649 / Chapter20b:264,268 /
 Chapter9a:47 / Literature:206,228）原样保留；`lake build` → 8801 jobs 通过；PTIR `sorry` 计数 0；未 push。
+
+---
+
+## §2aar — 真实 `D31` 级数的围道移动引理（本次新增，无公理）
+
+之前的缺口：仓库里只有**模型函数** `tildeD31 · residuePhi` 的竖线平移恒等式
+（`vertSegAsym_tildePhi_shift`，PTIR:5332），而 `perronConvCentered N` 用的是
+**真实级数** `D31 N`（`centeredPerronVert N M c T`，PerronD31.lean:7909）。没有真实级数的
+平移恒等式，就意味着 §19.5 的围道移动在真实级数一侧从未被构造出来 —— 这正是论文路线里
+"缺失的围道移动引理"。
+
+**新增（PTIR 末尾，全部 sorry=0）**
+
+| 名称 | 内容 |
+| --- | --- |
+| `d31PerronIntegrand` | `fun s => D31 N s * perronNum M s / s`（真实中心 Perron 积分的被积函数） |
+| `rectBoundaryAsym_d31PerronIntegrand_eq_zero` | 只要盒子避开原点（`0 ∉ [[a,b]] ×ℂ [[T₁,T₂]]`），该被积函数的矩形边界积分 = 0 |
+| `vertSegAsym_d31PerronIntegrand_shift` | `vertSegAsym … b T₁ T₂ = vertSegAsym … a T₁ T₂ + horizSeg … T₂ a b − horizSeg … T₁ a b` |
+| `centeredPerronVert_eq_vertSegAsym` | `centeredPerronVert N M c T` 定义上等于两条 `vertSegAsym` 之差 |
+| `centeredPerronVert_shift_eq_horizSeg` | **§19.5 的围道变形**：`centeredPerronVert N M b T − centeredPerronVert N M a T` 恰等于四条水平线段，**无留数项** |
+
+关键点是真实的：`D31 N` 是有限 Dirichlet 多项式、`perronNum` 是全纯的（`differentiable_D31`、
+`differentiable_perronNum`），所以唯一奇点是 `s = 0`；因此真实级数一侧的围道移动**不需要**零点自由区、
+不需要 Vinogradov–Korobov、不需要留数定理，只用 Cauchy–Goursat
+（`rectBoundaryAsym_eq_zero_off_countable`，PerronContour.lean:786，奇异集取 `{0}`）。
+
+外部模块复验（`lake build` 后）：
+
+```
+'Goldbach.TypeIReduction.centeredPerronVert_shift_eq_horizSeg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Goldbach.TypeIReduction.rectBoundaryAsym_d31PerronIntegrand_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+即**连文献公理 `pnt_effective` 都不需要**。
+
+**因此 `d31ModelDiff_o` 的真实内容被进一步定位。** 由 §2aar，把中心 Perron 积分从 `Re = 3` 移到
+`Re = perronC N` 的代价 = 真实级数的四条水平线段；剩下的解析困难集中在"真实级数水平线段 vs
+模型水平线段"的替换上，那才是零点自由区/VK/留数进入的地方（见 §2aaq 更正段）。下一步就是把
+`d31ModelDiff_o` 写成 `（真实水平线段 o(N/logN)）+（模型四条边，已证）+（D31 与模型的差在水平线上的
+L¹ 界）` 的归约定理。
+
+**未动的东西。** 9 条 `axiom` 声明原样保留（含 `Vmin_31_perron_axiom`，Chapter19_ZeroResidual.lean:644）；
+`lake build` → 8801 jobs；PTIR `sorry` 计数 0；未 push；未跟踪仍为约定的 4 个文件。
