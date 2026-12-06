@@ -428,3 +428,31 @@ controls the Perron truncation error by the pointwise bound `|c_n^{(3,1)}| ≪ N
 `Σ_n |a_n| n^{-c} ≪ N^{1+ε''}` with `T = N^{1+ε}`, `c = 2+ε'`, giving `N^c P L²/T = o(N/L²)` —
 it never asks for `Σ_q ‖a₃₁‖ = o(N/L)`, which is why the §2n/§2q total-mass hypotheses are
 stronger than the paper needs and are dead ends rather than targets.
+
+## §2u: the rebase probe changes the question — upstream already ships a centered contour chain
+
+Checking which files exist on `origin/main` (rather than assuming they were all mine) shows that
+commit `a60dfde` ("Add Perron contour-shift machinery; reduce Vmin_31_perron_axiom to major-arc
+core") already adds the seven `Goldbach/PerronCentered*.lean` files — `Kernel`, `Estimate`,
+`Truncation`, `R1`, `Residue`, `Horizontal`, `Contour` — spelled with `M1U (paramP N)`. The
+rebased copy of my chain differs from upstream's only in that spelling and in the lemmas I added:
+
+```
+git diff --stat origin/main perron-rebase-attempt -- Goldbach/PerronCentered{Contour,Horizontal,Residue}.lean
+ Contour    | 114 +++++++++-----------
+ Horizontal | 124 +++++++++-----------
+ Residue    | 178 +++++++++++++++++++++-------
+```
+
+So the §2t framing was still too generous: the `paramP`/`vaughanU` question is not "which symbol
+do we use in my files", it is "which of two overlapping implementations of the same contour-shift
+argument we keep". Upstream's is paramP-based and complete; mine is vaughanU-based and adds the
+centered-kernel residue/rate refinements used by §2o–§2s. The 7 remaining errors in
+`PerronCenteredHorizontal.lean` are precisely the seams where my (vaughanU) statements meet
+upstream's (paramP) objects — `tildeD31_explicitPart` at lines 300–333 — not mathematics.
+
+Decision this leaves for the user, now with evidence attached: adopt upstream's centered chain and
+port only my additive lemmas onto it (the §2t swap is 162 occurrences of *statement text*, so it
+changes which propositions are recorded, not merely their names), or keep mine and add the two
+vaughanU helper variants. Either way no new analysis is required; `Vmin_31_perron_axiom` and the
+§2r gap `typeIII_secondMoment_o` are untouched by this choice.
