@@ -3035,11 +3035,21 @@ Re s = modelAbscissa N  ↔  Re s = perronC N,   Im s = ± N · logN N
   [pnt_effective, propext, Classical.choice, Quot.sound]
 ```
 
-**结论（论文 Appendix B §19.5 的解析侧状态）。** 至此围道移动本身不再提供任何未证具名命题：
-`perronHSegL1_o` / `perronHSegNorm_o` 这两条"水平线段"缺口只出现在 `2 < c` 固定 abscissa 的旧路线里，
-而 §2aap+§2aaq 已把模型侧四条边变成定理；主链 `Vmin_31_perron_of_trunc_model_major`（PTIR:5603）的
-三个前提 `perronTruncDiag_o`、`d31ModelDiff_o`、`v31MajorArc_o` 全为算术/均值型。`endpointSum_o` 仍
-不可用（`y³` 增长，见 §2qq 记录），所以 §2mm 分解路线保留为条件式细化。
+**结论（仅限于模型函数 `tildeD31 · residuePhi` 的围道）。** 对模型函数的矩形围道而言，四条边已
+全部是定理，`perronHSegL1_o` / `perronHSegNorm_o` 这两条"水平线段"缺口不再被需要——它们只出现在
+`2 < c` 固定 abscissa 的旧路线里，而该路线的前提 `c ≤ perronC N` 对任何固定 `c > 2` 恒假。
+
+**更正（搬运之前的过强断言）。** 上一段最初写作"主链三个前提全为算本/均值型"，这对
+`d31ModelDiff_o` **不正确**，现予更正。`d31ModelDiff_o`（PTIR:2488）的自身文档（PTIR:2485–2487）写道：
+"shifting the contour from `Re = 3` to `Re = perronC N` and replacing the genuine series `D31` by its
+meromorphic model `tildeD31 * residuePhi` costs `o(N/logN)`. This is where the zero-free region, the
+Vinogradov-Korobov input and the residue calculus enter; it is **the analytic half** of the bridge."
+即它是 **真实函数 `D31` 与它的哥型之间的比较**，不是纯算术命题：零耗区、Vinogradov-Korobov
+估计（`vinogradov_korobov_L_bound`，Chapter9a_VKUniform.lean:47，仍为公理）与留数完全在这一环进入。
+因此正确的状态是：**模型侧的围道几何（四条边的大小）已完全证明；而 `D31 → 模型` 的替换本身
+（`d31ModelDiff_o`）仍是未证的解析半侧**。主链另两个前提 `perronTruncDiag_o`（由 `endpointSum_o`
+推出，而后者因 `y³` 增长被 §2qq 判为不可用，交由 `contourShift_o` 替代）与 `v31MajorArc_o`
+（主线弧 `L²` 估计，已在 PTIR:4068 归约为两个 `L²` 范数）确实是算术/均值型。
 
 **未动的东西。** 9 条 `axiom` 声明（PTIR:16,17 / Chapter19:644,649 / Chapter20b:264,268 /
 Chapter9a:47 / Literature:206,228）原样保留；`lake build` → 8801 jobs 通过；PTIR `sorry` 计数 0；未 push。
