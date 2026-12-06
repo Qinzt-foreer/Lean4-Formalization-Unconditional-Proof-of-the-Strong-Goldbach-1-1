@@ -1821,3 +1821,35 @@ Open in order of cost (cheapest first), each a concrete Prop with its inputs nam
 
 Anti-goals recorded so they are not retried: `endpointSum_o` (`y³` growth) and the
 Cauchy–Schwarz-only route to `v31MajorArc_o` (majorant diverges like `(1+log N)^{3/2} log² N`).
+
+## §2jjj (2026-12-06): the centred kernel, and a structural correction about `d31ModelDiff_o`
+
+* New definition `Goldbach.TypeIReduction.centeredPhiKernel (N) (s)`:
+  `Σ_{2 ≤ k ≤ 2N} κComplex N (k−N) · ((k+1/2)^s − (k−1/2)^s)/s` — the *exact* (unlinearised)
+  centred jump kernel whose `residuePhi` analogue is `Σ_k κ(N,k)(N+k)^{s−1}`
+  (`Chapter18_PoleCancellation.lean:29`). This is the object the §18.4b comparison is about.
+* New theorem `centeredPerronVert_integrand (N M) (z) (hz : z ≠ 0)` — proved by `field_simp`:
+  inside the centred Perron integrand, `D31·(M+1/2)^z/z − D31·(M−1/2)^z/z
+  = D31·((M+1/2)^z − (M−1/2)^z)/z`. Sorry-free; `#print axioms` = logical axioms only.
+* **Structural correction (important, saves a future wrong turn).** `perronConvCentered N` is *not*
+  `vertSegAsym (fun s => D31 N s * residuePhi N s) c (−T) T`: by
+  `PerronD31.lean:7909 centeredPerronVert`, its integrand carries the jump kernel
+  `((M±1/2)^s)/s` with `M = N`, whereas `residuePhi N s = Σ_k κ(N,k)(N+k)^{s−1}` is a different
+  (linearised, `s−1`-power) function of `s`. So `d31ModelDiff_o` and `centeredPerronPhi_R1_o` are
+  **not** contour-move gaps: they are the paper's §18.4b *kernel linearisation* step
+  (centred difference `↔` derivative model), which is why `smoothLayer_o`/`smoothDiffCoeff` and
+  `Chapter19c_V31Difference` are the right neighbours, and why `tildeD31_sub_D31_phi_vertSegAsym_shift`
+  (PerronD31:7140) cannot be applied to them directly.
+* Skeleton verified for the single-contour form (so it can be finished cheaply later): for
+  `centeredPerronVert N M c T = Complex.I * ∫ t in (-T)..T, D31 N (c+it)·Ψ_M(c+it)`, the rewrites
+  `unfold centeredPerronVert; rw [← smul_sub]; rw [← intervalIntegral.integral_sub]` **fire
+  correctly**; what is missing is (i) the side hypothesis `c ≠ 0` in the statement, and (ii) interval
+  integrability of `t ↦ D31 N (c+it) · perronNum y (c+it) / (c+it)`, which needs a continuity lemma
+  for `D31 N` under a name that does not currently exist in `PerronD31.lean` (only
+  `differentiable_D31_phi` and `continuous_perronNum` are available).
+* **Caution on `convDiagL1_o` (§2iii).** The full-box `ℓ¹` sum `Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖`
+  contains all `(a,b)` pairs, not just the diagonal slice `a+b = N`, so it is expected to be
+  `≫ N / logN N` and may be false as a target. The *slice* version
+  `Σ_{p ∈ D31Idx N, p.1+p.2 = N} ‖D31Coeff N p‖` is the meaningful one; and since `convDiag N N` is
+  known to need cancellation (it is the arithmetic shadow of the `(3,1)` target), an `ℓ¹` bound is at
+  best a crude first approximation. Treat `convDiagL1_o` as a sufficient condition only.

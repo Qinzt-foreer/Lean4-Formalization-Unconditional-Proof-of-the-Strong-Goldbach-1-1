@@ -4291,4 +4291,26 @@ theorem convDiag_o_of_L1 (h : convDiagL1_o) : convDiag_o := by
   exact div_le_div_of_nonneg_right (convDiag_norm_le_totalL1 N) hden
 
 
+/-! ## §2jjj: single-contour form of the centred Perron representation (paper §18.4b) -/
+
+/-- **Pointwise jump-kernel form.** Inside the centred Perron integrand the two `1/z`-weighted terms
+combine into a single centred difference: for `z ≠ 0`,
+`D31 N z · (M+1/2)^z / z − D31 N z · (M−1/2)^z / z = D31 N z · ((M+1/2)^z − (M−1/2)^z)/z`. This is the
+algebraic core of the §18.4b single-contour form; merging the two interval integrals additionally needs
+the interval integrability of `t ↦ D31 N (c+it)·perronNum y (c+it)/(c+it)`, i.e. a continuity lemma for
+`D31 N` (not yet named in `PerronD31.lean`) and the side condition `c ≠ 0`. -/
+theorem centeredPerronVert_integrand (N M : ℕ) (z : ℂ) (hz : z ≠ 0) :
+    D31 N z * perronNum ((M : ℝ) + 1 / 2) z / z
+      - D31 N z * perronNum ((M : ℝ) - 1 / 2) z / z
+      = D31 N z * ((perronNum ((M : ℝ) + 1 / 2) z - perronNum ((M : ℝ) - 1 / 2) z) / z) := by
+  field_simp [hz]
+
+/-- The centred kernel `Ψ_N(s)` obtained by superposing the jump kernels with the `κ`-weights, i.e.
+the exact (unlinearised) counterpart of `residuePhi N s = Σ_k κ(N,k)·(N+k)^{s−1}`. -/
+noncomputable def centeredPhiKernel (N : ℕ) (s : ℂ) : ℂ :=
+  ∑ k ∈ (Finset.range (2 * N + 1)).filter (fun k : ℕ => (2 : ℕ) ≤ k),
+    (kappaComplex N ((k : ℤ) - (N : ℤ)) : ℂ) *
+      ((perronNum ((k : ℝ) + 1 / 2) s - perronNum ((k : ℝ) - 1 / 2) s) / s)
+
+
 end Goldbach.TypeIReduction
