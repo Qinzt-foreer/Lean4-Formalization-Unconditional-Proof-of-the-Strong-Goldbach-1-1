@@ -6620,4 +6620,76 @@ theorem contourMove_edges_o :
   have hden : (N : ℝ) / logN N ≠ 0 :=
     div_ne_zero hNpos.ne' (by linarith : logN N ≠ 0)
   field_simp [hden]
+
+open scoped Interval
+open Complex Set in
+
+
+/-- **§2aar**: the integrand of the *genuine* centred Perron integral: the finite `D31` Dirichlet
+polynomial times the Perron kernel, divided by `s`. -/
+noncomputable def d31PerronIntegrand (N : ℕ) (M : ℝ) (s : ℂ) : ℂ :=
+  D31 N s * perronNum M s / s
+
+/-- **§2aar: the contour-move lemma that was missing for the genuine series.**  Unlike the model
+`tildeD31 * residuePhi`, the integrand `d31PerronIntegrand` has no zeta poles: `D31` is a finite Dirichlet
+polynomial and `perronNum` is entire, so the only singularity is `s = 0`.  Hence the rectangle boundary
+integral vanishes as soon as the box avoids the origin - Cauchy-Goursat, no residue calculus. -/
+theorem rectBoundaryAsym_d31PerronIntegrand_eq_zero (N : ℕ) (M : ℝ) {a b T₁ T₂ : ℝ}
+    (h0 : (0 : ℂ) ∉ ([[a, b]] ×ℂ [[T₁, T₂]])) :
+    rectBoundaryAsym (d31PerronIntegrand N M) a b T₁ T₂ = 0 := by
+  classical
+  have hne : ∀ z ∈ ([[a, b]] : Set ℝ) ×ℂ [[T₁, T₂]], z ≠ 0 := by
+    intro z hz h
+    exact h0 (by simpa [h] using hz)
+  refine rectBoundaryAsym_eq_zero_off_countable _ _ _ _ _ ({0} : Set ℂ) (Set.countable_singleton 0) ?_ ?_
+  · show ContinuousOn (fun z => D31 N z * perronNum M z / z) _
+    refine ContinuousOn.div
+      (ContinuousOn.mul (differentiable_D31 N).continuous.continuousOn
+        (differentiable_perronNum M).continuous.continuousOn) continuousOn_id ?_
+    intro z hz
+    exact hne z hz
+  · intro z hz
+    have hz0 : z ≠ 0 := by simpa using hz.2
+    refine DifferentiableAt.div
+      (DifferentiableAt.mul (differentiable_D31 N).differentiableAt
+        (differentiable_perronNum M).differentiableAt) differentiableAt_id hz0
+
+/-- **§2aar: the genuine-series line-shift identity.**  In a box avoiding the origin the vertical line
+term at abscissa `b` equals the one at `a` plus the two horizontal segments - the exact analogue of
+`vertSegAsym_tildePhi_shift` with **no poles and no residues**. -/
+theorem vertSegAsym_d31PerronIntegrand_shift (N : ℕ) (M : ℝ) {a b T₁ T₂ : ℝ}
+    (h0 : (0 : ℂ) ∉ ([[a, b]] ×ℂ [[T₁, T₂]])) :
+    vertSegAsym (d31PerronIntegrand N M) b T₁ T₂
+      = vertSegAsym (d31PerronIntegrand N M) a T₁ T₂
+        + horizSeg (d31PerronIntegrand N M) T₂ a b
+        - horizSeg (d31PerronIntegrand N M) T₁ a b := by
+  rw [vertSegAsym_shift, rectBoundaryAsym_d31PerronIntegrand_eq_zero N M h0]
+  ring
+
+/-- **§2aar**: `centeredPerronVert` is by definition the difference of two vertical line terms of
+`d31PerronIntegrand`. -/
+lemma centeredPerronVert_eq_vertSegAsym (N M : ℕ) (c T : ℝ) :
+    centeredPerronVert N M c T
+      = vertSegAsym (d31PerronIntegrand N ((M : ℝ) + 1 / 2)) c (-T) T
+        - vertSegAsym (d31PerronIntegrand N ((M : ℝ) - 1 / 2)) c (-T) T := by
+  unfold centeredPerronVert vertSegAsym d31PerronIntegrand
+  rfl
+
+/-- **§2aar: the §19.5 contour deformation for the genuine `D31` series.**  Moving the centred Perron
+integral from abscissa `a` to abscissa `b` costs exactly four horizontal segments - no residue term,
+because the genuine integrand is holomorphic in the box. -/
+theorem centeredPerronVert_shift_eq_horizSeg (N M : ℕ) {a b T : ℝ}
+    (h0 : (0 : ℂ) ∉ ([[a, b]] ×ℂ [[-T, T]])) :
+    centeredPerronVert N M b T - centeredPerronVert N M a T
+      = (horizSeg (d31PerronIntegrand N ((M : ℝ) + 1 / 2)) T a b
+        - horizSeg (d31PerronIntegrand N ((M : ℝ) + 1 / 2)) (-T) a b)
+        - (horizSeg (d31PerronIntegrand N ((M : ℝ) - 1 / 2)) T a b
+        - horizSeg (d31PerronIntegrand N ((M : ℝ) - 1 / 2)) (-T) a b) := by
+  classical
+  have h1 := vertSegAsym_d31PerronIntegrand_shift N ((M : ℝ) + 1 / 2) h0
+  have h2 := vertSegAsym_d31PerronIntegrand_shift N ((M : ℝ) - 1 / 2) h0
+  have e1 := centeredPerronVert_eq_vertSegAsym N M a T
+  have e2 := centeredPerronVert_eq_vertSegAsym N M b T
+  rw [e2, e1, h1, h2]
+  ring
 end Goldbach.TypeIReduction
