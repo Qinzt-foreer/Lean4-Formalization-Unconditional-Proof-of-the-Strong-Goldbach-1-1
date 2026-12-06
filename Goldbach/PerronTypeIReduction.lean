@@ -1799,4 +1799,48 @@ theorem Vmin_31_perron_of_d31_perronInversion (h : d31_perronInversion_o)
   rw [hring]
   exact norm_add_le _ _
 
+
+/--  §2y：主弧积分缺口 —— `‖∫_{majorArcs N} F3·E1·e(−Nα)‖ = o(N / log N)`。 -/
+noncomputable def majorArc_int_o : Prop :=
+  Tendsto (fun N : ℕ => ‖majorInt N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/--  §2y：`d31_perronInversion_o` + 竖直段主项 + `majorArc_int_o` ⟹
+    `Vmin_31_of_conv_and_major` 的第一条假设（纯三角不等式）。 -/
+theorem convD31_sub_R1_o_of_perronInversion_and_vert_and_major
+    (h : d31_perronInversion_o)
+    (hv : Tendsto (fun N : ℕ => ‖perronVert N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (hm : majorArc_int_o) :
+    Tendsto (fun N : ℕ => ‖convD31 N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ => ‖convD31 N - majorInt N - perronVert N‖ / ((N : ℝ) / logN N)
+      + (‖perronVert N - R1 N‖ / ((N : ℝ) / logN N) + ‖majorInt N‖ / ((N : ℝ) / logN N)))
+      atTop (nhds 0) := by
+    simpa using h.add (hv.add hm)
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖convD31 N - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : 0 ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div, ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  show ‖convD31 N - R1 N‖ ≤
+    ‖convD31 N - majorInt N - perronVert N‖ + (‖perronVert N - R1 N‖ + ‖majorInt N‖)
+  have hring : convD31 N - R1 N
+      = (convD31 N - majorInt N - perronVert N) + ((perronVert N - R1 N) + majorInt N) := by
+    unfold convD31 majorInt perronVert
+    ring
+  rw [hring]
+  refine (norm_add_le (convD31 N - majorInt N - perronVert N)
+      ((perronVert N - R1 N) + majorInt N)).trans ?_
+  linarith [norm_add_le (perronVert N - R1 N) (majorInt N)]
+
+/--  §2y：`Vmin_31_perron_axiom` 的结论由两条具名缺口 `d31_perronInversion_o`、`majorArc_int_o`
+    （外加零点位于开临界带）闭合。 -/
+theorem Vmin_31_of_d31_perronInversion_and_major (h : d31_perronInversion_o)
+    (hm : majorArc_int_o) (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_of_conv_and_major
+    (convD31_sub_R1_o_of_perronInversion_and_vert_and_major h
+      (tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL hZ) hm) hm
+
 end Goldbach.TypeIReduction

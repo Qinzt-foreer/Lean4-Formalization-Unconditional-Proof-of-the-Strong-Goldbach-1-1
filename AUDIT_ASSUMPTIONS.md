@@ -562,3 +562,32 @@ kernel exists. That is the first thing to test next: try
 
 **仍未消除任何公理**：`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Axioms.lean`；
 本节只给出"缺口 ⇒ 公理结论"的方向（这是可复用的归约，不是证明完成）。
+
+## §2y 两条具名缺口闭合 `Vmin_31_perron_axiom` 的结论（与 §2x 衔接）
+
+`Goldbach/PerronTypeIReduction.lean` 末尾新增：
+
+* `noncomputable def majorArc_int_o : Prop` —— `‖∫_{majorArcs N} F3·E1·e(−Nα)‖ = o(N/log N)`。
+* `theorem convD31_sub_R1_o_of_perronInversion_and_vert_and_major`：
+  `d31_perronInversion_o` + 竖直段主项极限 + `majorArc_int_o` ⟹ `‖convD31 N − R1 N‖ = o(N/log N)`，
+  即上游 `PerronD31.lean:8263 Vmin_31_of_conv_and_major` 的第一条假设。
+* `theorem Vmin_31_of_d31_perronInversion_and_major`：由 `d31_perronInversion_o`、`majorArc_int_o`
+  与 `hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` 得出公理 `Vmin_31_perron_axiom` 的结论。
+
+于是该公理被完全改写成两条可独立攻击的量化陈述：
+
+1. `d31_perronInversion_o`（论文 Appendix B.3 的 Perron 核截断误差）。仓库已有材料：
+   `PerronD31.lean:192 D31_perronVert_sum`、`:215 D31_perron_truncation`、
+   `:293 D31_phi_perronVert_sum`（`residuePhi` 的 κ-加权叠加，把积分写成
+   `Σ_k κ(N,k)/(N+k) · Σ_p D31Coeff N p · perronVert((N+k)/(m+n)) c T`）、
+   `:50 D31_coeff_norm_sum_inv_sq_le`（`Σ ‖D31Coeff‖·(m+n)^{-2} ≤ 64 log⁴ N`）、
+   `PerronCenteredTruncation.lean:430 centeredPerronPhi_truncation_endpoint_paper_tendsto`。
+2. `majorArc_int_o`（主弧上 `F3·E1` 的积分界，属 Chapter19/20 的主弧机器）。
+
+下一步 1 需先对齐的记号差：§2x 的 `perronVert N` 用
+`PerronD31.lean:6424 vertSegAsym f c T₁ T₂ = I • ∫_{T₁}^{T₂} f (c+it) dt`，被积函数是
+`tildeD31 N s * residuePhi N s`；而 `D31_phi_perronVert_sum` 的被积函数带 `/ s` 且用 `D31`
+而非 `tildeD31`。两者在 `Re s = perronC N = 2 + log L / L` 上是否相等，是缺口 1 的形式化前提。
+
+验证（实测）：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error，文件 `sorry` 计数 0。
+**公理未删除、未削弱**：`Vmin_31_perron_axiom` 仍保留在 `strong_goldbach_conjecture` 的依赖列表中。
