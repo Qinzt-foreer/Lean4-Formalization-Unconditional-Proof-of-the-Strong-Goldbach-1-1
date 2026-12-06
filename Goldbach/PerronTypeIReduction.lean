@@ -4018,4 +4018,86 @@ theorem strong_goldbach_of_named_gaps_without_tail (hshift : contourShift_o) (hm
     ftailL2_o_tail
 
 
+
+/-- **§2ddd(1)**: Cauchy–Schwarz on the major arcs.  Any integral over `majorArcs N` of a product
+`f·g·e` is bounded by `‖f‖₂·‖g‖₂` on `[0,1]`, because `majorArcs N ⊆ Icc 0 1` and `‖e‖ = 1`. -/
+lemma norm_setIntegral_majorArcs_mul_le (N : ℕ) (f g : ℝ → ℂ)
+    (hf : Continuous f) (hg : Continuous g) :
+    ‖∫ α in majorArcs N, f α * g α * e (-(N : ℝ) * α)‖
+      ≤ Real.sqrt (L2normSq f) * Real.sqrt (L2normSq g) := by
+  classical
+  have hfg : Continuous fun α : ℝ => ‖f α‖ * ‖g α‖ := hf.norm.mul hg.norm
+  calc
+    ‖∫ α in majorArcs N, f α * g α * e (-(N : ℝ) * α)‖
+        ≤ ∫ α in majorArcs N, ‖f α * g α * e (-(N : ℝ) * α)‖ :=
+          MeasureTheory.norm_integral_le_integral_norm _
+    _ = ∫ α in majorArcs N, ‖f α‖ * ‖g α‖ := by
+          congr 1
+          funext α
+          rw [Complex.norm_mul, Complex.norm_mul, norm_e_eq_one]
+          ring
+    _ ≤ ∫ α in Set.Icc (0 : ℝ) 1, ‖f α‖ * ‖g α‖ := by
+          apply MeasureTheory.setIntegral_mono_set
+          · exact hfg.continuousOn.integrableOn_Icc
+          · exact Filter.Eventually.of_forall fun x => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+          · exact Filter.Eventually.of_forall fun x hx => majorArcs_subset_Icc N hx
+    _ ≤ Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖f x‖ ^ 2)
+          * Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖g x‖ ^ 2) :=
+          cauchy_schwarz_Icc f g hf hg
+    _ = Real.sqrt (L2normSq f) * Real.sqrt (L2normSq g) := by
+          rw [L2normSq_eq_setIntegral_Icc, L2normSq_eq_setIntegral_Icc]
+
+/-- **§2ddd(2)**: the `V31` major-arc kernel term, divided by its normalising factor `N/logN N`,
+is dominated pointwise by `‖F3‖₂·‖E1‖₂·logN N / N`.  This is the shape Appendix B §15.3 needs. -/
+theorem v31MajorArc_le_L2 (N : ℕ) (hN : 2 ≤ N) :
+    ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N)
+      ≤ Real.sqrt (L2normSq (F3 N)) * Real.sqrt (L2normSq (E1 N)) * (logN N / (N : ℝ)) := by
+  classical
+  have hCS := norm_setIntegral_majorArcs_mul_le N (F3 N) (E1 N)
+    (continuous_F3 N) (continuous_E1' N)
+  have hN0 : (0 : ℝ) < (N : ℝ) := by positivity
+  have hlog0 : (0 : ℝ) < logN N := logN_pos N (by omega : 1 < N)
+  have hden : 0 ≤ (logN N : ℝ) / (N : ℝ) := div_nonneg hlog0.le (le_of_lt hN0)
+  have h1 : ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N)
+      = ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ * (logN N / (N : ℝ)) := by
+        field_simp <;> ring
+  rw [h1]
+  exact mul_le_mul_of_nonneg_right hCS hden
+
+/-- **§2ddd(3)**: the named gap `v31MajorArc_o` follows from the `L²`-norm decay of `F3 · E1`.  No
+axiom is used, so proving `v31MajorArc_o` is reduced to estimating two `L²` norms. -/
+theorem v31MajorArc_o_of_L2
+    (h : Tendsto (fun N : ℕ => Real.sqrt (L2normSq (F3 N)) * Real.sqrt (L2normSq (E1 N))
+      * (logN N / (N : ℝ))) Filter.atTop (𝓝 0)) : v31MajorArc_o := by
+  classical
+  unfold v31MajorArc_o
+  set f : ℕ → ℝ := fun N => ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
+    / ((N : ℝ) / logN N)
+  set dom : ℕ → ℝ := fun N =>
+    if (2 : ℕ) ≤ N
+      then Real.sqrt (L2normSq (F3 N)) * Real.sqrt (L2normSq (E1 N)) * (logN N / (N : ℝ))
+      else f N
+  have hdom : Tendsto dom Filter.atTop (𝓝 0) :=
+    h.congr' (by
+      filter_upwards [Filter.eventually_ge_atTop 2] with N hN
+      exact (if_pos hN).symm)
+  have hnonneg : ∀ N : ℕ, 0 ≤ f N := by
+    intro N
+    unfold f
+    refine div_nonneg (norm_nonneg _) ?_
+    rcases Nat.eq_zero_or_pos N with h0 | hN
+    · subst h0
+      norm_num
+    · refine div_nonneg (by positivity) (Real.log_nonneg ?_)
+      exact_mod_cast Nat.one_le_iff_ne_zero.mpr (by omega)
+  have hle : ∀ N : ℕ, f N ≤ dom N := by
+    intro N
+    unfold dom
+    by_cases hN : (2 : ℕ) ≤ N
+    · rw [if_pos hN]
+      exact v31MajorArc_le_L2 N hN
+    · rw [if_neg hN]
+  exact squeeze_zero hnonneg hle hdom
+
+
 end Goldbach.TypeIReduction

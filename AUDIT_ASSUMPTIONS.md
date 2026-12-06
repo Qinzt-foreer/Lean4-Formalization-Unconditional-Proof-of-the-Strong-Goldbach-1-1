@@ -1585,3 +1585,36 @@ Axiom inventory unchanged: `grep -c "^axiom" PerronTypeIReduction.lean` = 9; `pe
 Next targets (unchanged): `contourShift_o`, `v31MajorArc_o`, `d11Diag_o`, `v11MajorArc_o`,
 `rConvV21Zero_o`, `v21MajorArc_o` and the nine `cminComp_o` components — those are the
 Perron/contour-shift side of Appendix B.
+
+## §2ddd (merged) — Perron side: `v31MajorArc_o` reduced to two L² norms
+
+`Goldbach/PerronTypeIReduction.lean`:
+
+```
+lemma   norm_setIntegral_majorArcs_mul_le (N : ℕ) (f g : ℝ → ℂ)
+          (hf : Continuous f) (hg : Continuous g) :
+  ‖∫ α in majorArcs N, f α * g α * e (-(N : ℝ) * α)‖ ≤ √(L2normSq f) * √(L2normSq g)
+theorem v31MajorArc_le_L2 (N : ℕ) (hN : 2 ≤ N) :
+  ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N:ℝ)*α)‖ / (N / logN N)
+    ≤ √(L2normSq (F3 N)) * √(L2normSq (E1 N)) * (logN N / N)
+theorem v31MajorArc_o_of_L2 (h : Tendsto (fun N => √(L2normSq (F3 N)) * √(L2normSq (E1 N))
+  * (logN N / N)) atTop (𝓝 0)) : v31MajorArc_o
+```
+
+This is the first structural step on the *Perron/major-arc* side: the gap
+`v31MajorArc_o` (which feeds `Vmin_31_perron_stmt_of_named_gaps` and hence
+`Vmin_31_perron_axiom`'s content) is now implied by an estimate on two concrete
+`L²` norms, obtained by `norm_integral_le_integral_norm` + `majorArcs_subset_Icc` +
+`cauchy_schwarz_Icc` + `L2normSq_eq_setIntegral_Icc`, and the pointwise bound is transported
+into the limit with the same `if 2 ≤ N then dom else f` squeeze used in §2zz/§2ccc.
+
+Small lessons: `mul_le_mul_of_nonneg_left`/`_right` must match the goal's multiplication side;
+`0 ≤ (N : ℝ) / logN N` is not `positivity`-provable (denominator may be `0` at `N = 0, 1`), so
+case on `Nat.eq_zero_or_pos` and use `div_nonneg` with `Real.log_nonneg`.
+
+Inputs `L2normSq_F3_le_N` (`≤ N(1+log)³log²`) are already in the repo, so the remaining work for
+`v31MajorArc_o` is the `E1` major-arc norm `√(L2normSq (E1 N))` combined with the `logN N / N`
+saving — that is the next target (paper §15.3–§16).
+
+`#print axioms`: both new lemmas → `[propext, Classical.choice, Quot.sound]`.
+`sorry` count 0; axiom declarations unchanged (9 in this file).
