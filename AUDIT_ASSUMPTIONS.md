@@ -243,3 +243,13 @@ Lean facts found while writing §2o (this toolchain / Mathlib pin):
 * Never start a diagonal split with `rw [← Finset.insert_erase hp]`: it re-injects `insert p (s.erase p)`
   at *every* occurrence of `s`, including inside the fibre filter on the right-hand side.  Splitting
   `← sum_erase_add` + `← filter_ne'` avoids that entirely.
+
+
+Two further identities close §2o: `fiber31_diag_eq_primeMass` collapses the diagonal to the
+prime-supporting points of `convBox N` (the `e₁` factor is an `ite` on `Nat.Prime`), and
+`fiber31_secondMoment_eq_primeMass_add_offDiag` states paper §17.2's decomposition in one line —
+`second moment = prime-supported diagonal mass + off-diagonal pair sum`.  File now 1536 lines,
+`lake build` → *Build completed successfully (8801 jobs)*, 0 `sorry`, both new theorems print
+`[propext, Classical.choice, Quot.sound]`.  `if_pos` / `if_neg` need to be listed a second time in
+the `rw` chain: the first application only fires on the copy of the `ite` created by unfolding
+`e1Coeff` on the left, not on the one written in the goal.

@@ -1503,4 +1503,34 @@ theorem fiber31_secondMoment_sub_diag_eq_offDiag (N : ℕ) :
   classical
   rw [fiber31_secondMoment_diag_offDiag, add_sub_cancel_left]
 
+/-- Diagonal mass of the Type-III pair sum: the `e₁` factor vanishes off the primes, so the
+diagonal is a sum over the prime-supporting points of `convBox N`. -/
+theorem fiber31_diag_eq_primeMass (N : ℕ) :
+    ∑ q ∈ convBox N, ‖a31 N q‖ ^ 2
+      = ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => Nat.Prime (q.1 - q.2)),
+          ‖(vaughanLambda3 N q.2 : ℂ)‖ ^ 2 * ‖(weight N (q.1 - q.2) : ℂ)‖ ^ 2 := by
+  classical
+  have hpt : ∀ q : ℕ × ℕ, ‖a31 N q‖ ^ 2
+      = if Nat.Prime (q.1 - q.2)
+          then ‖(vaughanLambda3 N q.2 : ℂ)‖ ^ 2 * ‖(weight N (q.1 - q.2) : ℂ)‖ ^ 2 else 0 := by
+    intro q
+    by_cases hq : Nat.Prime (q.1 - q.2)
+    · rw [a31, e1Coeff, if_pos hq, norm_mul, mul_pow, if_pos hq]
+    · rw [a31, e1Coeff, if_neg hq, mul_zero, norm_zero, pow_two, mul_zero, if_neg hq]
+  rw [Finset.sum_congr rfl (fun q _ => hpt q), ← Finset.sum_filter]
+
+/-- Paper §17.2 in one line: the Type-III fibre second moment is the prime-supported diagonal
+mass plus the off-diagonal pair sum.  The first summand is plain non-negative arithmetic; the
+second is the only term where cancellation can be exploited, and it is what §17.2 must bound. -/
+theorem fiber31_secondMoment_eq_primeMass_add_offDiag (N : ℕ) :
+    ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2
+      = (∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => Nat.Prime (q.1 - q.2)),
+            ‖(vaughanLambda3 N q.2 : ℂ)‖ ^ 2 * ‖(weight N (q.1 - q.2) : ℂ)‖ ^ 2)
+          + ∑ p ∈ convBox N,
+              ∑ q ∈ ((convBox N).filter (fun q : ℕ × ℕ =>
+                    (q.1 : ℤ) - (N : ℤ) = (p.1 : ℤ) - (N : ℤ))).filter (fun q => q ≠ p),
+                  (a31 N p * star (a31 N q)).re := by
+  classical
+  rw [fiber31_secondMoment_diag_offDiag, fiber31_diag_eq_primeMass]
+
 end Goldbach.TypeIReduction
