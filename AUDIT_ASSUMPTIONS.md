@@ -2253,3 +2253,59 @@ Lean gotchas pinned:
 Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; axiom
 declarations untouched (`grep -c "^axiom Vmin\|^axiom Cmin"` in PTIR = 2, plus
 `Chapter19_ZeroResidual.lean:644,649`, `Chapter20b_TypeITargets.lean:264,268`).
+
+
+## §2vvv (2026-12-06) - line-relabelling identity: the Dirichlet factor moved off the integration line
+
+Five new declarations in `Goldbach/PerronTypeIReduction.lean` (now 5038 lines), all measured with
+`#print axioms` = `[propext, Classical.choice, Quot.sound]` (no `sorryAx`, no `pnt_effective`, none of
+the four retained axioms):
+
+* `perronNum_add (x : ℝ) (s w : ℂ) : perronNum x (s + w) = perronNum x s * perronNum x w`
+  - unconditional (no `0 < x`), because `perronNum` is defined through `Real.log` for every real base.
+* `perronNum_line_relax (x) (c : ℂ) (t : ℝ) (c₀ : ℂ)` - the same along the vertical segment.
+* `perronSum_line_relax` - finite sums: the line-`c` Dirichlet polynomial equals the line-`c₀` one with
+  coefficients multiplied by `a i * x i ^ (c - c₀)`.
+* `perronIntegralF_line_relax` - after `intervalIntegral.integral_congr`, with an arbitrary factor `g`
+  still evaluated on the line `c`. No continuity, no `c ≠ 0`, no positivity: the integral of a
+  non-integrable function is definitionally `0` on both sides, so no side condition is needed.
+* `perronConvRight_eq_sum_line_two (N : ℕ)` - **no hypothesis at all** (not even `3 ≤ N`): the right
+  Perron convolution written as a sum over `k` in which every exponential factor `perronNum (N+k)` is
+  evaluated on the *target* line `Re s = 2`, with the coefficient carrying `(N+k)^(perronC N - 2)`.
+
+### What this buys, and what it does not
+
+This is the *algebraic* half of the contour shift that Appendix B / §15 uses: it separates "which line
+the Dirichlet polynomial is read on" (pure bookkeeping, now a theorem) from "which line the meromorphic
+factor `tildeD31 N` is integrated on" (genuinely Cauchy-theorem content, still open). §2vvv does **not**
+evaluate any kernel, does not bound `(N+k)^(perronC N - 2)`, and does not prove `contourShift_o`,
+`diagSlice_o`, `v31MajorArc_o`, `rConvV21Zero_o` or the `cminComp_o` components - all remain open.
+
+### Ledger re-measured on this turn (machine-checked, `lake build` = 8801 jobs, `sorry` = 0)
+
+* `perron_representation` (`Goldbach/PerronRepresentation.lean`) is a **theorem**, not an axiom: the
+  former `perron_representation_axiom` is gone from the development.
+* `Vmin_target_of_named_gaps` (Theorem 21.1 with the `(3,1)` Perron input replaced) depends on
+  `[Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, propext, Classical.choice, Quot.sound]` -
+  **`Vmin_31_perron_axiom` absent**.
+* `perron_family_assertions_of_named_gaps` depends only on `[pnt_effective, propext, Classical.choice,
+  Quot.sound]`; `strong_goldbach_of_named_gaps_all` on
+  `[pnt_effective, siegel_walfisz, vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]`.
+  The eight named gaps contribute nothing to these sets because they are Prop *definitions* used as
+  hypotheses, not axioms - which is what makes them auditable assumptions rather than hidden imports.
+* Retained unchanged, as required: `Vmin_31_perron_axiom`, `Cmin_o_of_N`
+  (`Chapter19_ZeroResidual.lean:644,649`), `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`
+  (`Chapter20b_TypeITargets.lean:264,268`; re-exported at `PerronTypeIReduction.lean:16,17`).
+
+### Lean notes measured here
+
+* Appending to PTIR must go **before** the file's final `end Goldbach.TypeIReduction`; appending at EOF
+  silently puts declarations in the root namespace where `perronConvRight` is not resolvable.
+* A failed declaration injects `sorryAx` into the `#print axioms` set of everything downstream, so a
+  probe with one error still prints "clean-looking" names plus `sorryAx` - check for `sorryAx`
+  explicitly before trusting a ledger line.
+* `sub_add / add_comm / sub_add_cancel` chains break once Lean normalises `c - c₀ + (c₀ + z)` into
+  `c - (c₀ - (z + c₀))`; `ring` handles it.
+* `rw [perronNum_line_relax]` leaves `case c₀ ⊢ ℝ` when the target literal `2` is a coercion
+  `↑(2 : ℝ)`; write `(2 : ℂ)` at the use site (and state the lemma over `ℂ` lines) to make the
+  pattern rigid.

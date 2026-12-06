@@ -4970,4 +4970,69 @@ theorem perronConvRight_eq_sum_of_three (N : ℕ) (hN : 3 ≤ N) :
   perronConvRight_eq_sum N (continuous_tildeD31_line (perronC_gt_two N hN) N)
 
 
+
+
+/-! ## §2vvv - the line-relabelling identity: moving the Dirichlet-polynomial factor off the
+integration line costs only a scalar coefficient weight
+
+`perronNum_add` is multiplicativity of `x^s` in the exponent. Chaining it along the vertical line
+`s = c + it` gives `perronNum_line_relax`: the value of `x^s` on the line `c` is its value on *any*
+other line `c₀` times the constant `x^{c-c₀}`. Summed (`perronSum_line_relax`) and integrated
+(`perronIntegralF_line_relax`) this says the truncated Perron representation on the axiom's line
+`Re s = perronC N` is literally the same object as the representation on the target line `Re s = 2`,
+with coefficients rescaled by `(N+k)^{perronC N - 2}`.
+
+This is the algebraic half of the contour shift: it decouples the Dirichlet-polynomial factor from
+the line, so what remains genuinely analytic - moving `tildeD31 N` itself between lines - is Cauchy's
+theorem, isolated from Perron bookkeeping. `perronConvRight_eq_sum_line_two` is the payoff: the
+right-hand Perron convolution, with *no hypothesis at all*, as a sum whose exponential factors live
+on the line `Re s = 2`. -/
+lemma perronNum_add (x : ℝ) (s w : ℂ) : perronNum x (s + w) = perronNum x s * perronNum x w := by
+  unfold perronNum
+  rw [add_mul, Complex.exp_add]
+
+lemma perronNum_line_relax (x : ℝ) (c : ℂ) (t : ℝ) (c₀ : ℂ) :
+    perronNum x (c + (t : ℂ) * I) = perronNum x (c - c₀) * perronNum x (c₀ + (t : ℂ) * I) := by
+  have he : c - c₀ + (c₀ + (t : ℂ) * I) = c + (t : ℂ) * I := by ring
+  rw [← perronNum_add, he]
+
+theorem perronSum_line_relax {ι : Type*} (s : Finset ι) (a : ι → ℂ) (x : ι → ℝ)
+    (c c₀ : ℂ) :
+    (fun t : ℝ => ∑ i ∈ s, a i * perronNum (x i) (c + (t : ℂ) * I))
+      = fun t : ℝ => ∑ i ∈ s, (a i * perronNum (x i) (c - c₀)) * perronNum (x i) (c₀ + (t : ℂ) * I) := by
+  classical
+  funext t
+  refine Finset.sum_congr rfl (fun i _ => ?_)
+  rw [perronNum_line_relax (x i) c t c₀, mul_assoc]
+
+theorem perronIntegralF_line_relax {ι : Type*} (s : Finset ι) (a : ι → ℂ) (x : ι → ℝ)
+    (c c₀ A B : ℝ) (g : ℂ → ℂ) :
+    (∫ t in A..B, g (c + t * I) * (∑ i ∈ s, a i * perronNum (x i) (c + t * I)))
+      = ∫ t in A..B, g (c + t * I) * (∑ i ∈ s, (a i * perronNum (x i) (c - c₀)) * perronNum (x i) (c₀ + t * I)) := by
+  classical
+  refine intervalIntegral.integral_congr (fun t _ => ?_)
+  rw [congrArg (fun z => g (c + t * I) * z) (congrFun (perronSum_line_relax s a x c c₀) t)]
+
+theorem perronConvRight_eq_sum_line_two (N : ℕ) :
+    perronConvRight N
+      = (I • ∫ t in (-((N : ℝ) * logN N))..((N : ℝ) * logN N),
+            tildeD31 N (perronC N + t * I)
+            * (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) N,
+                ((kappa N k : ℂ) / ((N : ℝ) + k) * perronNum ((N : ℝ) + k) (perronC N - 2))
+                * perronNum ((N : ℝ) + k) (2 + t * I)))
+          / (2 * (Real.pi : ℂ) * Complex.I) := by
+  classical
+  unfold perronConvRight vertSegAsym
+  have hb : ∀ t : ℝ, (fun s : ℂ => tildeD31 N s * residuePhi N s) (perronC N + t * I)
+      = tildeD31 N (perronC N + t * I) * (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) N,
+          ((kappa N k : ℂ) / ((N : ℝ) + k) * perronNum ((N : ℝ) + k) (perronC N - 2))
+          * perronNum ((N : ℝ) + k) (2 + t * I)) := by
+    intro t
+    show tildeD31 N (perronC N + t * I) * residuePhi N (perronC N + t * I) = _
+    rw [residuePhi_eq_perron_series]
+    refine congrArg (fun z : ℂ => tildeD31 N (perronC N + t * I) * z)
+      (Finset.sum_congr rfl (fun k _ => by
+        rw [perronNum_line_relax _ _ t (2 : ℂ), mul_assoc]))
+  rw [intervalIntegral.integral_congr (fun t _ => hb t)]
+
 end Goldbach.TypeIReduction
