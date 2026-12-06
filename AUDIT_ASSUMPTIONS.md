@@ -1380,3 +1380,34 @@ change, plus one new `import Goldbach.Chapter22_FinalAssembly` line at the top o
 (b) `Tendsto (λ N => L2normSq (Fsmall N)/√N) → 0` —— 由 1. 加
 `arcCutoff_le_exp_one_add_sqrt_log` 与 `tendsto_exp_div_pow_atTop`（`Mathlib/Analysis/SpecialFunctions/Exp.lean:248`）。
 两者合起来才能真正删除 `Cmin_o_of_N`。
+
+## §2zz（草稿，未合并）— 目标：把 `L2normSq (Fsmall N) = o(√N)` 从缺口变成定理（2026-12-06）
+
+回合预算用尽，本轮**回滚**到 §2yy 的已验证状态（`lake build` 8801 jobs、`sorry` = 0 不变）。
+草稿已完整写在 `/tmp/sec2zz.lean`，数学链条已跑通纸面推导，只剩 4 个 Mathlib 接口名待对齐：
+
+1. 目标 `fsmallL2_o_sqrt : Tendsto (λ N => L2normSq (Fsmall N) / √N) atTop (𝓝 0)`。
+2. 支配函数取 `b N = 4 · exp(1/2) · (exp(u/2) · u⁴ / exp(u²/2))`，其中 `u N = √(log N)`；
+   `hb` 由 §2yy 的 `tendsto_exp_half_mul_pow_div_exp_half_sq 2`（`2*2 = 4`）经
+   `hu : Tendsto u atTop atTop = Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)`
+   与 `const_mul` 得到。
+3. 逐点上界 `hmain`：`L2normSq_Fsmall_le`（§2xx）→ `logN N = Real.log N`（rfl）→
+   `↑⌈√(arcCutoff N)⌉ ≤ ⌈...⌉ 与 sqrt_arcCutoff_le_exp_half`（§2yy）给 `exp((1+u)/2) ≥ 1` 从而
+   `↑⌈·⌉ + 1 ≤ 4 exp((1+u)/2)` → `√N = exp(u²/2)`（用 `← Real.exp_log`、`exp_add`、`Real.sqrt_mul_self`）
+   → `exp((1+u)/2) = exp(1/2)·exp(u/2)`。
+4. 因逐点不等式只在 `3 ≤ N` 成立，而 `squeeze_zero` 要求 `∀ N, f N ≤ g N`，采用
+   `g N := if 3 ≤ N then b N else f N` 技巧：`f ≤ g` 逐点成立，且 `g =ᶠ[atTop] b`（`filter_upwards`）
+   故 `Tendsto g` 由 `hb.congr'` 得到。这个技巧对本仓库所有"eventually 估计 → 极限"的场合都适用。
+
+需要修的接口名（下次一次编辑即可）：
+- `div_le_div_right` → 用 `div_le_div_of_nonneg_right (L2normSq_Fsmall_le N hN2) (Real.sqrt_nonneg _)`。
+- `Nat.ceil_lt_add_one` 需要一个 `0 ≤ x` 实参 → 直接用 `Nat.le_ceil _`（`x ≤ ⌈x⌉`）更简单。
+- `↑(Nat.ceil y + 1)` 的 `push_cast` 形态与 `hcard` 陈述不一致 → 把 `hcard` 直接写成
+  `(↑(Nat.ceil y) : ℝ) + 1 ≤ 4 * exp ((1 + u N) / 2)`，并先 `rw` 掉 `Nat.cast_add`。
+- `√N = exp (log N / 2)` 那步 `rw [heq, Real.sqrt_mul_self]` 后残留目标不是 positivity 形态
+  （§2yy 同位置是 `0 ≤ exp _`，这里可能已被 `simp` 关掉，需要改成 `exact le_of_lt (Real.exp_pos _)` 或删掉该行）。
+
+`fsmallL2_o_sqrt` 一旦落地，配合 §2xx 的 `fsmallL2_o` 分解，就只剩
+`∃ C, ∀ᶠ N, L2normSq (λ α => F N α − Fsmall N α) ≤ C · N · (log N)^5`（由 `Chapter15` 的
+`L2normSq_F1_le_N / F2_le_N / F3_le_N` + Minkowski 给出）即可把 `cminSmall_o` 变成定理，
+从而真正删除 `Cmin_o_of_N` 的一半内容。
