@@ -3007,3 +3007,39 @@ Perron/Type-I 目标公理**。
 `v21MajorArc_o`、`cminComp_o` 九分量。`Vmin_31_perron_axiom`、`Cmin_o_of_N`（Chapter19:644,649）、
 `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`（Chapter20b:264,268 / PTIR:16,17）原样保留，未删除也未削弱。
 构建：`lake build` → `Build completed successfully (8801 jobs)`；PTIR `sorry` 计数 0；未 push。
+
+---
+
+## §2aaq — 移动围道四条边整体 `o(N / logN)`（commit 见 `git log`，PTIR 末尾）
+
+新增定理 `Goldbach.TypeIReduction.contourTake_edges_o`（实际名 `contourMove_edges_o`）：矩形围道
+
+```
+Re s = modelAbscissa N  ↔  Re s = perronC N,   Im s = ± N · logN N
+```
+
+的四条边范数之和除以 `N / logN N` 趋于 0，**无条件**成立：
+
+| 边 | 依据 |
+| --- | --- |
+| 右边 `Re = perronC N` | `perronConvRight_o`（既有定理；`perronConvRight N` 即该边的积分除以 `2πi`） |
+| 左边 `Re = modelAbscissa N` | `modelVertSegAsym_o`（§2aap） |
+| 上水平边 `Im = +N·logN N` | `hseg_model_pos_tendsto_div_NL`（§2aap，逐 N 由 §2aan 的 `_left` 界） |
+| 下水平边 `Im = −N·logN N` | `hseg_model_neg_tendsto_div_NL`（同上） |
+
+证明只用到 `Tendsto.add`、`Tendsto.congr'` 与 `field_simp`（把四项分数合成一项，需
+`(N:ℝ)/logN N ≠ 0`，由 `3 ≤ N` 得 `1 ≤ logN N`）。从外部模块复验：
+
+```
+'Goldbach.TypeIReduction.contourMove_edges_o' depends on axioms:
+  [pnt_effective, propext, Classical.choice, Quot.sound]
+```
+
+**结论（论文 Appendix B §19.5 的解析侧状态）。** 至此围道移动本身不再提供任何未证具名命题：
+`perronHSegL1_o` / `perronHSegNorm_o` 这两条"水平线段"缺口只出现在 `2 < c` 固定 abscissa 的旧路线里，
+而 §2aap+§2aaq 已把模型侧四条边变成定理；主链 `Vmin_31_perron_of_trunc_model_major`（PTIR:5603）的
+三个前提 `perronTruncDiag_o`、`d31ModelDiff_o`、`v31MajorArc_o` 全为算术/均值型。`endpointSum_o` 仍
+不可用（`y³` 增长，见 §2qq 记录），所以 §2mm 分解路线保留为条件式细化。
+
+**未动的东西。** 9 条 `axiom` 声明（PTIR:16,17 / Chapter19:644,649 / Chapter20b:264,268 /
+Chapter9a:47 / Literature:206,228）原样保留；`lake build` → 8801 jobs 通过；PTIR `sorry` 计数 0；未 push。
