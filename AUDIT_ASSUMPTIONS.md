@@ -321,3 +321,32 @@ proved here via `Real.sqrt_le_iff` + `Real.mul_self_sqrt` + `nlinarith`; `add_le
 in this build yields `c + a ≤ c + b` but the elaborator reordered the sum in a way that broke `.trans`,
 so pin the inequality with an explicit `have ... := add_le_add (le_refl _) (le_abs_self _)`;
 `Tendsto.add` again gives `𝓝 (0 + 0)` and needs `by simpa only [add_zero]`.
+
+
+## §2s: `paramP` ↔ `vaughanU` is an exact substitution, not a mathematical conflict
+
+`Goldbach/PerronTypeIReduction.lean` now 1724 lines.  Reading the two definitions side by side
+resolves the open question from §2p:
+
+* `paramP N := arcCutoff N = exp((log N)^(1/4))` — `Chapter7_MajorArcs.lean:25`, `Definitions.lean:223`
+* `vaughanU N := Real.sqrt (arcCutoff N)` — `Chapter14_Vaughan.lean:26`
+
+so `U = √P` holds *definitionally* (paper Definition 14.5).  Proved here:
+
+* `one_le_paramP (N) : 1 ≤ paramP N` (all `N : ℕ`, using `Real.log_zero` for `N = 0`)
+* `vaughanU_eq_sqrt_paramP` / `paramP_eq_vaughanU_sq` : `U = √P` and `P = U²` (`Real.sqrt_le_iff`,
+  `Real.sq_sqrt`, `paramP_pos`)
+* `vaughanU_le_paramP (N) : vaughanU N ≤ paramP N`
+* `log_vaughanU (N) : Real.log (vaughanU N) = Real.log (paramP N) / 2` (`Real.log_sqrt`)
+
+Consequence for the merge of the `vaughanU`-based Perron modules onto `origin/main`: the substitution
+is exact and every logarithmic loss converts by a factor `1/2` in `L = log N`, so `PerronCentered*`,
+`PerronCoefficient*`, `PerronProduct*` and the `PerronD31` edits do **not** require re-deriving their
+analysis to sit on the upstream base — they need `U` rewritten as `√P` (or upstream's `P` rewritten as
+`U²`) plus a check, per module, that the *exponent* chosen for the truncation is still the one the
+estimates of that module need.  The remaining decision is which symbol the merged tree should use as
+primitive; it is a naming convention, not a change of mathematics.
+
+Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 errors / 0 warnings,
+0 `sorry`, 9 `axiom` declarations unchanged; the five new lemmas print
+`[propext, Classical.choice, Quot.sound]`.

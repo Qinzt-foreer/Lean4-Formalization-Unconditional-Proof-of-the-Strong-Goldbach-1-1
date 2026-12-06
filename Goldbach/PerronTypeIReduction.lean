@@ -1679,4 +1679,46 @@ theorem Vmin_31_perron_stmt_from_diag_and_offDiag
     refine (div_le_div_of_nonneg_right (hle N) hden).trans_eq ?_
     rw [add_div]
 
+/-! ## §2s. The `paramP` ↔ `vaughanU` bridge (what the truncation-parameter choice really is)
+
+The Perron modules carried on `perron-contour-synthesis` are written with the Vaughan parameter
+`U = vaughanU`, while `origin/main` uses the major-arc cutoff `P = paramP`; that looked like a
+mathematical conflict, but the two definitions in this package are the *same* knob:
+`paramP N := arcCutoff N = exp(L^{1/4})` (`Chapter7_MajorArcs.lean:25`, `Definitions.lean:223`) and
+`vaughanU N := Real.sqrt (arcCutoff N)` (`Chapter14_Vaughan.lean:26`), i.e. `U = √P` exactly, as the
+paper's Definition 14.5 states.  The lemmas below make that identity available in both directions,
+together with the two conversions any merge needs: the order relation `U ≤ P` and the halving of the
+logarithm `log U = (log P)/2`. -/
+
+private lemma log_N_nonneg (N : ℕ) : 0 ≤ Real.log (N : ℝ) := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  · refine Real.log_nonneg ?_
+    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hN)
+
+private lemma one_le_paramP_aux (N : ℕ) : 0 ≤ (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) :=
+  Real.rpow_nonneg (log_N_nonneg N) _
+
+/-- `P = exp(L^{1/4}) ≥ 1` for every `N : ℕ` (including `N = 0, 1`, where `log 0 = log 1 = 0`). -/
+theorem one_le_paramP (N : ℕ) : 1 ≤ paramP N := Real.one_le_exp (one_le_paramP_aux N)
+
+/-- **`U = √P`.**  Definitional, but stated so that the merge can rewrite with it. -/
+theorem vaughanU_eq_sqrt_paramP (N : ℕ) : vaughanU N = Real.sqrt (paramP N) := rfl
+
+/-- **`P = U²`.**  The other direction, so a module written in `P` can be read in `U`. -/
+theorem paramP_eq_vaughanU_sq (N : ℕ) : paramP N = (vaughanU N) ^ 2 :=
+  (Real.sq_sqrt (le_of_lt (paramP_pos N))).symm
+
+/-- The two parameters are ordered `U ≤ P`; a loss of the form `(log P)^A` therefore controls
+`(log U)^A` with the same exponent. -/
+theorem vaughanU_le_paramP (N : ℕ) : vaughanU N ≤ paramP N := by
+  have h : Real.sqrt (paramP N) ≤ paramP N :=
+    Real.sqrt_le_iff.mpr ⟨le_of_lt (paramP_pos N), by nlinarith [one_le_paramP N]⟩
+  simpa only [vaughanU_eq_sqrt_paramP] using h
+
+/-- Every logarithmic loss halves: `log U = (log P)/2`.  This is the only shape in which the two
+normalisations differ quantitatively. -/
+theorem log_vaughanU (N : ℕ) : Real.log (vaughanU N) = Real.log (paramP N) / 2 := by
+  rw [vaughanU_eq_sqrt_paramP, Real.log_sqrt (le_of_lt (paramP_pos N))]
+
 end Goldbach.TypeIReduction
