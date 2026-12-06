@@ -5440,4 +5440,43 @@ theorem norm_perronConvRight_le_line_shift (N : ℕ) {c : ℝ} (hc : (2 : ℝ) <
               (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ :=
         add_le_add_left (norm_sub_le _ _) _
 
+
+
+/-- **§2aaf**: a horizontal Perron segment is bounded by its own `L¹` norm. For `2 < a ≤ b` the
+arguments `x + T·I` stay right of the pole line `Re s = 2`, where `tildeD31 N` is holomorphic and
+`Φ_N` is entire, so the integrand is continuous on the segment and the integral is controlled by
+`∫ ‖tildeD31 N‖ · ‖Φ_N‖`. Horizontal companion of §2zzz; supplies the two horizontal terms of §2aae. -/
+theorem norm_perronHSeg_le (N : ℕ) {a b : ℝ} (ha : (2 : ℝ) < a) (hab : a ≤ b) (T : ℝ) :
+    ‖∫ x : ℝ in a..b, tildeD31 N (x + (T : ℂ) * I) * residuePhi N (x + (T : ℂ) * I)‖
+      ≤ ∫ x : ℝ in a..b, ‖tildeD31 N (x + (T : ℂ) * I)‖
+          * ‖residuePhi N (x + (T : ℂ) * I)‖ := by
+  classical
+  have hd : DifferentiableOn ℂ (tildeD31 N) {z : ℂ | (2 : ℝ) < z.re} := by
+    intro z hz
+    exact (differentiableAt_tildeD31_off_poles N z (tildeD31_pole_free z hz)).differentiableWithinAt
+  have hpath : Continuous fun x : ℝ => (x : ℂ) + (T : ℂ) * I := by continuity
+  have hmap : Set.MapsTo (fun x : ℝ => (x : ℂ) + (T : ℂ) * I) (Set.Icc a b)
+      {z : ℂ | (2 : ℝ) < z.re} := by
+    intro x hx
+    have h2 : (2 : ℝ) < x := lt_of_lt_of_le ha (Set.mem_Icc.mp hx).1
+    simpa [re_of_line_eq] using h2
+  have hc : ContinuousOn (fun x : ℝ => tildeD31 N (x + (T : ℂ) * I)) (Set.Icc a b) :=
+    (hd.continuousOn).comp hpath.continuousOn hmap
+  have hphi : Continuous (fun x : ℝ => residuePhi N (x + (T : ℂ) * I)) :=
+    ((differentiable_residuePhi N).continuous).comp hpath
+  have hprod : ContinuousOn
+      (fun x : ℝ => ‖tildeD31 N (x + (T : ℂ) * I) * residuePhi N (x + (T : ℂ) * I)‖)
+      (Set.uIcc a b) := by
+    rw [Set.uIcc_of_le hab]
+    exact (hc.mul hphi.continuousOn).norm
+  have hg : ContinuousOn
+      (fun x : ℝ => ‖tildeD31 N (x + (T : ℂ) * I)‖ * ‖residuePhi N (x + (T : ℂ) * I)‖)
+      (Set.uIcc a b) := by
+    rw [Set.uIcc_of_le hab]
+    exact ContinuousOn.mul (ContinuousOn.norm hc) (ContinuousOn.norm hphi.continuousOn)
+  refine (intervalIntegral.norm_integral_le_abs_integral_norm).trans ?_
+  rw [abs_of_nonneg (intervalIntegral.integral_nonneg hab (fun x _ => norm_nonneg _))]
+  exact intervalIntegral.integral_mono hab hprod.intervalIntegrable hg.intervalIntegrable
+    (fun x => norm_mul_le _ _)
+
 end Goldbach.TypeIReduction

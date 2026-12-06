@@ -2537,3 +2537,17 @@ Lean 坑（本轮实测）：
   `#print axioms` 仅 `[propext, Classical.choice, Quot.sound]`；`lake build` 通过、`sorry` 计数 0。
 - 实测坑：`‖a + (X - Y)‖` 这类嵌套会让 `‖ · ‖` 解析成 `‖·‖ₑ`（ENNReal）⇒ 先 `rw [sub_eq_iff_eq_add, ← add_sub] at h`
   把假设改成平坦的 `a + X - Y` 形式再写 calc；calc 各步用 `congrArg Norm.norm`、`norm_sub_le`、`add_le_add_right (norm_add_le _ _) _`。
+
+### §2aaf 落地（本轮）
+
+- `norm_perronHSeg_le (N) {a b} (ha : 2 < a) (hab : a ≤ b) (T)`：
+  `‖∫ x in a..b, tildeD31 N (x + T·I) · Φ_N (x + T·I)‖ ≤ ∫ x in a..b, ‖tildeD31 N (x + T·I)‖ · ‖Φ_N (x + T·I)‖`
+  进入 PTIR，`#print axioms = [propext, Classical.choice, Quot.sound]`；`lake build` 通过、`sorry` 计数 0。
+  ⇒ §2aae 右端的两条水平项现在是沿水平线段的 `L¹` 范数；剩余解析输入只有 `‖tildeD31 N‖` 在该线段上的衰减界。
+- 构造：`{z | 2 < z.re}` 上 `tildeD31 N` 全纯（`differentiableAt_tildeD31_off_poles` + `tildeD31_pole_free`）
+  ⇒ `ContinuousOn`；`Φ_N` 用 PerronD31:790 `differentiable_residuePhi`（整函数）复合路径 `x ↦ x + T·I`；
+  `Set.MapsTo` 由 `re_of_line_eq` + `lt_of_lt_of_le ha (mem_Icc.mp hx).1`；
+  最后 `norm_integral_le_abs_integral_norm` + `abs_of_nonneg (integral_nonneg …)` + `integral_mono`。
+- 坑（实测）：`ContinuousOn.comp` 的参数顺序是 `(hg) (hf) (MapsTo)`；
+  `ContinuousOn.intervalIntegrable` 的显式参数是 `ContinuousOn f ([[a,b]] = Set.uIcc a b)`（不是 `Icc`），
+  故先 `rw [Set.uIcc_of_le hab]` 再取 `.intervalIntegrable`；`continuous_id'` 与 `ofReal` 失配 ⇒ 用 `by continuity`。
