@@ -354,7 +354,7 @@ Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 err
 
 ## §2s2: the measured cost of the `vaughanU` / `paramP` unification
 
-Five further lemmas (`Goldbach/PerronTypeIReduction.lean`, now 1748 lines):
+Five further lemmas (`Goldbach/PerronTypeIReduction.lean`, now 1752 lines):
 `tendsto_paramP_atTop`, `tendsto_vaughanU_atTop`, `rpow_vaughanU_le_rpow_paramP`
 (`U^a ≤ P^a` for `0 ≤ a`, via `Real.rpow_le_rpow`), and
 `eventually_abs_M1U_paramP_le_one` / `eventually_abs_M1U_vaughanU_le_one`.
@@ -381,4 +381,9 @@ So converging on `paramP` means editing ~460 sites in my modules; converging on 
 merged on this point and `perron-contour-synthesis` / `perron-rebase-attempt` are unchanged by it.
 
 Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 errors / 0 warnings,
-0 `sorry`, 9 `axiom` declarations; the four new lemmas print `[propext, Classical.choice, Quot.sound]`.
+0 `sorry`, 9 `axiom` declarations.  `#print axioms`: `tendsto_paramP_atTop`,
+`tendsto_vaughanU_atTop`, `rpow_vaughanU_le_rpow_paramP` → `[propext, Classical.choice, Quot.sound]`;
+`eventually_abs_M1U_paramP_le_one`, `eventually_abs_M1U_vaughanU_le_one` → *additionally*
+`pnt_effective`, inherited from the existing theorem `M1U_tendsto_zero_real`
+(`Chapter14b_Lambda1Mean.lean:681`).  That is expected and adds no new axiom: the Mertens bound is
+itself one of the literature inputs the package keeps as an axiom.
