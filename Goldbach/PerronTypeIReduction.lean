@@ -6291,7 +6291,6 @@ set_option maxHeartbeats 2000000
 
 -- §2aan/§2aao: unconditional closure of the named gap `perronHSegNorm_o` at the fixed
 -- pole-free abscissa 2 (the largest fixed abscissa with 2 ≤ perronC N eventually).
-namespace Goldbach.TypeIReduction
 
 /-- **§2aan aux**: the horizontal-segment bound at the fixed pole-free left abscissa `2`,
 valid for either sign of the height, assembled from `horizontal_perronC_bound_of_abs_height_left`. -/
