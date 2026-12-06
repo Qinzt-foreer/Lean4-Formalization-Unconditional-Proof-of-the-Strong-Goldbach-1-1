@@ -5794,4 +5794,90 @@ theorem vertSegAsym_model_line_o_of_perronHSegL1_o {c : ℝ} (hc : (2 : ℝ) < c
         perronConvRight_o.const_mul (2 * Real.pi)
     simpa using hp.add h
 
+--! §2ak  *The arithmetic diagonal gap in explicit form*.
+--! §2aag–§2aaj discharged everything on the contour side; the audit of `convDiag_o` (see AUDIT_ASSUMPTIONS.md
+--! §2aaj) showed its remaining content is arithmetic: with the measured definitions
+--! `D31Idx N = [1,N] × [1,N]` (PerronD31.lean:26), `D31Coeff N (m,n) = Λ₃(m)·ρ_n` (PerronD31.lean:29),
+--! `vaughanLambda3 N n = Σ_{d∣n, d>U} μ(d) Σ_{e∣n/d, e>V} Λ(e)` (Chapter14_Vaughan.lean:153) and
+--! `rhoWeight N n = if n.Prime then 1 − log n/log N else 0` (Chapter16_LaplaceMellin.lean:43,
+--! Definitions.lean:142), the diagonal `convDiag N N = Σ_{m+n=N} Λ₃(m)·ρ_n` is a *prime-weighted Goldbach
+--! convolution*.  No termwise estimate can give `o(N/logN)` - the weight is `≈ 1` on small primes, so the
+--! smallness must come from the oscillation of `μ`.  We therefore package the exact quantity that has to
+--! cancel, `convDiagL1Diag_o`, and prove the reduction `convDiag_o_of_convDiagL1Diag_o`, using the new
+--! uniform bound `norm_rhoWeight_le` (`‖ρ_n‖ ≤ 1`, the first `rhoWeight` norm estimate in the library).
+--! Nothing here appeals to an axiom.
+
+
+/-- The Harman sieve weight `ρ_n = 1 − log n / log N` (supported on primes) is uniformly bounded by `1`
+(`Definitions.lean:173,183`: `weight_le_one`, `weight_nonneg`).  This is the first `rhoWeight` norm estimate in
+the file. -/
+theorem norm_rhoWeight_le (N n : ℕ) (hn : 1 ≤ n) (hnN : n ≤ N) : ‖rhoWeight N n‖ ≤ 1 := by
+  classical
+  by_cases hN1 : (1 : ℕ) < N
+  · unfold rhoWeight
+    split
+    · have hw := weight_nonneg N n hN1 (by omega) hnN
+      have hw' := weight_le_one N n hN1 (by omega)
+      rw [norm_real, Real.norm_eq_abs, abs_of_nonneg hw]
+      exact hw'
+    · norm_num
+  · have hn1 : n = 1 := by omega
+    subst hn1
+    unfold rhoWeight
+    rw [if_neg (by decide : ¬Nat.Prime 1)]
+    norm_num
+
+/-- `‖convDiag N M‖` is dominated by the signed-free `ℓ¹` mass of the Vaughan Type-III piece along the
+diagonal `m + n = M`. -/
+theorem norm_convDiag_le (N M : ℕ) :
+    ‖convDiag N M‖ ≤ ∑ p ∈ D31Idx N,
+      if p.1 + p.2 = M then ‖(vaughanLambda3 N p.1 : ℂ)‖ else 0 := by
+  classical
+  unfold convDiag
+  have h1 : ‖∑ p ∈ D31Idx N, (if p.1 + p.2 = M then D31Coeff N p else 0)‖
+      ≤ ∑ p ∈ D31Idx N, ‖(if p.1 + p.2 = M then D31Coeff N p else 0 : ℂ)‖ := norm_sum_le _ _
+  have h2 : ∀ p ∈ D31Idx N,
+      ‖(if p.1 + p.2 = M then D31Coeff N p else 0 : ℂ)‖
+        ≤ if p.1 + p.2 = M then ‖(vaughanLambda3 N p.1 : ℂ)‖ else 0 := by
+    intro p hp
+    rcases _root_.em (p.1 + p.2 = M) with h | h
+    · rw [if_pos h, if_pos h]
+      unfold D31Coeff
+      have hpn : 1 ≤ p.2 ∧ p.2 ≤ N := by
+        have h' := (Finset.mem_product.mp hp).2
+        exact ⟨(Finset.mem_Icc.mp h').1, (Finset.mem_Icc.mp h').2⟩
+      have hrho := norm_rhoWeight_le N p.2 hpn.1 hpn.2
+      calc ‖(vaughanLambda3 N p.1 : ℂ) * rhoWeight N p.2‖
+          = ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖rhoWeight N p.2‖ := norm_mul _ _
+        _ ≤ ‖(vaughanLambda3 N p.1 : ℂ)‖ * 1 :=
+            mul_le_mul_of_nonneg_left hrho (norm_nonneg _)
+        _ = ‖(vaughanLambda3 N p.1 : ℂ)‖ := mul_one _
+    · rw [if_neg h, if_neg h]
+      exact le_of_eq norm_zero
+  exact h1.trans (Finset.sum_le_sum h2)
+
+/-- **Explicit form of the arithmetic diagonal gap (§2ak)**: the `ℓ¹` mass of the Vaughan Type-III piece
+`Λ₃` along the diagonal `m + n = N` is `o(N / logN)`. -/
+noncomputable def convDiagL1Diag_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      (∑ p ∈ D31Idx N, if p.1 + p.2 = N then ‖(vaughanLambda3 N p.1 : ℂ)‖ else 0)
+        / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- `convDiagL1Diag_o → convDiag_o` (§2ak): the Harman weight `ρ_n` is bounded by `1` on primes, so the `ℓ¹`
+diagonal mass dominates `‖convDiag N N‖`.  This exhibits `convDiag_o` as a statement about the signed
+Vaughan piece `Λ₃` alone - the cancellation that `perronHSegL1_o`-type analytic input cannot supply. -/
+theorem convDiag_o_of_convDiagL1Diag_o (h : convDiagL1Diag_o) : convDiag_o := by
+  classical
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖convDiag N N‖ / ((N : ℝ) / logN N))
+      (a := fun N : ℕ =>
+          (∑ p ∈ D31Idx N, if p.1 + p.2 = N then ‖(vaughanLambda3 N p.1 : ℂ)‖ else 0)
+            / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  exact div_le_div_of_nonneg_right (norm_convDiag_le N N) hden
+
 end Goldbach.TypeIReduction
