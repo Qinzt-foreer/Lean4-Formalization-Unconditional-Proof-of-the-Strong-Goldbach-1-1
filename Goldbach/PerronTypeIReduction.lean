@@ -5609,4 +5609,89 @@ theorem Vmin_31_perron_of_trunc_model_major (htrunc : perronTruncDiag_o) (hmodel
   Vmin_31_perron_of_convBridge_and_major
     (perronConvBridge_o_of_trunc_and_model htrunc hmodel) hmajor
 
+/-! ## §2aai: the residue accounting closed, and the truncation segments proved small unconditionally
+
+`perronVertRight_o` (§2kk) already gave `perronConvRight N - R1 N = o(N / logN)`, and `perronConvRight_o`
+gives `perronConvRight N = o(N / logN)`.  Combined with §2aag's *exact* identity this closes the bookkeeping:
+the *complete* residue content `R1 N + perronResidueTail N` and the Perron line differ by `o(N / logN)`,
+hence the three non-residue pieces of the moved contour — the left vertical segment at `Re = 0` and the two
+horizontal segments at height `± N logN` — are `o(N / logN)` **as a theorem**, with no hypothesis.  This is
+paper Appendix B's contour-truncation claim discharged on the contour side; what is left in
+`Vmin_31_perron_axiom` is purely arithmetic (`convDiag_o`, `endpointSum_o`) and the major-arc estimate. -/
+
+
+/-- **Unconditional**: the explicit `s = 2, 1` and `ρ`-layer residue tail of §2aag is `o(N / logN)`.
+Restates `tildeD31_nonR1_residue_o_of_NL` at the `perronResidueTail` level. -/
+theorem perronResidueTail_o :
+    Tendsto (fun N : ℕ => ‖perronResidueTail N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have h := tildeD31_nonR1_residue_o_of_NL
+  convert h using 1
+  funext N
+  rfl
+
+/-- **Unconditional: the Perron line differs from the *complete* residue sum by `o(N / logN)`** — i.e.
+from `R1 N` plus every explicit `s = 2, 1` and `ρ`-layer residue. No hypothesis at all. -/
+theorem perronConvRight_sub_residues_o :
+    Tendsto (fun N : ℕ =>
+        ‖perronConvRight N - (R1 N + perronResidueTail N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have hR1 := R1_target zeta_zeros_critical_strip
+  have ht := perronResidueTail_o
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖(vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)) - R1 N‖
+        / ((N : ℝ) / logN N)
+        + (‖R1 N‖ / ((N : ℝ) / logN N) + ‖perronResidueTail N‖ / ((N : ℝ) / logN N)))
+      atTop (𝓝 0) := by simpa using perronVertRight_o.add (hR1.add ht)
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖perronConvRight N - (R1 N + perronResidueTail N)‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  unfold perronConvRight
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div, ← add_div,
+    sub_add_eq_sub_sub]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h2 := norm_sub_le
+      (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I) - R1 N)
+      (perronResidueTail N)
+  linarith [norm_nonneg (R1 N)]
+
+/-- **Truncation segments are `o(N / logN)`, unconditionally** (paper Appendix B's truncation-error
+claim): the left vertical segment at `Re = 0` plus the two horizontal segments at height `±N logN` —
+the *non-residue* content of the moved contour — vanish against `N / logN`. This is the smallness of
+`perronConvRight_sub_residues_o` transported through the exact identity §2aag. -/
+theorem tildePhiTruncSegments_o :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (0 : ℝ)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+          + horizSeg (fun s => tildeD31 N s * residuePhi N s)
+              ((N : ℝ) * logN N) 0 (perronC N)
+          - horizSeg (fun s => tildeD31 N s * residuePhi N s)
+              (-((N : ℝ) * logN N)) 0 (perronC N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have hz : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1 := fun ρ hρ => zetaZeros_strip ρ hρ
+  have hden : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
+    rw [norm_mul, norm_mul, show ‖(2 : ℂ)‖ = (2 : ℝ) by norm_num, Complex.norm_I, norm_real,
+      mul_one, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have heq : (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (0 : ℝ)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+          + horizSeg (fun s => tildeD31 N s * residuePhi N s)
+              ((N : ℝ) * logN N) 0 (perronC N)
+          - horizSeg (fun s => tildeD31 N s * residuePhi N s)
+              (-((N : ℝ) * logN N)) 0 (perronC N)‖ / ((N : ℝ) / logN N))
+      =ᶠ[atTop] (fun N : ℕ => (2 * Real.pi) *
+          (‖perronConvRight N - (R1 N + perronResidueTail N)‖ / ((N : ℝ) / logN N))) := by
+    filter_upwards [perronC_contour_conditions_eventually hz] with N hc
+    rcases hc with ⟨h2, h1, hρ, h1ρ⟩
+    have h := perronConvRight_mul_sub_residues_eq_segments N h2 h1 hρ h1ρ
+    rw [← h, norm_mul, hden]
+    ring
+  have hmul : Tendsto (fun N : ℕ => (2 * Real.pi) *
+      (‖perronConvRight N - (R1 N + perronResidueTail N)‖ / ((N : ℝ) / logN N))) atTop (nhds 0) := by
+    simpa using perronConvRight_sub_residues_o.const_mul (2 * Real.pi)
+  exact hmul.congr' heq.symm
+
 end Goldbach.TypeIReduction

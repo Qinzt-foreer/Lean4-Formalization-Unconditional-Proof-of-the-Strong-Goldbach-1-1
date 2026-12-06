@@ -2645,3 +2645,34 @@ Lean 侧已知坑（本轮实测，务必沿用）：`[[a,b]]` 需 `open scoped 
 Lean 侧新坑（本轮实测）：`norm_add_le _ _` / `norm_sub_le _ _` 在全是长项的目标里会让
 `SeminormedAddGroup ?m` 实例卡住 → 必须写成显式 `norm_add_le (X) (Y)`；
 `unfold perronConvRight` 后要先 `rw [sub_mul, hmul]`（`hmul : ∀ V, V/D*D = V` 来自 §2aad）再 `ring`。
+
+### §2aai — 留数账目闭合，围道截断片段无条件为 `o(N/L)`
+
+新增（`Goldbach/PerronTypeIReduction.lean`，75 行，`lake build` 8801 jobs 通过，PTIR `sorry` = 0）：
+
+* `perronResidueTail_o`：§2aag 定义的**全部**非 `R1` 留数尾（`s=2` 单/双极点、`s=1` 单/双极点、`ρ`-层）
+  为 `o(N/logN)`——即 `tildeD31_nonR1_residue_o_of_NL`（PerronD31:2974）在 `perronResidueTail` 层的重写。
+* `perronConvRight_sub_residues_o`：**无条件**地
+  `‖perronConvRight N − (R1 N + perronResidueTail N)‖/(N/logN) → 0`，
+  即 Perron 竖线项与**完整**留数和相差 `o(N/L)`。
+* `tildePhiTruncSegments_o`：由 §2aag 的精确恒等式把上述小性**搬运**到围道上，得到
+  `‖左竖线段(Re=0) + 上水平段 − 下水平段‖/(N/logN) → 0` —— 这是论文 Appendix B 关于
+  "围道截断误差可忽略"的陈述，在**围道侧**作为定理被证明（假设集仅 `pnt_effective` + 核心公理）。
+
+结论（重要，避免后续重复劳动）：`Vmin_31_perron_axiom` 的 Perron/围道成分已被完全消解——
+`perronConvRight_o`（模型竖线本身 `o(N/L)`）与 `tildePhiTruncSegments_o`（截断片段 `o(N/L)`）都是无条件定理，
+且 §2hhh 的 `Vmin_31_perron_stmt_of_convDiag_and_major` 已把公理结论归约为
+**纯算术缺口** `convDiag_o` + 大弧缺口 `v31MajorArc_o`。因此该公理剩余内容不再需要任何复分析构造，
+需要的是 Vaughan 系数级别的估计。
+
+实测：三条新定理依赖集均为 `[pnt_effective, propext, Classical.choice, Quot.sound]`
+（`pnt_effective` 经 `R1_target`/`perronVertRight_o` 传入，属保留文献公理）；
+全库**真实** `axiom` 声明共 7 条，全部原样保留：
+`Vmin_31_perron_axiom`、`Cmin_o_of_N`（Chapter19_ZeroResidual:644,649）、
+`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`（Chapter20b_TypeITargets 与 PerronTypeIReduction:16,17 各一份）、
+`pnt_effective`、`siegel_walfisz`（Literature）、`vinogradov_korobov_L_bound`（Chapter9a_VKUniform）。
+
+Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产生 `𝓝 (c*0)`，与 `nhds 0` 需用
+`by simpa using` 桥接；`unfold perronConvRight` 之后旧假设里的 `perronConvRight N` 会失去匹配，
+应改用 `rw [sub_add_eq_sub_sub]` 在目标内部展开；`norm_sub_le _ _` 的 `SeminormedAddGroup ?m` 实例卡住
+时必须写显式项；`Tendsto.congr'` 参数方向是 `h_new =ᶠ h_old`，必要时 `.symm`。
