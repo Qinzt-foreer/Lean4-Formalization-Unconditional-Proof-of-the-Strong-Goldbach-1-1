@@ -2204,3 +2204,52 @@ Lean gotchas pinned:
 
 Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; the four
 axioms are still declared verbatim and unreferenced by any of §2ppp-§2sss.
+
+## §2ttt / §2uuu - `perronConvRight` now has an unconditional Perron representation (PTIR:4906-4973)
+
+`perronConvRight N` (PTIR:2463) is the Perron-side term of the equivalence
+`contourShift_o ↔ convDiag_o` (§2mmm). It is now split term by term, without any axiom:
+
+- `vertSegAsym_residuePhi_mul_eq_sum (N : ℕ) (c A B : ℝ) (g : ℂ → ℂ) (hg : Continuous (fun t => g (c + t*I)))`:
+  `vertSegAsym (fun s => residuePhi N s * g s) c A B = Σ_k vertSegAsym (fun s => (κ(N,k)/(N+k)) ·
+  (perronNum (N+k) s * g s)) c A B` - the §2sss rule in the repo's own contour vocabulary.
+- `perronConvRight_eq_sum`: the same identity wrapped with the actual contour data
+  (`perronC N`, heights `± N·logN N`, division by `2πi`), conditional only on
+  `Continuous (fun t => tildeD31 N (perronC N + t*I))`.
+- `differentiableAt_tildeD31_off_poles (N : ℕ) (z : ℂ)`:
+  `z ≠ 2 ∧ z ≠ 1 ∧ (∀ ρ ∈ zetaZeros, z ≠ ρ) ∧ (∀ ρ ∈ zetaZeros, z ≠ 1 + ρ) →
+  DifferentiableAt ℂ (tildeD31 N) z` - assembled from the pre-existing layer lemmas
+  `differentiableAt_explicitPart` (`PerronCenteredContour.lean:370s`), `differentiableAt_zeroLayer`,
+  `differentiableAt_rhoLayer` and `tildeD31_layer_decomp`.
+- `continuous_tildeD31_line {c} (hc : 2 < c) (N : ℕ) : Continuous fun t => tildeD31 N (c + t*I)` -
+  every pole has real part `≤ 2`: the explicit layer only at `1, 2`, and `zetaZeros_strip`
+  (`PerronD31.lean:979`, itself `zetaZerosUpTo_subset_strip` from `ZetaZeros.lean:280`) puts `ρ` in
+  `0 < Re < 1` hence `1 + ρ` in `1 < Re < 2`. Continuity on the line is
+  `DifferentiableOn.continuousOn` + `ContinuousOn.comp` + `Set.MapsTo`.
+- **`perronConvRight_eq_sum_of_three (N : ℕ) (hN : 3 ≤ N)`**: combining the above with the existing
+  `perronC_gt_two` (`PerronD31.lean:6489`), the Perron-representation splitting of `perronConvRight N`
+  is **unconditional** for `N ≥ 3`. No Perron axiom, no `pnt_effective`, no `siegel_walfisz`,
+  no `vinogradov_korobov_L_bound` appears in its dependency set.
+
+Measured (`#print axioms`, all five declarations): `[propext, Classical.choice, Quot.sound]`.
+
+What is still not done: the *evaluation* of each term
+`vertSegAsym (fun s => perronNum (N+k) s * tildeD31 N s) (perronC N) ±(N·logN)`. The splitting says
+the representation step has no error; the little-o of that sum (i.e. `convDiag_o`/`diagSlice_o`) is
+exactly the open analytic content, and the four axioms remain declared verbatim and unreferenced.
+
+Lean gotchas pinned:
+- pole-freeness from a real-part gap: `intro h; have := hz; rw [h] at this; exact absurd this (by norm_num)`
+  works where `simp [Complex.ofReal_two]` fails (`Complex.ofReal_two` is not a constant in this build).
+- the complex-real projection of the path needs the full list
+  `Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+  Complex.ofReal_im, mul_zero, mul_one, sub_self, add_zero`; then `simpa [h1] using hc` handles the
+  beta-redex that `rw` cannot see (`(fun t => path t) t ∈ {z | 2 < z.re}`).
+- `ContinuousOn.comp (hg : ContinuousOn g t) (hf : ContinuousOn f s) (h : Set.MapsTo f s t)` - outer
+  function first; `MapsTo` must be qualified as `Set.MapsTo`.
+- docstrings containing the word "axiom" keep tripping my own append-time guard; the guard must test
+  `(?m)^axiom ` with a regex, not the substring `axiom`.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; axiom
+declarations untouched (`grep -c "^axiom Vmin\|^axiom Cmin"` in PTIR = 2, plus
+`Chapter19_ZeroResidual.lean:644,649`, `Chapter20b_TypeITargets.lean:264,268`).

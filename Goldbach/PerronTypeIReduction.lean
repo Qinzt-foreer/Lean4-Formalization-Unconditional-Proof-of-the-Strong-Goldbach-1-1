@@ -4868,4 +4868,106 @@ theorem integral_residuePhi_mul_eq_sum (N : ℕ) (c A B : ℝ) (g : ℂ → ℂ)
       (fun k => (kappa N k : ℂ) / ((N : ℝ) + k)) (fun k => (N : ℝ) + k) c A B g hg
 
 
+-- §2ttt : the splitting in vertSegAsym form, for perronConvRight itself
+
+/-- `vertSegAsym` form of the `Φ`-splitting: the vertical segment integral of
+`residuePhi N · g` is the sum of the vertical segment integrals of the individual terms. -/
+theorem vertSegAsym_residuePhi_mul_eq_sum (N : ℕ) (c A B : ℝ) (g : ℂ → ℂ)
+    (hg : Continuous (fun t : ℝ => g (c + t * I))) :
+    vertSegAsym (fun s => residuePhi N s * g s) c A B
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+          vertSegAsym (fun s => ((kappa N k : ℂ) / ((N : ℝ) + k)) *
+            (perronNum ((N : ℝ) + k) s * g s)) c A B := by
+  classical
+  unfold vertSegAsym
+  rw [integral_residuePhi_mul_eq_sum N c A B g hg, Finset.smul_sum]
+
+/-- **Perron representation of `perronConvRight` itself.** The whole Perron-side object of
+`contourShift_o` splits term by term along its actual contour `Re s = perronC N`, heights
+`± N·logN`, divided by `2πi` - conditionally only on `tildeD31 N` being continuous along that line,
+i.e. on the pole-free fact, not on any Perron axiom. -/
+theorem perronConvRight_eq_sum (N : ℕ)
+    (hg : Continuous (fun t : ℝ => tildeD31 N (perronC N + t * I))) :
+    perronConvRight N
+      = (∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+            vertSegAsym (fun s => ((kappa N k : ℂ) / ((N : ℝ) + k)) *
+              (perronNum ((N : ℝ) + k) s * tildeD31 N s)) (perronC N)
+                (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+          / (2 * (Real.pi : ℂ) * Complex.I) := by
+  classical
+  unfold perronConvRight
+  have hswap : (fun s : ℂ => tildeD31 N s * residuePhi N s)
+      = (fun s : ℂ => residuePhi N s * tildeD31 N s) := funext fun s => mul_comm _ _
+  rw [hswap, vertSegAsym_residuePhi_mul_eq_sum N (perronC N) (-((N : ℝ) * logN N))
+    ((N : ℝ) * logN N) (tildeD31 N) hg]
+
+
+-- §2uuu : pole-freeness along Re s > 2, hence perronConvRight unconditionally
+
+/-- `tildeD31 N` is holomorphic off its four pole families (`2`, `1`, `ρ`, `1+ρ`). -/
+lemma differentiableAt_tildeD31_off_poles (N : ℕ) (z : ℂ)
+    (hz : z ≠ 2 ∧ z ≠ 1 ∧ (∀ ρ ∈ zetaZeros, z ≠ ρ) ∧ (∀ ρ ∈ zetaZeros, z ≠ 1 + ρ)) :
+    DifferentiableAt ℂ (tildeD31 N) z := by
+  classical
+  have hdec : tildeD31 N = fun s => tildeD31_explicitPart N s
+      + (tildeD31_zeroLayer N s + tildeD31_rhoLayer N s) := by
+    funext s
+    rw [tildeD31_layer_decomp]
+    ring
+  rw [hdec]
+  exact (differentiableAt_explicitPart N z hz.1 hz.2.1).add
+    ((differentiableAt_zeroLayer N z hz.2.2.2).add (differentiableAt_rhoLayer N z hz.2.2.1))
+
+theorem continuous_tildeD31_line {c : ℝ} (hc : (2 : ℝ) < c) (N : ℕ) :
+    Continuous fun t : ℝ => tildeD31 N (c + t * I) := by
+  classical
+  have hpole : ∀ z : ℂ, (2 : ℝ) < z.re →
+      z ≠ 2 ∧ z ≠ 1 ∧ (∀ ρ ∈ zetaZeros, z ≠ ρ) ∧ (∀ ρ ∈ zetaZeros, z ≠ 1 + ρ) := by
+    intro z hz
+    refine ⟨by
+      intro h
+      have h2 := hz
+      rw [h] at h2
+      exact absurd h2 (by norm_num), by
+      intro h
+      have h1 := hz
+      rw [h] at h1
+      exact absurd h1 (by norm_num), ?_, ?_⟩
+    · intro ρ hρ h
+      have hst := (zetaZeros_strip ρ hρ).2
+      have he : z.re = ρ.re := congrArg Complex.re h
+      linarith
+    · intro ρ hρ h
+      have hst := (zetaZeros_strip ρ hρ).2
+      have he : z.re = (1 + ρ).re := congrArg Complex.re h
+      rw [Complex.add_re, Complex.one_re] at he
+      linarith
+  have hd : DifferentiableOn ℂ (tildeD31 N) {z : ℂ | (2 : ℝ) < z.re} := by
+    intro z hz
+    exact (differentiableAt_tildeD31_off_poles N z (hpole z hz)).differentiableWithinAt
+  have hC : ContinuousOn (tildeD31 N) {z : ℂ | (2 : ℝ) < z.re} := hd.continuousOn
+  have hpath : Continuous fun t : ℝ => (c : ℂ) + (t : ℂ) * I := by continuity
+  have hmaps : Set.MapsTo (fun t : ℝ => (c : ℂ) + (t : ℂ) * I) Set.univ
+      {z : ℂ | (2 : ℝ) < z.re} := by
+    intro t _
+    have h1 : ((c : ℂ) + (t : ℂ) * I).re = c := by
+      simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+        Complex.ofReal_im, mul_zero, mul_one, sub_self, add_zero]
+    simpa [h1] using hc
+  rw [← continuousOn_univ]
+  exact ContinuousOn.comp hC hpath.continuousOn hmaps
+
+/-- **Unconditional Perron representation of `perronConvRight`** for `N ≥ 3`: the object that
+`contourShift_o ↔ convDiag_o` talks about splits term by term along its own contour
+`Re s = perronC N > 2`, with no Perron axiom anywhere. -/
+theorem perronConvRight_eq_sum_of_three (N : ℕ) (hN : 3 ≤ N) :
+    perronConvRight N
+      = (∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+            vertSegAsym (fun s => ((kappa N k : ℂ) / ((N : ℝ) + k)) *
+              (perronNum ((N : ℝ) + k) s * tildeD31 N s)) (perronC N)
+                (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+          / (2 * (Real.pi : ℂ) * Complex.I) :=
+  perronConvRight_eq_sum N (continuous_tildeD31_line (perronC_gt_two N hN) N)
+
+
 end Goldbach.TypeIReduction
