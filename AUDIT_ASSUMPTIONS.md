@@ -198,3 +198,48 @@ Why this chain transfers unchanged: it only uses `convBox`, `vaughanLambda3`, `e
 of which are touched by the `paramP` vs `vaughanU` truncation-parameter choice analysed in §2p.  The
 older `vaughanU`-based Perron modules (`PerronCentered*`, `PerronCoefficient*`, `PerronProduct*`,
 `PerronD31` edits) stay on `perron-contour-synthesis` / `perron-rebase-attempt` pending that decision.
+
+
+## §2o on the new baseline: expanding the fibre second moment (paper §17.2)
+
+`Goldbach/PerronTypeIReduction.lean` grew from 1370 to 1506 lines.  §2m/§2n had already turned
+`Vmin_31_perron_axiom` into the single arithmetic limit
+`√(Σ_k ‖fiberWeight31 N k‖²) = o(N/log N)`; §2o now expands that very sum the way paper §17.2 does,
+so the remaining gap is written as an explicit pair sum rather than a norm of a grouped sum.
+
+New declarations (all inside `Goldbach.TypeIReduction`):
+
+* `re_sum`, `sq_norm_eq_re_mul_star`, `norm_sq_sum_eq_pairs` — `‖∑ a‖² = Σ_p Σ_q (a p · star (a q)).re`.
+* `sum_sq_norm_grouped_eq_pairs (s) (h : ι → ℤ) (a : ι → ℂ)` — the grouped version
+  `Σ_{k ∈ s.image h} ‖Σ_{q ∈ s, h q = k} a q‖² = Σ_{p ∈ s} Σ_{q ∈ s, h q = h p} (a p · star (a q)).re`.
+* `pair_sum_diag_offDiag` — unrestricted `Σ_p Σ_q = diagonal + off-diagonal`.
+* `grouped_pairs_diag_offDiag` — the same split *inside* a fibre:
+  `Σ_p Σ_{q: h q = h p} = (Σ_p ‖a p‖²) + Σ_p Σ_{q: h q = h p, q ≠ p}`.
+* `a31 N (p, q) = (Λ₃ N q : ℂ) * e1Coeff N (p − q)` — the summand of `fiberWeight31`.
+* `fiber31_secondMoment_eq_groupedPairs`, `fiber31_secondMoment_diag_offDiag`,
+  `fiber31_secondMoment_sub_diag_eq_offDiag` — the instantiation at `convBox N`, `h q = (q.1 : ℤ) − N`.
+  The last one reads `secondMoment − Σ_q ‖a31 N q‖² = (off-diagonal pair sum)`, i.e. exactly the
+  quantity §17.2 has to save by cancellation.
+
+Verification: `lake env lean` on the module → 0 errors / 0 warnings; `lake build` →
+*Build completed successfully (8801 jobs)*; 0 `sorry` in the file; `#print axioms` for all six public
+lemmas/theorems → `[propext, Classical.choice, Quot.sound]`.  `axiom Vmin_31_perron_axiom`
+(`Chapter19_ZeroResidual.lean:644`) and the other 8 declarations are untouched, and
+`strong_goldbach_conjecture`'s axiom table is unchanged from `a6216d6`.
+
+Honesty: §2o proves **identities only**.  It does not bound the off-diagonal pair sum, so
+`√(Σ_k ‖fiberWeight31 N k‖²) = o(N/log N)` — the Type-III bilinear / second-moment estimate of
+paper §17.2 (large-sieve-type counting of the triples `(d, e, p)` with `p` in a short interval) —
+remains the open analytic input, and `Vmin_31_perron_axiom` stays an axiom.
+
+Lean facts found while writing §2o (this toolchain / Mathlib pin):
+
+* `Complex.star_re` / `Complex.star_im` **do not exist**; use
+  `rw [Complex.star_def, Complex.conj_re, Complex.conj_im]` (`star` first turned into `starRingEnd ℂ`).
+* `‖z‖² = z.re * z.re + z.im * z.im` via `← Complex.normSq_eq_norm_sq z, Complex.normSq_apply`.
+* `Finset.sum_erase_add (s) (f) {a} (ha : a ∈ s) : ∑ x ∈ s.erase a, f x + f a = ∑ x ∈ s, f x`
+  — `s` and `f` are *explicit*, `a` implicit.  `Finset.filter_ne' (s) (a) : s.filter (fun b => b ≠ a) = s.erase a`
+  — `s` first, `a` second (opposite of what I first guessed).
+* Never start a diagonal split with `rw [← Finset.insert_erase hp]`: it re-injects `insert p (s.erase p)`
+  at *every* occurrence of `s`, including inside the fibre filter on the right-hand side.  Splitting
+  `← sum_erase_add` + `← filter_ne'` avoids that entirely.

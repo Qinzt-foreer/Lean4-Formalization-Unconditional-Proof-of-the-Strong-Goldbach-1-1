@@ -1367,4 +1367,140 @@ theorem Vmin_31_perron_stmt_from_totalMass
   · filter_upwards [eventually_den_nonneg] with N hden
     exact div_le_div_of_nonneg_right (sqrt_fiber_sq_sum_le_totalMass N) hden
 
+/-! ## §2o. Paper §17.2: the grouped second moment as an in-fiber pair sum
+
+§2m/§2n reduced `Vmin_31_perron_axiom` to the single arithmetic limit
+`√(Σ_k ‖fiberWeight31 N k‖²) = o(N/log N)`.  Paper §17.2 attacks that sum by *expanding the square*
+inside each fiber and separating the diagonal from the off-diagonal: only the off-diagonal part can
+gain from cancellation, the diagonal part is a plain non-negative arithmetic mass.  The lemmas below
+perform that expansion for an arbitrary finite set and fibre map, then instantiate it at
+`convBox N` / `k = p − N`, which is exactly the quantity §2m assumes.  No equidistribution input is
+used here; this is the bookkeeping that makes the §17.2 obligation explicit. -/
+
+/-- Re of a finite sum. -/
+private lemma re_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → ℂ) :
+    (∑ i ∈ s, f i).re = ∑ i ∈ s, (f i).re := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i hs hi ih => rw [Finset.sum_insert hi, Complex.add_re, ih, Finset.sum_insert hi]
+
+/-- Squared norm as the real part of `z * star z`. -/
+private lemma sq_norm_eq_re_mul_star (z : ℂ) : ‖z‖ ^ 2 = (z * star z).re := by
+  classical
+  have h1 : ‖z‖ ^ 2 = z.re * z.re + z.im * z.im := by
+    rw [← Complex.normSq_eq_norm_sq z, Complex.normSq_apply]
+  rw [h1, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
+  ring
+
+/-- The squared norm of a sum as a double sum over ordered pairs. -/
+private lemma norm_sq_sum_eq_pairs {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ℂ) :
+    ‖∑ i ∈ s, a i‖ ^ 2 = ∑ p ∈ s, ∑ q ∈ s, (a p * star (a q)).re := by
+  classical
+  rw [sq_norm_eq_re_mul_star, star_sum, Finset.sum_mul_sum, re_sum]
+  exact Finset.sum_congr rfl (fun _ _ => re_sum _ _)
+
+/-- Paper §17.2 first step: the fiber-grouped second moment equals the sum of the pair
+kernel over pairs lying in a common fiber. -/
+theorem sum_sq_norm_grouped_eq_pairs {ι : Type*} [DecidableEq ι] (s : Finset ι) (h : ι → ℤ)
+    (a : ι → ℂ) :
+    ∑ k ∈ s.image h, ‖∑ q ∈ s.filter (fun q => h q = k), a q‖ ^ 2
+      = ∑ p ∈ s, ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re := by
+  classical
+  have h1 : ∑ k ∈ s.image h, ‖∑ q ∈ s.filter (fun q => h q = k), a q‖ ^ 2
+      = ∑ k ∈ s.image h, ∑ p ∈ s.filter (fun q => h q = k),
+          ∑ q ∈ s.filter (fun q => h q = k), (a p * star (a q)).re :=
+    Finset.sum_congr rfl (fun k _ => norm_sq_sum_eq_pairs _ _)
+  have h2 : ∑ k ∈ s.image h, ∑ p ∈ s.filter (fun q => h q = k),
+          ∑ q ∈ s.filter (fun q => h q = k), (a p * star (a q)).re
+      = ∑ k ∈ s.image h, ∑ p ∈ s.filter (fun q => h q = k),
+          ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re :=
+    Finset.sum_congr rfl (fun k _ => Finset.sum_congr rfl (fun p hp => by
+      rw [Finset.mem_filter] at hp
+      rw [hp.2]))
+  have h3 : ∑ k ∈ s.image h, ∑ p ∈ s.filter (fun q => h q = k),
+          ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re
+      = ∑ p ∈ s, ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re :=
+    sum_fiber s h (fun p => ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re)
+  exact h1.trans (h2.trans h3)
+
+/-- Diagonal / off-diagonal split of an unrestricted pair sum. -/
+theorem pair_sum_diag_offDiag {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ℂ) :
+    ∑ p ∈ s, ∑ q ∈ s, (a p * star (a q)).re
+      = (∑ p ∈ s, ‖a p‖ ^ 2) + ∑ p ∈ s, ∑ q ∈ s.filter (fun q => q ≠ p), (a p * star (a q)).re := by
+  classical
+  have h1 : ∀ p ∈ s, ∑ q ∈ s, (a p * star (a q)).re
+      = ‖a p‖ ^ 2 + ∑ q ∈ s.filter (fun q => q ≠ p), (a p * star (a q)).re := by
+    intro p hp
+    rw [← Finset.sum_erase_add s (fun q => (a p * star (a q)).re) hp,
+      ← Finset.filter_ne' s p, sq_norm_eq_re_mul_star (a p)]
+    exact add_comm _ _
+  rw [Finset.sum_congr rfl (fun p hp => h1 p hp), Finset.sum_add_distrib]
+
+/-- Paper §17.2: the pair sum of a single fiber splits into its diagonal part
+`Σ ‖a q‖²` and the off-diagonal part, which is the only place where cancellation can be
+used. Both pieces stay inside one fiber. -/
+theorem grouped_pairs_diag_offDiag {ι : Type*} [DecidableEq ι] (s : Finset ι) (h : ι → ℤ)
+    (a : ι → ℂ) :
+    ∑ p ∈ s, ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re
+      = (∑ p ∈ s, ‖a p‖ ^ 2)
+          + ∑ p ∈ s, ∑ q ∈ (s.filter (fun q => h q = h p)).filter (fun q => q ≠ p),
+              (a p * star (a q)).re := by
+  classical
+  have h1 : ∀ p ∈ s, ∑ q ∈ s.filter (fun q => h q = h p), (a p * star (a q)).re
+      = ‖a p‖ ^ 2
+          + ∑ q ∈ (s.filter (fun q => h q = h p)).filter (fun q => q ≠ p),
+              (a p * star (a q)).re := by
+    intro p hp
+    have hmem : p ∈ s.filter (fun q => h q = h p) := Finset.mem_filter.mpr ⟨hp, rfl⟩
+    rw [← Finset.sum_erase_add (s.filter (fun q => h q = h p))
+      (fun q => (a p * star (a q)).re) hmem,
+      ← Finset.filter_ne' (s.filter (fun q => h q = h p)) p, sq_norm_eq_re_mul_star (a p)]
+    exact add_comm _ _
+  rw [Finset.sum_congr rfl (fun p hp => h1 p hp), Finset.sum_add_distrib]
+
+/-- The Type-III pair summand: the `q`-summand of `fiberWeight31`. -/
+noncomputable def a31 (N : ℕ) (q : ℕ × ℕ) : ℂ :=
+  (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+
+private lemma fiberWeight31_eq_sum_a31 (N : ℕ) (k : ℤ) :
+    fiberWeight31 N k
+      = ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ) = k), a31 N q := rfl
+
+/-- The fiber-grouped Type-III second moment as an in-fiber pair sum. -/
+theorem fiber31_secondMoment_eq_groupedPairs (N : ℕ) :
+    ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2
+      = ∑ p ∈ convBox N,
+          ∑ q ∈ (convBox N).filter (fun q : ℕ × ℕ =>
+              (q.1 : ℤ) - (N : ℤ) = (p.1 : ℤ) - (N : ℤ)),
+            (a31 N p * star (a31 N q)).re := by
+  classical
+  rw [Finset.sum_congr rfl (fun k _ => congrArg (fun z : ℂ => ‖z‖ ^ 2)
+    (fiberWeight31_eq_sum_a31 N k))]
+  exact sum_sq_norm_grouped_eq_pairs (convBox N) _ _
+
+/-- Paper §17.2 decomposition of the Type-III second moment into a diagonal term
+`Σ_q ‖a31 N q‖²` and the off-diagonal term that must be saved by cancellation. -/
+theorem fiber31_secondMoment_diag_offDiag (N : ℕ) :
+    ∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2
+      = (∑ q ∈ convBox N, ‖a31 N q‖ ^ 2)
+          + ∑ p ∈ convBox N,
+              ∑ q ∈ ((convBox N).filter (fun q : ℕ × ℕ =>
+                    (q.1 : ℤ) - (N : ℤ) = (p.1 : ℤ) - (N : ℤ))).filter (fun q => q ≠ p),
+                  (a31 N p * star (a31 N q)).re := by
+  classical
+  rw [fiber31_secondMoment_eq_groupedPairs, grouped_pairs_diag_offDiag]
+
+/-- The off-diagonal Type-III term controls the second moment up to the diagonal mass:
+this is the exact shape of the obligation in paper §17.2. -/
+theorem fiber31_secondMoment_sub_diag_eq_offDiag (N : ℕ) :
+    (∑ k ∈ (convBox N).image (fun q : ℕ × ℕ => (q.1 : ℤ) - (N : ℤ)), ‖fiberWeight31 N k‖ ^ 2)
+        - ∑ q ∈ convBox N, ‖a31 N q‖ ^ 2
+      = ∑ p ∈ convBox N,
+          ∑ q ∈ ((convBox N).filter (fun q : ℕ × ℕ =>
+                (q.1 : ℤ) - (N : ℤ) = (p.1 : ℤ) - (N : ℤ))).filter (fun q => q ≠ p),
+              (a31 N p * star (a31 N q)).re := by
+  classical
+  rw [fiber31_secondMoment_diag_offDiag, add_sub_cancel_left]
+
 end Goldbach.TypeIReduction
