@@ -177,3 +177,24 @@ History: the package had 14 declared axioms up to round 109 (5 interface + 7 cla
 `perron_representation_axiom` (no proof consumers; only docstring mentions) was deleted, giving
 **14 -> 13**. Any older text in this file mentioning 15/16/17 axiom counts is historical book-keeping
 from earlier rounds and is superseded by this section.
+
+
+## Ported chain on top of origin/main (branch `perron-typei-on-main`, commit 2594402)
+
+`Goldbach/PerronTypeIReduction.lean` (§2a–§2n: the fibre-grouping / second-moment reduction of
+`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` and the *statement* of `Vmin_31_perron_axiom`) was
+replayed directly onto `a6216d6` and needs no adaptation: 1370 lines, `lake env lean` → 0 errors /
+0 warnings, `lake build` → *Build completed successfully (8801 jobs)*, 0 `sorry`.
+`#print axioms` for `Vmin_31_perron_stmt_from_secondMoment`, `Vmin_31_perron_stmt_from_totalMass` and
+`perron_obligations_from_second_moments` is `[propext, Classical.choice, Quot.sound]`, and
+`strong_goldbach_conjecture`'s dependency list is exactly the one `a6216d6` already had
+(`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom`, `pnt_effective`,
+`siegel_walfisz`, `Goldbach.VK.vinogradov_korobov_L_bound` + the 3 Lean axioms) — note that upstream's
+262 commits dropped `pnt_third_order` and `sum_log_sq_primes` from that chain, and the package now
+holds 9 `axiom` declarations instead of the 16 recorded in §2k–§2p.
+
+Why this chain transfers unchanged: it only uses `convBox`, `vaughanLambda3`, `e1Coeff`,
+`kappaComplex`, `VminComp`, `Cmin`, `CminComp`, `R1`, `majorArcs`, `minorArcIntegral` and `logN` — none
+of which are touched by the `paramP` vs `vaughanU` truncation-parameter choice analysed in §2p.  The
+older `vaughanU`-based Perron modules (`PerronCentered*`, `PerronCoefficient*`, `PerronProduct*`,
+`PerronD31` edits) stay on `perron-contour-synthesis` / `perron-rebase-attempt` pending that decision.
