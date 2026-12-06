@@ -2052,3 +2052,71 @@ An earlier append-time assertion of mine misfired because PTIR:3350 already cont
 whole file (the file was again left untouched by the failed script, as designed).
 
 Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`.
+
+## §2ppp - exact truncated-Perron term decomposition, unconditional (PTIR:4669-4689)
+
+Objective clause "independently construct the missing complex-analysis / Perron representation
+lemmas" was implemented as a *replacement* for what `perron_representation_axiom` used to assert, in
+the strongest honest form: an identity with **no** limit process, **no** residue theorem, **no**
+reference to any Perron axiom. New in `Goldbach/PerronTypeIReduction.lean`:
+
+- `perronNum_mul (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) (s : ℂ) : perronNum (a*b) s = perronNum a s * perronNum b s`
+  - the whole representation step rests on `(ab)^s = a^s b^s`, i.e. `Real.log_mul` + `Complex.exp_add`.
+- `dirPoly N a s = Σ_{1≤n≤N} a n · (1/n)^s`, `perronKernelSeg c T x = ∫_{-T}^{T} x^{c+it}/(c+it) dt`,
+  `perronTermSeg a c T y n = ∫_{-T}^{T} a n · (y/n)^{c+it}/(c+it) dt`.
+- `perronIntegral_eq_sum_kernel`, `perronTermSeg_eq_mul_kernel`, `perronIntegral_eq_kernel_sum`:
+  for **every** truncation height `T` and every `c ≠ 0`, `y > 0`,
+  `∫_{-T}^{T} (Σ_n a_n n^{-s}) y^s/s dt = Σ_n a_n · perronKernelSeg c T (y/n)` - an exact finite
+  identity, so the truncated Perron integral of a Dirichlet polynomial carries no error term and any
+  little-o bound on the kernel sum transfers verbatim.
+- `perronDecomp_sub_eq_zero`: the same statement as `LHS - RHS = 0`, ready for the `X_o` machinery.
+- `perronKernelSeg_eq_smul_perronVert : perronKernelSeg c T x = (-i) • _root_.perronVert x c T` and
+  `perronIntegral_eq_sum_perronVert`: the decomposition re-expressed in the *existing* repo
+  vocabulary (`perronVert` of `PerronContour.lean:80`), so it composes with the already-proved
+  `perronKernel_shift` / `tildeD31_phi_vertSegAsym_*` chain rather than living in isolation.
+
+Measured dependency sets (all seven new declarations):
+
+```
+'...perronNum_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'...perronIntegral_eq_sum_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'...perronTermSeg_eq_mul_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'...perronIntegral_eq_kernel_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'...perronDecomp_sub_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'...perronKernelSeg_eq_smul_perronVert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'...perronIntegral_eq_sum_perronVert' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+None touches `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, and none
+even needs `pnt_effective` / `siegel_walfisz` / `vinogradov_korobov_L_bound`. What this does *not*
+do: it does not evaluate the kernels, i.e. the step `perronKernelSeg c T (y/n) → 1_{n<y} + O(...)`
+(that is the residue/contour-shift content, still the open named gaps of §2mmm/§2lll).
+
+Corrections to earlier entries:
+- §2kkk recorded "rewriting the centered vertical integral as a single integral needs `c.re ≠ 0`;
+  `c ≠ 0` is not enough". That was wrong and is superseded: `hc : c ≠ 0` suffices, via
+  `congrArg Complex.re` plus `simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+  Complex.ofReal_re, Complex.ofReal_im, mul_zero, Complex.zero_re]` giving `c = 0`, a contradiction.
+  The proof is in `perronIntegral_eq_sum_kernel`'s `hzero`.
+
+Lean gotchas pinned by this section:
+- `Continuous.div_nonzero` does not exist here; use `Continuous.div hf hg (h₀ : ∀ x, g x ≠ 0)`
+  (`Mathlib/Topology/Algebra/GroupWithZero.lean:231`).
+- `Continuous.intervalIntegrable` leaves the measure as a metavar unless the endpoints are supplied
+  explicitly: write `(hcont i).intervalIntegrable (-T) T`.
+- `intervalIntegral.integral_finset_sum` is deprecated and demands the integrability hypothesis;
+  `intervalIntegral.integral_finsetSum` takes it as an explicit argument.
+- `intervalIntegral.integral_mul_left` is absent for ℂ coefficients; go through
+  `intervalIntegral.integral_smul` after `smul_eq_mul` (as a `funext` on the integrand).
+- **`∫ x in a..b, body` has extremely loose precedence**: in `(∫ t in a..b, f t) - s = 0` the `- s`
+  is absorbed into the integrand unless the integral is parenthesized. This silently made
+  `rw [perronIntegral_eq_kernel_sum]` "pattern not found" although the printed pattern and printed
+  target looked identical - the real goal was `∫ t, (F t - G) = 0`.
+- PTIR declares its own `private def perronVert (N : ℕ)` (PTIR:1764), which shadows the top-level
+  `perronVert` imported from `PerronContour.lean`; the bridge lemmas must use `_root_.perronVert`.
+  Code that only imports `PerronContour` (like `Check.lean`) does not show this - always re-check
+  inside the target file.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; the four
+Perron/Type-I axiom declarations remain verbatim at `Chapter19_ZeroResidual.lean:644,649`,
+`Chapter20b_TypeITargets.lean:264,268` and `PerronTypeIReduction.lean:16,17`.

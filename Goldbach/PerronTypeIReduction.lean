@@ -4573,4 +4573,117 @@ theorem strong_goldbach_of_named_gaps_all
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
   strong_goldbach_of_named_gaps_diagSlice hslice hmajor31 hd11 hm11 hc21 hm21 hcomp
 
+
+-- §2ppp : exact unconditional truncated-Perron term decomposition
+
+/-- `perronNum` is multiplicative in its base on nonzero reals: `(a·b)^s = a^s · b^s`. -/
+lemma perronNum_mul (a b : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) (s : ℂ) :
+    perronNum (a * b) s = perronNum a s * perronNum b s := by
+  unfold perronNum
+  rw [Real.log_mul ha hb]
+  push_cast
+  rw [mul_add, Complex.exp_add]
+
+/-- A finite Dirichlet polynomial `Σ_{n≤N} a_n n^{-s}`, written with `perronNum`. -/
+noncomputable def dirPoly (N : ℕ) (a : ℕ → ℂ) (s : ℂ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N, a n * perronNum (1 / (n : ℝ)) s
+
+/-- Scalar truncated Perron kernel of the base `x`: `∫_{-T}^{T} x^{c+it}/(c+it) dt`. -/
+noncomputable def perronKernelSeg (c T x : ℝ) : ℂ :=
+  ∫ t in (-T)..T, perronNum x (c + t * I) / (c + t * I)
+
+/-- The `n`-th term of the decomposed Perron integral, coefficient included. -/
+noncomputable def perronTermSeg (a : ℕ → ℂ) (c T y : ℝ) (n : ℕ) : ℂ :=
+  ∫ t in (-T)..T, a n * (perronNum (y / (n : ℝ)) (c + t * I) / (c + t * I))
+
+/-- **Truncated Perron decomposition, exact and unconditional.** For *every* truncation height `T`:
+`∫_{-T}^{T} (Σ_n a_n n^{-s}) · y^s / s dt = Σ_n ∫_{-T}^{T} a_n · (y/n)^s / s dt` along `s = c + it`.
+This is the representation content the axiom `perron_representation_axiom` used to assert for the
+finite `D31`-type series, obtained here with no limit process, no residue theorem and no axiom - only
+`y^s · n^{-s} = (y/n)^s` and linearity of the interval integral. -/
+theorem perronIntegral_eq_sum_kernel (N : ℕ) (a : ℕ → ℂ) (c T y : ℝ)
+    (hc : c ≠ 0) (hy : 0 < y) :
+    ∫ t in (-T)..T, dirPoly N a (c + t * I) * perronNum y (c + t * I) / (c + t * I)
+      = ∑ n ∈ Finset.Icc 1 N, perronTermSeg a c T y n := by
+  classical
+  have hpath : Continuous fun t : ℝ => (c : ℂ) + (t : ℂ) * I := by continuity
+  have hzero : ∀ t : ℝ, (c : ℂ) + (t : ℂ) * I ≠ 0 := by
+    intro t h
+    have := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+      Complex.ofReal_im, mul_zero, Complex.zero_re] at this
+    exact hc (by simpa using this)
+  have hint (t : ℝ) :
+      dirPoly N a (c + t * I) * perronNum y (c + t * I) / (c + t * I)
+        = ∑ n ∈ Finset.Icc 1 N, a n * (perronNum (y / (n : ℝ)) (c + t * I) / (c + t * I)) := by
+    unfold dirPoly
+    rw [Finset.sum_mul, Finset.sum_div]
+    refine Finset.sum_congr rfl (fun n hn => ?_)
+    have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+    have hn0 : (n : ℝ) ≠ 0 := by
+      exact_mod_cast (by omega : (n : ℕ) ≠ 0)
+    have hA : perronNum (1 / (n : ℝ)) (c + t * I) * perronNum y (c + t * I)
+        = perronNum (y / (n : ℝ)) (c + t * I) := by
+      rw [mul_comm, ← perronNum_mul y (1 / (n : ℝ)) (ne_of_gt hy) (one_div_ne_zero hn0)]
+      rw [show (y : ℝ) * (1 / (n : ℝ)) = y / (n : ℝ) by field_simp]
+    rw [mul_assoc, hA, mul_div_assoc]
+  have hdiv (i : ℕ) : Continuous fun x : ℝ =>
+      perronNum (y / (i : ℝ)) (c + x * I) / (c + x * I) :=
+    ((continuous_perronNum (y / (i : ℝ))).comp hpath).div hpath hzero
+  have hcont (i : ℕ) : Continuous fun x : ℝ =>
+      a i * (perronNum (y / (i : ℝ)) (c + x * I) / (c + x * I)) :=
+    continuous_const.mul (hdiv i)
+  have hint' (i : ℕ) :
+      IntervalIntegrable (fun x => a i * (perronNum (y / (i : ℝ)) (c + x * I) / (c + x * I)))
+        volume (-T) T :=
+    (hcont i).intervalIntegrable (-T) T
+  rw [intervalIntegral.integral_congr (fun t _ => hint t)]
+  rw [intervalIntegral.integral_finsetSum (fun i _ => hint' i)]
+  rfl
+
+/-- Each decomposed term is the coefficient times the scalar kernel at base `y / n`. -/
+theorem perronTermSeg_eq_mul_kernel (a : ℕ → ℂ) (c T y : ℝ) (n : ℕ) :
+    perronTermSeg a c T y n = a n * perronKernelSeg c T (y / n) := by
+  classical
+  unfold perronTermSeg perronKernelSeg
+  have h : (fun t : ℝ => a n * (perronNum (y / (n : ℝ)) (c + t * I) / (c + t * I)))
+      = (fun t : ℝ => (a n : ℂ) • (perronNum (y / (n : ℝ)) (c + t * I) / (c + t * I))) :=
+    funext fun t => smul_eq_mul _ _
+  rw [h, intervalIntegral.integral_smul, smul_eq_mul]
+
+/-- The decomposed Perron integral as a coefficient-weighted sum of scalar kernels. -/
+theorem perronIntegral_eq_kernel_sum (N : ℕ) (a : ℕ → ℂ) (c T y : ℝ) (hc : c ≠ 0) (hy : 0 < y) :
+    ∫ t in (-T)..T, dirPoly N a (c + t * I) * perronNum y (c + t * I) / (c + t * I)
+      = ∑ n ∈ Finset.Icc 1 N, a n * perronKernelSeg c T (y / n) := by
+  rw [perronIntegral_eq_sum_kernel N a c T y hc hy]
+  refine Finset.sum_congr rfl (fun n _ => perronTermSeg_eq_mul_kernel a c T y n)
+
+/-- **No-error form of the truncated Perron decomposition.** The difference between the truncated
+Perron integral of a finite Dirichlet polynomial and its term-by-term kernel sum is *identically*
+zero, so any little-o estimate proved for one transfers verbatim to the other. -/
+theorem perronDecomp_sub_eq_zero (N : ℕ) (a : ℕ → ℂ) (c T y : ℝ) (hc : c ≠ 0) (hy : 0 < y) :
+    (∫ t in (-T)..T, dirPoly N a (c + t * I) * perronNum y (c + t * I) / (c + t * I))
+      - ∑ n ∈ Finset.Icc 1 N, a n * perronKernelSeg c T (y / n) = 0 :=
+  sub_eq_zero.mpr (perronIntegral_eq_kernel_sum N a c T y hc hy)
+
+/-- The scalar kernel is the repo's vertical contour integral up to the factor `1/i`:
+`perronKernelSeg c T x = (-i) • perronVert x c T`. -/
+theorem perronKernelSeg_eq_smul_perronVert (c T x : ℝ) :
+    perronKernelSeg c T x = (-I : ℂ) • _root_.perronVert x c T := by
+  unfold perronKernelSeg _root_.perronVert perronKernel
+  rw [smul_smul]
+  rw [show ((-I : ℂ) * I) = 1 by rw [neg_mul, ← pow_two, Complex.I_sq, neg_neg], one_smul]
+
+/-- **The decomposition in the repo's own vocabulary:** the truncated Perron integral of a finite
+Dirichlet polynomial along `Re s = c` is exactly the sum of the vertical contour integrals of the
+rescaled kernels `perronVert (y/n) c T`, with no error term at all. -/
+theorem perronIntegral_eq_sum_perronVert (N : ℕ) (a : ℕ → ℂ) (c T y : ℝ)
+    (hc : c ≠ 0) (hy : 0 < y) :
+    (∫ t in (-T)..T, dirPoly N a (c + t * I) * perronNum y (c + t * I) / (c + t * I))
+      = ∑ n ∈ Finset.Icc 1 N, a n * ((-I : ℂ) • _root_.perronVert (y / n) c T) := by
+  rw [perronIntegral_eq_kernel_sum N a c T y hc hy]
+  refine Finset.sum_congr rfl (fun n _ => ?_)
+  rw [perronKernelSeg_eq_smul_perronVert]
+
+
 end Goldbach.TypeIReduction
