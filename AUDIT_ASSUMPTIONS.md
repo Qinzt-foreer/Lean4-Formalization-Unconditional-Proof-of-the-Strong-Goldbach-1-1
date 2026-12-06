@@ -1853,3 +1853,46 @@ Cauchy–Schwarz-only route to `v31MajorArc_o` (majorant diverges like `(1+log N
   `Σ_{p ∈ D31Idx N, p.1+p.2 = N} ‖D31Coeff N p‖` is the meaningful one; and since `convDiag N N` is
   known to need cancellation (it is the arithmetic shadow of the `(3,1)` target), an `ℓ¹` bound is at
   best a crude first approximation. Treat `convDiagL1_o` as a sufficient condition only.
+
+---
+
+## 2kkk - closing axiom ledger for this session (verified by grep, not by memory)
+
+**Repo-wide `axiom` declarations (only 7 exist; every other "axiom" hit is prose inside a
+block comment that wraps at column 0):**
+
+| declaration | file:line |
+|---|---|
+| `Vmin_11_o_of_NL` | `Goldbach/PerronTypeIReduction.lean:16` |
+| `Vmin_21_o_of_NL` | `Goldbach/PerronTypeIReduction.lean:17` |
+| `Vmin_31_perron_axiom` | `Goldbach/Chapter19_ZeroResidual.lean:644` |
+| `Cmin_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean:649` |
+| `pnt_effective` | `Goldbach/Literature.lean:206` |
+| `siegel_walfisz` | `Goldbach/Literature.lean:228` |
+| `vinogradov_korobov_L_bound` | `Goldbach/Chapter9a_VKUniform.lean:47` |
+
+**`perron_representation_axiom` is no longer an axiom.** `grep -rn "axiom perron_representation_axiom"`
+returns nothing repo-wide; the only remaining mentions are docstrings, and
+`Goldbach/Chapter18_PoleCancellation.lean:166-171` records that it was removed upstream
+("round 110") after an audit showed *no proof consumers* - the sharp `Vmin_31` route uses an
+explicit hypothesis `hperron`, and PR #17 supplies the real contour-shift machinery. Attribution:
+this closure is the PR author's, not this session's. So the first named target of tonight's
+objective is already satisfied in the tree.
+
+**Corrections to my own earlier notes (checked with `grep -rn "Vmin_31_perron"`):** the names I
+recorded as wrappers - `Vmin_31_perron`, `Vmin_31_perron_stmt`, `Vmin_31_perron_unnorm` - **do not
+exist**. The real PTIR declarations are `Vmin_31_perron_axiom_iff_spectral` (:712),
+`Vmin_31_perron_stmt_from_secondMoment` (:1289), `Vmin_31_perron_stmt_from_totalMass` (:1357),
+`Vmin_31_perron_stmt_from_Lambda3Mass` (:1582),
+`Vmin_31_perron_stmt_of_typeIII_secondMoment_o` (:1632). `Vmin_31_perron_axiom` is still a live
+assumption of `Goldbach.PerronRepresentation.perron_representation` (:47), which itself has no
+proof consumers (docstring mentions only) - a future round may be able to retire that theorem and,
+with it, the last Perron-adjacent use-site; the axiom must stay until then.
+
+**Failed probe, recorded so the next round does not repeat it.** The single-contour restatement of
+`centeredPerronVert` (`I * ∫_{-T}^{T} D31 N (c+it) * ((y^s - 1)/s) dt`) is *not* free: (a) the
+nonvanancing hypothesis must be `c.re ≠ 0` (equivalently `∀ t, (c:ℂ) + t*I ≠ 0`), **`c ≠ 0` is
+insufficient** - `c = I` kills it; (b) the continuity chain needs
+`Continuous.comp (differentiable_D31 N).continuous hpath` (there is no `continuous_D31`), and
+(c) `perronNum`'s first argument is `ℝ`, not `ℂ`. Judged cosmetic, so the remaining budget was spent
+on the ledger above instead of on a restatement.
