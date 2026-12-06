@@ -2760,4 +2760,81 @@ theorem Cmin_stmt_of_eight_and_major_and_small
     h12 h13 h21 h22 h23 h31 h32 h33 hsmall
 
 
+/-! ## §2oo: the Type-I axioms `Vmin_11_o_of_NL` and `Vmin_21_o_of_NL` cut into explicit pieces -/
+
+/-- `Vmin_11_stmt` is the statement of the axiom `Vmin_11_o_of_NL` (`Chapter20b:264`), named. -/
+abbrev Vmin_11_stmt : Prop :=
+  Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- `Vmin_21_stmt` is the statement of the axiom `Vmin_21_o_of_NL` (`Chapter20b:268`), named. -/
+abbrev Vmin_21_stmt : Prop :=
+  Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- `d11Diag_o` : the `(1,1)` whole-circle diagonal coefficient is `o(N / logN)`. -/
+noncomputable def d11Diag_o : Prop :=
+  Tendsto (fun N : ℕ => ‖(D11Diag N N : ℂ)‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- `v11MajorArc_o` : the major-arc integral of `F1·E1·e(−N·)` is `o(N / logN)`. -/
+noncomputable def v11MajorArc_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- **`Vmin_11_o_of_NL` cut in two** (Chapter 20b's reduction, in the named form). -/
+theorem Vmin_11_stmt_of_named (hconv : d11Diag_o) (hmajor : v11MajorArc_o) : Vmin_11_stmt :=
+  Vmin_11_of_conv_and_major hconv hmajor
+
+/-- **New (the `(2,1)` analogue of `VminComp_11_eq_integral01_sub_major`)**:
+`V_𝔪^{(2,1)} = ∫_{[0,1]} F2·E1·e(−N·) − ∫_𝔐 F2·E1·e(−N·)`. Unconditional. -/
+lemma VminComp_21_eq_integral01_sub_major (N : ℕ) :
+    VminComp (majorArcs N) N 2 1
+      = integral01 (fun α => F2 N α * E1 N α * e (-(N : ℝ) * α))
+        - ∫ α in majorArcs N, F2 N α * E1 N α * e (-(N : ℝ) * α) := by
+  classical
+  have hf : MeasureTheory.IntegrableOn (fun α : ℝ => F2 N α * E1 N α * e (-(N : ℝ) * α))
+      (Set.Icc (0 : ℝ) 1) := by
+    apply Continuous.integrableOn_Icc
+    unfold F2 E1 e
+    fun_prop
+  have hmaj : MeasurableSet (majorArcs N) := measurableSet_majorArcs N
+  have hsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1, hx.2.1⟩
+  unfold VminComp vaughanF_component vaughanE_component minorArcIntegral
+  simp only [if_neg (by norm_num : ¬((2 : ℕ) = 1)), if_true]
+  have hmid : (∫ x in (Set.Icc (0 : ℝ) 1) \ majorArcs N, F2 N x * E1 N x * e (-(N : ℝ) * x))
+      = (∫ x in Set.Icc (0 : ℝ) 1, F2 N x * E1 N x * e (-(N : ℝ) * x))
+        - (∫ x in majorArcs N, F2 N x * E1 N x * e (-(N : ℝ) * x)) := by
+    rw [MeasureTheory.setIntegral_sdiff hmaj hf hsub]
+  rw [hmid, integral01_eq_setIntegral]
+
+/-- `v21WholeCircle_o` : the whole-circle integral of `F2·E1·e(−N·)` is `o(N / logN)`. -/
+noncomputable def v21WholeCircle_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖integral01 (fun α => F2 N α * E1 N α * e (-(N : ℝ) * α))‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- `v21MajorArc_o` : the major-arc integral of `F2·E1·e(−N·)` is `o(N / logN)`. -/
+noncomputable def v21MajorArc_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖∫ α in majorArcs N, F2 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- **`Vmin_21_o_of_NL` cut in two**: the `(2,1)` target follows from the whole-circle and major-arc
+estimates. This is the first reduction of that axiom; previously it had no decomposition at all. -/
+theorem Vmin_21_stmt_of_wholecircle_and_major (hwhole : v21WholeCircle_o)
+    (hmajor : v21MajorArc_o) : Vmin_21_stmt := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+        ‖integral01 (fun α => F2 N α * E1 N α * e (-(N : ℝ) * α))‖ / ((N : ℝ) / logN N)
+          + ‖∫ α in majorArcs N, F2 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N))
+      atTop (𝓝 0) := by
+    simpa using hwhole.add hmajor
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  have hden : 0 ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  rw [VminComp_21_eq_integral01_sub_major N]
+  exact norm_sub_le _ _
+
+
 end Goldbach.TypeIReduction

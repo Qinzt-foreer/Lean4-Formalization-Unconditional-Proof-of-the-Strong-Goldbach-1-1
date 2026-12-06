@@ -1077,3 +1077,29 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
   `cminComp_o_1_1_of_major`、`Cmin_stmt_of_eight_and_major_and_small` 全部只依赖
   `[propext, Classical.choice, Quot.sound]` —— 即 C-侧归约链完全不碰解析公理。
 - 公理本身未被删除或修改，顶层 `strong_goldbach_conjecture` 的公理集合不变。
+
+## §2oo  Type-I 公理 `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL` 的显式拆分，2026-12-06
+
+在 `Goldbach/PerronTypeIReduction.lean` 追加 §2oo。
+
+命名（均为缺口 Prop，未证，原样保留）：`Vmin_11_stmt`、`Vmin_21_stmt`（与两条公理
+`Chapter20b_TypeITargets.lean:264/268` 的语句逐字相同）、`d11Diag_o`、`v11MajorArc_o`、
+`v21WholeCircle_o`、`v21MajorArc_o`。
+
+新增定理（已验证、无 sorry、不使用任何公理）：
+- `Vmin_11_stmt_of_named`：`d11Diag_o ∧ v11MajorArc_o ⟹ Vmin_11_stmt`（复用 Chapter20b 的
+  `Vmin_11_of_conv_and_major`，改写成命名形式）。
+- **`VminComp_21_eq_integral01_sub_major`（新证明）**：无条件恒等式
+  `V_𝔪^{(2,1)} = ∫_{[0,1]} F2·E1·e(−N·) − ∫_𝔐 F2·E1·e(−N·)`，
+  按 Chapter20b 中 `(1,1)` 版本的同一套证明骨架构造（`Continuous.integrableOn_Icc`、
+  `measurableSet_majorArcs`、`MeasureTheory.setIntegral_sdiff`、`integral01_eq_setIntegral`，
+  分量 `if` 用 `simp only [if_neg, if_true]` 归约）。
+- **`Vmin_21_stmt_of_wholecircle_and_major`（新归约）**：`v21WholeCircle_o ∧ v21MajorArc_o ⟹ Vmin_21_stmt`。
+  在此之前 `Vmin_21_o_of_NL` 在整个包里**没有任何拆分引理**（只有 `Vmin_21_target := Vmin_21_o_of_NL`），
+  现在它的内容被精确切成「整圆积分 = o(N/L)」与「主弧积分 = o(N/L)」两条显式估计。
+
+审计（实测）：`lake build` → `Build completed successfully (8801 jobs)`；`sorry` 计数仍为 1（文档注释）；
+`#print axioms`：`VminComp_21_eq_integral01_sub_major`、`Vmin_21_stmt_of_wholecircle_and_major`、
+`Vmin_11_stmt_of_named` 均只依赖 `[propext, Classical.choice, Quot.sound]`。
+四条顶层公理（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`）本身依旧保留、
+未被修改，顶层 `strong_goldbach_conjecture` 的公理集合不变。
