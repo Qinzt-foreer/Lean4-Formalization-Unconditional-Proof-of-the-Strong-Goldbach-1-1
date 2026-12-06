@@ -1896,3 +1896,45 @@ insufficient** - `c = I` kills it; (b) the continuity chain needs
 `Continuous.comp (differentiable_D31 N).continuous hpath` (there is no `continuous_D31`), and
 (c) `perronNum`'s first argument is `ℝ`, not `ℂ`. Judged cosmetic, so the remaining budget was spent
 on the ledger above instead of on a restatement.
+
+---
+
+## 2lll - contour-shift obligation moved onto the antidiagonal slice (commit pending)
+
+§2iii's `convDiagL1_o` asked for `ℓ¹` smallness of *every* coefficient in the `N × N` box, which is
+more than paper §19 ever uses (and plausibly false as stated: the box has `N²` entries). This
+section replaces it by the obligation on the single additive slice `p.1 + p.2 = N`, and *proves*
+that the replacement is a reduction:
+
+* `convDiag_eq_filter (N M)`: `convDiag N M = ∑ p ∈ (D31Idx N).filter (fun p => p.1 + p.2 = M),
+  D31Coeff N p` - the diagonal slice written as a filter sum, so the obligation is literally one
+  sum over `Λ₃(m)ρ(N-m)`-type terms.
+* `diagConvL1_o` : `Tendsto (Σ_{p∈box, p1+p2=N} ‖D31Coeff N p‖)/(N/logN N) → 0`.
+* `diagConvL1_of_boxL1 : convDiagL1_o → diagConvL1_o` - via
+  `Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset …)`, so the new target is **implied by**
+  the old one, i.e. weakly harder to prove, and the box version is no longer needed as a hypothesis.
+* `convDiag_o_of_diagConvL1` and `contourShift_o_of_diagConvL1` - combining the slice bound with the
+  already-unconditional Perron side `perronConvRight_o` (§2ggg) through `squeeze_zero_norm'`.
+* Assembly re-instantiated: `Vmin_31_perron_stmt_of_diagConvL1_and_major`,
+  `strong_goldbach_of_named_gaps_diagConv`.
+* Helper `logN_div_self_nonneg (N : ℕ) : 0 ≤ (N : ℝ) / logN N` - needed because `squeeze_zero` in
+  this Mathlib build takes **plain `∀ b`** hypotheses, not `∀ᶠ` ones (an earlier `filter_upwards`
+  version failed elaboration with `mp_mem (eventually_ge_atTop 1) ?m ∈ atTop`). The lemma is false
+  for real `x ∈ (0,1)` (`log x < 0`), so the `ℕ` case split on `Nat.eq_zero_or_pos` is essential:
+  `N = 0` gives `0 / logN 0 = 0 / 0 = 0`.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; `sorry` count in PTIR → `0`;
+`#print axioms` → `convDiag_eq_filter`, `diagConvL1_of_boxL1`, `convDiag_o_of_diagConvL1` depend on
+`[propext, Classical.choice, Quot.sound]` only; `contourShift_o_of_diagConvL1`,
+`Vmin_31_perron_stmt_of_diagConvL1_and_major`, `strong_goldbach_of_named_gaps_diagConv` add only
+`pnt_effective` (inherited through §2ggg's Perron side). None of `Vmin_31_perron_axiom`,
+`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` appears anywhere in these dependency sets, and
+all four are still declared verbatim (PTIR:16-17, Chapter19_ZeroResidual.lean:644,649).
+
+Dead ends recorded this section, so they are not retried: (a) a bijection-based one-dimensional
+form `convDiag N N = ∑_{m ∈ Icc 1 (N-1)} D31Coeff N (m, N-m)` was *attempted and abandoned* -
+`Finset.sum_bij'` leaves `AddCommMonoid ?m` stuck even under a `show`, and the `Finset.ext` +
+`image` route fails because `simp only [Finset.mem_image]` rewrites membership into `Quot.lift`
+form where `rcases`/`omega` cannot split the pair; the `filter` formulation is equivalent for the
+purpose of the reduction and compiles. (b) `Prod.mk.injEq.mp` is not a valid constant name
+(use `Prod.eq_iff_fst_eq_snd_eq` or `Prod.mk.injEq` as a simp lemma).

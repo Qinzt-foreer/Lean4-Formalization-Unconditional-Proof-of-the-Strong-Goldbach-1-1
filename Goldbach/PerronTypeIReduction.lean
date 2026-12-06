@@ -4313,4 +4313,105 @@ noncomputable def centeredPhiKernel (N : ℕ) (s : ℂ) : ℂ :=
       ((perronNum ((k : ℝ) + 1 / 2) s - perronNum ((k : ℝ) - 1 / 2) s) / s)
 
 
+/-! ## §2lll - the contour-shift obligation restricted to the antidiagonal slice
+
+§2iii turned `convDiag_o` into a whole-box `ℓ¹` bound `convDiagL1_o`. That is stronger than the
+paper needs - §19 only ever estimates the additive slice `Σ_{m+n=N}`. Here the obligation is
+restated on that slice alone (`diagConvL1_o`), and it is proved *weaker*: the box bound implies it
+(`diagConvL1_of_boxL1`), and it alone gives `contourShift_o` (`contourShift_o_of_diagConvL1`),
+combining with the unconditional Perron side of §2ggg. No axiom is used in this section. -/
+
+/-- The diagonal slice of `convDiag` as a filtered sum over the box. -/
+theorem convDiag_eq_filter (N M : ℕ) :
+    convDiag N M = ∑ p ∈ (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = M), D31Coeff N p := by
+  classical
+  rw [show convDiag N M = ∑ p ∈ D31Idx N, if p.1 + p.2 = M then D31Coeff N p else 0 from rfl,
+    ← Finset.sum_filter]
+
+/-- `diagConvL1_o` : the **antidiagonal** `ℓ¹` mass of the `D31` coefficients is `o(N / logN N)` -
+    a single additive-convolution slice, which is the shape paper §19 estimates. It replaces the
+    whole-box hypothesis `convDiagL1_o` of §2iii. -/
+noncomputable def diagConvL1_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      (∑ p ∈ (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = N), ‖D31Coeff N p‖)
+        / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+/-- **The new hypothesis is weaker than the old one**: the whole-box `ℓ¹` bound implies the
+    antidiagonal `ℓ¹` bound, since the antidiagonal is a subset of the box. Replacing
+    `convDiagL1_o` by `diagConvL1_o` is therefore a genuine reduction of the obligation. -/
+theorem logN_div_self_nonneg (N : ℕ) : (0 : ℝ) ≤ (N : ℝ) / logN N := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp [logN]
+  · exact div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+
+theorem diagConvL1_of_boxL1 (h : convDiagL1_o) : diagConvL1_o := by
+  classical
+  refine squeeze_zero (fun N => div_nonneg (Finset.sum_nonneg fun _ _ => norm_nonneg _)
+      (logN_div_self_nonneg N))
+    (fun N => div_le_div_of_nonneg_right
+      (Finset.sum_le_sum_of_subset_of_nonneg
+        (Finset.filter_subset (fun p : ℕ × ℕ => p.1 + p.2 = N) (D31Idx N))
+        fun _ _ _ => norm_nonneg _) (logN_div_self_nonneg N)) h
+
+/-- **The contour-shift gap stated on the antidiagonal only**: `diagConvL1_o` alone gives
+    `contourShift_o`, i.e. `convDiag N N - perronConvRight N = o(N / logN N)`. The Perron half is
+    already unconditional (§2ggg); no axiom is used here. -/
+theorem contourShift_o_of_diagConvL1 (h : diagConvL1_o) : contourShift_o := by
+  classical
+  unfold contourShift_o at ⊢
+  have hsum : Tendsto (fun N : ℕ =>
+      (∑ p ∈ (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = N), ‖D31Coeff N p‖)
+        / ((N : ℝ) / logN N)
+        + ‖perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa using h.add perronConvRight_o
+  refine squeeze_zero_norm' (f := fun N : ℕ =>
+      ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hb : ‖convDiag N N‖
+      ≤ ∑ p ∈ (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = N), ‖D31Coeff N p‖ := by
+    rw [convDiag_eq_filter]
+    exact norm_sum_le _ _
+  have h1 : ‖convDiag N N - perronConvRight N‖ ≤ ‖convDiag N N‖ + ‖perronConvRight N‖ :=
+    norm_sub_le _ _
+  have h2 : ‖convDiag N N‖ + ‖perronConvRight N‖
+      ≤ (∑ p ∈ (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = N), ‖D31Coeff N p‖)
+        + ‖perronConvRight N‖ := by
+    linarith
+  exact h1.trans h2
+/-- The hierarchy made explicit: the antidiagonal bound also gives `convDiag_o` directly, so
+    `diagConvL1_o` sits strictly between `convDiagL1_o` and the contour-shift obligation. -/
+theorem convDiag_o_of_diagConvL1 (h : diagConvL1_o) : convDiag_o := by
+  classical
+  unfold convDiag_o diagConvL1_o at *
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖convDiag N N‖ / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (logN_div_self_nonneg N))]
+  refine div_le_div_of_nonneg_right ?_ (logN_div_self_nonneg N)
+  rw [convDiag_eq_filter]
+  exact norm_sum_le _ _
+
+/-- **`(3,1)` Perron statement from the antidiagonal slice alone.** -/
+theorem Vmin_31_perron_stmt_of_diagConvL1_and_major (hdiag : diagConvL1_o)
+    (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_named_gaps (contourShift_o_of_diagConvL1 hdiag) hmajor
+
+/-- **Assembly on the antidiagonal hypothesis.** Six named arithmetic limits (one of them now a
+    single additive slice) give the odd Goldbach asymptotic; no Perron, Perron-representation,
+    `Cmin`, or Type-I/II whole-circle axiom is invoked. -/
+theorem strong_goldbach_of_named_gaps_diagConv
+    (hdiag : diagConvL1_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps_without_tail
+    (contourShift_o_of_diagConvL1 hdiag) hmajor31 hd11 hm11 hc21 hm21 hcomp
+
+
 end Goldbach.TypeIReduction
