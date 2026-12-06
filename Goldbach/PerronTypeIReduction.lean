@@ -5945,4 +5945,47 @@ theorem vertSegAsym_model_line_o_of_perronHSegNorm_o {c : ℝ} (hc : (2 : ℝ) <
     filter_upwards [eventually_ge_atTop 1] with N hN
     ring_nf
 
+--! §2aam  *Ordering the two remaining analytic gaps*.
+--! §2aaj named `perronHSegL1_o` (absolute value inside the horizontal integrals) and §2aal named
+--! `perronHSegNorm_o` (norm of the horizontal segment integrals).  This section proves the implication
+--! `perronHSegNorm_o_of_perronHSegL1_o`, so the contour-side target list is now *linearly ordered*:
+--! `perronHSegL1_o → perronHSegNorm_o → (every pole-free model line is o(N/logN))` by §2aal, and therefore
+--! discharging the single strongest gap `perronHSegL1_o` suffices for both routes.  Combined with §2ak this
+--! leaves exactly four gaps, of which one (`perronHSegL1_o`) is analytic and three are arithmetic
+--! (`convDiagL1Diag_o`, `endpointSum_o`, `d31ModelDiff_o`/`v31MajorArc_o`).
+
+
+/-- **The two named analytic gaps are ordered (§2aam)**: `perronHSegL1_o ⇒ perronHSegNorm_o`.  Pointwise the
+implication is just `‖∫ f‖ ≤ ∫ ‖f‖` (`norm_perronHSeg_le`, §2aaf) applied to both horizontal segments, after
+translating between the `horizSeg` and integral presentations; the squeeze then carries it to the quotient
+scale `N / logN`.  Hence the §2aaj route (`perronHSegL1_o`) is the *stronger* of the two contour-side targets,
+and §2aal's `perronHSegNorm_o` is the minimal one that still closes the model-line estimate.  No axiom used. -/
+theorem perronHSegNorm_o_of_perronHSegL1_o {c : ℝ} (hc : (2 : ℝ) < c)
+    (hev : ∀ᶠ N in atTop, c ≤ perronC N) (h : perronHSegL1_o c) : perronHSegNorm_o c := by
+  classical
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => (‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N)‖ + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N)‖) / ((N : ℝ) / logN N))
+      (a := fun N : ℕ => (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N) + (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)) ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1, hev] with N hN hcN
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (Nat.cast_nonneg N)
+        (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+    have hTOP : horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N) = (∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) := by simp only [horizSeg, Complex.ofReal_mul]
+    have hBOT : horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N) = (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)) := by simp only [horizSeg, Complex.ofReal_mul, Complex.ofReal_neg]
+    have hn1 : ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N)‖ ≤ (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) := by
+      have ht := norm_perronHSeg_le N hc hcN ((N : ℝ) * logN N)
+      simp only [Complex.ofReal_mul] at ht
+      rw [← hTOP] at ht
+      exact ht
+    have hn2 : ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N)‖ ≤ (∫ x : ℝ in c..perronC N, ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) := by
+      have hb := norm_perronHSeg_le N hc hcN (-((N : ℝ) * logN N))
+      simp only [Complex.ofReal_mul, Complex.ofReal_neg] at hb
+      rw [← hBOT] at hb
+      exact hb
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg
+      (add_nonneg (norm_nonneg _) (norm_nonneg _)) hden), ← add_div]
+    exact div_le_div_of_nonneg_right (add_le_add hn1 hn2) hden
+  · unfold perronHSegL1_o at h
+    exact h
+
 end Goldbach.TypeIReduction
