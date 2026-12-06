@@ -717,3 +717,44 @@ kernel exists. That is the first thing to test next: try
 `Σ_j ‖κ(N,j)‖·‖smoothDiffCoeff N (N+j)‖ = o(N / log N)`（论文 Prop. 18.4b 的量级，无相消），
 即得 `smoothLayer_o`，从而（§2bb）得到 `Vmin_31_perron_axiom` 的语句。
 证明只用 `Finset.norm_sum_le` 与 `norm_mul`。验证：`lake env lean` 0 error、`sorry` 0。
+
+### §2dd — κ-加权对角层的成对展开（新增已证引理，无假设）
+
+（`namespace Goldbach.TypeIReduction`）新增**定理**
+
+```lean
+theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
+    ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat)
+      = ∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p
+```
+
+证明路线（纯有限组合重排，不涉及任何解析估计）：
+`unfold convDiag` → `Finset.mul_sum` / `mul_ite` → `Finset.sum_comm` 交换
+`Σ_j Σ_{(m,n)}` → 逐点把筛条件 `(p.1+p.2 : ℕ) = ((N:ℤ)+j).toNat` 化成
+`((p.1:ℤ)+(p.2:ℤ)) − N = j`（用 `Int.toNat_of_nonneg` 与 `Int.ofNat_inj`）→
+`← Finset.sum_filter` + 纤维单点集 `Finset.ext` → `Finset.sum_singleton`。
+
+意义：`smoothLayer_o`（§2bb/§2cc，与公理 `Vmin_31_perron_axiom` 的语句等价）中的对角项
+`Σ_j κ(N,j)·convDiag N (N+j)` 现在可以写成论文 §18.4b 的**成对系数和**
+`Σ_{(m,n) ∈ D31Idx N} κ(N, m+n−N)·D31Coeff N (m,n)`，即余项估计的指标集已从
+`ℤ`-区间换回 `(m,n)` 对；这为后续把 `smoothDiffCoeff` 的估计逐对展开做好了形式化准备。
+
+实测（本文件所在提交）：
+- `lake env lean Goldbach/PerronTypeIReduction.lean` → 0 error；`sorry` 计数 0（整棵 `Goldbach/` 亦为 0）。
+- `lake build` → `Build completed successfully (8801 jobs)`。
+- `#print axioms kappa_sum_convDiag_eq_pair_sum` → `[propext, Classical.choice, Quot.sound]`
+  （**完全不依赖任何数论公理**）。
+- 顶层 `#print axioms strong_goldbach_conjecture` 输出：
+  'strong_goldbach_conjecture' depends on axioms: [Cmin_o_of_N,
+   Vmin_11_o_of_NL,
+   Vmin_21_o_of_NL,
+   Vmin_31_perron_axiom,
+   pnt_effective,
+   propext,
+   siegel_walfisz,
+   Classical.choice,
+   Quot.sound,
+   Goldbach.VK.vinogradov_korobov_L_bound]
+
+结论：§2dd 是**新证明的结构引理**；`Vmin_31_perron_axiom` 与其它未证明公理**原样保留、未删除、未削弱**。

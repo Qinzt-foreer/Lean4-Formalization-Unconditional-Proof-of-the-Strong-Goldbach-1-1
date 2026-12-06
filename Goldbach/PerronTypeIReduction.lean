@@ -1990,4 +1990,56 @@ theorem smoothLayer_o_of_sum_norm_o (h : Tendsto (fun N : ℕ =>
             ‖(kappa N j : ℂ)‖ * ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ :=
         Finset.sum_congr rfl (fun j _ => norm_mul _ _)
 
+
+/--  §2dd：κ-加权对角层的**成对展开**（论文 §18.4b 的系数侧对象）：
+    `Σ_j κ(N,j)·convDiag N (N+j) = Σ_{(m,n) ∈ D31Idx N} κ(N, m+n−N)·D31Coeff N (m,n)`。
+    这把公理等价命题 `smoothLayer_o` 的求和指标完全换到 `D31Idx`（成对 `(m,n)`）上。 -/
+theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
+    ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat)
+      = ∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p := by
+  classical
+  have hidx : D31Idx N = (Finset.Icc 1 N).product (Finset.Icc 1 N) := rfl
+  have hJ : ∀ p ∈ D31Idx N,
+      ((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ) ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) := by
+    intro p hp
+    obtain ⟨ha, hb⟩ := Finset.mem_product.mp (hp : p ∈ (Finset.Icc 1 N).product (Finset.Icc 1 N))
+    rw [Finset.mem_Icc] at ha hb ⊢
+    have h1 : (1 : ℤ) ≤ (p.1 : ℤ) ∧ (p.1 : ℤ) ≤ (N : ℤ) :=
+      ⟨by exact_mod_cast ha.1, by exact_mod_cast ha.2⟩
+    have h2 : (1 : ℤ) ≤ (p.2 : ℤ) ∧ (p.2 : ℤ) ≤ (N : ℤ) :=
+      ⟨by exact_mod_cast hb.1, by exact_mod_cast hb.2⟩
+    omega
+  unfold convDiag
+  simp only [Finset.mul_sum, mul_ite, mul_zero]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro p hp
+  have hcond : ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      ((p.1 + p.2 : ℕ) = ((N : ℤ) + j).toNat) ↔
+        (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ) = j) := by
+    intro j hj
+    rw [Finset.mem_Icc] at hj
+    have hto : (((N : ℤ) + j).toNat : ℤ) = (N : ℤ) + j :=
+      Int.toNat_of_nonneg
+        (by
+          have hn : (2 : ℤ) ≤ (N : ℤ) := by exact_mod_cast hN
+          linarith [hj.1] : (0 : ℤ) ≤ (N : ℤ) + j)
+    rw [← Int.ofNat_inj, hto]
+    constructor
+    · intro h; push_cast at h ⊢; linarith
+    · intro h; push_cast at h ⊢; linarith
+  have hfilt : (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).filter
+      (fun j => (p.1 + p.2 : ℕ) = ((N : ℤ) + j).toNat)
+      = {((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)} := by
+    apply Finset.ext
+    intro j
+    simp only [Finset.mem_filter, Finset.mem_singleton]
+    constructor
+    · intro h; exact ((hcond j h.1).1 h.2).symm
+    · intro h
+      have hjIcc : j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) := by rw [h]; exact hJ p hp
+      exact ⟨hjIcc, (hcond j hjIcc).2 h.symm⟩
+  rw [← Finset.sum_filter, hfilt, Finset.sum_singleton]
+
 end Goldbach.TypeIReduction
