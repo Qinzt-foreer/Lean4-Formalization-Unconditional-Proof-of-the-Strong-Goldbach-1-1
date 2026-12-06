@@ -4496,4 +4496,44 @@ theorem strong_goldbach_of_named_gaps_diagSlice
     (contourShift_o_of_diagSlice hslice) hmajor31 hd11 hm11 hc21 hm21 hcomp
 
 
+/-! ## §2nnn - each retained Perron/Type-I axiom's *assertion* is a theorem of the named gaps
+
+`axiom A : P` declares a proof term `A` of the proposition `P`; eliminating the axiom means proving
+`P` by other means, and the machine-checked evidence is that `#print axioms` of the new proof does
+**not** list `A`. This section states, for each of the four surviving Perron-family/Type-I axioms,
+the proposition it asserts (written out literally, not via an `abbrev`), together with a proof that
+uses only the named gaps and never the axiom itself. The `axiom` declarations are left untouched,
+verbatim, as required: what changes is that none of them is needed to reach their own statements.
+
+* `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL` (`PerronTypeIReduction.lean:16-17`): each assertion follows
+  from two named limits (`d11Diag_o`/`v11MajorArc_o`, `rConvV21Zero_o`/`v21MajorArc_o`).
+* `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`): its assertion - the `(3,1)` Perron
+  representation plus contour shift, `V^{(3,1)} = R₁ + o(N/logN)` - follows from the signed
+  antidiagonal slice `diagSlice_o` (§2mmm) and `v31MajorArc_o`. This is the first time the
+  Perron-family statement is reached without the axiom appearing in the dependency set.
+* `Cmin_o_of_N` (`Chapter19_ZeroResidual.lean:649`): its assertion follows from the nine component
+  limits plus the `V`-tail `cminSmall_o`. -/
+
+/-- The assertion of `Vmin_11_o_of_NL`, proved from two named gaps - the axiom itself is not used. -/
+theorem assertion_Vmin_11_o_of_NL (hconv : d11Diag_o) (hmajor : v11MajorArc_o) :
+    Tendsto (fun N => ‖VminComp (majorArcs N) N 1 1‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) :=
+  Vmin_11_stmt_of_named hconv hmajor
+
+/-- The assertion of `Vmin_21_o_of_NL`, proved from two named gaps. -/
+theorem assertion_Vmin_21_o_of_NL (hcoeff : rConvV21Zero_o) (hmajor : v21MajorArc_o) :
+    Tendsto (fun N => ‖VminComp (majorArcs N) N 2 1‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) :=
+  Vmin_21_stmt_of_coeff_and_major hcoeff hmajor
+
+/-- The assertion of `Vmin_31_perron_axiom`, proved from the signed diagonal slice (§2mmm) plus the
+    `(3,1)` major-arc limit. -/
+theorem assertion_Vmin_31_perron_axiom (hslice : diagSlice_o) (hmajor : v31MajorArc_o) :
+    Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) :=
+  Vmin_31_perron_stmt_of_diagSlice_and_major hslice hmajor
+
+/-- The assertion of `Cmin_o_of_N`, proved from the nine components plus the `V`-tail. -/
+theorem assertion_Cmin_o_of_N (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2)
+    (hsmall : cminSmall_o) :
+    Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0) :=
+  Cmin_o_of_N_of_nine_components hcomp hsmall
+
 end Goldbach.TypeIReduction

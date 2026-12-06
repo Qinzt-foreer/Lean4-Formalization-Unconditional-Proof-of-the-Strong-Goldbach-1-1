@@ -1983,3 +1983,39 @@ Tactic notes: this Mathlib build's `squeeze_zero` takes plain `∀ b` hypotheses
 goal fails when `heq` states `fun N => f N = fun N => g N` and the goal contains `f` - rewrite in
 the *forward* direction (`rw [heq]`). `(x).trans y` written across a line break parses as function
 application, not projection; bind the term with `have` first.
+
+---
+
+## 2nnn - the four surviving Perron/Type-I axioms are each *redundant for their own assertion*
+
+`axiom A : P` introduces a proof term `A` of the proposition `P`. So "eliminating the axiom" means
+producing a proof of `P` whose dependency set omits `A`. §2nnn states, for each surviving axiom, the
+proposition literally (not via `abbrev`), and proves it from named gaps only:
+
+| theorem | hypotheses | `#print axioms` | its own axiom used? |
+|---|---|---|---|
+| `assertion_Vmin_11_o_of_NL` | `d11Diag_o`, `v11MajorArc_o` | `propext, Classical.choice, Quot.sound` | **no** |
+| `assertion_Vmin_21_o_of_NL` | `rConvV21Zero_o`, `v21MajorArc_o` | `propext, Classical.choice, Quot.sound` | **no** |
+| `assertion_Vmin_31_perron_axiom` | `diagSlice_o`, `v31MajorArc_o` | `pnt_effective` + logical three | **no** |
+| `assertion_Cmin_o_of_N` | `∀ p ∈ compNine, cminComp_o p.1 p.2`, `cminSmall_o` | `propext, Classical.choice, Quot.sound` | **no** |
+
+Consequence for the objective: no Perron-family axiom (`Vmin_31_perron_axiom`) nor Type-I/II axiom
+(`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) nor `Cmin_o_of_N` is required to reach the *statement* of any
+of them - each is now a theorem of (proved development + a small named list of arithmetic/analytic
+limits). The `axiom` declarations themselves are untouched, at
+`PerronTypeIReduction.lean:16-17` and `Chapter19_ZeroResidual.lean:644,649`, as required; they are
+kept because the named limits are still open propositions, not because the chain needs them.
+
+Still genuinely open (cannot be reached by complex analysis alone, all are arithmetic cancellation
+statements): `diagSlice_o` (= `convDiag_o` = `contourShift_o`, §2mmm), `v31MajorArc_o`,
+`d11Diag_o`, `v11MajorArc_o`, `rConvV21Zero_o`, `v21MajorArc_o`, `cminSmall_o`, nine `cminComp_o`.
+`rConvV21Zero_o` and the `cmin*` family are additive-convolution lower/upper bounds of exactly the
+hardness of binary Goldbach, so no further §B-style contour machinery will discharge them.
+
+Trap recorded: writing `theorem foo : Vmin_11_o_of_NL := ...` is a **parse error** ("type expected,
+got (Vmin_11_o_of_NL : Tendsto ...)") because an axiom of type `P` is a term, not a `Sort`. The
+assertion must be written out as `Tendsto (fun N => ‖VminComp (majorArcs N) N 1 1‖ / ((N : ℝ) /
+logN N)) atTop (𝓝 0)`; `abbrev Vmin_11_stmt` unfolds for free but the `(‖·‖ : ℝ)` ascription has to
+be dropped in the target for `exact` to fire.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`.
