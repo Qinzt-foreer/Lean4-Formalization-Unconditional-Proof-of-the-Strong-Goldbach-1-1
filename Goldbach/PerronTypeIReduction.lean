@@ -2216,4 +2216,84 @@ theorem pairZre_o_of_Vmin_31_perron_stmt
   pairZre_o_of_pairResidual_o (pairResidual_o_of_smoothLayer_o
     (smoothLayer_of_Vmin_31_perron_stmt h))
 
+/-! ## §2hh: the `κ` weights are harmless in norm (`‖κ‖ ≤ 1`) -/
+
+/-- The complex norm of the real coefficient `κ(N,j)` is at most `1`: it is the real part of
+`kappaComplex N j`, whose norm is `≤ 1` because `minorArcs N ⊆ [0,1]`. -/
+lemma norm_kappaCast_le_one (N : ℕ) (j : ℤ) : ‖(kappa N j : ℂ)‖ ≤ 1 := by
+  rw [Complex.norm_real, Real.norm_eq_abs, ← kappaComplex_re]
+  exact (Complex.abs_re_le_norm _).trans (norm_kappaComplex_le_one N j)
+
+/-- Multiplication by `κ` does not increase the norm. -/
+lemma norm_kappaCast_mul_le (N : ℕ) (j : ℤ) (x : ℂ) : ‖(kappa N j : ℂ) * x‖ ≤ ‖x‖ := by
+  rw [norm_mul]
+  exact mul_le_of_le_one_left (norm_nonneg _) (norm_kappaCast_le_one N j)
+
+/-- **`κ`-free sufficient condition for `pairResidual_o`**: since `‖κ‖ ≤ 1`, the *unweighted* `ℓ¹`
+bound already implies that the residual is `o(N/L)`. This sharpens §2ff and localises the
+obstruction: the triangle-inequality route gains nothing from the `κ` smoothing, and would have to
+show `Σ_{(m,n)} ‖Λ₃(m)·ρ_n‖ = o(N/L)` outright (with `D31Coeff = Λ₃·ρ`, `PerronD31.lean:29`). The only
+`ℓ¹` input in the repository is the *weighted* bound `D31_coeff_norm_sum_inv_sq_le`
+(`Σ ‖D31Coeff N p‖·(m+n)⁻² ≤ 64·log⁴ N`, `PerronD31.lean:50`), which is far from strong enough to
+give `o(N/L)` unweighted. The cancellation inside `pairZre_o` is therefore unavoidable. -/
+theorem pairResidual_o_of_noKappa_sum_norm_o (h : Tendsto (fun N : ℕ =>
+      ((∑ p ∈ D31Idx N, ‖D31Coeff N p‖)
+        + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖zeroResidueCoeff N (((N : ℤ) + j).toNat)‖
+        + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖epsilonMPole N (((N : ℤ) + j).toNat)‖)
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) : pairResidual_o := by
+  refine pairResidual_o_of_sum_norm_o (squeeze_zero_norm'
+    (f := fun N : ℕ =>
+      ((∑ p ∈ D31Idx N, ‖(kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p‖
+        + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)‖
+        + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖))
+      / ((N : ℝ) / logN N)) ?_ h)
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  filter_upwards [hden] with N hden
+  have hnum : ∀ M : ℕ, 0 ≤
+      ((∑ p ∈ D31Idx M, ‖(kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (M : ℤ)) : ℂ) * D31Coeff M p‖
+        + ∑ j ∈ Finset.Icc ((2 : ℤ) - (M : ℤ)) (M : ℤ),
+            ‖(kappa N j : ℂ) * zeroResidueCoeff M (((M : ℤ) + j).toNat)‖)
+        + ∑ j ∈ Finset.Icc ((2 : ℤ) - (M : ℤ)) (M : ℤ),
+            ‖(kappa N j : ℂ) * epsilonMPole M (((M : ℤ) + j).toNat)‖) := by
+    intro M
+    positivity
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (hnum N) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h1 : ∑ p ∈ D31Idx N, ‖(kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p‖
+      ≤ ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ := by
+    refine Finset.sum_le_sum (fun p _ => norm_kappaCast_mul_le N _ _)
+  have h2 : ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)‖
+      ≤ ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ := by
+    refine Finset.sum_le_sum (fun j _ => norm_kappaCast_mul_le N _ _)
+  have h3 : ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖
+      ≤ ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖epsilonMPole N (((N : ℤ) + j).toNat)‖ := by
+    refine Finset.sum_le_sum (fun j _ => norm_kappaCast_mul_le N _ _)
+  linarith
+
+/-- The `κ`-free `ℓ¹` condition implies `pairZre_o` (hence, by §2gg, the statement of
+`Vmin_31_perron_axiom`). -/
+theorem pairZre_o_of_noKappa_sum_norm_o
+    (h : Tendsto (fun N : ℕ =>
+        ((∑ p ∈ D31Idx N, ‖D31Coeff N p‖)
+          + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖zeroResidueCoeff N (((N : ℤ) + j).toNat)‖
+          + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖epsilonMPole N (((N : ℤ) + j).toNat)‖)
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) : pairZre_o :=
+  pairZre_o_of_pairResidual_o (pairResidual_o_of_noKappa_sum_norm_o h)
+
+/-- **End-to-end reduction of `Vmin_31_perron_axiom` to one explicit coefficient bound**: the
+`κ`-free `ℓ¹` estimate above already gives the full `o(N/L)` statement of the axiom, with no use of
+the axiom itself. -/
+theorem Vmin_31_perron_of_noKappa_sum_norm_o
+    (h : Tendsto (fun N : ℕ =>
+        ((∑ p ∈ D31Idx N, ‖D31Coeff N p‖)
+          + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖zeroResidueCoeff N (((N : ℤ) + j).toNat)‖
+          + ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖epsilonMPole N (((N : ℤ) + j).toNat)‖)
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+      Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) :=
+  Vmin_31_perron_of_pairZre_o (pairZre_o_of_noKappa_sum_norm_o h)
+
 end Goldbach.TypeIReduction

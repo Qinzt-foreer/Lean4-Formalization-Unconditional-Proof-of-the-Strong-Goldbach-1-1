@@ -858,3 +858,34 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 实测：`lake build` → `Build completed successfully (8801 jobs)`；全树 `sorry` = 0；
 `#print axioms pairZre_o_of_Vmin_31_perron_stmt` → 'Goldbach.TypeIReduction.pairZre_o_of_Vmin_31_perron_stmt' depends on axioms: [pnt_effective, propext, Classical.choice, Quot.sound] 
 （不使用 `Vmin_31_perron_axiom`）。顶层公理集合仍未变动。
+
+---
+
+## §2hh κ 权在模下无关紧要（`‖κ‖ ≤ 1`）——"无相消"路线被排除
+
+追加于 `Goldbach/PerronTypeIReduction.lean`（namespace `Goldbach.TypeIReduction`，+80 行）：
+
+1. `norm_kappaCast_le_one (N j) : ‖(kappa N j : ℂ)‖ ≤ 1`
+   —— 由 `Complex.norm_real`、`Real.norm_eq_abs`、`kappaComplex_re`、`Complex.abs_re_le_norm`
+   与 `norm_kappaComplex_le_one`（`Chapter14_Vaughan.lean:1578`，证明只用 `minorArcs N ⊆ [0,1]`）合成，
+   不依赖任何未证假设。
+2. `norm_kappaCast_mul_le`：`‖(κ : ℂ) * x‖ ≤ ‖x‖`。
+3. `pairResidual_o_of_noKappa_sum_norm_o`：**去掉 κ** 的充分条件 —— 若
+   `Σ_{(m,n)∈D31Idx N} ‖D31Coeff N (m,n)‖ + Σ_j ‖zeroResidueCoeff N (N+j)‖ + Σ_j ‖epsilonMPole N (N+j)‖ = o(N/log N)`
+   则 `pairResidual_o`。
+4. 推论链：`pairZre_o_of_noKappa_sum_norm_o`、`Vmin_31_perron_of_noKappa_sum_norm_o`
+   （后者直接产出 `Vmin_31_perron_axiom` 的语句，且**不引用**该公理）。
+
+意义（负结果，有证据）：因为 `‖κ‖ ≤ 1`，三角不等式路线**完全用不到 κ 平滑**——加权条件与不加权
+条件等价（不加权严格更强）。而仓库里唯一的 D31 系数 ℓ¹ 输入是**带权**的
+`D31_coeff_norm_sum_inv_sq_le`：`Σ ‖D31Coeff N p‖·(m+n)⁻² ≤ 64·log⁴ N`（`PerronD31.lean:50`）；
+`D31Coeff N (m,n) = vaughanLambda3 N m * rhoWeight N n`（`PerronD31.lean:29`），去权后总量级为
+`~ N·polylog`，远大于所需的 `o(N/log N)`。故"逐点界 ⇒ 求和"这条路线已被排除，缺口只能在
+`pairZre_o` 的双和层面靠**主项相消**（论文 §19.5）解决。
+
+实测：`lake build` → `Build completed successfully (8801 jobs)`；
+项级 `sorry` = 0（`grep -rn "sorry" Goldbach/*.lean` 仅命中 `Chapter19_ZeroResidual.lean:577` 文档注释一处）；
+`#print axioms Goldbach.TypeIReduction.pairResidual_o_of_noKappa_sum_norm_o` → `[propext, Classical.choice, Quot.sound]`；
+`#print axioms Goldbach.TypeIReduction.Vmin_31_perron_of_noKappa_sum_norm_o` →
+`[pnt_effective, propext, Classical.choice, Quot.sound]`（**不含** `Vmin_31_perron_axiom`）。
+顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
