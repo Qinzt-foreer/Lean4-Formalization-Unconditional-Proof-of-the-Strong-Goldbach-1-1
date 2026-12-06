@@ -3497,4 +3497,98 @@ theorem strong_goldbach_of_named_gaps_and_L2 (hshift : contourShift_o) (hmajor31
     (cminSmall_o_of_smallTailL2 hsmall)
 
 
+
+/-- **§2xx(1) — explicit `L²` mass of the `V`-tail.**  `Fsmall N` has at most
+`Nat.ceil (√(arcCutoff N)) + 1` nonzero Fourier coefficients (those `n ≤ √(arcCutoff N) = vaughanV N`),
+each of size `≤ logN N` by `vonMangoldt_le_log`; hence `‖F_s‖₂² ≤ (√(arcCutoff N) + 2)·(logN N)²`.
+Since `arcCutoff N ≤ exp (1 + √(log N))` this is subpolynomial in `N`. -/
+lemma L2normSq_Fsmall_le (N : ℕ) (hN : 1 < N) :
+    L2normSq (Fsmall N)
+      ≤ ((Nat.ceil (Real.sqrt (arcCutoff N)) + 1 : ℕ) : ℝ) * (logN N) ^ 2 := by
+  classical
+  rw [L2normSq_Fsmall_eq]
+  set M := Nat.ceil (Real.sqrt (arcCutoff N)) with hM
+  have hlogN : 0 ≤ logN N := (logN_pos N hN).le
+  have hsub : ((Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ)))
+      ⊆ Finset.range (M + 1) := by
+    intro n hn
+    rw [Finset.mem_filter, Finset.mem_range] at hn
+    rw [Finset.mem_range]
+    have hv : vaughanV N = Real.sqrt (arcCutoff N) := rfl
+    have hle : (n : ℝ) ≤ vaughanV N := not_lt.mp hn.2
+    rw [hv] at hle
+    have : (n : ℝ) ≤ (M : ℝ) := le_trans hle (Nat.le_ceil _)
+    have hnm : n ≤ M := by exact_mod_cast this
+    exact Nat.lt_of_le_of_lt hnm (Nat.lt_succ_self M)
+  have hterm (n : ℕ) (hn : n ∈ Finset.range (N + 1)) :
+      ‖(vonMangoldt n : ℂ)‖ ^ 2 ≤ (logN N) ^ 2 := by
+    have hΛ : (vonMangoldt n : ℝ) ≤ logN N := by
+      rcases Nat.eq_zero_or_pos n with h0 | hpos
+      · subst h0
+        simp only [vonMangoldt]
+        norm_num
+        exact hlogN
+      · calc (vonMangoldt n : ℝ) ≤ Real.log (n : ℝ) := vonMangoldt_le_log n
+          _ ≤ Real.log (N : ℝ) :=
+              Real.log_le_log (by positivity) (by
+                rw [Finset.mem_range] at hn
+                exact_mod_cast Nat.le_of_lt_succ hn)
+          _ = logN N := rfl
+    have hn2 : 0 ≤ vonMangoldt n := vonMangoldt_nonneg n
+    have hnrm : ‖(vonMangoldt n : ℂ)‖ = vonMangoldt n := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hn2]
+    rw [hnrm]
+    nlinarith
+  calc ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ)),
+        ‖(vonMangoldt n : ℂ)‖ ^ 2
+      ≤ ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ)), (logN N) ^ 2 := by
+          apply Finset.sum_le_sum
+          intro n hn
+          rw [Finset.mem_filter] at hn
+          exact hterm n hn.1
+      _ = ((Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ))).card * (logN N) ^ 2 := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ((M + 1 : ℕ) : ℝ) * (logN N) ^ 2 :=
+          mul_le_mul_of_nonneg_right
+            (by exact_mod_cast (Finset.card_le_card hsub).trans (le_of_eq (Finset.card_range (M + 1))))
+            (pow_nonneg hlogN 2)
+
+/-- **Named gap (tail, form 1).**  The combined `L²` estimate obtained from `CminSmall_norm_le`
+after distributing the denominator: this is `smallTailL2_o` with `add_div` pushed inside. -/
+noncomputable def fsmallL2_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+        * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)
+        + L2normSq (Fsmall N) / (N : ℝ)) atTop (𝓝 0)
+
+/-- `smallTailL2_o` is just `fsmallL2_o` with the denominator distributed. -/
+theorem smallTailL2_o_of_fsmallL2_o (h : fsmallL2_o) : smallTailL2_o := by
+  classical
+  have heq : (fun N : ℕ =>
+      (2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+        * Real.sqrt (L2normSq (Fsmall N))) + L2normSq (Fsmall N)) / (N : ℝ))
+      =ᶠ[Filter.atTop] fun N : ℕ =>
+        2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+          * Real.sqrt (L2normSq (Fsmall N))) / (N : ℝ)
+          + L2normSq (Fsmall N) / (N : ℝ) := by
+    filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+    rw [add_div]
+  exact h.congr' heq.symm
+
+/-- The `V`-tail gap named as the two-factor `L²` statement: combined with the nine component bounds
+this is the whole content of `Cmin_o_of_N`, and no Perron/Type-I axiom is involved. -/
+theorem Cmin_stmt_of_components_and_fsmallL2
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : fsmallL2_o) : Cmin_stmt :=
+  Cmin_stmt_of_components_and_smallTail hcomp (smallTailL2_o_of_fsmallL2_o hsmall)
+
+/-- **Main theorem via fifteen named explicit estimates**, the tail gap now stated as an `L²` bound.
+No `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom` is used. -/
+theorem strong_goldbach_of_named_gaps_and_fsmallL2 (hshift : contourShift_o)
+    (hmajor31 : v31MajorArc_o) (hd11 : d11Diag_o) (hm11 : v11MajorArc_o)
+    (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : fsmallL2_o) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps hshift hmajor31 hd11 hm11 hc21 hm21 hcomp
+    (cminSmall_o_of_smallTailL2 (smallTailL2_o_of_fsmallL2_o hsmall))
+
 end Goldbach.TypeIReduction

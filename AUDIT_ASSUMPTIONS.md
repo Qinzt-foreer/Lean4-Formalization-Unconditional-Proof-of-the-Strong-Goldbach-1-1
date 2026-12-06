@@ -1350,3 +1350,33 @@ change, plus one new `import Goldbach.Chapter22_FinalAssembly` line at the top o
 `Λ n ≤ log n`（`Chapter11`/`Chapter5` 已有）+ `arcCutoff_le_exp_one_add_sqrt_log`（`Chapter9:683`）
 即得次多项式；(b) `L2normSq (F−F_s)` 的 `O(N log^k N)` 上界——`Chapter15:465`
 `L2normSq_vaughanF_component_le_N` 型估计可组合。两项都证完才能真正删除 `Cmin_o_of_N`。
+
+## §2xx — `V`-尾的显式 `L²` 质量估计与最终命名缺口（2026-12-06）
+
+`lake build` → `Build completed successfully (8801 jobs)`，项级 `sorry` = 0。四条公理
+（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`）依旧原样声明。
+
+新增于 `Goldbach/PerronTypeIReduction.lean`：
+
+1. `L2normSq_Fsmall_le`：**真正的解析估计**（不是缺口）。`Fsmall N` 的频谱只支撑在
+   `n ≤ vaughanV N = √(arcCutoff N)`，故
+   `L2normSq (Fsmall N) ≤ (Nat.ceil √(arcCutoff N) + 1) · (logN N)²`。
+   证明用 §2vv 的 Parseval 恒等式 `L2normSq_Fsmall_eq` + `vonMangoldt_le_log` +
+   `vonMangoldt_nonneg` + `Finset.card_le_card`。结合 `arcCutoff_le_exp_one_add_sqrt_log`
+   （`Chapter9:683`）可知右端是 `exp(√(log N)/2)·polylog N`，即次多项式 —— 这正是论文 §17
+   中"`V`-尾比任何 `N` 的幂都小"的形式化。
+2. 命名缺口 `fsmallL2_o`：把 `smallTailL2_o` 的分母分配进两项
+   `2√(L2(F−F_s))·√(L2 F_s)/N + L2 F_s/N → 0`。
+3. `smallTailL2_o_of_fsmallL2_o`（`add_div` + `Tendsto.congr'`），于是
+   `fsmallL2_o → cminSmall_o → Cmin_stmt` 链条打通：`Cmin_stmt_of_components_and_fsmallL2`、
+   `strong_goldbach_of_named_gaps_and_fsmallL2`。
+
+实测 `#print axioms`：三条新定理均为 `[propext, Classical.choice, Quot.sound]`（主定理那条为
+`[pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound]` + 逻辑公理），均不含四条 Perron/Type-I 公理。
+
+下一轮把 `fsmallL2_o` 拆成两条可各自独立证明的显式 `L²` 陈述（本轮已验证过推导路径，但因预算未落地）：
+(a) `∃ C, ∀ᶠ N, L2normSq (λ α => F N α − Fsmall N α) ≤ C·N` —— 由
+`F_eq_F1_add_F2_add_F3_add_small` 与 `Chapter15` 的 `L2normSq_F1_le_N / F2_le_N / F3_le_N` 加 Minkowski；
+(b) `Tendsto (λ N => L2normSq (Fsmall N)/√N) → 0` —— 由 1. 加
+`arcCutoff_le_exp_one_add_sqrt_log` 与 `tendsto_exp_div_pow_atTop`（`Mathlib/Analysis/SpecialFunctions/Exp.lean:248`）。
+两者合起来才能真正删除 `Cmin_o_of_N`。
