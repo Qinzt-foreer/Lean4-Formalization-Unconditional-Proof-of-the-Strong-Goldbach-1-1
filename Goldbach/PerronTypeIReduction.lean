@@ -6412,4 +6412,174 @@ theorem perronHSegNorm_o_two : perronHSegNorm_o 2 := by
   filter_upwards [eventually_ge_atTop 1] with N hN
   rw [add_div]
 
+
+/-- **§2aap**: the model abscissa.  Since `tildeD31 N` has a pole at `s = 2`
+(`tildeD31_pole_free` concludes `z ≠ 2`) and `perronC N ↓ 2`, no *fixed* abscissa lies strictly
+between `2` and `perronC N` eventually; the model line is therefore taken at the moving abscissa
+`modelAbscissa N = (2 + perronC N) / 2`, which satisfies `2 < modelAbscissa N ≤ perronC N` and
+descends to `2`. -/
+noncomputable def modelAbscissa (N : ℕ) : ℝ := (2 + perronC N) / 2
+
+lemma logN_gt_one_of_three (N : ℕ) (hN : 3 ≤ N) : (1 : ℝ) < logN N := by
+  unfold logN
+  have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  linarith [Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3, Real.log_three_gt_d9]
+
+lemma perronC_gt_two_of_three (N : ℕ) (hN : 3 ≤ N) : (2 : ℝ) < perronC N := by
+  have h1lt := logN_gt_one_of_three N hN
+  unfold perronC
+  exact lt_add_of_pos_right 2 (div_pos (Real.log_pos h1lt) (by linarith))
+
+lemma modelAbscissa_gt_two (N : ℕ) (hN : 3 ≤ N) : (2 : ℝ) < modelAbscissa N := by
+  unfold modelAbscissa
+  linarith [perronC_gt_two_of_three N hN]
+
+lemma modelAbscissa_le_perronC (N : ℕ) (hN : 3 ≤ N) : modelAbscissa N ≤ perronC N := by
+  unfold modelAbscissa
+  linarith [perronC_gt_two_of_three N hN]
+
+/-- The two horizontal segments over the *moving* pole-free strip
+`[modelAbscissa N, perronC N]` are `O(paramP N * logN N ^ 3)` unconditionally. -/
+lemma hseg_model_bound_eventually :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+          (modelAbscissa N) (perronC N)‖
+          ≤ (3 / 2 : ℝ) * horizontalAsymConst * paramP N * logN N ^ 3 ∧
+      ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+          (modelAbscissa N) (perronC N)‖
+          ≤ (3 / 2 : ℝ) * horizontalAsymConst * paramP N * logN N ^ 3 := by
+  have hc : ∀ᶠ N : ℕ in atTop,
+      perronC N ≤ 3 ∧
+        ((2 * (N : ℝ)) ^ (perronC N - 1) ≤ (2 * (N : ℝ)) * logN N ^ 2 ∧ 3 ≤ N) := by
+    simpa only [and_assoc] using
+      (perronC_le_three_eventually.and perronC_rpow_bound_eventually).and (eventually_ge_atTop 3)
+  filter_upwards [hc, horizontal_height_eventually, horizontal_coeff_bound_eventually,
+    eventually_two_mul_paramP_sq_lt] with N hc hheight hcoeff hP
+  rcases hc with ⟨hc3, hrpow, hN⟩
+  rcases hheight with ⟨hL1, hhN, hzero⟩
+  rcases hcoeff with ⟨hc1, hc2, hc4, hg⟩
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by linarith
+  have hnonneg : (0 : ℝ) ≤ (N : ℝ) * logN N := mul_nonneg hNpos.le hLpos.le
+  have hcz : (0 : ℝ) ≤ modelAbscissa N := by linarith [modelAbscissa_gt_two N hN]
+  have hcb : modelAbscissa N ≤ perronC N := modelAbscissa_le_perronC N hN
+  refine ⟨horizontal_perronC_bound_of_abs_height_left N hcz hcb hN (by linarith : (1 : ℝ) ≤ logN N)
+      (mul_ne_zero hNpos.ne' hLpos.ne')
+      (by rw [abs_of_nonneg hnonneg])
+      (by rw [abs_of_nonneg hnonneg]; exact hhN)
+      hzero
+      (fun ρ hρ => by
+        have hi := (hzero ρ hρ).1
+        linarith [le_abs_self ρ.im, hi, hNpos, hhN]) hc1 hc2 hc4 hP.le hc3 hrpow,
+    horizontal_perronC_bound_of_abs_height_left N hcz hcb hN (by linarith : (1 : ℝ) ≤ logN N)
+      (neg_ne_zero.mpr (mul_ne_zero hNpos.ne' hLpos.ne'))
+      (by rw [abs_neg, abs_of_nonneg hnonneg])
+      (by rw [abs_neg, abs_of_nonneg hnonneg]; exact hhN)
+      hzero
+      (fun ρ hρ => by
+        have hi := (hzero ρ hρ).1
+        have hli : -ρ.im ≤ |ρ.im| := by rw [← abs_neg ρ.im]; exact le_abs_self _
+        linarith [hli, hi, hNpos, hhN]) hc1 hc2 hc4 hP.le hc3 hrpow⟩
+
+lemma hseg_model_pos_tendsto_div_NL :
+    Tendsto (fun N : ℕ =>
+      ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+          (modelAbscissa N) (perronC N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  apply squeeze_zero' ?_ _
+    (by simpa using tendsto_paramP_log4_div_N.const_mul ((3 / 2 : ℝ) * horizontalAsymConst))
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    apply div_nonneg (norm_nonneg _)
+    apply div_nonneg (Nat.cast_nonneg N)
+    unfold logN
+    exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+  filter_upwards [hseg_model_bound_eventually, eventually_ge_atTop 3] with N hp hN
+  have hNpos : 0 < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1 : ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith [Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3, Real.log_three_gt_d9]
+  have hden : 0 < (N : ℝ) / logN N := div_pos hNpos (by linarith)
+  calc
+    _ ≤ ((3 / 2 : ℝ) * horizontalAsymConst * paramP N * logN N ^ 3)
+        / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hp.1 hden.le
+    _ = (3 / 2 : ℝ) * horizontalAsymConst * (paramP N * logN N ^ 4 / (N : ℝ)) := by
+      field_simp [hNpos.ne', (by linarith : logN N ≠ 0)]
+
+lemma hseg_model_neg_tendsto_div_NL :
+    Tendsto (fun N : ℕ =>
+      ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+          (modelAbscissa N) (perronC N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  apply squeeze_zero' ?_ _
+    (by simpa using tendsto_paramP_log4_div_N.const_mul ((3 / 2 : ℝ) * horizontalAsymConst))
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    apply div_nonneg (norm_nonneg _)
+    apply div_nonneg (Nat.cast_nonneg N)
+    unfold logN
+    exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+  filter_upwards [hseg_model_bound_eventually, eventually_ge_atTop 3] with N hp hN
+  have hNpos : 0 < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1 : ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith [Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3, Real.log_three_gt_d9]
+  have hden : 0 < (N : ℝ) / logN N := div_pos hNpos (by linarith)
+  calc
+    _ ≤ ((3 / 2 : ℝ) * horizontalAsymConst * paramP N * logN N ^ 3)
+        / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hp.2 hden.le
+    _ = (3 / 2 : ℝ) * horizontalAsymConst * (paramP N * logN N ^ 4 / (N : ℝ)) := by
+      field_simp [hNpos.ne', (by linarith : logN N ≠ 0)]
+
+lemma hseg_model_sum_tendsto :
+    Tendsto (fun N : ℕ =>
+      (‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+          (modelAbscissa N) (perronC N)‖ +
+        ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+          (modelAbscissa N) (perronC N)‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have h := hseg_model_pos_tendsto_div_NL.add hseg_model_neg_tendsto_div_NL
+  refine Tendsto.congr' ?_ (by simpa using h)
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  rw [add_div]
+
+/-- **§2aap: the model vertical line is `o(N / logN)`, unconditionally.**  With the contour-side
+machinery already in place (`perronConvRight_o` and the moving-abscissa line-shift sandwich of
+§2aaj/§2aal applied at `modelAbscissa N`), the vertical segment of the moved contour at the model
+abscissa contributes `o(N / logN)` as a *theorem*: no Perron-side hypothesis remains. -/
+theorem modelVertSegAsym_o :
+    Tendsto (fun N : ℕ =>
+      ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (modelAbscissa N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (modelAbscissa N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N))
+      (a := fun N : ℕ =>
+        (‖perronConvRight N‖ * (2 * Real.pi)
+          + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+              (modelAbscissa N) (perronC N)‖
+          + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+              (modelAbscissa N) (perronC N)‖) / ((N : ℝ) / logN N)) ?_ ?_
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (Nat.cast_nonneg N)
+        (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+    exact div_le_div_of_nonneg_right
+      (norm_vertSegAsym_model_line_le_horizSeg N (modelAbscissa_gt_two N hN)
+        (modelAbscissa_le_perronC N hN)) hden
+  · have hp : Tendsto (fun N : ℕ =>
+        ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
+        perronConvRight_o.const_mul (2 * Real.pi)
+    have hsum : Tendsto (fun N : ℕ =>
+        ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)
+          + (‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N)
+              (modelAbscissa N) (perronC N)‖
+            + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N))
+                (modelAbscissa N) (perronC N)‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      simpa using hp.add hseg_model_sum_tendsto
+    refine hsum.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    ring_nf
 end Goldbach.TypeIReduction
