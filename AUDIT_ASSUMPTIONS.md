@@ -2774,7 +2774,7 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 
 ---
 
-## §2aal 尝试（**未入库**）：把三明治改写成 `horizSeg` 范数形式
+## §2aal 阶段（commit `c3a3c3a`）：把三明治改写成 `horizSeg` 范数形式（已入库）
 
 ### 动机（为什么这一步本来值得做）
 `perronHSegL1_o`（§2aaj 的具名缺口）要求**积分内部取模**的 `L¹` 质量，而 PerronD31 现有的衰减引理
@@ -2805,3 +2805,23 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 ### 状态
 仓库 HEAD = `1126fd6`（文档）/`24b4c0a`（§2ak 代码）；`lake build` = 8801 jobs 通过，PTIR `sorry` = 0，
 7 条真实公理逐字保留，未 push、未建 PR；未跟踪文件仍为约定的 4 个（含本次的 `Check.lean` 诊断片段）。
+
+### 更新：§2aal 已实现并入库（`c3a3c3a`）
+先前记录的失败点已被定位并绕过，新增三条（`lake build` = 8801 jobs，`sorry` = 0）：
+- `norm_vertSegAsym_model_line_le_horizSeg`：`‖模型竖线(c)‖ ≤ ‖perronConvRight N‖·2π + ‖horizSeg(+T)‖ + ‖horizSeg(−T)‖`
+- `perronHSegNorm_o (c)`：**比 `perronHSegL1_o` 更弱**的具名缺口（积分内不取模），且形状与既有衰减引理一致
+- `vertSegAsym_model_line_o_of_perronHSegNorm_o`：结合已证的 `perronConvRight_o` ⇒ 任意固定无极点 abscissa 的模型竖线为 `o(N/logN)`
+
+依赖实测：`norm_vertSegAsym_model_line_le_horizSeg` = `[propext, Classical.choice, Quot.sound]`；
+闭包定理额外含 `pnt_effective`（只因经由 `perronConvRight_o`）。
+
+### 真正的失败原因与解法（供后续复用）
+1. **方向错误**：桥接等式应写成 `horizSeg … = ∫ …`（左简右繁），再用 `rw [← hBridge] at h` 把假设里的积分项**收拢**成 `horizSeg`；先前写成 `∫ = horizSeg` 再 `rw [← …]` 方向相反导致失配。
+2. **不要对含 `fun s => tildeD31 N s * residuePhi N s` 的 `horizSeg` 项直接使用 `norm_sub_le A B`**——Lean 会把 lambda 绑定变量误推成 `s : ℂ → ℂ` 而报 `application type mismatch`。解法：先对**积分形式**做 `norm_sub_le TOP BOT`，再把 `← hTOP, ← hBOT` 同时 `rw` 进该假设与主假设，最后 `linarith`。
+3. `squeeze_zero_norm'` 的上界函数直接取**未拆分的商** `(P + A + B) / d`，即可一步 `div_le_div_of_nonneg_right`；其与 `Tendsto.add` 产生的 `P/d + (A + B)/d` 形状之间用 `filter_upwards [eventually_ge_atTop 1]` + `ring_nf` 桥接；`Tendsto.add` 的 `𝓝 (0 + 0)` 仍需 `by simpa using …`。
+
+### 下一个具体解析目标（已缩到最小）
+证明 `perronHSegNorm_o c`（`2 < c`）：只需把 `horizontal_perronC_bound_of_abs_height`
+（PerronD31.lean:6573）的**下端点从 0 一般化**——其界 `≤ (3/2)·horizontalAsymConst·paramP N·logN³` 里对 `a`
+的唯一依赖是 `horizSeg_tildeD31_phi_norm_le`（:3924）中的因子 `(b − a)` 与 `‖·‖/(h − im ρ)` 项，
+取 `b = perronC N`、`a = c > 2` 时 `(b − a) ≤ 1` 反而优于 `a = 0` 的 `≤ 3`。该一般化不引入任何新公理。
