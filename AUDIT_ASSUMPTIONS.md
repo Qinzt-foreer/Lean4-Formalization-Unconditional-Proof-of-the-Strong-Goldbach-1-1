@@ -1718,3 +1718,37 @@ Consequences, stated carefully:
 4. The single remaining Perron-side obstruction for the `(3,1)` component is therefore exactly
    `centeredPerronPhi_R1_o` (`‖centeredPerronAlt N − R1 N‖ = o(N / logN N)`, PTIR:1914): the
    **residue/contour-move** side, i.e. paper §18.4b–§19.2, not a truncation or norm estimate.
+
+## §2ggg (2026-12-06): the moved line is `o(N / logN N)` unconditionally — `contourShift_o` is now purely arithmetic
+
+New theorems in `Goldbach/PerronTypeIReduction.lean` (file now 4240 lines), sorry-free, and measured
+by `#print axioms` to depend only on `[pnt_effective, propext, Classical.choice, Quot.sound]`:
+
+* `perronConvRight_sub_R1_o` : `‖perronConvRight N − R1 N‖ / (N / logN N) → 0`. Obtained by noticing
+  that the conclusion of `PerronD31.lean:7056
+  tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL` is *definitionally* `perronConvRight N`
+  (`rfl` after unfolding), and that its only hypothesis — all nontrivial zeros in the **open** strip —
+  is the proved `Chapter19_ZeroResidual.lean:582 zeta_zeros_critical_strip` (not an axiom).
+* `perronConvRight_o` : `‖perronConvRight N‖ / (N / logN N) → 0`, chaining the above with
+  `Chapter19_ZeroResidual.lean:694 R1_target_unconditional` by the triangle inequality
+  (`squeeze_zero_norm'` + `div_le_div_of_nonneg_right` + `norm_add_le` on `(x − y) + y`).
+  This is the contour-move output itself: the Perron integral on the moved abscissa `perronC N`
+  is negligible at the target scale, with **no** Perron/Type-I axiom in scope.
+* `convDiag_o` (new named gap) : `‖convDiag N N‖ = o(N / logN N)` — a finite arithmetic statement
+  (`convDiag N N = Σ_{(a,b) ∈ D31Idx N, a+b = N} D31Coeff N (a,b)`, `Chapter19b_V31Major.lean:291`),
+  containing no kernel, no integral, no complex analysis.
+* `contourShift_o_of_convDiag_o` : `convDiag_o → contourShift_o`. Since the moved line is already
+  `o(N / logN N)` unconditionally, the whole Perron/contour half of `contourShift_o` is closed; the
+  gap that was standing in for the analytic content of `Vmin_31_perron_axiom` now reduces to the
+  single arithmetic diagonal estimate `convDiag_o`.
+
+Net effect on the Perron ledger: of `contourShift_o`'s two former analytic inputs
+(`perronTruncDiag_o`, `d31ModelDiff_o`), the contour-move half is now a theorem and the truncation
+half is bypassed; the remaining obstruction for the `(3,1)` component is arithmetic
+(`convDiag_o`) plus the residue-side identification `centeredPerronPhi_R1_o` (PTIR:1914).
+
+Integrity at this commit: `lake build` → `Build completed successfully (8801 jobs)`; `sorry` in
+`PerronTypeIReduction.lean` = 0; real axiom declarations unchanged (note `grep -c "^axiom "` also
+matches docstring lines that happen to begin with the word "axiom" — the verified count of actual
+`axiom X :` declarations remains 7 in this file, and all five Perron/Type-I axioms are still
+declared verbatim).

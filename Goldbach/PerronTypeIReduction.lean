@@ -4165,4 +4165,70 @@ target for `v31MajorArc_o` is the *major-arc-restricted* mean value of `F3` (or 
 expansion), not a sharper `L²` bound. -/
 
 
+/-! ## §2ggg: the moved line is `o(N / logN)` unconditionally; `contourShift_o` becomes arithmetic -/
+
+/-- **The moved-line (contour-shifted) Perron term equals `R1` up to `o(N / logN N)`**. The
+integrand-and-contour expression in the conclusion of
+`PerronD31.lean:7056 tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL` is *definitionally*
+`perronConvRight N`, and its only hypothesis `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` is the proved
+`Chapter19_ZeroResidual.lean:582 zeta_zeros_critical_strip`. So this is unconditional: no Perron
+axiom is used. -/
+theorem perronConvRight_sub_R1_o :
+    Tendsto (fun N : ℕ => ‖perronConvRight N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have h := tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL zeta_zeros_critical_strip
+  refine h.congr (fun _ => ?_)
+  rfl
+
+/-- **Unconditional**: the moved vertical line contributes `o(N / logN N)`, i.e. the contour-shifted
+Perron integral on the abscissa `perronC N` is negligible at the target scale. Combine
+`perronConvRight_sub_R1_o` with `Chapter19_ZeroResidual.lean:694 R1_target_unconditional`. -/
+theorem perronConvRight_o :
+    Tendsto (fun N : ℕ => ‖perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hsub : Tendsto (fun N : ℕ => ‖perronConvRight N - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := perronConvRight_sub_R1_o
+  have hR : Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+    R1_target_unconditional
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖perronConvRight N - R1 N‖ / ((N : ℝ) / logN N)
+        + ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa using hsub.add hR
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖perronConvRight N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h := norm_add_le (perronConvRight N - R1 N) (R1 N)
+  have hsum2 : (perronConvRight N - R1 N) + R1 N = perronConvRight N := by abel
+  rwa [hsum2] at h
+
+/-- `convDiag_o`: the purely *arithmetic* diagonal claim `convDiag N N = o(N / logN N)`, i.e. the
+`(3,1)` double-convolution coefficient at the diagonal `M = N` is negligible. No contour, no kernel,
+no complex analysis: `convDiag N N` is the finite sum
+`Σ_{(a,b) ∈ D31Idx N, a + b = N} D31Coeff N (a,b)`. -/
+noncomputable def convDiag_o : Prop :=
+  Tendsto (fun N : ℕ => ‖convDiag N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **The contour move is finished; only the arithmetic diagonal is left.** Since the moved line is
+`o(N / logN N)` by `perronConvRight_o` (unconditional, §2ggg above), `contourShift_o` — the gap that
+was standing in for `Vmin_31_perron_axiom`'s analytic content — follows from the single arithmetic
+statement `convDiag_o`. The Perron/complex-analytic side of `contourShift_o` therefore no longer
+carries an open hypothesis. -/
+theorem contourShift_o_of_convDiag_o (h : convDiag_o) : contourShift_o := by
+  classical
+  unfold contourShift_o
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖convDiag N N‖ / ((N : ℝ) / logN N) + ‖perronConvRight N‖ / ((N : ℝ) / logN N))
+      atTop (𝓝 0) := by
+    simpa using h.add perronConvRight_o
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  exact div_le_div_of_nonneg_right (norm_sub_le _ _) hden
+
+
 end Goldbach.TypeIReduction
