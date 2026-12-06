@@ -3012,7 +3012,7 @@ Perron/Type-I 目标公理**。
 
 ## §2aaq — 移动围道四条边整体 `o(N / logN)`（commit 见 `git log`，PTIR 末尾）
 
-新增定理 `Goldbach.TypeIReduction.contourTake_edges_o`（实际名 `contourMove_edges_o`）：矩形围道
+新增定理 `Goldbach.TypeIReduction.contourMove_edges_o`：矩形围道
 
 ```
 Re s = modelAbscissa N  ↔  Re s = perronC N,   Im s = ± N · logN N
