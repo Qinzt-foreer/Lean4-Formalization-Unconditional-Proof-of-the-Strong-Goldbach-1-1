@@ -997,3 +997,50 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 实测：`lake build` → `Build completed successfully (8801 jobs)`；项级 `sorry` = 0；
 `#print axioms` 两条定理均为 `[propext, Classical.choice, Quot.sound]`（**不含任何解析公理**）；
 顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
+
+## §2mm  Perron 桥的二段拆分（truncation + model/shift），2026-12-06
+
+在 `Goldbach/PerronTypeIReduction.lean`（namespace `Goldbach.TypeIReduction`）追加 §2mm，把 §2kk 命名的
+`perronConvBridge_o` 精确拆成两条可分别攻关的命名 Prop，并证明其中一条可归约到**纯显式数值估计**。
+
+新增定义（均为 Prop，未证，原样保留为缺口）：
+- `endpointSum_o`：`(Σ p ∈ D31Idx N, ‖D31Coeff N p‖·(perronEndpointError 3 (N·logN N) ((N+1/2)/(m+n)) + perronEndpointError 3 (N·logN N) ((N−1/2)/(m+n)))) = o(N/logN)`。
+  `perronEndpointError c T y` 是定义级式子 `if y = 1 then 2·arctan(c/T) else 2·(exp(c·log y)/|log y|/T)`
+  （`PerronContour.lean:1184`），所以这条缺口不含任何复分析隐藏内容，只是 `vaughanLambda3`、`rhoWeight`
+  的一个 ℓ¹ 型和估计。
+- `perronTruncDiag_o`：`‖convDiag N N − perronConvCentered N‖ = o(N/logN)`，其中
+  `perronConvCentered N = centeredPerronVert N N 3 (N·logN N)/(2πi)`（真实 Dirichlet 级数 `D31` 的有限高度中心 Perron 积分）。
+- `d31ModelDiff_o`：`‖perronConvCentered N − perronConvRight N‖ = o(N/logN)`，其中 `perronConvRight N` 是
+  §2kk 里 `tildeD31·residuePhi` 在移动后直线 `Re = perronC N` 上的积分项。这条承载解析延拓/零点free区域/留数
+  计算，即论文 §15–§17 的内容。
+
+新增定理（全部已验证、无 sorry、不使用任何 Perron/Type-I 公理）：
+- `vaughanLambda3_zero`、`rhoWeight_zero`、`D31Coeff_eq_zero_of_le_zero`：边界指标 `m = 0` 或 `n = 0` 时
+  `D31Coeff N (m,n) = 0`（用 `vaughanU_pos`、`Nat.Prime 0 = False`）。
+- `convDiagRange_eq_convDiag (N) (hN : 1 ≤ N)`：`Vmin_31_of_convAnd_major` 里出现的
+  `Σ m ∈ range(N+1), Σ n ∈ range(N+1), (if m+n=N then D31Coeff N (m,n) else 0)` **恒等于** `convDiag N N`
+  （`Finset.sum_subset` + 零边界项）。至此 Perron 桥的算术端可以自由选择两种写法。
+- `centeredPerronVert_convDiag_le_endpointSum (N) (hN : 1 < N)`（无条件）：
+  `‖centeredPerronVert N N 3 (N·logN N) − (2πi)·convDiag N N‖ ≤` 上述显式端点误差和。
+  证明只用 `centeredPerronVert_truncation_endpoint`（`PerronCenteredTruncation.lean:10`）与
+  `perronEndpointWeight_centered_sub`（`PerronD31.lean:7850`，中心权重差 = 对角示性函数）。
+- `perronTruncDiag_o_of_endpointSum_o`：**`endpointSum_o ⟹ perronTruncDiag_o`**（除以 `2πi` 是压缩的，
+  `‖2πi‖ = 2π ≥ 1`），故 Perron 截断半边被完全归约为一条显式数值估计。
+- `perronConvBridge_o_of_trunc_and_model`：`perronTruncDiag_o ∧ d31ModelDiff_o ⟹ perronConvBridge_o`
+  （三角不等式 + `convDiagRange_eq_convDiag` 的 `Tendsto.congr'` 改写）。
+
+审计（实测）：
+- `lake build` → `Build completed successfully (8801 jobs)`；`grep -rn "sorry" Goldbach/*.lean | wc -l` → `1`
+  （唯一命中仍是 `Chapter19_ZeroResidual.lean:577` 的文档注释文本，非项级 sorry）。
+- `#print axioms`：`convDiagRange_eq_convDiag`、`centeredPerronVert_convDiag_le_endpointSum`、
+  `perronTruncDiag_o_of_endpointSum_o`、`perronConvBridge_o_of_trunc_and_model` 均只依赖
+  `[propext, Classical.choice, Quot.sound]`；`Vmin_31_perron_of_convBridge_and_major` 依赖
+  `[pnt_effective, propext, Classical.choice, Quot.sound]`。以上都不含 `Vmin_31_perron_axiom`。
+- 公理文件零改动：`git diff --stat HEAD~5 HEAD -- Goldbach/Chapter19_ZeroResidual.lean
+  Goldbach/Chapter20b_TypeITargets.lean Goldbach/Chapter18_PoleCancellation.lean Goldbach/Literature.lean
+  Goldbach/Chapter9a_VKUniform.lean` 为空；全仓 `^axiom ` 计数仍为 12。
+
+结论：`Vmin_31_perron_axiom` 的语句现在被切成三块**显式**缺口
+`endpointSum_o`（纯数值 ℓ¹ 估计）、`d31ModelDiff_o`（围道移动 + `D31 = tildeD31` 模型比较）、
+以及主弧估计 `∫_𝔐 F3·E1·e(−N·) = o(N/logN)`；三块都不是公理，且第一块已有无条件上界引理支撑。
+仍未消除任何公理：顶层 `strong_goldbach_conjecture` 的公理集合保持不变。

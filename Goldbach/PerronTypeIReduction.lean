@@ -2450,4 +2450,231 @@ theorem centeredPerronVert_tendsto_rConv (N M : ℕ) (hM : 1 ≤ M) {c : ℝ} (h
   rw [← hrew]
   exact centeredPerronVert_tendsto_convDiag N M hM hc
 
+/-! ## §2mm: the Perron bridge splits into an explicit truncation error and a model/shift error -/
+
+/-- `perronConvCentered N` is the centred Perron integral of the **genuine** Dirichlet series `D31` at
+abscissa `3`, truncated at height `N * logN N` and divided by `2 * pi * I`; it is the middle term of the
+Perron bridge of §2kk. -/
+noncomputable def perronConvCentered (N : ℕ) : ℂ :=
+  centeredPerronVert N N 3 ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)
+
+/-- `perronConvRight N` is the moved-line term occurring in `perronConvBridge_o`. -/
+noncomputable def perronConvRight (N : ℕ) : ℂ :=
+  vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+    (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) / (2 * (Real.pi : ℂ) * Complex.I)
+
+/-- **`endpointSum_o`**: the *explicit* finite-height Perron truncation error is `o(N / logN)`, i.e. the
+`D31`-`ell¹`-weighted sum of the two `perronEndpointError` terms at abscissa `3` and height `N * logN N`.
+Nothing analytic is hidden: `perronEndpointError c T y` is definitionally
+`if y = 1 then 2 * arctan (c / T) else 2 * (exp (c * log y) / |log y| / T)`
+(`PerronContour.lean:1184`), so this is a concrete estimate for `vaughanLambda3` and `rhoWeight` alone. -/
+noncomputable def endpointSum_o : Prop :=
+  Tendsto (fun N : ℕ => (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ *
+      (perronEndpointError 3 ((N : ℝ) * logN N) (((N : ℝ) + 1 / 2) / (p.1 + p.2 : ℕ)) +
+        perronEndpointError 3 ((N : ℝ) * logN N) (((N : ℝ) - 1 / 2) / (p.1 + p.2 : ℕ))))
+      / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **`perronTruncDiag_o`**: the arithmetic diagonal `convDiag N N` is read off by the truncated centred
+Perron integral up to `o(N / logN)` - the "Perron formula at finite height" half of Appendix B §19.5. -/
+noncomputable def perronTruncDiag_o : Prop :=
+  Tendsto (fun N : ℕ => ‖convDiag N N - perronConvCentered N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **`d31ModelDiff_o`**: shifting the contour from `Re = 3` to `Re = perronC N` and replacing the genuine
+series `D31` by its meromorphic model `tildeD31 * residuePhi` costs `o(N / logN)`. This is where the
+zero-free region, the Vinogradov-Korobov input and the residue calculus enter; it is the analytic half of
+the bridge. -/
+noncomputable def d31ModelDiff_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖perronConvCentered N - perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+theorem vaughanLambda3_zero (N : ℕ) : vaughanLambda3 N 0 = 0 := by
+  classical
+  unfold vaughanLambda3
+  have hfilter :
+      (Finset.range (0 + 1)).filter (fun d => d ∣ (0 : ℕ) ∧ vaughanU N < (d : ℝ)) = ∅ := by
+    rw [Finset.filter_eq_empty_iff]
+    intro x hx
+    have hx0 : x = 0 := by
+      have := Finset.mem_range.mp hx
+      omega
+    rw [hx0]
+    simp only [Nat.cast_zero]
+    intro hh
+    exact lt_asymm hh.2 (vaughanU_pos N)
+  rw [hfilter]
+  simp
+
+theorem rhoWeight_zero (N : ℕ) : rhoWeight N 0 = 0 := by
+  classical
+  unfold rhoWeight
+  have hn : ¬Nat.Prime (0 : ℕ) := by norm_num
+  rw [if_neg hn]
+
+theorem D31Coeff_eq_zero_of_le_zero (N m n : ℕ) (h : m = 0 ∨ n = 0) :
+    D31Coeff N (m, n) = 0 := by
+  classical
+  cases h with
+  | inl hm =>
+      subst hm
+      simp [D31Coeff, vaughanLambda3_zero]
+  | inr hn =>
+      subst hn
+      simp [D31Coeff, rhoWeight_zero]
+
+/-- The diagonal sum does not depend on whether the zero indices are included. -/
+theorem convDiagRange_eq_convDiag (N : ℕ) (hN : 1 ≤ N) :
+    (∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+        (if m + n = N then D31Coeff N (m, n) else 0)) = convDiag N N := by
+  classical
+  have hleft : (∑ p ∈ (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter
+        (fun p => p.1 + p.2 = N), D31Coeff N p)
+      = ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+          (if m + n = N then D31Coeff N (m, n) else 0) := by
+    simp only [Finset.sum_filter, Finset.sum_product, Finset.mem_product, Finset.mem_range,
+      Prod.fst, Prod.snd, and_assoc]
+  have hsub : ((Finset.Icc 1 N ×ˢ Finset.Icc 1 N).filter (fun p => p.1 + p.2 = N)
+      : Finset (ℕ × ℕ)) ⊆
+      (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter (fun p => p.1 + p.2 = N) := by
+    intro p hp
+    have h1 := Finset.mem_filter.mp hp
+    have h2 := Finset.mem_product.mp h1.1
+    have ha := Finset.mem_Icc.mp h2.1
+    have hb := Finset.mem_Icc.mp h2.2
+    refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, h1.2⟩
+    · rw [Finset.mem_range]; omega
+    · rw [Finset.mem_range]; omega
+  have hzero : ∀ p ∈ (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter
+      (fun p => p.1 + p.2 = N),
+      p ∉ (Finset.Icc 1 N ×ˢ Finset.Icc 1 N).filter (fun p => p.1 + p.2 = N) →
+        D31Coeff N p = 0 := by
+    intro p hp hp2
+    have h1 := Finset.mem_filter.mp hp
+    have h2 := Finset.mem_product.mp h1.1
+    have ha := Finset.mem_range.mp h2.1
+    have hb := Finset.mem_range.mp h2.2
+    have : ¬(1 ≤ p.1 ∧ 1 ≤ p.2) := by
+      intro hcon
+      apply hp2
+      refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
+        ⟨Finset.mem_Icc.mpr ⟨hcon.1, by omega⟩, Finset.mem_Icc.mpr ⟨hcon.2, by omega⟩⟩, h1.2⟩
+    have hcase : p.1 = 0 ∨ p.2 = 0 := by
+      by_cases h : p.1 = 0
+      · exact Or.inl h
+      · exact Or.inr (by omega)
+    exact D31Coeff_eq_zero_of_le_zero N p.1 p.2 hcase
+  have hsum_eq : (∑ p ∈ (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter
+        (fun p => p.1 + p.2 = N), D31Coeff N p)
+      = ∑ p ∈ (D31Idx N).filter (fun p => p.1 + p.2 = N), D31Coeff N p := by
+    show (∑ p ∈ (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter (fun p => p.1 + p.2 = N),
+        D31Coeff N p)
+      = ∑ p ∈ (Finset.Icc 1 N ×ˢ Finset.Icc 1 N).filter (fun p => p.1 + p.2 = N), D31Coeff N p
+    exact (Finset.sum_subset hsub hzero).symm
+  rw [← hleft]
+  rw [hsum_eq]
+  unfold convDiag D31Idx
+  rw [← Finset.sum_filter]
+
+/-- The centred endpoint weights are the diagonal indicator, so the truncated centred Perron integral of
+`D31` differs from `(2 * pi * I) * convDiag N N` by at most the explicit endpoint-error sum. Unconditional. -/
+theorem centeredPerronVert_convDiag_le_endpointSum (N : ℕ) (hN : 1 < N) :
+    ‖centeredPerronVert N N 3 ((N : ℝ) * logN N)
+        - (2 * Real.pi * Complex.I : ℂ) * convDiag N N‖
+      ≤ ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ *
+        (perronEndpointError 3 ((N : ℝ) * logN N) (((N : ℝ) + 1 / 2) / (p.1 + p.2 : ℕ)) +
+          perronEndpointError 3 ((N : ℝ) * logN N) (((N : ℝ) - 1 / 2) / (p.1 + p.2 : ℕ))) := by
+  classical
+  have h1 : (1 : ℕ) ≤ N := by omega
+  have hT : (0 : ℝ) < (N : ℝ) * logN N := by
+    refine mul_pos (Nat.cast_pos.mpr (by omega : 0 < N)) (logN_pos N ?_)
+    omega
+  have hinner : convDiag N N =
+      ∑ p ∈ D31Idx N, D31Coeff N p *
+        (perronEndpointWeight (((N : ℝ) + 1 / 2) / (p.1 + p.2 : ℕ)) -
+          perronEndpointWeight (((N : ℝ) - 1 / 2) / (p.1 + p.2 : ℕ))) := by
+    unfold convDiag
+    refine Finset.sum_congr rfl (fun p hp => ?_)
+    have hs : 1 ≤ p.1 + p.2 := by
+      have hpr := Finset.mem_product.mp hp
+      have h2 := Finset.mem_Icc.mp hpr.1
+      have h3 := Finset.mem_Icc.mp hpr.2
+      omega
+    rw [perronEndpointWeight_centered_sub N (p.1 + p.2) h1 hs]
+    by_cases h : p.1 + p.2 = N <;> simp [h]
+  have h := centeredPerronVert_truncation_endpoint N N h1 (by norm_num : (0 : ℝ) < 3) hT
+  rw [← hinner] at h
+  exact h
+
+/-- **`endpointSum_o -> perronTruncDiag_o`**: the explicit endpoint-error sum bounds the centred
+truncation error, since division by `2 * pi * I` contracts. No axiom is used. -/
+theorem perronTruncDiag_o_of_endpointSum_o (h : endpointSum_o) : perronTruncDiag_o := by
+  classical
+  have hpi : (1 : ℝ) ≤ 2 * Real.pi := by
+    have := Real.pi_gt_three
+    linarith
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖convDiag N N - perronConvCentered N‖ / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  have hden : 0 ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hne : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+      Complex.I_ne_zero
+  have hdiv : convDiag N N - perronConvCentered N
+      = ((2 * (Real.pi : ℂ) * Complex.I) * convDiag N N
+          - centeredPerronVert N N 3 ((N : ℝ) * logN N)) / (2 * (Real.pi : ℂ) * Complex.I) := by
+    unfold perronConvCentered
+    field_simp [hne]
+  have hnorm : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
+    rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_I, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos]
+    norm_num
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  rw [hdiv, norm_div, hnorm]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hb := centeredPerronVert_convDiag_le_endpointSum N (by omega)
+  have hmul : (2 * Real.pi * Complex.I : ℂ) * convDiag N N
+      = (2 * (Real.pi : ℂ) * Complex.I) * convDiag N N := by
+    push_cast
+    ring
+  rw [norm_sub_rev] at hb
+  rw [hmul] at hb
+  exact (div_le_self (norm_nonneg _) hpi).trans hb
+
+/-- **`perronConvBridge_o` cut in two**: the Perron bridge of §2kk follows from the centred truncation
+error and the model/contour-shift error. Together with §2kk this reduces `Vmin_31_perron_axiom` to
+`endpointSum_o`, `d31ModelDiff_o` and the major-arc estimate - none of them an axiom. -/
+theorem perronConvBridge_o_of_trunc_and_model (h1 : perronTruncDiag_o) (h2 : d31ModelDiff_o) :
+    perronConvBridge_o := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+        ‖convDiag N N - perronConvCentered N‖ / ((N : ℝ) / logN N)
+          + ‖perronConvCentered N - perronConvRight N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    simpa using h1.add h2
+  have hdiag : Tendsto (fun N : ℕ =>
+        ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N)) ?_ hsum
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    have hden : 0 ≤ (N : ℝ) / logN N := by
+      refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+      exact_mod_cast (by omega : 1 ≤ N)
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+    refine div_le_div_of_nonneg_right ?_ hden
+    have htri : convDiag N N - perronConvRight N
+        = (convDiag N N - perronConvCentered N) + (perronConvCentered N - perronConvRight N) := by
+      abel
+    rw [htri]
+    exact norm_add_le _ _
+  have hshape : (fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N))
+      =ᶠ[atTop] (fun N : ℕ => ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+          (if m + n = N then D31Coeff N (m, n) else 0)) - perronConvRight N‖
+          / ((N : ℝ) / logN N)) := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    rw [convDiagRange_eq_convDiag N hN]
+  exact hdiag.congr' hshape
+
+
 end Goldbach.TypeIReduction
