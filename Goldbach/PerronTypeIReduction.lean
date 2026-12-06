@@ -2206,4 +2206,14 @@ theorem Vmin_31_perron_of_pairZre_o (h : pairZre_o) :
       atTop (nhds 0) :=
   Vmin_31_perron_of_pairResidual_o (pairResidual_o_of_pairZre_o h)
 
+
+/--  §2gg 收尾：`Vmin_31_perron_axiom` 的语句 ⟹ 两项比较缺口 `pairZre_o`。
+    与 `Vmin_31_perron_of_pairZre_o` 合起来给出
+    **公理语句 ⟺ `smoothLayer_o` ⟺ `pairResidual_o` ⟺ `pairZre_o`**。 -/
+theorem pairZre_o_of_Vmin_31_perron_stmt
+    (h : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) : pairZre_o :=
+  pairZre_o_of_pairResidual_o (pairResidual_o_of_smoothLayer_o
+    (smoothLayer_of_Vmin_31_perron_stmt h))
+
 end Goldbach.TypeIReduction

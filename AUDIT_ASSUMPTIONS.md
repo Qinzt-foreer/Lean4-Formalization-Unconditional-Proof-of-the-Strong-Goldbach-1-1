@@ -839,3 +839,22 @@ theorem kappa_sum_convDiag_eq_pair_sum (N : ℕ) (hN : 2 ≤ N) :
 **不含** `0 < ρ.re ∧ ρ.re < 1`；所以 Perron 路线里需要的临界带假设
 `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` 等价于 Re=0 与 Re=1 两条零自由线，属深度解析内容，
 本包装器内无法证明（保留为假设/参数，未伪造）。
+
+### §2gg 收尾 — 完整等价链（新增定理 `pairZre_o_of_Vmin_31_perron_stmt`）
+
+`Goldbach/PerronTypeIReduction.lean` 现在有
+
+```
+Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_o
+```
+
+（正向：`Vmin_31_perron_of_pairZre_o`；反向：`pairZre_o_of_Vmin_31_perron_stmt`。
+中间环节分别由 §2bb、§2ee、§2gg 给出。）
+
+`pairZre_o` 是链上**项数最少**的形式，也是本包装器里对论文 §19.5"字典"余项界的精确形式化目标：
+
+> `\| Σ_{(m,n) ∈ D31Idx N} κ(N, m+n−N)·D31Coeff N (m,n) − Σ_j κ(N,j)·zeroResidueCoeff N (N+j) \| = o(N/log N)`
+
+实测：`lake build` → `Build completed successfully (8801 jobs)`；全树 `sorry` = 0；
+`#print axioms pairZre_o_of_Vmin_31_perron_stmt` → 'Goldbach.TypeIReduction.pairZre_o_of_Vmin_31_perron_stmt' depends on axioms: [pnt_effective, propext, Classical.choice, Quot.sound] 
+（不使用 `Vmin_31_perron_axiom`）。顶层公理集合仍未变动。
