@@ -2412,7 +2412,7 @@ strength of the earlier empty output.
 
 ## §2aab (2026-12-06) - summed L¹ bound with the coefficient sum pulled out of the integral
 
-Three declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5272 lines): `re_of_line_eq`,
+Three declarations added to `Goldbach/PerronTypeIReduction.lean` (now 5282 lines): `re_of_line_eq`,
 `residuePhi_norm_line`, `norm_perronConvRight_le_sum_L1`. All measured
 `#print axioms` = `[propext, Classical.choice, Quot.sound]` (probe re-run: zero `error` lines, zero
 `sorryAx`). `norm_perronConvRight_le_sum_L1 (N) (hN : 3 ≤ N)` states
