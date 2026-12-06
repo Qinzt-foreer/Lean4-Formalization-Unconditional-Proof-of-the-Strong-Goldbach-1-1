@@ -2847,3 +2847,59 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 配合既有 `hrpow : (2N)^(perronC N − 1) ≤ 2N·logN²` 与 `K ≤ 32·paramP·logN²`，界为
 `O(paramP·logN³)`；又 `paramP N ≤ √(N/2)`（`hP : 2·paramP² ≤ N`），故
 `O(√N·logN³) = o(N/logN)` ✓ —— 这正好把缺口关在**已有引理的端点参数化**上，不需要新的复分析思想。
+## §2aan（本轮）：尝试无条件证明 `perronHSegNorm_o c` —— 实验未收敛，但已把缺口从"未知难度"降为"机械拷贝 + 3 个已知补丁点"
+
+### 目标
+若 `perronHSegNorm_o c`（`2 < c`）能被无条件证明，则结合 §2aal 的
+`vertSegAsym_model_line_o_of_perronHSegNorm_o` 立刻得到模型竖线
+`‖vertSegAsym (λ s => tildeD31 N s * residuePhi N s) c ±N·logN‖ = o(N/logN)`，
+从而 `Vmin_31_perron_axiom` 归约链中的**全部解析侧**缺口闭合（§2aai 已证截断与留数两条），
+只剩算术侧 `convDiagL1Diag_o` / `d31ModelDiff_o` / `endpointSum_o` / `v31MajorArc_o`。
+
+### 本轮实测（全部为读文件/编译验证，非推测）
+1. 既有引理 `Goldbach/PerronD31.lean:6573–6863`
+   `horizontal_perronC_bound_of_abs_height (N) {h} (hN : 3 ≤ N) (hL1 : 1 ≤ logN N) (hh0 : h ≠ 0)
+   (hhabs : |h| = N * logN N) (hhN : 2 * N ≤ |h|) (hzero …) (hne …) (hc1 …) (hc2 …) (hc4 …)
+   (hP : 2 * paramP N * paramP N ≤ N) (hc3 : perronC N ≤ 3) (hrpow …) :
+   ‖horizSeg (λ s => tildeD31 N s * residuePhi N s) h 0 (perronC N) ≤ (3/2) * horizontalAsymConst * paramP N * logN N ^ 3`
+   —— 下端点被写死为 `0`；其原始放缩 `horizSeg_tildeD31_phi_norm_le_abs`（:5739）本身**已支持任意 `a ≤ b`**。
+2. 机械变换点已逐个数清（脚本断言通过）：`perronC N - 0` 共 **8** 处、`(a := 0)` **1** 处（其末位实参 `(by linarith)` 证 `hab`，改 `(a := c)` 后由新假设 `hcb : c ≤ perronC N` 自动关闭）、结论中的 `residuePhi N s) h 0 (perronC N)` **1** 处。
+3. **陷阱 A（已规避）**：证明体内有 **3** 处局部 `have hc0 : 0 ≤ perronC N`，新参数不能取名 `hc0`；本轮取名 `hcz : (0 : ℝ) ≤ c` / `hcb : c ≤ perronC N`，无冲突。
+4. **陷阱 B（真正的数学障碍，已定位到行）**：三处 `calc` 的首行形如
+   `_ = X * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * perronC N) := by ring`
+   （Z-term、R-term、E-chain 各一处，对应原文件约 :6679、:6730、:6785）。
+   它们依赖 `(C - 0) = C` 这一**等式**归一化；换成 `(C - c)` 后等式不再成立，必须插入**单调放缩**
+   `(2N)^(C-1) * K * (C - c) ≤ (2N)^(C-1) * K * C`（`0 ≤ c` 与 `0 ≤ (2N)^(C-1) * K` 已具备），
+   随后原链上的 `* C ≤ * 3`（用 `hc3`）与 `hrK`、`hE0/hA0/hKnn` 等步骤**全部照旧可用**。
+5. **陷阱 C（Lean 层面）**：把该单调步写成嵌套项
+   `mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith : …) (mul_nonneg … hKnn)) (norm_nonneg _)`
+   在 `calc` 里报 `Type mismatch`（`?c * ?a` 的匹配把前缀取成了 `X * (2N)^(C-1)`）。
+   可行写法是先声明一条 ρ-无关的独立 `have`（放在 `have hKnn : 0 ≤ K := by dsimp [K]; positivity` 之后）：
+   ```
+   have hmon : (2 * (N : ℝ)) ^ (perronC N - 1) * K * (perronC N - c)
+       ≤ (2 * (N : ℝ)) ^ (perronC N - 1) * K * perronC N :=
+     mul_le_mul_of_nonneg_right (by linarith [hcz] : perronC N - c ≤ perronC N)
+       (mul_nonneg (by positivity : (0 : ℝ) ≤ (2 * (N : ℝ)) ^ (perronC N - 1)) hKnn)
+   ```
+   再在三处写 `mul_le_mul_of_nonneg_left hmon (norm_nonneg _)` / `mul_le_mul_of_nonneg_left hmon hA0` /
+   `mul_le_mul_of_nonneg_left hmon hE0`。
+6. 实验状态：按第 5 条做行级替换时脚本把 `:=` 行切断（`unexpected token ':='`），未在剩余回合内收敛，
+   故**本轮未提交任何代码改动**。实验只写进未跟踪的 `Check.lean`（不进构建图），
+   `git status --porcelain` 仍只有约定的 4 个未跟踪文件，`git diff` 对
+   `Goldbach/PerronD31.lean`、`Goldbach/PerronTypeIReduction.lean` **为空**；HEAD 仍为 `e05318b`，
+   `lake build` 结果与 §2aam 提交时一致，PTIR `sorry` 计数 0，7 条真实公理原样保留。
+
+### 下一轮的可执行清单（预估 2–3 轮）
+1. 从 `PerronD31.lean:6573..6863` 重新生成拷贝（不要复用本轮被行级替换破坏的 `Check.lean`），
+   按第 2/3/4/5 条一次性完成：改名 `_left`、签名加 `{h c : ℝ} (hcz : (0:ℝ) ≤ c) (hcb : c ≤ perronC N)`、
+   `(a := 0) → (a := c)`、`perronC N - 0 → perronC N - c`(8)、结论 `h 0 → h c`、插入 `hmon`、
+   三处 `calc` 首行改为 `= … * (perronC N - c)) := by ring` 后接一行 `≤ … * perronC N) := mul_le_mul_of_nonneg_left hmon …`。
+   先在 `Check.lean`（未跟踪）里编译通过，再拼到 `PerronTypeIReduction.lean` 末尾（PTIR 已 import PerronD31，无需改 PerronD31）。
+2. 拷贝 `horizontal_positive_perronC_bound_eventually`（:6864–6890）与
+   `horizontal_negative_perronC_bound_eventually`（:6891–6923）的 26 行模板，把 `_of_abs_height` 换成 `_left`，
+   并额外吃一条 `∀ᶠ N, c ≤ perronC N`（`perronC` 下界事实：`perronC_gt_two`-类引理，§2aaj 已以假设形式使用）。
+3. 拷贝 `horizontal_positive_perronC_tendsto_div_NL`（:6924–6951）的 28 行骨架：
+   `squeeze_zero' … (by simpa using tendsto_paramP_log4_div_N.const_mul ((3/2) * horizontalAsymConst))`
+   + `filter_upwards` + `div_le_div_of_nonneg_right hp hden.le` + `field_simp [hNpos.ne', (by linarith : logN N ≠ 0)]`，
+   把两条（正/负）相加即得 `perronHSegNorm_o c`（**不引入任何新公理**，依赖集只含既有 `pnt_effective` 链）。
+4. 然后 §2aal 的 `vertSegAsym_model_line_o_of_perronHSegNorm_o` 直接给出模型竖线 `o(N/logN)`。
