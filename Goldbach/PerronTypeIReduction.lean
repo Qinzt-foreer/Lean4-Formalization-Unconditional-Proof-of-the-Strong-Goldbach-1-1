@@ -2902,5 +2902,77 @@ theorem Vmin_21_stmt_of_coeff_and_major (hcoeff : rConvV21Zero_o) (hmajor : v21M
     Vmin_21_stmt :=
   Vmin_21_stmt_of_wholecircle_and_major (v21WholeCircle_o_of_rConv hcoeff) hmajor
 
+/-! ## §2qq: the Perron bridge as ONE paper-level contour-move gap -/
+
+/-- **`contourShift_o`**: Appendix B §19.5 stated in one line - the arithmetic diagonal `convDiag N N`
+agrees with the moved-line Perron integral `perronConvRight N` (abscissa `perronC N`, height
+`± N * logN N`) up to `o(N / logN)`.  This is the *weakest* formulation of the §2kk bridge: it keeps the
+centred truncation error and the `D31`/`tildeD31` model comparison inside a single contour deformation,
+which is how the paper states the move.
+
+The split of §2mm is deliberately *not* the working formulation, for a quantitative reason recorded here:
+it bounds the truncation error by `perronEndpointError 3 ((N : ℝ) * logN N) y` with
+`y = (N ± 1/2) / (m + n)`, and `PerronContour.lean:1184` defines
+`perronEndpointError c T y = 2 * (exp (c * log y) / |log y| / T)` away from `y = 1`, i.e. `~ 2 * y ^ 3 /
+(|log y| * N * logN N)` at `c = 3`.  For the off-diagonal indices of the box, `y` is of order `N`, so the
+summand of `endpointSum_o` already exceeds `N / logN N` termwise, whereas the only weighted `ell¹` input
+available in the repository is `D31_coeff_norm_sum_inv_sq_le`
+(`∑ ‖D31Coeff N p‖ * (m + n)⁻¹ ^ 2 ≤ 64 * logN N ^ 4`).  Closing `endpointSum_o` would therefore need a
+new `ell¹` theorem stronger than anything currently proved, not just a contour argument.  `contourShift_o`
+is the sound replacement, and by `contourShift_o_of_trunc_and_model` the §2mm split still refines it. -/
+noncomputable def contourShift_o : Prop :=
+  Tendsto (fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **The §2mm split refines the single contour-move gap**: centred truncation plus model comparison
+implies `contourShift_o`.  So nothing is lost by adopting `contourShift_o` as the working target, and
+`contourShift_o` avoids the `y ^ 3` growth discussed above.  No axiom is used. -/
+theorem contourShift_o_of_trunc_and_model (h1 : perronTruncDiag_o) (h2 : d31ModelDiff_o) :
+    contourShift_o := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+        ‖convDiag N N - perronConvCentered N‖ / ((N : ℝ) / logN N)
+          + ‖perronConvCentered N - perronConvRight N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    simpa using h1.add h2
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : 0 ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : 1 ≤ N)
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have htri : convDiag N N - perronConvRight N
+      = (convDiag N N - perronConvCentered N) + (perronConvCentered N - perronConvRight N) := by
+    abel
+  rw [htri]
+  exact norm_add_le _ _
+
+/-- **`contourShift_o -> perronConvBridge_o`**: the single contour-move gap gives the §2kk bridge directly,
+because `convDiag N N` is definitionally the boxed diagonal for `N ≥ 1` (`convDiagRange_eq_convDiag`).  No
+axiom is used. -/
+theorem perronConvBridge_o_of_contourShift (h : contourShift_o) : perronConvBridge_o := by
+  classical
+  have hshape : (fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N))
+      =ᶠ[atTop] (fun N : ℕ => ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+          (if m + n = N then D31Coeff N (m, n) else 0)) - perronConvRight N‖
+          / ((N : ℝ) / logN N)) := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    rw [convDiagRange_eq_convDiag N hN]
+  exact h.congr' hshape
+
+/-- **`Vmin_31_perron_axiom` from ONE contour-move gap plus the major arc**: packaging §2kk and §2qq, the
+axiom's statement is a consequence of the single paper-level estimate `contourShift_o` and the major-arc
+bound `∫_𝔐 F3 * E1 * e(-N * ·) = o(N / logN)`.  The residue/zero-free-region content is already a theorem
+(`perronVertRight_o`, via `zeta_zeros_critical_strip`).  `Vmin_31_perron_axiom` itself is not used. -/
+theorem Vmin_31_perron_of_contourShift_and_major (hshift : contourShift_o)
+    (hmajor : Tendsto (fun N : ℕ =>
+        ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_convBridge_and_major (perronConvBridge_o_of_contourShift hshift) hmajor
+
 
 end Goldbach.TypeIReduction

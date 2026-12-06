@@ -1122,3 +1122,46 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 审计（实测）：`lake build` → `Build completed successfully (8801 jobs)`；`sorry` 计数仍为 1（文档注释）；
 `#print axioms`：以上三条均只依赖 `[propext, Classical.choice, Quot.sound]`。
 公理 `Vmin_21_o_of_NL` 未被删除或修改，顶层 `strong_goldbach_conjecture` 的公理集合不变。
+
+## §2qq — the Perron bridge as ONE paper-level contour-move gap (`contourShift_o`)
+
+New in `Goldbach/PerronTypeIReduction.lean` (namespace `Goldbach.TypeIReduction`):
+
+* `noncomputable def contourShift_o : Prop` —
+  `Tendsto (fun N => ‖convDiag N N - perronConvRight N‖ / (N / logN N)) atTop (𝓝 0)`, i.e. Appendix B
+  §19.5's single statement "the arithmetic diagonal equals the moved-line Perron integral
+  (`tildeD31 * residuePhi` on `Re = perronC N`, truncated at `± N logN N`) up to `o(N / L)`".
+* `theorem contourShift_o_of_trunc_and_model : perronTruncDiag_o → d31ModelDiff_o → contourShift_o`.
+* `theorem perronConvBridge_o_of_contourShift : contourShift_o → perronConvBridge_o`
+  (uses the unconditional `convDiagRange_eq_convDiag` from §2mm).
+* `theorem Vmin_31_perron_of_contourShift_and_major` — the statement of `Vmin_31_perron_axiom`
+  (`Tendsto ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (N / logN N)`) from **one** analytic gap
+  (`contourShift_o`) plus the major-arc estimate `∫_𝔐 F3 * E1 * e(-N·) = o(N / L)`.
+
+Why the §2mm split was replaced as the working formulation (quantitative negative result, recorded rather
+than hidden): `endpointSum_o` bounds the centred truncation error by
+`perronEndpointError 3 (N logN N) y = 2 * (exp (3 * log y) / |log y| / (N logN N)) = 2 y³ / (|log y| N logN N)`
+(`PerronContour.lean:1184`) at `y = (N ± 1/2)/(m + n)`.  For the off-diagonal box indices `y` is of order
+`N`, so a *single* summand already exceeds `N / logN N`; the only weighted `ℓ¹` input in the repository is
+`D31_coeff_norm_sum_inv_sq_le : ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (p.1 + p.2)⁻¹ ^ 2 ≤ 64 * logN N ^ 4`,
+which cannot pay for a `y³ = N³/(m+n)³` factor.  So `endpointSum_o` is a too-strong (probably false)
+hypothesis and is kept only as the refinement `perronTruncDiag_o_of_endpointSum_o`; the sound target is
+`contourShift_o`, which folds the truncation into the contour deformation exactly as the paper does.
+
+Verification actually run:
+
+* `lake build` → `Build completed successfully (8801 jobs).`
+* `lake env lean Goldbach/PerronTypeIReduction.lean` → exit 0, no errors in the new section.
+* `grep -rn "sorry" --include=*.lean Goldbach/ | wc -l` → 1, the pre-existing prose match at
+  `Chapter19_ZeroResidual.lean:577` (`"...final theorem's dependence inspectable via `#prin..."`);
+  no term-level `sorry` anywhere.
+* `#print axioms`:
+  - `contourShift_o_of_trunc_and_model` → `[propext, Classical.choice, Quot.sound]`
+  - `perronConvBridge_o_of_contourShift` → `[propext, Classical.choice, Quot.sound]`
+  - `Vmin_31_perron_of_contourShift_and_major` → `[pnt_effective, propext, Classical.choice, Quot.sound]`
+    — in particular **`Vmin_31_perron_axiom` is not used**.
+* No axiom was deleted, weakened or altered: `git diff` for `Chapter19_ZeroResidual.lean`,
+  `Chapter20b_TypeITargets.lean`, `Literature.lean`, `Chapter9a_VKUniform.lean` is empty in this commit, and
+  `#print axioms strong_goldbach_conjecture` still reports
+  `[Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, siegel_walfisz,
+  VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]`.
