@@ -889,3 +889,37 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 `#print axioms Goldbach.TypeIReduction.Vmin_31_perron_of_noKappa_sum_norm_o` →
 `[pnt_effective, propext, Classical.choice, Quot.sound]`（**不含** `Vmin_31_perron_axiom`）。
 顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动。
+
+---
+
+## §2ii 缺口改写为"逐点 Perron 缺陷"的单和形式 `diagDefect_o`
+
+追加于 `Goldbach/PerronTypeIReduction.lean`（namespace `Goldbach.TypeIReduction`，+52 行）：
+
+- `noncomputable def diagDefect_o`：
+  `‖Σ_{j ∈ [2−N, N]} κ(N,j)·(convDiag N (N+j) − zeroResidueCoeff N (N+j))‖ = o(N/log N)`
+  —— 与 `pairZre_o` 相比只剩**一个**和式，被加项就是论文 §19.5 逐点 Perron 缺陷 `c(M) − Σ_ρ M^ρ/(L·ρ)`
+  的 κ-加权层和。
+- `diagDefect_layer_eq (N) (hN : 2 ≤ N)`：恒等式
+  `Σ_j κ·(convDiag − zre) = (Σ_p κ·D31Coeff) − Σ_j κ·zre`（由 `mul_sub` + `Finset.sum_sub_distrib`
+  + §2dd 的 `kappa_sum_convDiag_eq_pair_sum`）。
+- `diagDefect_o_of_pairZre_o` / `pairZre_o_of_diagDefect_o`：用 `Tendsto.congr'` + 上述恒等式给出
+  **双向等价**。
+- `Vmin_31_perron_of_diagDefect_o`：由 §2gg 链条得到 `Vmin_31_perron_axiom` 的语句，**不使用**该公理。
+
+于是完整链更新为
+
+```
+Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_o ⟺ diagDefect_o
+```
+
+`diagDefect_o` 是链上**最接近可攻击形式**的表述：只需对 `M = N + j`（`|j| ≤ N`）控制单个
+`convDiag N M − zeroResidueCoeff N M`，再用 `‖κ‖ ≤ 1`（§2hh）与层和长度加权；但它仍要求主项相消，
+仓库目前没有任何 `convDiag − zeroResidueCoeff` 的逐点或平均界（`zeroResidueCoeff` 除定义外无估计）。
+
+实测：`lake build` → `Build completed successfully (8801 jobs)`；
+`#print axioms Goldbach.TypeIReduction.diagDefect_o_of_pairZre_o` /
+`pairZre_o_of_diagDefect_o` → `[propext, Classical.choice, Quot.sound]`；
+`#print axioms Goldbach.TypeIReduction.Vmin_31_perron_of_diagDefect_o` →
+`[pnt_effective, propext, Classical.choice, Quot.sound]`（**不含** `Vmin_31_perron_axiom`）。
+顶层 `#print axioms strong_goldbach_conjecture` 公理集合未变动；项级 `sorry` = 0。

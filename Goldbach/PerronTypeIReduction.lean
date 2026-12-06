@@ -2296,4 +2296,52 @@ theorem Vmin_31_perron_of_noKappa_sum_norm_o
         atTop (nhds 0) :=
   Vmin_31_perron_of_pairZre_o (pairZre_o_of_noKappa_sum_norm_o h)
 
+/-! ## §2ii: the gap as one κ-weighted sum of the pointwise Perron defect -/
+
+/-- **`diagDefect_o`**: the single-sum form of the §19.5 target — the `κ`-weighted layer sum of the
+pointwise Perron defect `convDiag N M − zeroResidueCoeff N M` is `o(N/L)`. By §2dd this is the same
+statement as `pairZre_o`, written with one sum instead of two. -/
+noncomputable def diagDefect_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ)
+          * (convDiag N (((N : ℤ) + j).toNat) - zeroResidueCoeff N (((N : ℤ) + j).toNat))‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- The two sums `Σ_j κ·convDiag` and `Σ_j κ·zeroResidueCoeff` collapse into one `κ`-weighted layer
+sum of their difference (for `N ≥ 2`). -/
+lemma diagDefect_layer_eq (N : ℕ) (hN : 2 ≤ N) :
+    ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ)
+        * (convDiag N (((N : ℤ) + j).toNat) - zeroResidueCoeff N (((N : ℤ) + j).toNat))
+      = (∑ p ∈ D31Idx N, (kappa N (((p.1 : ℤ) + (p.2 : ℤ)) - (N : ℤ)) : ℂ) * D31Coeff N p)
+        - ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat) := by
+  classical
+  have hsum : ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ)
+          * (convDiag N (((N : ℤ) + j).toNat) - zeroResidueCoeff N (((N : ℤ) + j).toNat))
+      = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ((kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat)
+          - (kappa N j : ℂ) * zeroResidueCoeff N (((N : ℤ) + j).toNat)) := by
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [mul_sub]
+  rw [hsum, Finset.sum_sub_distrib, kappa_sum_convDiag_eq_pair_sum N hN]
+
+theorem diagDefect_o_of_pairZre_o (h : pairZre_o) : diagDefect_o := by
+  unfold diagDefect_o pairZre_o at *
+  refine Tendsto.congr' ?_ h
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  rw [diagDefect_layer_eq N hN]
+
+theorem pairZre_o_of_diagDefect_o (h : diagDefect_o) : pairZre_o := by
+  unfold diagDefect_o pairZre_o at *
+  refine Tendsto.congr' ?_ h
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  rw [← diagDefect_layer_eq N hN]
+
+/-- **Conditional elimination of `Vmin_31_perron_axiom`**: the single pointwise defect estimate
+`diagDefect_o` — one sum over the layer index, no double sum — already yields the axiom's statement,
+without using the axiom. -/
+theorem Vmin_31_perron_of_diagDefect_o (h : diagDefect_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_pairZre_o (pairZre_o_of_diagDefect_o h)
+
 end Goldbach.TypeIReduction
