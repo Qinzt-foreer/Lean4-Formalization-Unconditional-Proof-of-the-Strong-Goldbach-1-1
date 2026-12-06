@@ -5880,4 +5880,69 @@ theorem convDiag_o_of_convDiagL1Diag_o (h : convDiagL1Diag_o) : convDiag_o := by
   rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
   exact div_le_div_of_nonneg_right (norm_convDiag_le N N) hden
 
+--! §2aal  *Sandwich transferred to `horizSeg` norms; the analytic gap weakened to a feedable form*.
+--! §2aaj left the model-line question at the `L¹`-mass gap `perronHSegL1_o`, which asks for absolute values
+--! *inside* the horizontal integrals - more than any decay lemma in the file currently supplies.  Here the
+--! sandwich is rewritten in terms of the segment integrals themselves (definitionally equal, by unfolding
+--! `horizSeg` and normalising the `Complex.ofReal` shape with `Complex.ofReal_mul`/`ofReal_neg`), producing
+--! the weaker named gap `perronHSegNorm_o` plus the closure
+--! `vertSegAsym_model_line_o_of_perronHSegNorm_o`.  The remaining Perron-side analytic work is therefore now
+--! stated as: bound `‖horizSeg (D̃₃₁·Φ)(± N logN) c (perronC N)‖` - the exact quantity that
+--! `horizontal_perronC_bound_of_abs_height` already controls for `c = 0`, with the improved factor
+--! `(b - a) ≤ 1` available for `c > 2`.
+
+
+/-- **§2aal: the pole-free sandwich in `horizSeg`-norm form.**  Because `horizSeg f h a b` is *definitionally*
+`∫ x in a..b, f (x + h·I)` (PerronD31.lean:3272), the integral pair of §2aaj is literally the pair of
+horizontal segments, so the sandwich reads `‖model line at c‖ ≤ ‖perronConvRight N‖·2π + ‖horizSeg(+T)‖ +
+‖horizSeg(-T)‖`.  This is not cosmetic: the existing decay lemmas (`horizSeg_tildeD31_phi_norm_le`
+@PerronD31.lean:3924, `horizontal_perronC_bound_of_abs_height` @:6573) estimate exactly these segment norms,
+and their explicit bound depends on the segment's lower endpoint only through the factor `(b - a)`, which is
+`≤ 1` for `a = c > 2` instead of `≤ 3` for `a = 0`.  No axiom is used. -/
+theorem norm_vertSegAsym_model_line_le_horizSeg (N : ℕ) {c : ℝ} (hc : (2 : ℝ) < c) (hcb : c ≤ perronC N) :
+    ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ ≤ ‖perronConvRight N‖ * (2 * Real.pi) + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N)‖ + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N)‖ := by
+  classical
+  have h1 := norm_vertSegAsym_model_line_le N hc hcb
+  have hTOP : horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N) = (∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) := by simp only [horizSeg, Complex.ofReal_mul]
+  have hBOT : horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N) = (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)) := by simp only [horizSeg, Complex.ofReal_mul, Complex.ofReal_neg]
+  have htri := norm_sub_le (∫ x : ℝ in c..perronC N, tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)) (∫ x : ℝ in c..perronC N, tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I) * residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I))
+  rw [← hTOP, ← hBOT] at h1 htri
+  linarith
+
+/-- **Named gap in `horizSeg`-norm form (§2aal)**: the two horizontal segments at height `± N log N` over the
+pole-free strip `[c, perronC N]` have combined norm `o(N / logN)`.  Strictly weaker than `perronHSegL1_o`
+(no absolute value inside the integral) and directly feedable by the `horizSeg` decay lemmas. -/
+noncomputable def perronHSegNorm_o (c : ℝ) : Prop :=
+  Tendsto (fun N : ℕ =>
+      (‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N)‖ + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N)‖) / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2aal closure**: together with the already-proved `perronConvRight_o`, the single named gap
+`perronHSegNorm_o c` makes the model line at every fixed pole-free abscissa `c` equal to `o(N / logN)`. -/
+theorem vertSegAsym_model_line_o_of_perronHSegNorm_o {c : ℝ} (hc : (2 : ℝ) < c)
+    (hev : ∀ᶠ N in atTop, c ≤ perronC N) (h : perronHSegNorm_o c) :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) c (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N))
+      (a := fun N : ℕ =>
+          (‖perronConvRight N‖ * (2 * Real.pi) + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N)‖ + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N)‖) / ((N : ℝ) / logN N)) ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1, hev] with N hN hcN
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (Nat.cast_nonneg N)
+        (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+    exact div_le_div_of_nonneg_right (norm_vertSegAsym_model_line_le_horizSeg N hc hcN) hden
+  · unfold perronHSegNorm_o at h
+    have hp : Tendsto (fun N : ℕ =>
+        ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
+        perronConvRight_o.const_mul (2 * Real.pi)
+    have hsum : Tendsto (fun N : ℕ =>
+        ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)
+          + (‖horizSeg (fun s => tildeD31 N s * residuePhi N s) ((N : ℝ) * logN N) c (perronC N)‖ + ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) (-((N : ℝ) * logN N)) c (perronC N)‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by simpa using hp.add h
+    refine hsum.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    ring_nf
+
 end Goldbach.TypeIReduction
