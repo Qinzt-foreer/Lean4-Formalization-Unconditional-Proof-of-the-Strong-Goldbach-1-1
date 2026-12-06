@@ -2551,3 +2551,40 @@ Lean 坑（本轮实测）：
 - 坑（实测）：`ContinuousOn.comp` 的参数顺序是 `(hg) (hf) (MapsTo)`；
   `ContinuousOn.intervalIntegrable` 的显式参数是 `ContinuousOn f ([[a,b]] = Set.uIcc a b)`（不是 `Icc`），
   故先 `rw [Set.uIcc_of_le hab]` 再取 `.intervalIntegrable`；`continuous_id'` 与 `ofReal` 失配 ⇒ 用 `by continuity`。
+
+## 通宵目标交接（2026-12-06 收尾，HEAD = `f5eec09`）
+
+本轮 landed（全部 `lake build` 通过、PTIR `sorry` 命中 0、依赖集仅 Mathlib 公理）：
+- §2aac `vertSegAsym_tildePhi_shift` / `rectBoundary_tildePhi_eq_zero`：`tildeD31·Φ` 的矩形围道为零 ⇒ 竖线段差 = 水平线段差。
+- §2aad `perronConvRight_line_shift_diff`：把上式写成 `perronConvRight` 形式（乘 `2πi` 后的换线恒等式）。
+- §2aae `norm_perronConvRight_le_line_shift`：`‖perronConvRight N‖·2π ≤ ‖上水平‖ + ‖下水平‖ + ‖竖线 c‖`。
+- §2aaf `norm_perronHSeg_le`：水平线段 ≤ 其 `L¹` 范数（§2zzz 的水平伴版本）。
+保留公理原样：`Vmin_31_perron_axiom`(Ch19:644)、`Cmin_o_of_N`(Ch19:649)、`Vmin_11_o_of_NL`/`Vmin_21_o_of_NL`
+(Ch20b:264,268 与 PTIR:16,17)、`pnt_effective`、`siegel_walfisz`、`vinogradov_korobov_L_bound`。
+
+### §2aag 具体下一步（可直接开工，含现成引擎）
+
+目标：让矩形**跨越临界带**，从而把 `Re = perronC N` 与 `Re = 2−δ`（或 `Re = 1`）两条线之差写成
+`2πi · (极点留数和) + 水平误差`，即论文 Appendix B 中 `R1`/`V_𝔪^{(3,1)}` 的结构（命名缺口 `contourShift_o`）。
+
+可复用的库内引擎：`rectBoundary_div_sub_eq_two_pi_I_mul`
+（用法见 `PerronD31.lean:806` 与 `residuePhi_perron_residue`，签名
+`(f) (w : ℂ) (ha : a < w.re) (hb : w.re < b) (hT1 : -T < w.im) (hT2 : w.im < T) (hd : Differentiable ℂ f)`
+⇒ `rectBoundary (fun s => f s / (s - w)) a b T = 2πi · f w`），
+它只处理"**全纯** f 除以单个 `(s - w)`"的情形。
+
+因此需要做的（按顺序）：
+1. 用 `tildeD31_layer_decomp`（PTIR 内已有）把 `tildeD31 N` 拆成
+   `explicitPart + zeroLayer + rhoLayer`，其中含极点的部分逐项形如 `c_ρ /(s - ρ)`、`c/(s - 2)` 等；
+   对每一项套上面的引擎（把 `c_ρ · Φ_N` 当作全纯 `f`，用 `differentiable_residuePhi_const_mul`
+   或 `Differentiable.const_mul`）。
+2. 全纯部分（`differentiableAt_tildeD31_off_poles` 覆盖的层）直接用 §2aac 的
+   `rectBoundary_tildePhi_eq_zero` 风格的零围道论证。
+3. 用 `rectBoundary` 的四段展开（PTIR/PerronD31 的 `rectBoundaryAsym_eq_segments`）把
+   "线段差 = 水平段 + `2πi·Σ留数`" 合并成一条定理。
+4. 水平段用 §2aaf `norm_perronHSeg_le` ＋ §2aab 的系数求和技巧给出显式界。
+Lean 侧已知坑（本轮实测，务必沿用）：`[[a,b]]` 需 `open scoped Interval`（模块内改用 `Set.uIcc`）；
+`ContinuousOn.comp` 参数顺序 `(hg) (hf) (MapsTo)`；`ContinuousOn.intervalIntegrable` 需 `Set.uIcc`
+（先 `rw [Set.uIcc_of_le hab]`）；`integral_mono` 的可积性是**显式**参数；路径连续性用 `by continuity`；
+`exact`/`ring` 对积分内部 `↑(A*B)` 与 `↑A*↑B` 的形状差需用
+`intervalIntegral.integral_congr (fun x _ => congrArg _ (by simp [Complex.ofReal_mul]))` 吸收。
