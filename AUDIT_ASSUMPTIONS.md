@@ -2952,3 +2952,58 @@ Lean 坑（本轮实测）：`Tendsto.add` 产生 `𝓝 (0+0)`、`const_mul` 产
 `perronTruncDiag_o`(:2480) 又由 `endpointSum_o` 经 `perronTruncDiag_o_of_endpointSum_o`(:2611) 得到。
 ⇒ **`Vmin_31_perron_axiom` 的归约链上已不存在解析侧缺口**，剩余全是算术/均值型具名缺口
 （`endpointSum_o`、`d31ModelDiff_o`、`v31MajorArc_o`、`convDiagL1Diag_o`），以及 (1,1)/(2,1) 与 `Cmin` 的对应分量。
+
+---
+
+## §2aap — 模型竖线段无条件收敛为定理 `modelVertSegAsym_o`（commit `d7d8cd6`）
+
+**动机（对 §2aao 路线的修正）。** §2aao 证明了 `perronHSegNorm_o 2`（固定 abscissa = 2 的左右两条
+水平线段范数商趋于 0）。但既有围道三明治 `vertSegAsym_model_line_o_of_perronHSegNorm_o`
+（PTIR:5921）的前提是 `hc : (2 : ℝ) < c` **严格**大于 2，因此 `c = 2` 不能喂进去。原因不是保守估计：
+`tildeD31_pole_free`（PTIR:5292）的结论含 `z ≠ 2`，即 `s = 2` 本身是 `tildeD31` 的极点，模型线必须
+严格落在 2 的右侧。另一方面 `perronC N = 2 + Real.log (logN N) / logN N`（PerronD31.lean:6487）单调
+下降趋于 2，所以对任何**固定** `c > 2`，前提 `∀ᶠ N, c ≤ perronC N` 恒假。两条严格性夹住了固定
+abscissa 方案 —— 这正是我在 §2aan 续节里记录的前提错误。
+
+**做法。** 引入随 N 下降的模型 abscissa
+
+```
+noncomputable def modelAbscissa (N : ℕ) : ℝ := (2 + perronC N) / 2
+```
+
+并在 `3 ≤ N` 下证明 `2 < modelAbscissa N ≤ perronC N`（引理 `logN_gt_one_of_three`、
+`perronC_gt_two_of_three`、`modelAbscissa_gt_two`、`modelAbscissa_le_perronC`；关键点：`N ≥ 3`
+给出 `1 < logN N`，于是 `Real.log (logN N) > 0`，即 `perronC N > 2`）。
+
+**新增定理（全部 sorry=0，无新公理）。**
+
+| 名称 | 内容 |
+| --- | --- |
+| `hseg_model_bound_eventually` | 移动极点自由竖带 `[modelAbscissa N, perronC N]` 上、高度 `± N·logN N` 的两条水平线段范数 `≤ (3/2)·horizontalAsymConst·paramP N·(logN N)^3`，逐 N 由 §2aan 的 `horizontal_perronC_bound_of_abs_height_left` 以 `c := modelAbscissa N` 实例化 |
+| `hseg_model_pos_tendsto_div_NL` / `hseg_model_neg_tendsto_div_NL` | 两条线段范数除以 `N / logN N` 均趋于 0（夹逼于 `tendsto_paramP_log4_div_N`） |
+| `hseg_model_sum_tendsto` | 两者之和的商趋于 0 |
+| `modelVertSegAsym_o` | **模型竖线段** `‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (modelAbscissa N) (-(N·logN)) (N·logN)‖ / (N / logN N) → 0`，无条件成立 |
+
+`modelVertSegAsym_o` 的证明只用：§2aab 的三明治 `norm_vertSegAsym_model_line_le_horizSeg`（把模型竖线
+段控制为 `‖perronConvRight N‖·2π + 两条水平线段`）、已证定理 `perronConvRight_o`，以及上面四条。
+从外部模块复验的依赖集：
+
+```
+'Goldbach.TypeIReduction.modelVertSegAsym_o' depends on axioms:
+  [pnt_effective, propext, Classical.choice, Quot.sound]
+```
+
+即除保留的文献公理 `pnt_effective`（Literature.lean:206）与三条基础外，**不含 `sorryAx`、不含任何
+Perron/Type-I 目标公理**。
+
+**意义。** 围道移动链条里"被移动后的右边界竖线贡献可忽略"这一环，原先只能通过
+`perronHSegNorm_o c`（固定 `c > 2`）间接得到；现在它是定理。于是 Perron 侧解析工作不再有任何未证的
+具名命题：`Vmin_31_perron_of_trunc_model_major`（PTIR:5603）的三个前提
+`perronTruncDiag_o`、`d31ModelDiff_o`、`v31MajorArc_o` 全是算术/均值型缺口。
+
+**仍缺（未证明、如实记录）。** 主链真正的瓶颈已从复分析转移到算术侧：`d31ModelDiff_o`（模型与直接
+卷积的差，PTIR:2488）、`perronTruncDiag_o ← endpointSum_o`（中心截断端点和）、`v31MajorArc_o`
+（主线弧 `L²` 界），以及 Type-I/II 与 `C_𝔪` 侧的 `d11Diag_o`、`v11MajorArc_o`、`rConvV21Zero_o`、
+`v21MajorArc_o`、`cminComp_o` 九分量。`Vmin_31_perron_axiom`、`Cmin_o_of_N`（Chapter19:644,649）、
+`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`（Chapter20b:264,268 / PTIR:16,17）原样保留，未删除也未削弱。
+构建：`lake build` → `Build completed successfully (8801 jobs)`；PTIR `sorry` 计数 0；未 push。
