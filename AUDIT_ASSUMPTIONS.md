@@ -591,3 +591,36 @@ kernel exists. That is the first thing to test next: try
 
 验证（实测）：`lake env lean Goldbach/PerronTypeIReduction.lean` 0 error，文件 `sorry` 计数 0。
 **公理未删除、未削弱**：`Vmin_31_perron_axiom` 仍保留在 `strong_goldbach_conjecture` 的依赖列表中。
+
+## §2z 缺口 1 的具体攻击路线（读码所得，含记号差的定位）
+
+1. `residuePhi` 的定义（`Chapter18_PoleCancellation.lean:29`）是
+   `Φ(N)(s) = Σ_{k} κ(N,k) · (N+k)^{s-1}`，因此
+   `D31 N s · Φ(N)(s) = Σ_k κ(N,k)/(N+k) · D31 N s · (N+k)^s`：
+   `1/(N+k)` 已经被 `Φ` 吸收，但 Perron 公式要求的 `1/s` **不在**这个乘积里。
+   这正是 §2x 所用 `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`
+   （被积函数 `tildeD31 N s * residuePhi N s`，无 `/s`）与
+   `D31_phi_perronVert_sum`（`PerronD31.lean:293`，被积函数带 `/s`）之间的实质差：
+   前者是"对数-Mellin / 导数型"核，后者才是标准 Perron 核。
+   所以 §2x 的 `perronVert` 与卷积 `convD31` 之间不可能只差一个截断误差，
+   缺口 1 若要按标准 Perron 路线闭合，必须换成带 `/s` 的核。
+2. 仓库里**已经**存在带 `/s` 的核并完成同样事情的定理链：
+   `centeredPerronPhi N c T`（`PerronD31.lean:8042`，`1/(2πi) · Σ_{k≥2} κ_complex · centeredPerronVert`）
+   与 `V31_tendsto_centeredPerronPhi`（`PerronD31.lean:8048`），
+   `centeredPerronPhi_truncation_endpoint_paper_tendsto`
+   （`PerronCenteredTruncation.lean:430`：`‖centeredPerronPhi N (2+perronEps N/2) (N^(4+perronEps N)) − V31 N‖ = o(N/log N)`），
+   以及围道移动识别 `centeredCoeffPhi_tildeD31_truncation_eq_paper`
+   （`PerronCoefficientContour.lean:415`）和
+   `V31_eq_kappa_sum / V31_eq_sum_convDiag / V31_sub_R1_eq_sum_convDiag`
+   （`Chapter19b_V31Major.lean:123 / 514 / 541`）。
+3. 因此**具体下一步**（不需要任何新数学，只需要同型拼接）：
+   把 §2x/§2y 里的 `perronVert` 替换为
+   `centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))`，
+   用 `centeredPerronPhi_truncation_endpoint_paper_tendsto` 给出
+   `o(N/log N)` 的"截断反转"，再用 `VminComp_eq_D31Conv_sub_major` 与
+   `V31_eq_sum_convDiag` 把 `V31 N` 与 `convD31 N − majorInt N` 对齐。
+   这一步成功即得到 `d31_perronInversion_o` 的替代版本（从而 `Vmin_31_perron_axiom` 可被真正消去），
+   失败点最可能落在 `V31` 的求和区间/权重与 `convD31`（`m+n=N` 对角）不一致，需要引入
+   `V31_eq_abel`（`Chapter19b_V31Major.lean:641`）做 Abel 求和过渡。
+
+本节为纯读码记录，未改动任何 `.lean` 文件；仓库仍为 §2x/§2y 提交后的绿态。
