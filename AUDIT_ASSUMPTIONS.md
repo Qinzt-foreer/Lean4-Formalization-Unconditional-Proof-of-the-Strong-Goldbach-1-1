@@ -2429,3 +2429,50 @@ Lean notes: `intervalIntegral.integral_mono` in this Mathlib takes `(hab) (hf) (
 integrabilities explicit (not instances); dot-chaining `(h.continuous).norm.mul X` mis-parses in term mode
 - write `Continuous.mul (Continuous.norm h) X`; `(↑c + ↑t * I).re = c` needs `simp [Complex.add_re,
 Complex.mul_re]` (a `simp only` list leaves `c + (0 - 0 * 1) = c` because of the rewrite order).
+
+## §2aac — 真实被积函数的围道移动（`PerronTypeIReduction.lean`，本地提交）
+
+新增（全部 `#print axioms = [propext, Classical.choice, Quot.sound]`，无 `sorry`）：
+
+- `tildeD31_pole_free (z) (hz : (2 : ℝ) < z.re)`：竖线以右没有 `tildeD31 N` 的任何极点
+  （`z ≠ 2, z ≠ 1`，且对 `ρ ∈ zetaZeros` 有 `z ≠ ρ`、`z ≠ 1 + ρ`），证明只用
+  `zetaZeros_strip` 取实部。
+- `differentiableAt_tildePhi (N) (z) (hz : 2 < z.re) :
+   DifferentiableAt ℂ (fun s => tildeD31 N s * residuePhi N s) z`
+  = `differentiableAt_tildeD31_off_poles` × 库中已有的 `differentiable_residuePhi`
+  （`PerronD31.lean:790`，Φ 是有限 Perron 分子之和 ⇒ 整函数）。
+- `differentiableOn_tildePhi_rightOfTwo (N) (a b T) (ha : 2 < a) (hab : a ≤ b) :
+   DifferentiableOn ℂ (fun s => tildeD31 N s * residuePhi N s) (Set.uIcc a b ×ℂ Set.uIcc (-T) T)`
+  ——关键：矩形 `{z | z.re ∈ [[a,b]] ∧ z.im ∈ [[-T,T]]}` 的实部落在 `Icc a b ⊆ (2, ∞)` 内。
+- `rectBoundary_tildePhi_eq_zero (N) (ha : 2 < a) (hab : a ≤ b) (T) :
+   rectBoundary (fun s => tildeD31 N s * residuePhi N s) a b T = 0`
+  由 `rectBoundary_eq_zero_off_countable` + 极点集取 `∅`（可数）得到。
+- `vertSegAsym_tildePhi_shift (N) (ha : 2 < a) (hab : a ≤ b) (T)`：
+  `vertSegAsym (tildeD31·Φ) b (-T) T - vertSegAsym (tildeD31·Φ) a (-T) T
+   = ∫ x in a..b, (tildeD31·Φ)(x + T·I) - ∫ x in a..b, (tildeD31·Φ)(x + (-T)·I)`
+  由上条 `unfold rectBoundary; unfold vertSegAsym; linear_combination` 得出。
+
+诚实边界：这是**截断**被积函数 `s ↦ tildeD31 N s · Φ_N(s)` 的围道移动（论文 Appendix B 的
+`contourShift` 机制），因此**不含**极点留数项——把 `Re = 2` 线的积分与 `Re = perronC N` 线的
+积分之间的差写成临界线上留数和，仍是命名缺口 `contourShift_o` / `diagSlice_o` 等；本小节只保证
+“线段差的精确代数恒等式”这一步无假设。水平线段本身的界仍需 `‖tildeD31‖` 的 L¹ 输入。
+
+实测（`/tmp/ax2aac.lean`）：
+`Vmin_target_of_named_gaps` → `[Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, propext, Classical.choice, Quot.sound]`
+`perron_family_assertions_of_named_gaps` → `[pnt_effective, propext, Classical.choice, Quot.sound]`
+四条保留公理（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`）原样在库中。
+`lake build` → `Build completed successfully (8801 jobs)`；PTIR `sorry` 计数 0；PTIR 行数 5282 → 5343。
+
+Lean 坑（本轮实测）：
+- `[[a, b]]` 是 `Set.uIcc` 的 **scoped notation**（`Mathlib/Order/Interval/Set/UnorderedInterval.lean:62`，
+  scope `Interval`）；文件若不 `open scoped Interval` 就被读成嵌套 List 字面量，报
+  `Membership ℝ (List (List ℝ))` 与 `sorry` 传播。模块内改用显式 `Set.uIcc`，不改已有 `open scoped` 行。
+- `DifferentiableOn.mul` / `DifferentiableOn.continuousOn` 在带 `?_` 洞时 `NormedAlgebra ?m ℂ`、
+  `ContinuousSMul ?m ℂ` 实例卡住 ⇒ 改成先给**逐点** `DifferentiableAt` 引理再 `.differentiableWithinAt`。
+- `DifferentiableAt.mul` 的结论是 Pi 乘法形式 `f * g`，与 `fun s => f s * g s` 需靠**期望类型**统一；
+  写成独立 `theorem` 的 type ascription 最稳。
+- `Set.mem_prod`/`×ℂ` membership：`by simpa using hz.1` 可用，但 `hx` 需先
+  `have hx1 : x ∈ Ioo … ×ℂ Ioo … := by simpa using hx` 再取 `.1`；直接在 `by` 里嵌套匿名 `by` 报
+  “invalid 'by' tactic, expected type has not been provided”。
+- `min`/`max` 化简：`rw [min_eq_left hab, max_eq_right hab] at h1` 后用 `lt_trans ha h1.1`，
+  `lt_of_lt_of_le ha h1.1` 会因 `a < x.re` vs `a ≤ x.re` 失配。

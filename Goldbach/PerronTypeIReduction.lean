@@ -5280,4 +5280,65 @@ theorem norm_perronConvRight_le_sum_L1 (N : ℕ) (hN : 3 ≤ N) :
       continuous_const
   · refine mul_le_mul_of_nonneg_left (residuePhi_norm_line N (perronC N) t) (norm_nonneg _)
 
+/-- **§2aac: contour shift for the genuine Perron integrand.** For `2 < a ≤ b` the rectangle
+bounded by the vertical lines `Re s = a`, `Re s = b` contains no pole of `s ↦ tildeD31 N s · Φ_N(s)`
+(the poles of `tildeD31` all lie at `Re s ≤ 2` and `Φ_N` is entire), so Cauchy–Goursat on the
+rectangle gives `rectBoundary = 0`, i.e. the two vertical segments differ only by the horizontal
+segments. This is the `contourShift` mechanism of Goldbach.txt Appendix B, proved unconditionally
+for the truncated integrand, using only the axioms of Mathlib. -/
+
+
+
+lemma tildeD31_pole_free (z : ℂ) (hz : (2 : ℝ) < z.re) :
+    z ≠ 2 ∧ z ≠ 1 ∧ (∀ ρ ∈ zetaZeros, z ≠ ρ) ∧ (∀ ρ ∈ zetaZeros, z ≠ 1 + ρ) := by
+  classical
+  refine ⟨by intro h; have h2 := hz; rw [h] at h2; exact absurd h2 (by norm_num),
+    by intro h; have h1 := hz; rw [h] at h1; exact absurd h1 (by norm_num), ?_, ?_⟩
+  · intro ρ hρ h
+    have hst := (zetaZeros_strip ρ hρ).2
+    have he : z.re = ρ.re := congrArg Complex.re h
+    linarith
+  · intro ρ hρ h
+    have hst := (zetaZeros_strip ρ hρ).2
+    have he : z.re = (1 + ρ).re := congrArg Complex.re h
+    rw [Complex.add_re, Complex.one_re] at he
+    linarith
+
+theorem differentiableAt_tildePhi (N : ℕ) (z : ℂ) (hz : (2 : ℝ) < z.re) :
+    DifferentiableAt ℂ (fun s => tildeD31 N s * residuePhi N s) z :=
+  DifferentiableAt.mul (differentiableAt_tildeD31_off_poles N z (tildeD31_pole_free z hz))
+    (differentiable_residuePhi N z)
+
+theorem differentiableOn_tildePhi_rightOfTwo (N : ℕ) (a b T : ℝ) (ha : (2 : ℝ) < a) (hab : a ≤ b) :
+    DifferentiableOn ℂ (fun s => tildeD31 N s * residuePhi N s) (Set.uIcc a b ×ℂ Set.uIcc (-T) T) := by
+  classical
+  intro z hz
+  have h1 : z.re ∈ Set.uIcc a b := by simpa using hz.1
+  rw [Set.uIcc_of_le hab] at h1
+  exact (differentiableAt_tildePhi N z (lt_of_lt_of_le ha h1.1)).differentiableWithinAt
+
+theorem rectBoundary_tildePhi_eq_zero (N : ℕ) {a b : ℝ} (ha : (2 : ℝ) < a) (hab : a ≤ b) (T : ℝ) :
+    rectBoundary (fun s => tildeD31 N s * residuePhi N s) a b T = 0 := by
+  classical
+  refine rectBoundary_eq_zero_off_countable _ a b T ∅ Set.countable_empty
+    (differentiableOn_tildePhi_rightOfTwo N a b T ha hab).continuousOn ?_
+  intro x hx
+  have hx1 : x ∈ Set.Ioo (min a b) (max a b) ×ℂ Set.Ioo (min (-T) T) (max (-T) T) := by
+    simpa using hx
+  have h1 : x.re ∈ Set.Ioo (min a b) (max a b) := by simpa using hx1.1
+  rw [min_eq_left hab, max_eq_right hab] at h1
+  exact differentiableAt_tildePhi N x (lt_trans ha h1.1)
+
+theorem vertSegAsym_tildePhi_shift (N : ℕ) {a b : ℝ} (ha : (2 : ℝ) < a) (hab : a ≤ b) (T : ℝ) :
+    vertSegAsym (fun s => tildeD31 N s * residuePhi N s) b (-T) T
+      - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) a (-T) T
+      = (∫ x : ℝ in a..b, tildeD31 N (x + T * I) * residuePhi N (x + T * I))
+        - ∫ x : ℝ in a..b, tildeD31 N (x + (-T) * I) * residuePhi N (x + (-T) * I) := by
+  classical
+  have h := rectBoundary_tildePhi_eq_zero N ha hab T
+  unfold rectBoundary at h
+  unfold vertSegAsym
+  simp only [smul_eq_mul] at h ⊢
+  linear_combination h
+
 end Goldbach.TypeIReduction
