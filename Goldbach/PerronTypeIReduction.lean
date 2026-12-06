@@ -5988,4 +5988,305 @@ theorem perronHSegNorm_o_of_perronHSegL1_o {c : ℝ} (hc : (2 : ℝ) < c)
   · unfold perronHSegL1_o at h
     exact h
 
+-- §2aan: lower-endpoint generalisation of PerronD31.horizontal_perronC_bound_of_abs_height
+lemma horizontal_perronC_bound_of_abs_height_left (N : ℕ) {h c : ℝ} (hcz : (0 : ℝ) ≤ c) (hcb : c ≤ perronC N)
+    (hN : 3 ≤ N) (hL1 : (1 : ℝ) ≤ logN N) (hh0 : h ≠ 0)
+    (hhabs : |h| = (N : ℝ) * logN N) (hhN : 2 * (N : ℝ) ≤ |h|)
+    (hzero : ∀ ρ ∈ zetaZeros, |ρ.im| ≤ (N : ℝ) ∧ |(1 + ρ).im| ≤ (N : ℝ))
+    (hne : ∀ ρ ∈ zetaZeros, ρ.im ≠ h)
+    (hc1 : ‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ ≤ 1 + |constC0|)
+    (hc2 : ‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖ ≤ 1)
+    (hc4 : ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖ ≤ |constC3|)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hc3 : perronC N ≤ 3)
+    (hrpow : (2 * (N : ℝ)) ^ (perronC N - 1) ≤ (2 * (N : ℝ)) * logN N ^ 2) :
+    ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) h c (perronC N)‖
+      ≤ (3 / 2 : ℝ) * horizontalAsymConst * paramP N * logN N ^ 3 := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by linarith
+  have hc2gt : 2 < perronC N := perronC_gt_two N hN
+  have hHpos : 0 < |h| := abs_pos.mpr hh0
+  have hH1 : 1 ≤ |h| := by
+    rw [hhabs]
+    have hh := mul_le_mul_of_nonneg_left hL1 hNpos.le
+    have hN3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith
+  let K : ℝ := ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|
+  have hKnn : 0 ≤ K := by dsimp [K]; positivity
+  have hmon : (2 * (N : ℝ)) ^ (perronC N - 1) * K * (perronC N - c)
+      ≤ (2 * (N : ℝ)) ^ (perronC N - 1) * K * perronC N :=
+    mul_le_mul_of_nonneg_left (by linarith [hcz] : perronC N - c ≤ perronC N)
+      (mul_nonneg (by positivity : (0 : ℝ) ≤ (2 * (N : ℝ)) ^ (perronC N - 1)) hKnn)
+  have hK : K ≤ 32 * paramP N * logN N ^ 2 := by
+    simpa only [K, logN] using kappa_Icc_sum_le_two_P_log_sq N (by omega) hP
+  have hbound := horizSeg_tildeD31_phi_norm_le_abs N (h := h) (a := c) (b := perronC N)
+    hh0 (by linarith) (by omega) hne (by linarith)
+  have hhalf : ∀ ρ ∈ zetaZeros, |h| / 2 ≤ |h - (1 + ρ).im| := by
+    intro ρ hρ
+    have hi := (hzero ρ hρ).2
+    have h1 : (1 + ρ).im ≤ |(1 + ρ).im| := le_abs_self _
+    have h2 : -|(1 + ρ).im| ≤ (1 + ρ).im := neg_abs_le _
+    have hiH : |(1 + ρ).im| ≤ |h| / 2 := by rw [hhabs] at hhN ⊢; linarith
+    rcases (abs_eq (mul_nonneg hNpos.le hLpos.le)).mp hhabs with hh | hh
+    · rw [abs_of_nonneg (by linarith : 0 ≤ h - (1 + ρ).im)]
+      linarith
+    · rw [abs_of_nonpos (by linarith : h - (1 + ρ).im ≤ 0)]
+      linarith
+  have hhalf' : ∀ ρ ∈ zetaZeros, |h| / 2 ≤ |h - ρ.im| := by
+    intro ρ hρ
+    have hi := (hzero ρ hρ).1
+    have h1 : ρ.im ≤ |ρ.im| := le_abs_self _
+    have h2 : -|ρ.im| ≤ ρ.im := neg_abs_le _
+    have hiH : |ρ.im| ≤ |h| / 2 := by rw [hhabs] at hhN ⊢; linarith
+    rcases (abs_eq (mul_nonneg hNpos.le hLpos.le)).mp hhabs with hh | hh
+    · rw [abs_of_nonneg (by linarith : 0 ≤ h - ρ.im)]
+      linarith
+    · rw [abs_of_nonpos (by linarith : h - ρ.im ≤ 0)]
+      linarith
+  have hE : (‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+      + (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+        + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2
+      ≤ horizontalExplicitConst / |h| := by
+    have h1 : (‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+        ≤ (1 + |constC0| + ‖(g0 : ℂ)‖) / |h| := by
+      apply div_le_div_of_nonneg_right _ hHpos.le
+      linarith [abs_nonneg constC0, norm_nonneg (g0 : ℂ)]
+    have hhsq : |h| ≤ |h| ^ 2 := by nlinarith
+    have h2 : (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+        + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2
+        ≤ (1 + |constC3|) / |h| := by
+      calc
+        _ ≤ (1 + |constC3|) / |h| ^ 2 := by
+          apply div_le_div_of_nonneg_right _ (sq_nonneg |h|)
+          linarith [abs_nonneg constC3]
+        _ ≤ (1 + |constC3|) / |h| :=
+          div_le_div_of_nonneg_left (by positivity) hHpos hhsq
+    calc
+      _ ≤ (1 + |constC0| + ‖(g0 : ℂ)‖) / |h| + (1 + |constC3|) / |h| := add_le_add h1 h2
+      _ = horizontalExplicitConst / |h| := by unfold horizontalExplicitConst; ring
+  have hZterm : ∀ ρ ∈ zetaZeros,
+      ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖ * (2 * (N : ℝ)) ^ (perronC N - 1)
+        * K * (perronC N - c) / |h - (1 + ρ).im|
+      ≤ 6 * (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+    intro ρ hρ
+    have hρpos := zetaZero_norm_pos hρ
+    have hnorm : ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖
+        ≤ ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖ := by
+      rw [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hLpos, mul_comm (logN N) ‖ρ‖]
+      exact div_le_div_of_nonneg_left (norm_nonneg (zetaZeroMult ρ : ℂ)) hρpos (by nlinarith [hL1])
+    have hden := hhalf ρ hρ
+    have hdenpos : 0 < |h - (1 + ρ).im| := by linarith
+    calc
+      _ ≤ (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3
+          / |h - (1 + ρ).im| := by
+        have hA0 : 0 ≤ ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖ :=
+          div_nonneg (norm_nonneg _) (norm_nonneg _)
+        have hB0 : 0 ≤ (2 * (N : ℝ)) * logN N ^ 2 :=
+          mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hNpos.le) (sq_nonneg (logN N))
+        have hc0 : 0 ≤ perronC N := by linarith [hc2gt]
+        have hnum : ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖
+            * (2 * (N : ℝ)) ^ (perronC N - 1) * K * (perronC N - c)
+            ≤ (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3 := by
+          calc
+            _ = ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖
+                * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * (perronC N - c)) := by ring
+            _ ≤ ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖
+                * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * perronC N) :=
+              mul_le_mul_of_nonneg_left hmon (norm_nonneg _)
+            _ ≤ ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖
+                * ((((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N) := by
+              apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+              calc
+                _ = ((2 * (N : ℝ)) ^ (perronC N - 1) * K) * perronC N := by ring
+                _ ≤ (((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N :=
+                  mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hrpow hKnn) hc0
+                _ = (((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N := by ring
+            _ ≤ (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+                * ((((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N) :=
+              mul_le_mul_of_nonneg_right hnorm (mul_nonneg (mul_nonneg hB0 hKnn) hc0)
+            _ = (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * perronC N := by ring
+            _ ≤ (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3 :=
+              mul_le_mul_of_nonneg_left hc3 (mul_nonneg (mul_nonneg hA0 hB0) hKnn)
+        exact div_le_div_of_nonneg_right hnum hdenpos.le
+      _ ≤ (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3
+          / (|h| / 2) := by
+        apply div_le_div_of_nonneg_left _ (by linarith : 0 < |h| / 2) hden
+        exact mul_nonneg
+          (mul_nonneg
+            (mul_nonneg (div_nonneg (norm_nonneg (zetaZeroMult ρ : ℂ)) (norm_nonneg ρ))
+              (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hNpos.le) (sq_nonneg (logN N)))) hKnn)
+          (by norm_num : (0 : ℝ) ≤ 3)
+      _ = 6 * (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+        field_simp [hHpos.ne']
+        ring
+  have hRterm : ∀ ρ ∈ zetaZeros,
+      ‖(-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))‖ * (2 * (N : ℝ)) ^ (perronC N - 1)
+        * K * (perronC N - c) / |h - ρ.im|
+      ≤ 6 * (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+    intro ρ hρ
+    have hnorm : ‖(-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))‖
+        = |constC3| * ‖(zetaZeroMult ρ : ℂ)‖ := by
+      rw [norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs]
+    have hden := hhalf' ρ hρ
+    have hdenpos : 0 < |h - ρ.im| := by linarith
+    rw [hnorm]
+    calc
+      _ ≤ (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3
+          / |h - ρ.im| := by
+        have hA0 : 0 ≤ |constC3| * ‖(zetaZeroMult ρ : ℂ)‖ :=
+          mul_nonneg (abs_nonneg _) (norm_nonneg _)
+        have hB0 : 0 ≤ (2 * (N : ℝ)) * logN N ^ 2 :=
+          mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hNpos.le) (sq_nonneg (logN N))
+        have hc0 : 0 ≤ perronC N := by linarith [hc2gt]
+        have hnum : (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖)
+            * (2 * (N : ℝ)) ^ (perronC N - 1) * K * (perronC N - c)
+            ≤ (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3 := by
+          calc
+            _ = (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖)
+                * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * (perronC N - c)) := by ring
+            _ ≤ (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖)
+                * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * perronC N) :=
+              mul_le_mul_of_nonneg_left hmon (by positivity : (0 : ℝ) ≤ |constC3| * ‖(zetaZeroMult ρ : ℂ)‖)
+            _ ≤ (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖)
+                * ((((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N) := by
+              apply mul_le_mul_of_nonneg_left _ hA0
+              calc
+                _ = ((2 * (N : ℝ)) ^ (perronC N - 1) * K) * perronC N := by ring
+                _ ≤ (((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N :=
+                  mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hrpow hKnn) hc0
+                _ = (((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N := by ring
+            _ = (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * perronC N := by ring
+            _ ≤ (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3 :=
+              mul_le_mul_of_nonneg_left hc3 (mul_nonneg (mul_nonneg hA0 hB0) hKnn)
+        exact div_le_div_of_nonneg_right hnum hdenpos.le
+      _ ≤ (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * ((2 * (N : ℝ)) * logN N ^ 2) * K * 3
+          / (|h| / 2) := by
+        apply div_le_div_of_nonneg_left _ (by linarith : 0 < |h| / 2) hden
+        exact mul_nonneg
+          (mul_nonneg
+            (mul_nonneg (mul_nonneg (abs_nonneg constC3) (norm_nonneg (zetaZeroMult ρ : ℂ)))
+              (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hNpos.le) (sq_nonneg (logN N)))) hKnn)
+          (by norm_num : (0 : ℝ) ≤ 3)
+      _ = 6 * (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+        field_simp [hHpos.ne']
+        ring
+  have hZsum : (∑ ρ ∈ zetaZeros,
+      ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖ * (2 * (N : ℝ)) ^ (perronC N - 1)
+        * K * (perronC N - c) / |h - (1 + ρ).im|)
+      ≤ 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+    calc
+      _ ≤ ∑ ρ ∈ zetaZeros,
+          6 * (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| :=
+        Finset.sum_le_sum hZterm
+      _ = 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+        rw [← Finset.sum_div]
+        simp only [horizontalZeroConst, Finset.mul_sum, Finset.sum_mul]
+  have hRsum : (∑ ρ ∈ zetaZeros,
+      ‖(-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))‖ * (2 * (N : ℝ)) ^ (perronC N - 1)
+        * K * (perronC N - c) / |h - ρ.im|)
+      ≤ 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+    calc
+      _ ≤ ∑ ρ ∈ zetaZeros,
+          6 * (|constC3| * ‖(zetaZeroMult ρ : ℂ)‖) * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| :=
+        Finset.sum_le_sum hRterm
+      _ = 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := by
+        rw [← Finset.sum_div]
+        simp only [horizontalRhoConst, Finset.mul_sum, Finset.sum_mul]
+  have hfirst : (((‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+      + (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+        + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2)
+      * (2 * (N : ℝ)) ^ (perronC N - 1) * K * (perronC N - c))
+      ≤ 3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2 * K := by
+    let E : ℝ := (‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+      + (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+        + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2
+    change E * (2 * (N : ℝ)) ^ (perronC N - 1) * K * (perronC N - c) ≤ _
+    have hE' : E ≤ horizontalExplicitConst / |h| := hE
+    have hE0 : 0 ≤ E := by dsimp [E]; positivity
+    have hB : 0 ≤ (2 * (N : ℝ)) * logN N ^ 2 :=
+      mul_nonneg (mul_nonneg (by norm_num) hNpos.le) (sq_nonneg (logN N))
+    have hc0 : 0 ≤ perronC N := by linarith
+    have hrK : (2 * (N : ℝ)) ^ (perronC N - 1) * K
+        ≤ ((2 * (N : ℝ)) * logN N ^ 2) * K :=
+      mul_le_mul_of_nonneg_right hrpow hKnn
+    calc
+      _ = E * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * (perronC N - c)) := by ring
+      _ ≤ E * (((2 * (N : ℝ)) ^ (perronC N - 1) * K) * perronC N) :=
+        mul_le_mul_of_nonneg_left hmon hE0
+      _ ≤ E * ((((2 * (N : ℝ)) * logN N ^ 2) * K) * perronC N) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hrK hc0) hE0
+      _ ≤ E * ((((2 * (N : ℝ)) * logN N ^ 2) * K) * 3) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left hc3 (mul_nonneg hB hKnn)) hE0
+      _ ≤ (horizontalExplicitConst / |h|) * ((((2 * (N : ℝ)) * logN N ^ 2) * K) * 3) :=
+        mul_le_mul_of_nonneg_right hE' (mul_nonneg (mul_nonneg hB hKnn) (by norm_num))
+      _ = 3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2 * K := by ring
+  have hmain := hbound.trans (add_le_add (add_le_add hfirst hZsum) hRsum)
+  have hbig : (3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2 * K
+      + 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h|
+      + 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h|)
+      ≤ (3 / 128 : ℝ) * horizontalAsymConst * (2 * (N : ℝ)) * logN N ^ 2
+        * (32 * paramP N * logN N ^ 2) / |h| := by
+    have hNL2 : 0 ≤ (2 * (N : ℝ)) * logN N ^ 2 :=
+      mul_nonneg (mul_nonneg (by norm_num) hNpos.le) (sq_nonneg (logN N))
+    have hcE : 0 ≤ (3 * horizontalExplicitConst / |h|) * ((2 * (N : ℝ)) * logN N ^ 2) :=
+      mul_nonneg (div_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) horizontalExplicitConst_nonneg) hHpos.le) hNL2
+    have hcZ : 0 ≤ (6 * horizontalZeroConst * ((2 * (N : ℝ)) * logN N ^ 2)) / |h| :=
+      div_nonneg (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 6) horizontalZeroConst_nonneg) hNL2) hHpos.le
+    have hcR : 0 ≤ (6 * horizontalRhoConst * ((2 * (N : ℝ)) * logN N ^ 2)) / |h| :=
+      div_nonneg (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 6) horizontalRhoConst_nonneg) hNL2) hHpos.le
+    have hcZ' : 0 ≤ 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 / |h| := by
+      simpa only [mul_assoc] using hcZ
+    have hcR' : 0 ≤ 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 / |h| := by
+      simpa only [mul_assoc] using hcR
+    have h1 : 3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2 * K
+        ≤ 3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2
+          * (32 * paramP N * logN N ^ 2) := by
+      calc
+        _ = ((3 * horizontalExplicitConst / |h|) * ((2 * (N : ℝ)) * logN N ^ 2)) * K := by ring
+        _ ≤ ((3 * horizontalExplicitConst / |h|) * ((2 * (N : ℝ)) * logN N ^ 2))
+            * (32 * paramP N * logN N ^ 2) := mul_le_mul_of_nonneg_left hK hcE
+        _ = _ := by ring
+    have h2 : 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h|
+        ≤ 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2
+          * (32 * paramP N * logN N ^ 2) / |h| := by
+      calc
+        _ = (6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 / |h|) * K := by ring
+        _ ≤ (6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 / |h|)
+            * (32 * paramP N * logN N ^ 2) := mul_le_mul_of_nonneg_left hK hcZ'
+        _ = _ := by ring
+    have h3 : 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h|
+        ≤ 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2
+          * (32 * paramP N * logN N ^ 2) / |h| := by
+      calc
+        _ = (6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 / |h|) * K := by ring
+        _ ≤ (6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 / |h|)
+            * (32 * paramP N * logN N ^ 2) := mul_le_mul_of_nonneg_left hK hcR'
+        _ = _ := by ring
+    calc
+      _ ≤ 3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2 * (32 * paramP N * logN N ^ 2)
+          + 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 * (32 * paramP N * logN N ^ 2) / |h|
+          + 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 * (32 * paramP N * logN N ^ 2) / |h| :=
+        add_le_add (add_le_add h1 h2) h3
+      _ = (3 / 128 : ℝ) * horizontalAsymConst * (2 * (N : ℝ)) * logN N ^ 2
+          * (32 * paramP N * logN N ^ 2) / |h| := by
+        unfold horizontalAsymConst
+        ring
+  calc
+    _ ≤ 3 * horizontalExplicitConst / |h| * (2 * (N : ℝ)) * logN N ^ 2 * K
+        + 6 * horizontalZeroConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h|
+        + 6 * horizontalRhoConst * (2 * (N : ℝ)) * logN N ^ 2 * K / |h| := hmain
+    _ ≤ (3 / 128 : ℝ) * horizontalAsymConst * (2 * (N : ℝ)) * logN N ^ 2
+        * (32 * paramP N * logN N ^ 2) / |h| := hbig
+    _ = (3 / 2 : ℝ) * horizontalAsymConst * paramP N * logN N ^ 3 := by
+      rw [hhabs]
+      have hNne : (N : ℝ) ≠ 0 := ne_of_gt hNpos
+      have hLne : logN N ≠ 0 := ne_of_gt hLpos
+      field_simp [hNne, hLne]
+      ring
+
+
+set_option maxHeartbeats 2000000
+
 end Goldbach.TypeIReduction
