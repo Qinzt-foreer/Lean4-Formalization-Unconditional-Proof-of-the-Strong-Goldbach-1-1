@@ -1317,3 +1317,36 @@ weakened, or re-proved by assumption; `git diff` for `Chapter19_ZeroResidual.lea
 `Chapter20b_TypeITargets.lean`, `Chapter22_FinalAssembly.lean`, `Literature.lean`,
 `Chapter9a_VKUniform.lean` is empty in this commit (only `Goldbach/PerronTypeIReduction.lean` + this file
 change, plus one new `import Goldbach.Chapter22_FinalAssembly` line at the top of that file).
+
+## §2vv/§2ww — 尾部项 `C_𝔪,small` 的 Cauchy–Schwarz/Parseval 归约（2026-12-06）
+
+`lake build` → `Build completed successfully (8801 jobs)`；项级 `sorry` 计数 0（唯一命中仍是
+`Chapter19_ZeroResidual.lean:577` 的文档文字）。四条 Perron/Type-I 公理（`perron_representation_axiom`、
+`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`）**原样保留**，未被删改削弱。
+
+新增（全部在 `Goldbach/PerronTypeIReduction.lean`，namespace `Goldbach.TypeIReduction`）：
+
+1. `minorArcIntegral_mul_norm_le`（§2vv）：把 `Chapter15_TypeIEstimate.lean:408` 的
+   `cauchy_schwarz_Icc` 推广到**任意**次弧集合上的三项乘积积分
+   `‖minorArcIntegral 𝔐 (λ α => f α * g α * e (−N α))‖ ≤ √(L2normSq f) * √(L2normSq g)`
+   （`norm_integral_le_integral_norm` → `setIntegral_mono_set` → CS → `L2normSq_eq_setIntegral_Icc`）。
+2. `L2normSq_Fsmall_eq`（§2vv）：`Chapter5:528` 的 `L2normSq_sum` 直接给出 `V`-尾的 Parseval 恒等式
+   `L2normSq (Fsmall N) = ∑ n ≤ N, ¬(√(arcCutoff N) < n) → ‖Λ n‖²`。
+3. `minorArcIntegral_add`（§2ww）：`minorArcIntegral_sub`（`Chapter14:208`）的对偶可加性。
+4. `CminSmall_norm_le`（§2ww）：展开 `CminSmall` 被积函数为 `(F−F_s)F_s + F_s(F−F_s) + F_s²`，
+   三项分别用 1. 估计并用 `Real.mul_self_sqrt` 合并，得
+   `‖CminSmall N‖ ≤ 2·√(L2normSq (F−F_s))·√(L2normSq F_s) + L2normSq F_s`。
+5. 缺口 `smallTailL2_o`：上式右端除以 `N` 后趋于 0（**显式 L² 估计**，不再是抽象 `o(N)` 断言）；
+   `cminSmall_o_of_smallTailL2 : smallTailL2_o → cminSmall_o`（`squeeze_zero_norm'` + `filter_upwards`）。
+6. 归约链收尾：`Cmin_stmt_of_components_and_smallTail`、`strong_goldbach_of_named_gaps_and_L2` ——
+   主定理现在由 15 条具名显式估计推出，其中尾项假设已从 `cminSmall_o` 换成 `smallTailL2_o`。
+
+实测 `#print axioms`：`minorArcIntegral_add`、`CminSmall_norm_le`、`cminSmall_o_of_smallTailL2` 均只有
+`[propext, Classical.choice, Quot.sound]`；`strong_goldbach_of_named_gaps_and_L2` 只有
+`[pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound]` ——
+**不含** `Cmin_o_of_N`/`Vmin_*_o_of_NL`/`Vmin_31_perron_axiom`。
+
+剩余可攻方向（已备齐引理）：`smallTailL2_o` 需 (a) `L2normSq F_s` 的多对数上界——由 2. 的恒等式 +
+`Λ n ≤ log n`（`Chapter11`/`Chapter5` 已有）+ `arcCutoff_le_exp_one_add_sqrt_log`（`Chapter9:683`）
+即得次多项式；(b) `L2normSq (F−F_s)` 的 `O(N log^k N)` 上界——`Chapter15:465`
+`L2normSq_vaughanF_component_le_N` 型估计可组合。两项都证完才能真正删除 `Cmin_o_of_N`。

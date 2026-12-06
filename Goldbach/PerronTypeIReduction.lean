@@ -3354,4 +3354,147 @@ theorem strong_goldbach_of_named_gaps (hshift : contourShift_o) (hmajor31 : v31M
       (Cmin_stmt_of_components_and_small hcomp hsmall)
 
 
+/-! ## §2vv: the `C_𝔪` small-term gap attacked by Cauchy–Schwarz + Parseval -/
+
+/-- **Cauchy–Schwarz under the minor-arc integral, for arbitrary factors.**  This is
+`Chapter20b_TypeITargets.integral_F_E2_norm_le` with `F N` and `E2 N` replaced by general continuous
+functions, so it applies to any product of Vaughan pieces (and to the `V`-tail `Fsmall`). -/
+lemma minorArcIntegral_mul_norm_le (N : ℕ) (f g : ℝ → ℂ)
+    (hf : Continuous f) (hg : Continuous g) :
+    ‖minorArcIntegral (majorArcs N) (fun α => f α * g α * e (-(N : ℝ) * α))‖
+      ≤ Real.sqrt (L2normSq f) * Real.sqrt (L2normSq g) := by
+  classical
+  unfold minorArcIntegral
+  have hfg : Continuous fun α : ℝ => ‖f α‖ * ‖g α‖ := hf.norm.mul hg.norm
+  calc
+    ‖∫ x in (Set.Icc (0 : ℝ) 1) \ majorArcs N, f x * g x * e (-(N : ℝ) * x)‖
+        ≤ ∫ x in (Set.Icc (0 : ℝ) 1) \ majorArcs N, ‖f x * g x * e (-(N : ℝ) * x)‖ :=
+          MeasureTheory.norm_integral_le_integral_norm _
+    _ = ∫ x in (Set.Icc (0 : ℝ) 1) \ majorArcs N, ‖f x‖ * ‖g x‖ := by
+          congr 1
+          funext x
+          rw [Complex.norm_mul, Complex.norm_mul, norm_e_eq_one]
+          ring
+    _ ≤ ∫ x in Set.Icc (0 : ℝ) 1, ‖f x‖ * ‖g x‖ := by
+          apply MeasureTheory.setIntegral_mono_set
+          · exact hfg.continuousOn.integrableOn_Icc
+          · exact Filter.Eventually.of_forall fun x => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+          · exact Filter.Eventually.of_forall fun x hx => hx.1
+    _ ≤ Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖f x‖ ^ 2)
+          * Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖g x‖ ^ 2) :=
+          cauchy_schwarz_Icc f g hf hg
+    _ = Real.sqrt (L2normSq f) * Real.sqrt (L2normSq g) := by
+          rw [L2normSq_eq_setIntegral_Icc, L2normSq_eq_setIntegral_Icc]
+
+/-- **Parseval for the `V`-tail**: its `L²` norm on `[0,1]` is exactly the `ℓ²` sum of `Λ` over
+`n ≤ vaughanV N`.  This is the concrete arithmetic content of the small-term gap `cminSmall_o`. -/
+lemma L2normSq_Fsmall_eq (N : ℕ) :
+    L2normSq (Fsmall N)
+      = ∑ n ∈ (Finset.range (N + 1)).filter (fun n : ℕ => ¬ vaughanV N < (n : ℝ)),
+          ‖(vonMangoldt n : ℂ)‖ ^ 2 := by
+  classical
+  unfold Fsmall
+  rw [L2normSq_sum]
+
+
+/-- Linearity of the minor-arc integral (add), the dual of `Chapter14.minorArcIntegral_sub`. -/
+theorem minorArcIntegral_add (𝔐 : Set ℝ) (f g : ℝ → ℂ)
+    (hf : MeasureTheory.IntegrableOn f (Set.Icc 0 1 \ 𝔐))
+    (hg : MeasureTheory.IntegrableOn g (Set.Icc 0 1 \ 𝔐)) :
+    minorArcIntegral 𝔐 (fun x => f x + g x)
+      = minorArcIntegral 𝔐 f + minorArcIntegral 𝔐 g := by
+  unfold minorArcIntegral
+  exact MeasureTheory.integral_add hf hg
+
+/-- **Cauchy-Schwarz + Parseval bound for the `V`-tail term `CminSmall`**: expand the integrand
+of `CminSmall` into the three products `(F-F_s)F_s`, `F_s(F-F_s)`, `F_s²` and apply
+`minorArcIntegral_mul_norm_le` to each; the last term collapses by `Real.mul_self_sqrt`. -/
+lemma CminSmall_norm_le (N : ℕ) :
+    ‖CminSmall N‖
+      ≤ 2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+          * Real.sqrt (L2normSq (Fsmall N))) + L2normSq (Fsmall N) := by
+  classical
+  have hEu : Continuous (fun α : ℝ => e (-(N : ℝ) * α)) :=
+    continuous_e.comp (continuous_const.mul continuous_id)
+  have hfs : Continuous (fun α : ℝ => F N α - Fsmall N α) :=
+    Continuous.sub (continuous_F N) (continuous_Fsmall N)
+  have hsm : Continuous (Fsmall N) := continuous_Fsmall N
+  have hint (u : ℝ → ℂ) (hu : Continuous u) :
+      MeasureTheory.IntegrableOn u ((Set.Icc (0 : ℝ) 1) \ majorArcs N) :=
+    (hu.continuousOn.integrableOn_Icc).mono_set Set.sdiff_subset
+  have hc1 : Continuous (fun α => (F N α - Fsmall N α) * Fsmall N α * e (-(N : ℝ) * α)) :=
+    Continuous.mul (Continuous.mul hfs hsm) hEu
+  have hc2 : Continuous (fun α => Fsmall N α * (F N α - Fsmall N α) * e (-(N : ℝ) * α)) :=
+    Continuous.mul (Continuous.mul hsm hfs) hEu
+  have hc3 : Continuous (fun α => Fsmall N α * Fsmall N α * e (-(N : ℝ) * α)) :=
+    Continuous.mul (Continuous.mul hsm hsm) hEu
+  have hadd3 {a b c : ℝ → ℂ} (ha : Continuous a) (hb : Continuous b) (hc : Continuous c) :
+      minorArcIntegral (majorArcs N) (a + b + c)
+        = minorArcIntegral (majorArcs N) a + minorArcIntegral (majorArcs N) b
+          + minorArcIntegral (majorArcs N) c := by
+    have h1 : (a + b + c : ℝ → ℂ) = (fun x => (a + b) x + c x) := rfl
+    have h2 : (a + b : ℝ → ℂ) = (fun x => a x + b x) := rfl
+    rw [h1, minorArcIntegral_add (majorArcs N) (a + b) c (hint _ (ha.add hb)) (hint _ hc),
+        h2, minorArcIntegral_add (majorArcs N) a b (hint _ ha) (hint _ hb)]
+  have hdecomp : CminSmall N
+      = minorArcIntegral (majorArcs N)
+          (fun α => (F N α - Fsmall N α) * Fsmall N α * e (-(N : ℝ) * α))
+        + minorArcIntegral (majorArcs N)
+          (fun α => Fsmall N α * (F N α - Fsmall N α) * e (-(N : ℝ) * α))
+        + minorArcIntegral (majorArcs N)
+          (fun α => Fsmall N α * Fsmall N α * e (-(N : ℝ) * α)) := by
+    unfold CminSmall
+    rw [show (fun α => ((F N α - Fsmall N α) * Fsmall N α + Fsmall N α * (F N α - Fsmall N α)
+          + Fsmall N α * Fsmall N α) * e (-(N : ℝ) * α))
+        = (fun α => (F N α - Fsmall N α) * Fsmall N α * e (-(N : ℝ) * α))
+          + (fun α => Fsmall N α * (F N α - Fsmall N α) * e (-(N : ℝ) * α))
+          + (fun α => Fsmall N α * Fsmall N α * e (-(N : ℝ) * α))
+      from by funext α; simp only [Pi.add_apply]; ring, hadd3 hc1 hc2 hc3]
+  rw [hdecomp]
+  have h1 := minorArcIntegral_mul_norm_le N (fun α : ℝ => F N α - Fsmall N α) (Fsmall N) hfs hsm
+  have h2 := minorArcIntegral_mul_norm_le N (Fsmall N) (fun α : ℝ => F N α - Fsmall N α) hsm hfs
+  have h3 := minorArcIntegral_mul_norm_le N (Fsmall N) (Fsmall N) hsm hsm
+  have hsq : Real.sqrt (L2normSq (Fsmall N)) * Real.sqrt (L2normSq (Fsmall N))
+      = L2normSq (Fsmall N) := Real.mul_self_sqrt (L2normSq_nonneg _)
+  have hsw : Real.sqrt (L2normSq (Fsmall N))
+        * Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+      = Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α)) * Real.sqrt (L2normSq (Fsmall N)) :=
+      mul_comm _ _
+  rw [hsq] at h3
+  rw [hsw] at h2
+  refine le_trans (norm_add_le _ _) ?_
+  refine le_trans (add_le_add_left (norm_add_le _ _) _) ?_
+  linarith
+
+/-- **The `V`-tail gap stated as an explicit `L²` estimate.**  By Parseval
+(`L2normSq_Fsmall_eq`) the second factor is `∑ n ≤ √(arcCutoff N), Λ(n)²`, which is subpolynomial
+because `arcCutoff N ≤ exp (1 + √(log N))` (`arcCutoff_le_exp_one_add_sqrt_log`), while the first
+factor is the `L²` mass of the three Vaughan components. -/
+noncomputable def smallTailL2_o : Prop :=
+  Tendsto (fun N : ℕ => (2 * (Real.sqrt (L2normSq (fun α : ℝ => F N α - Fsmall N α))
+      * Real.sqrt (L2normSq (Fsmall N))) + L2normSq (Fsmall N)) / (N : ℝ)) atTop (𝓝 0)
+
+/-- `cminSmall_o` follows from the explicit `L²` bound `smallTailL2_o`. -/
+theorem cminSmall_o_of_smallTailL2 (h : smallTailL2_o) : cminSmall_o := by
+  classical
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖CminSmall N‖ / (N : ℝ)) ?_ h
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) (Nat.cast_nonneg N))]
+  exact div_le_div_of_nonneg_right (CminSmall_norm_le N) (Nat.cast_nonneg N)
+
+/-- The `C_𝔪` reduction with the tail gap named as an `L²` estimate: the nine component bounds plus
+`smallTailL2_o` give the content of `Cmin_o_of_N`. -/
+theorem Cmin_stmt_of_components_and_smallTail
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : smallTailL2_o) : Cmin_stmt :=
+  Cmin_stmt_of_components_and_small hcomp (cminSmall_o_of_smallTailL2 hsmall)
+
+/-- `strong_goldbach_of_named_gaps` with the tail gap named as `L²` mass. -/
+theorem strong_goldbach_of_named_gaps_and_L2 (hshift : contourShift_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : smallTailL2_o) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps hshift hmajor31 hd11 hm11 hc21 hm21 hcomp
+    (cminSmall_o_of_smallTailL2 hsmall)
+
+
 end Goldbach.TypeIReduction
