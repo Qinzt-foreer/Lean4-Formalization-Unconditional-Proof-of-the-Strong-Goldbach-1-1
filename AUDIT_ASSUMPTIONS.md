@@ -1938,3 +1938,48 @@ form `convDiag N N = ∑_{m ∈ Icc 1 (N-1)} D31Coeff N (m, N-m)` was *attempted
 form where `rcases`/`omega` cannot split the pair; the `filter` formulation is equivalent for the
 purpose of the reduction and compiles. (b) `Prod.mk.injEq.mp` is not a valid constant name
 (use `Prod.eq_iff_fst_eq_snd_eq` or `Prod.mk.injEq` as a simp lemma).
+
+---
+
+## 2mmm - the gap is *equivalent* to the signed slice; the §2iii/§2lll `ℓ¹` routes flagged as over-shoot
+
+**Self-correction, with the evidence.** `Chapter16_LaplaceMellin.lean:43-44` defines
+`rhoWeight N n = if n.Prime then weight N n else 0` (non-negative), and
+`Chapter14_Vaughan.lean:153-157` defines `vaughanLambda3 N n = Σ_{d|n} μ(d) Σ_{e|(n/d)} Λ(e)` (a
+*signed* Möbius convolution). Therefore `D31Coeff N (m,n) = Λ₃(m)·ρ_n` has
+`Σ_{m+n=N} ‖D31Coeff N (m,n)‖` = an absolute-value weighted Goldbach count, which is **much larger**
+than the cancellation statement the chain actually needs. Conclusion: `convDiagL1_o` (§2iii) and
+`diagConvL1_o` (§2lll) are legitimate *sufficient* hypotheses - the theorems
+`convDiag_o_of_L1`, `convDiag_o_of_diagConvL1`, `contourShift_o_of_diagConvL1` are all proved and
+stand - but they are **poor targets**, and I must not present them as "the remaining obligation".
+Whether they are literally false depends on sign-mass estimates for `μ`, so no claim either way is
+recorded here; what is recorded is that attacking them is the wrong route.
+
+**The right statement, proved both ways.**
+* `convDiag_o_of_contourShift_o : contourShift_o → convDiag_o` - the reverse of §2ggg's direction,
+  obtained from `norm_add_le (convDiag N N - perronConvRight N) (perronConvRight N)` +
+  `sub_add_cancel` + the unconditional `perronConvRight_o`.
+* `contourShift_o_iff_convDiag_o` - **the contour shift is exactly the diagonal cancellation**, no
+  `ℓ¹` loss, no extra arithmetic input. This closes the question "what remains of the Perron-family
+  gap after the complex analysis?" with a machine-checked answer: precisely `convDiag_o`.
+* `diagSlice_o` - the obligation rewritten in paper §19's own one-dimensional shape
+  `Σ_{m ∈ Icc 1 N} (if 1 ≤ N-m ∧ N-m ≤ N then D31Coeff N (m, N-m) else 0)`, reusing the existing
+  library lemma `convDiag_eq_single_sum` (`Chapter19b_V31Major.lean:407`) rather than reproving the
+  slicing. `convDiag_o_of_diagSlice` transfers it by `funext` + `rw [heq]`.
+* `contourShift_o_of_diagSlice`, `Vmin_31_perron_stmt_of_diagSlice_and_major`,
+  `strong_goldbach_of_named_gaps_diagSlice` - the assembly now has a variant whose only `(3,1)`
+  arithmetic input is the signed slice.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`;
+`#print axioms` → `convDiag_o_of_diagSlice` = `[propext, Classical.choice, Quot.sound]`, and
+`convDiag_o_of_contourShift_o`, `contourShift_o_iff_convDiag_o`, `contourShift_o_of_diagSlice`,
+`strong_goldbach_of_named_gaps_diagSlice` add only `pnt_effective`. None of
+`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` occurs; all four remain
+declared verbatim.
+
+Tactic notes: this Mathlib build's `squeeze_zero` takes plain `∀ b` hypotheses (not `∀ᶠ`) - a
+`filter_upwards` version fails with `mp_mem (eventually_ge_atTop 1) ?m ∈ atTop`; use
+`squeeze_zero_norm'` (which does take `∀ᶠ`) or supply pointwise bounds. `rw [← heq]` on a `Tendsto`
+goal fails when `heq` states `fun N => f N = fun N => g N` and the goal contains `f` - rewrite in
+the *forward* direction (`rw [heq]`). `(x).trans y` written across a line break parses as function
+application, not projection; bind the term with `have` first.

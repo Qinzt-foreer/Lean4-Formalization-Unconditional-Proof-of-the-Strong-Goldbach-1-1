@@ -4414,4 +4414,86 @@ theorem strong_goldbach_of_named_gaps_diagConv
     (contourShift_o_of_diagConvL1 hdiag) hmajor31 hd11 hm11 hc21 hm21 hcomp
 
 
+/-! ## §2mmm - the contour-shift gap is *equivalent* to the signed diagonal slice
+
+This section repairs an over-shoot in §2iii/§2lll. Both introduced `ℓ¹` hypotheses
+(`convDiagL1_o`, `diagConvL1_o`) bound `Σ ‖D31Coeff N p‖`, i.e. the sum of **absolute values** of
+`D31Coeff N (m,n) = vaughanLambda3 N m * rhoWeight N n`. Since `rhoWeight N n = if n.Prime then
+weight N n else 0` is non-negative and `vaughanLambda3` is a signed Möbius-`vonMangoldt` convolution
+(`Chapter14_Vaughan.lean:153`), the `ℓ¹` slice is an absolute-value Goldbach-type count and is far
+stronger than the cancellation statement `convDiag_o` - it is a *sufficient* route only, and there
+is sign structure (`μ`) that makes it a poor target. The honest obligation is therefore the signed
+slice, and here it is proved to be **exactly** `contourShift_o`: `perronConvRight_o` (§2ggg,
+axiom-free apart from `pnt_effective`) gives both directions by the triangle inequality, so no
+`ℓ¹` loss and no additional arithmetic input sits between them. -/
+
+/-- **The reverse half**: since the Perron side is unconditionally `o(N / logN N)` (§2ggg), the
+    contour-shift gap forces the diagonal slice itself to be small. -/
+theorem convDiag_o_of_contourShift_o (h : contourShift_o) : convDiag_o := by
+  classical
+  unfold contourShift_o convDiag_o at *
+  have hsum : Tendsto (fun N : ℕ => ‖convDiag N N - perronConvRight N‖ / ((N : ℝ) / logN N)
+      + ‖perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa using h.add perronConvRight_o
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖convDiag N N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := logN_div_self_nonneg N
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h1 : ‖convDiag N N‖ ≤ ‖convDiag N N - perronConvRight N‖ + ‖perronConvRight N‖ := by
+    have := norm_add_le (convDiag N N - perronConvRight N) (perronConvRight N)
+    rw [sub_add_cancel (convDiag N N) (perronConvRight N)] at this
+    exact this
+  exact h1
+
+/-- **The contour-shift gap is exactly the diagonal-slice cancellation gap** - no `ℓ¹` loss, no
+    extra arithmetic input. Proved with `contourShift_o_of_convDiag_o` (§2ggg) and the reverse
+    direction above; both halves use only the unconditional `perronConvRight_o`. -/
+theorem contourShift_o_iff_convDiag_o : contourShift_o ↔ convDiag_o :=
+  ⟨convDiag_o_of_contourShift_o, contourShift_o_of_convDiag_o⟩
+
+/-- `diagSlice_o` : the obligation in the paper's own one-dimensional shape (§19): the signed
+    antidiagonal sum `Σ_{m+n=N} Λ₃(m) ρ_n` is `o(N / logN N)`. Written as the slice sum that
+    `convDiag_eq_single_sum` produces, so it is *definitionally the same analytic content* as
+    `convDiag_o`, not an `ℓ¹` over-bound. -/
+noncomputable def diagSlice_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖∑ m ∈ Finset.Icc 1 N,
+        if (1 : ℕ) ≤ N - m ∧ N - m ≤ N then D31Coeff N (m, N - m) else 0‖
+        / ((N : ℝ) / logN N)) atTop (𝓝 0)
+
+theorem convDiag_o_of_diagSlice (h : diagSlice_o) : convDiag_o := by
+  classical
+  unfold diagSlice_o at h
+  unfold convDiag_o
+  have heq : (fun N : ℕ => ‖convDiag N N‖ / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖∑ m ∈ Finset.Icc 1 N,
+          if (1 : ℕ) ≤ N - m ∧ N - m ≤ N then D31Coeff N (m, N - m) else 0‖
+          / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [convDiag_eq_single_sum]
+  rw [heq]
+  exact h
+
+/-- Chain the one-dimensional signed slice straight into the assembly, bypassing every `ℓ¹`
+    hypothesis. No Perron-family axiom is used. -/
+theorem contourShift_o_of_diagSlice (h : diagSlice_o) : contourShift_o :=
+  contourShift_o_of_convDiag_o (convDiag_o_of_diagSlice h)
+/-- **Assembly on the signed slice** - the minimal, non-over-shooting form of the last arithmetic
+    input needed on the `(3,1)` side. -/
+theorem Vmin_31_perron_stmt_of_diagSlice_and_major (hslice : diagSlice_o)
+    (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_named_gaps (contourShift_o_of_diagSlice hslice) hmajor
+
+theorem strong_goldbach_of_named_gaps_diagSlice
+    (hslice : diagSlice_o) (hmajor31 : v31MajorArc_o)
+    (hd11 : d11Diag_o) (hm11 : v11MajorArc_o) (hc21 : rConvV21Zero_o) (hm21 : v21MajorArc_o)
+    (hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_of_named_gaps_without_tail
+    (contourShift_o_of_diagSlice hslice) hmajor31 hd11 hm11 hc21 hm21 hcomp
+
+
 end Goldbach.TypeIReduction
