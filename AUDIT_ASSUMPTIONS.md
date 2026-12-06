@@ -387,3 +387,44 @@ Verification: `lake build` → *Build completed successfully (8801 jobs)*, 0 err
 `pnt_effective`, inherited from the existing theorem `M1U_tendsto_zero_real`
 (`Chapter14b_Lambda1Mean.lean:681`).  That is expected and adds no new axiom: the Mertens bound is
 itself one of the literature inputs the package keeps as an axiom.
+
+## §2t: what the rebase probe actually measured (branch `perron-rebase-attempt`, commit `40d2923`)
+
+The vaughanU-based Perron modules were replayed on top of the current `origin/main` and built,
+to replace the "≈460 vs ≈355 occurrences" estimate with facts. Two breakages blocked the build
+and both are bookkeeping, not mathematics:
+
+1. `PerronCoefficientSmoothing.lean:2` imported `Goldbach.Chapter19_ZeroResidualCore`, a module
+   that only ever existed on the pre-rebase baseline. Lake rejects the whole import graph in that
+   case, so `PerronAxiomReduction` and `Goldbach.lean` never started — an earlier per-module probe
+   had therefore under-reported the damage. The module needs one name from it, `R1`, which upstream
+   defines at `Chapter19_ZeroResidual.lean:23`; the import was repointed there. (`perronVKDelta`,
+   which the old split file carried, lives on this branch in `PerronCoefficientPoleBounds.lean`,
+   so nothing else moved.)
+2. `centeredDoublePole_one_o_of_NL` needed `doublePole_one_o_of_NL`, which upstream states with
+   `M1U (paramP N)` (`PerronD31.lean:2018`). In that proof `paramP` enters only through the
+   dominating sequence `36·|C₃|·paramP·L⁴/N → 0` (via `sum_kappa_Icc_le_P`, `one_add_PhiConst_le`,
+   `residuePhiDeriv_one_norm_le`) and never through the `M1U` argument, which is used only via the
+   eventual bound `|M1U| ≤ 1`. So `doublePole_one_o_of_NL_vaughanU` is the identical argument with
+   the `M1U` argument replaced and its boundedness obtained from
+   `M1U_tendsto_zero_real.comp (tendsto_sqrt_atTop.comp arcCutoff_tendsto_atTop)` — i.e. `U = √P → ∞`
+   from §2s. Nothing had to be re-estimated.
+
+After those two commits `PerronCenteredResidue`, `PerronCoefficientSmoothing`,
+`PerronAxiomReduction` and `Goldbach.lean` all build. **The rebased branch is still not green**:
+`PerronCenteredHorizontal.lean` has 7 errors, 6 of which are one missing vaughanU variant of
+`PerronD31.lean:5340 horizontal_coeff_bound_eventually` (that lemma likewise uses `paramP` only
+inside `M1U`, so a 35-line variant covers all six), and the 7th is that upstream
+`tildeD31` (`Chapter18_PoleCancellation.lean:68`) is paramP-based while the centered files spell
+the same coefficient with `vaughanU`. The choice is now precisely priced: unifying the three
+centered files on `paramP` edits 162 occurrences (`PerronCenteredContour` 55,
+`PerronCenteredHorizontal` 62, `PerronCenteredResidue` 45) with no new mathematics; keeping
+`vaughanU` needs vaughanU variants of 2 helper lemmas plus that coefficient spelling.
+
+This probe does not change the state of this branch: `perron-typei-on-main` remains the green
+line, `Vmin_31_perron_axiom` remains an axiom, and the real gap is still the fibre-mean-value
+input named as `typeIII_secondMoment_o` in §2r. Appendix B.3 is worth citing here: the paper
+controls the Perron truncation error by the pointwise bound `|c_n^{(3,1)}| ≪ N log²N` and
+`Σ_n |a_n| n^{-c} ≪ N^{1+ε''}` with `T = N^{1+ε}`, `c = 2+ε'`, giving `N^c P L²/T = o(N/L²)` —
+it never asks for `Σ_q ‖a₃₁‖ = o(N/L)`, which is why the §2n/§2q total-mass hypotheses are
+stronger than the paper needs and are dead ends rather than targets.
