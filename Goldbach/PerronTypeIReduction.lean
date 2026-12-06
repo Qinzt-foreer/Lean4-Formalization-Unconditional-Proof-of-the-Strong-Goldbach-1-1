@@ -5130,4 +5130,54 @@ theorem norm_perronConvRight_le_integral (N : ℕ) :
   rw [abs_of_nonneg (intervalIntegral.integral_nonneg hAB (fun t _ => norm_nonneg _))]
 
 
+
+/-! ## §2yyy - the integrability inputs the shifted-line argument will need
+
+`continuous_residuePhi_line` says the residue factor `Φ_N` is continuous along *every* vertical line
+(no restriction on the abscissa), by rewriting it as a finite sum with §2rrr's Perron series and using
+`continuous_perronNum`. Together with §2uuu's `continuous_tildeD31_line` (valid where `2 < c`) this
+gives `IntervalIntegrable` of the product `tildeD31 N · Φ_N`, and of the real-valued product of norms,
+along the Perron segment `[-N·logN N, N·logN N]`.
+
+Why this is the right next brick: §2xxx bounded `‖perronConvRight N‖` by the integral of a norm, and any
+further comparison of integrals along two lines (`intervalIntegral` monotonicity lemmas) fires only once
+both integrands are `IntervalIntegrable`. These four statements are exactly that precondition, proved
+without a single one of the four retained axioms and without the `pnt_effective`-family literature
+axioms. What is *not* done: the monotonicity combination itself, and any bound on `‖tildeD31 N‖`. -/
+
+theorem continuous_residuePhi_line (N : ℕ) (c : ℝ) :
+    Continuous fun t : ℝ => residuePhi N (c + t * I) := by
+  classical
+  have hpath : Continuous fun t : ℝ => (c : ℂ) + (t : ℂ) * I := by continuity
+  have h1 : (fun t : ℝ => residuePhi N (c + t * I))
+      = (fun t : ℝ => ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) N,
+          ((kappa N k : ℂ) / ((N : ℝ) + k)) * perronNum ((N : ℝ) + k) (c + t * I)) :=
+    funext fun t => residuePhi_eq_perron_series N (c + t * I)
+  rw [h1]
+  exact continuous_finsetSum (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (fun k _ =>
+    continuous_const.mul ((continuous_perronNum ((N : ℝ) + k)).comp hpath))
+
+theorem intervalIntegrable_residuePhi_line (N : ℕ) (c T : ℝ) :
+    IntervalIntegrable (fun t : ℝ => residuePhi N (c + t * I)) MeasureTheory.volume (-T) T :=
+  (continuous_residuePhi_line N c).intervalIntegrable (-T) T
+
+theorem intervalIntegrable_residuePhi_mul_tildeD31_line (N : ℕ) (hN : 3 ≤ N) (T : ℝ) :
+    IntervalIntegrable
+        (fun t : ℝ => tildeD31 N (perronC N + t * I) * residuePhi N (perronC N + t * I))
+        MeasureTheory.volume (-T) T :=
+  Continuous.intervalIntegrable
+    (Continuous.mul (continuous_tildeD31_line (perronC_gt_two N hN) N)
+      (continuous_residuePhi_line N (perronC N))) (-T) T
+
+theorem intervalIntegrable_norm_product_tildeD31_residuePhi (N : ℕ) (hN : 3 ≤ N) (T : ℝ) :
+    IntervalIntegrable
+        (fun t : ℝ => ‖tildeD31 N (perronC N + t * I)‖ * ‖residuePhi N (perronC N + t * I)‖)
+        MeasureTheory.volume (-T) T := by
+  classical
+  have h : Continuous fun t : ℝ =>
+      ‖tildeD31 N (perronC N + t * I)‖ * ‖residuePhi N (perronC N + t * I)‖ :=
+    (continuous_tildeD31_line (perronC_gt_two N hN) N).norm.mul
+      (continuous_residuePhi_line N (perronC N)).norm
+  exact h.intervalIntegrable (-T) T
+
 end Goldbach.TypeIReduction
