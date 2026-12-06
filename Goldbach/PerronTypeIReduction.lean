@@ -4765,4 +4765,107 @@ theorem perronIntegral_D31_eq_sum (N : ℕ) (y : ℝ) (c T : ℝ) (hc : c ≠ 0)
 
 
 
+-- §2rrr : exact Perron decomposition of the residuePhi factor of perronConvRight
+
+/-- Every base `N + k` occurring in `residuePhi` is positive: `k ≥ 2 - N` gives `N + k ≥ 2`. -/
+lemma phi_base_pos (N : ℕ) (k : ℤ) (hk : k ∈ Finset.Icc ((2 : ℤ) - N) N) :
+    (0 : ℝ) < (N : ℝ) + k := by
+  have h1 : ((2 : ℤ) - N) ≤ k := (Finset.mem_Icc.mp hk).1
+  have h2 : (2 : ℝ) ≤ (N : ℝ) + k := by exact_mod_cast (by omega : (2 : ℤ) ≤ (N : ℤ) + k)
+  linarith
+
+/-- **`residuePhi` as a `perronNum`-series.** The `Φ`-factor of `perronConvRight` is exactly
+`Σ_k (κ(N,k)/(N+k)) · (N+k)^s`, i.e. a finite Dirichlet-type polynomial in the sense of §2ppp. -/
+theorem residuePhi_eq_perron_series (N : ℕ) (s : ℂ) :
+    residuePhi N s = ∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+      ((kappa N k : ℂ) / ((N : ℝ) + k)) * perronNum ((N : ℝ) + k) s := by
+  classical
+  unfold residuePhi
+  refine Finset.sum_congr rfl (fun k hk => ?_)
+  have hpos : (0 : ℝ) < (N : ℝ) + k := phi_base_pos N k hk
+  have hne : (((N : ℝ) + k : ℝ) : ℂ) ≠ 0 := ofReal_eq_zero.not.mpr (ne_of_gt hpos)
+  rw [perronNum_eq_cpow ((N : ℝ) + k) hpos s]
+  have hbase : ((N : ℂ) + (k : ℂ)) = (((N : ℝ) + k : ℝ) : ℂ) := by push_cast; ring
+  rw [hbase, Complex.cpow_sub s (1 : ℂ) hne, Complex.cpow_one]
+  norm_cast
+  field_simp [hne]
+  push_cast
+  ring
+
+/-- **Exact Perron decomposition of the `Φ`-factor.** For every truncation height `T`, every `c ≠ 0`
+and every `y > 0`:
+`∫_{-T}^{T} residuePhi N (c+it) · y^{c+it}/(c+it) dt = Σ_k (κ(N,k)/(N+k)) ∫_{-T}^{T} (y(N+k))^{c+it}/(c+it) dt`.
+No error term, no residue theorem, no axiom - and this is literally one of the two factors of
+`perronConvRight N` (PTIR:2463), so the Perron-representation step is now available for it. -/
+theorem perronIntegral_residuePhi_eq_sum (N : ℕ) (y c T : ℝ) (hc : c ≠ 0) (hy : 0 < y) :
+    (∫ t in (-T)..T, residuePhi N (c + t * I) * perronNum y (c + t * I) / (c + t * I))
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+          ∫ t in (-T)..T, ((kappa N k : ℂ) / ((N : ℝ) + k)) *
+            (perronNum (y * ((N : ℝ) + k)) (c + t * I) / (c + t * I)) := by
+  classical
+  trans (∫ t in (-T)..T,
+      (∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+          ((kappa N k : ℂ) / ((N : ℝ) + k)) * perronNum ((N : ℝ) + k) (c + t * I))
+        * perronNum y (c + t * I) / (c + t * I))
+  · refine intervalIntegral.integral_congr (fun t _ => ?_)
+    show residuePhi N (c + t * I) * perronNum y (c + t * I) / (c + t * I)
+        = (∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+            ((kappa N k : ℂ) / ((N : ℝ) + k)) * perronNum ((N : ℝ) + k) (c + t * I))
+          * perronNum y (c + t * I) / (c + t * I)
+    rw [residuePhi_eq_perron_series N (c + t * I)]
+  · rw [perronIntegralF_eq_sum (Finset.Icc ((2 : ℤ) - N) N)
+      (fun k => (kappa N k : ℂ) / ((N : ℝ) + k)) (fun k => (N : ℝ) + k) c T y hc hy
+      (fun k hk => phi_base_pos N k hk)]
+
+
+-- §2sss : linearity form, applicable to the integrand of perronConvRight
+
+/-- **Pure linearity form of the Perron splitting.** Against an arbitrary factor that is continuous
+along the line `Re s = c`, the truncated integral of a finite `perronNum`-series splits term by term.
+No positivity, no pole-free hypothesis and no limit is needed - the only analytic input is
+`intervalIntegral.integral_finsetSum`. -/
+theorem perronIntegralF_mul_eq_sum {ι : Type*} (s : Finset ι) (a : ι → ℂ) (x : ι → ℝ)
+    (c A B : ℝ) (g : ℂ → ℂ) (hg : Continuous (fun t : ℝ => g (c + t * I))) :
+    (∫ t in A..B, (∑ i ∈ s, a i * perronNum (x i) (c + t * I)) * g (c + t * I))
+      = ∑ i ∈ s, ∫ t in A..B, a i * (perronNum (x i) (c + t * I) * g (c + t * I)) := by
+  classical
+  have hpath : Continuous fun t : ℝ => (c : ℂ) + (t : ℂ) * I := by continuity
+  have hint (t : ℝ) :
+      (∑ i ∈ s, a i * perronNum (x i) (c + t * I)) * g (c + t * I)
+        = ∑ i ∈ s, a i * (perronNum (x i) (c + t * I) * g (c + t * I)) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl (fun _ _ => mul_assoc _ _ _)
+  have hcont (i : ι) : Continuous fun u : ℝ =>
+      a i * (perronNum (x i) (c + u * I) * g (c + u * I)) := by
+    have h2 : Continuous fun u : ℝ => perronNum (x i) (c + u * I) * g (c + u * I) :=
+      ((continuous_perronNum (x i)).comp hpath).mul hg
+    exact continuous_const.mul h2
+  rw [intervalIntegral.integral_congr (fun t _ => hint t)]
+  rw [intervalIntegral.integral_finsetSum (fun i _ => (hcont i).intervalIntegrable A B)]
+
+/-- **Perron-representation rule for the `Φ`-factor against a second factor.** With
+`g = fun s => tildeD31 N s * residuePhi N s / s`-type behaviour this is exactly the shape of the
+integral inside `perronConvRight N` (PTIR:2463), so the termwise splitting of `perronConvRight`'s
+integrand is now a theorem, contingent only on continuity of the other factor along the line. -/
+theorem integral_residuePhi_mul_eq_sum (N : ℕ) (c A B : ℝ) (g : ℂ → ℂ)
+    (hg : Continuous (fun t : ℝ => g (c + t * I))) :
+    (∫ t in A..B, residuePhi N (c + t * I) * g (c + t * I))
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - N) N, ∫ t in A..B,
+          ((kappa N k : ℂ) / ((N : ℝ) + k)) *
+            (perronNum ((N : ℝ) + k) (c + t * I) * g (c + t * I)) := by
+  classical
+  trans (∫ t in A..B,
+      (∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+          ((kappa N k : ℂ) / ((N : ℝ) + k)) * perronNum ((N : ℝ) + k) (c + t * I))
+        * g (c + t * I))
+  · refine intervalIntegral.integral_congr (fun t _ => ?_)
+    show residuePhi N (c + t * I) * g (c + t * I)
+        = (∑ k ∈ Finset.Icc ((2 : ℤ) - N) N,
+              ((kappa N k : ℂ) / ((N : ℝ) + k)) * perronNum ((N : ℝ) + k) (c + t * I))
+            * g (c + t * I)
+    rw [residuePhi_eq_perron_series N (c + t * I)]
+  · exact perronIntegralF_mul_eq_sum (Finset.Icc ((2 : ℤ) - N) N)
+      (fun k => (kappa N k : ℂ) / ((N : ℝ) + k)) (fun k => (N : ℝ) + k) c A B g hg
+
+
 end Goldbach.TypeIReduction

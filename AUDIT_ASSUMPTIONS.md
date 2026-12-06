@@ -2157,3 +2157,50 @@ Lean gotchas pinned:
 
 Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; the four
 axioms remain declared verbatim and untouched.
+
+## §2rrr / §2sss - the decomposition reaches the `Φ`-factor inside `perronConvRight` (PTIR:4769-4871)
+
+`perronConvRight N` (PTIR:2463) is `vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+(-(N·logN)) (N·logN) / (2πi)`, and `residuePhi N s = Σ_{2-N ≤ k ≤ N} κ(N,k)·(N+k)^{s-1}`
+(`Chapter18_PoleCancellation.lean:29`) - a finite exponential polynomial in `s`. That is exactly the
+shape §2ppp/§2qqq handle, so the representation machinery now applies to a real factor of the gap
+list rather than only to an auxiliary polynomial.
+
+- `phi_base_pos (N : ℕ) (k : ℤ) (hk : k ∈ Finset.Icc ((2 : ℤ) - N) N) : 0 < (N : ℝ) + k` - the bases
+  are `≥ 2`, which is what makes the whole `Φ`-side legitimate for `perronNum`.
+- `residuePhi_eq_perron_series (N : ℕ) (s : ℂ)`:
+  `residuePhi N s = Σ_k (κ(N,k)/(N+k)) · perronNum (N+k) s` - via `Complex.cpow_sub`, `cpow_one` and
+  `perronNum_eq_cpow`; no pole/zero information and no axiom.
+- `perronIntegral_residuePhi_eq_sum (N : ℕ) (y c T : ℝ) (hc : c ≠ 0) (hy : 0 < y)`: exact termwise
+  splitting of `∫_{-T}^{T} residuePhi N (c+it)·y^{c+it}/(c+it) dt` at the points `y·(N+k)`.
+- `perronIntegralF_mul_eq_sum {ι} (s : Finset ι) (a : ι → ℂ) (x : ι → ℝ) (c A B : ℝ) (g : ℂ → ℂ)
+  (hg : Continuous (fun t => g (c + t*I)))`: the *pure linearity* form - no positivity of the bases,
+  no `c ≠ 0`, no `y > 0`; the only hypothesis is continuity of the accompanying factor along the
+  line, and the conclusion is `∫_A^B (Σ_i a_i x_i^{c+it})·g(c+it) dt = Σ_i ∫_A^B a_i x_i^{c+it} g(c+it) dt`.
+- `integral_residuePhi_mul_eq_sum (N : ℕ) (c A B : ℝ) (g : ℂ → ℂ) (hg : …)`: the same for `residuePhi`
+  against an arbitrary second factor `g`. With `g` standing for the `tildeD31`-over-`s` factor this is
+  the integrand of `perronConvRight`, so the termwise splitting of that integrand is now a theorem
+  whose *only* remaining requirement is `Continuous (fun t => g (perronC N + t*I))` - a concrete,
+  checkable pole-freeness statement about `tildeD31` on the line `Re s = perronC N`, not a Perron axiom.
+
+Measured: all five declarations depend only on `[propext, Classical.choice, Quot.sound]`; none of the
+four open axioms appears, and neither do `pnt_effective`, `siegel_walfisz`, `vinogradov_korobov_L_bound`.
+
+Honest scope note: this does not evaluate the kernels, and it does not prove the pole-freeness of
+`tildeD31 N` along `Re s = perronC N` (that needs `zetaZeros` bounds already available in Chapter18,
+but has not been written). What changed is that the *representation* half of Appendix B is now a
+theorem at the level of the concrete objects `D31` and `residuePhi`, with the analytic content
+isolated into one explicit continuity hypothesis.
+
+Lean gotchas pinned:
+- `Complex.cpow_sub` takes the base implicitly: `Complex.cpow_sub (y z : ℂ) (hx : x ≠ 0)`; passing
+  `_ s 1 hne` mis-assigns and hits "numerals are data / ?m ≠ 0 : Prop".
+- Mixed `ℕ → ℝ → ℂ` cast paths defeat `field_simp`/`ring`; `norm_cast` then `field_simp` then
+  `push_cast` then `ring` is the sequence that closes such summand identities.
+- `Real.log_inv` takes the argument, not a proof; `simp only [map_neg]` does not fire on
+  `↑(-Real.log x)` - name `Complex.ofReal_neg`.
+- A stale `.olean` makes an imported-then-extended lemma look "unknown identifier": rebuild the
+  module before probing against it.
+
+Verified: `lake build` → `Build completed successfully (8801 jobs)`; PTIR `sorry` = `0`; the four
+axioms are still declared verbatim and unreferenced by any of §2ppp-§2sss.
