@@ -1044,3 +1044,36 @@ Vmin_31_perron_axiom 的语句 ⟺ smoothLayer_o ⟺ pairResidual_o ⟺ pairZre_
 `endpointSum_o`（纯数值 ℓ¹ 估计）、`d31ModelDiff_o`（围道移动 + `D31 = tildeD31` 模型比较）、
 以及主弧估计 `∫_𝔐 F3·E1·e(−N·) = o(N/logN)`；三块都不是公理，且第一块已有无条件上界引理支撑。
 仍未消除任何公理：顶层 `strong_goldbach_conjecture` 的公理集合保持不变。
+
+## §2nn  `Cmin_o_of_N` 的逐分量显式化（Theorem 19.8 侧），2026-12-06
+
+在 `Goldbach/PerronTypeIReduction.lean` 追加 §2nn，把公理 `Cmin_o_of_N`
+（`Chapter19_ZeroResidual.lean:649`）的**语句**命名并拆成可独立攻关的显式缺口。
+
+新增命名（`Cmin_stmt` 与公理语句逐字相同；`cminComp_o i j`、`cminSmall_o`、`c11MajorArcMainTerm_o`
+均为 Prop 缺口，未证，原样保留）：
+- `Cmin_stmt : Prop` = `Tendsto (fun N => ‖Cmin (majorArcs N) N‖/(N:ℝ)) atTop (𝓝 0)`。
+- `cminComp_o i j : Prop` = `‖CminComp (majorArcs N) N i j‖ = o(N)`；`cminSmall_o : Prop` = `CminSmall = o(N)`。
+- `c11MajorArcMainTerm_o : Prop` = 主弧积分 `∫_𝔐 F1·F1·e(−N·)` 与经典计数
+  `Σ_{m+n=N} Λ₁(m)Λ₁(n)` 之差为 `o(N)`（论文 §16 引用的 "standard major-arc estimate,
+  Type I form of Theorem 13.5"）。
+
+新增定理（全部已验证、无 sorry、不使用 `Cmin_o_of_N` 或任何 Perron/Type-I 公理）：
+- `Cmin_stmt_of_components_and_small`：`Cmin_stmt` 由「九个分量都 `o(N)` + `V`-尾 `o(N)`」推出
+  （复用 §2b 的 `Cmin_o_of_N_of_nine_components`）。
+- `cminComp_o_of_nine` / `Cmin_stmt_of_nine_named`：把 `∀ p ∈ compNine` 的量化假设**展开为九条独立命名估计**
+  `(1,1),(1,2),(1,3),(2,1),(2,2),(2,3),(3,1),(3,2),(3,3)`（`compNine` 是显式 Finset，用 `simp only [mem_insert,
+  mem_singleton]` + `rcases` 逐情形）。
+- `Cmin_stmt_iff_spectral`：`Cmin_stmt ↔` 归一化有限谱和 `Σ_{q ∈ convBox N} Λ(q.2)Λ(q.1−q.2)κ(N,q.1−N) = o(N)`
+  （即 §2b 的 `Cmin_o_of_N_iff_spectral`，改写为命名形式；双向都未引用公理）。
+- `cminComp_o_1_1_of_major`：`(1,1)` 分量 ⟸ `c11MajorArcMainTerm_o`（`Chapter20b:293` 的
+  `C11_classical_count`，其本身无条件）。
+- `Cmin_stmt_of_eight_and_major_and_small`：因此 `Cmin_o_of_N` 的语句由
+  **八个剩余分量估计 + `c11MajorArcMainTerm_o` + `cminSmall_o`** 推出，共十条显式缺口。
+
+审计（实测）：
+- `lake build` → `Build completed successfully (8801 jobs)`；`sorry` 计数仍为 1（文档注释文本）。
+- `#print axioms`：`cminComp_o_of_nine`、`Cmin_stmt_of_nine_named`、`Cmin_stmt_iff_spectral`、
+  `cminComp_o_1_1_of_major`、`Cmin_stmt_of_eight_and_major_and_small` 全部只依赖
+  `[propext, Classical.choice, Quot.sound]` —— 即 C-侧归约链完全不碰解析公理。
+- 公理本身未被删除或修改，顶层 `strong_goldbach_conjecture` 的公理集合不变。

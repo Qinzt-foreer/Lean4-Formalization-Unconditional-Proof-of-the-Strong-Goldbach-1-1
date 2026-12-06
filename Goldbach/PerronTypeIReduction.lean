@@ -2677,4 +2677,87 @@ theorem perronConvBridge_o_of_trunc_and_model (h1 : perronTruncDiag_o) (h2 : d31
   exact hdiag.congr' hshape
 
 
+/-! ## §2nn: the `C_𝔪` gap (Theorem 19.8) named component by component -/
+
+/-- `Cmin_stmt` is the statement of the axiom `Cmin_o_of_N`
+(`Chapter19_ZeroResidual.lean:649`), named so that it can be referenced inside reductions. -/
+abbrev Cmin_stmt : Prop :=
+  Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0)
+
+/-- `cminComp_o i j` : the `(i, j)` Vaughan component of `C_𝔪` is `o(N)`. -/
+noncomputable def cminComp_o (i j : ℕ) : Prop :=
+  Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N i j‖ / (N : ℝ)) atTop (𝓝 0)
+
+/-- `cminSmall_o` : the `V`-tail term `CminSmall` is `o(N)`. -/
+noncomputable def cminSmall_o : Prop :=
+  Tendsto (fun N : ℕ => ‖CminSmall N‖ / (N : ℝ)) atTop (𝓝 0)
+
+/-- §2b's nine-component reduction in the named form. -/
+theorem Cmin_stmt_of_components_and_small
+    (h : ∀ p ∈ compNine, cminComp_o p.1 p.2) (hsmall : cminSmall_o) : Cmin_stmt :=
+  Cmin_o_of_N_of_nine_components h hsmall
+
+/-- The nine-component hypothesis, spelled out as nine independent named estimates. -/
+theorem cminComp_o_of_nine
+    (h11 : cminComp_o 1 1) (h12 : cminComp_o 1 2) (h13 : cminComp_o 1 3)
+    (h21 : cminComp_o 2 1) (h22 : cminComp_o 2 2) (h23 : cminComp_o 2 3)
+    (h31 : cminComp_o 3 1) (h32 : cminComp_o 3 2) (h33 : cminComp_o 3 3) :
+    ∀ p ∈ compNine, cminComp_o p.1 p.2 := by
+  classical
+  intro p hp
+  simp only [compNine, Finset.mem_insert, Finset.mem_singleton] at hp
+  rcases hp with h | h | h | h | h | h | h | h | h
+  · exact h ▸ h11
+  · exact h ▸ h12
+  · exact h ▸ h13
+  · exact h ▸ h21
+  · exact h ▸ h22
+  · exact h ▸ h23
+  · exact h ▸ h31
+  · exact h ▸ h32
+  · exact h ▸ h33
+
+/-- **`Cmin_o_of_N` cut into ten named estimates** (nine components plus the `V`-tail). -/
+theorem Cmin_stmt_of_nine_named
+    (h11 : cminComp_o 1 1) (h12 : cminComp_o 1 2) (h13 : cminComp_o 1 3)
+    (h21 : cminComp_o 2 1) (h22 : cminComp_o 2 2) (h23 : cminComp_o 2 3)
+    (h31 : cminComp_o 3 1) (h32 : cminComp_o 3 2) (h33 : cminComp_o 3 3)
+    (hsmall : cminSmall_o) : Cmin_stmt :=
+  Cmin_stmt_of_components_and_small
+    (cminComp_o_of_nine h11 h12 h13 h21 h22 h23 h31 h32 h33) hsmall
+
+/-- §2b's spectral equivalence in the named form: `Cmin_stmt` is *equivalent* to the normalised
+finite `Λ·Λ·κ` sum over `convBox N` tending to zero, with no appeal to the axiom. -/
+theorem Cmin_stmt_iff_spectral : Cmin_stmt ↔
+    Tendsto (fun N : ℕ =>
+      ‖∑ q ∈ convBox N,
+        (vonMangoldt q.2 : ℂ) * (vonMangoldt (q.1 - q.2) : ℂ)
+          * kappaComplex N ((q.1 : ℤ) - (N : ℤ))‖ / (N : ℝ)) atTop (𝓝 0) :=
+  Cmin_o_of_N_iff_spectral
+
+/-- **`c11MajorArcMainTerm_o`**: the single major-arc main-term estimate behind the `(1,1)` component -
+the major-arc integral of `F1·F1·e(−N·)` equals the classical count `Σ_{m+n=N} Λ₁(m)Λ₁(n)` up to `o(N)`.
+This is the quoted "standard major-arc estimate (Type I form of Theorem 13.5)" of §16. -/
+noncomputable def c11MajorArcMainTerm_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖(∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+        - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)‖
+      / (N : ℝ)) atTop (𝓝 0)
+
+/-- **The `(1,1)` component is reduced to one explicit arithmetic statement** (`Chapter20b:293`), no axiom. -/
+theorem cminComp_o_1_1_of_major (h : c11MajorArcMainTerm_o) : cminComp_o 1 1 :=
+  C11_classical_count h
+
+/-- **`Cmin_o_of_N` with the `(1,1)` component eliminated**: eight components, the `V`-tail and the
+classical major-arc main term imply the axiom's statement. -/
+theorem Cmin_stmt_of_eight_and_major_and_small
+    (h12 : cminComp_o 1 2) (h13 : cminComp_o 1 3)
+    (h21 : cminComp_o 2 1) (h22 : cminComp_o 2 2) (h23 : cminComp_o 2 3)
+    (h31 : cminComp_o 3 1) (h32 : cminComp_o 3 2) (h33 : cminComp_o 3 3)
+    (hmajor : c11MajorArcMainTerm_o) (hsmall : cminSmall_o) : Cmin_stmt :=
+  Cmin_stmt_of_nine_named (cminComp_o_1_1_of_major hmajor)
+    h12 h13 h21 h22 h23 h31 h32 h33 hsmall
+
+
 end Goldbach.TypeIReduction
