@@ -7464,3 +7464,116 @@ Next:
   the coefficients, not contour machinery.
 - §2ee2's gap B′ (a side sup for `D31 N · centeredResiduePhiExt N`) and §2abt's `constC0 = 0` routing stay
   open; neither is closed by this section.
+
+
+## §2gg2 — the horizontal sides of the paper rectangle are height-independent, and gap B is transported along the height variable (`Goldbach/PerronTypeIReduction.lean:11388–11538`)
+
+Paper reference: Appendix B.3's finite-rectangle argument (`Goldbach.txt:3673`), read in the *height*
+variable; §2aba's gap B (`centeredPaperHoriz_o`, `:8245`).
+
+Delivered:
+
+| name | line | kind |
+| --- | --- | --- |
+| `centeredPaperIntegrand` | 11395 | def |
+| `centeredPaperIntegrand_apply` | 11398 | thm |
+| `rectBoundaryAsym_centeredPaperIntegrand` | 11403 | thm |
+| `centeredPaperHoriz_shift` | 11413 | thm |
+| `centeredPaperHoriz_eq_of_vertSegAsym_eq` | 11422 | thm |
+| `centeredPaperHorizPair` | 11431 | def |
+| `centeredPaperVertTail` | 11437 | def |
+| `centeredPaperHorizPair_sub_eq` | 11444 | thm |
+| `centeredPaperHorizPair_sub_norm_le` | 11455 | thm |
+| `centeredPaperHoriz_o_at` | 11482 | def |
+| `centeredPaperHoriz_o_of_at` | 11488 | thm |
+| `centeredPaperHoriz_o_of_at_of_tails` | 11496 | thm |
+
+Findings, in order of consequence:
+
+1. **The centred integrand needs no side condition at all.**  `D31 N · centeredResiduePhiExt N` is
+   differentiable on all of `ℂ` (`differentiable_D31_centeredPhi`), so
+   `rectBoundaryAsym_centeredPaperIntegrand` — the rectangle spanned by two abscissas and *any* two
+   heights — vanishes with no hypothesis on `a, b, T₁, T₂`, in contrast with the `tildeD31` model, whose
+   rectangle identity (`centeredTildeD31_phi_vertSeg_shift`) needs four families of strict inequalities
+   keeping the poles `1, 2, ρ, 1+ρ` off the boundary.  Gap B is therefore the *only* boundary term of the
+   centred contour, exactly as the paper's "the horizontal segments are the whole error" phrasing says.
+2. **Gap B is height-agnostic.**  `centeredPaperHoriz_o_at H` states it for an arbitrary height sequence;
+   the paper height is one choice (`centeredPaperHoriz_o_of_at`), and
+   `centeredPaperHoriz_o_of_at_of_tails` derives the paper form from `H` plus the four vertical tails of
+   the two joining strips (`centeredPaperVertTail`).  This is the exact dual of §2ff's abscissa-independence
+   (`perronVert_shift_tendsto_zero`): there the contour slides horizontally and the horizontal sides are
+   the error; here it slides vertically and the vertical tails are the error.  It matters because the
+   repository's *proven* horizontal estimates (`PerronCenteredHorizontal`'s
+   `centeredHorizontal_general_positive/negative_tendsto_div_NL`) are stated for the strip
+   `0 → 2 + perronEps N / 2`, i.e. at the paper heights but at a *different abscissa span*, and this is the
+   handle that lets a future proof choose whichever height makes the `Φ`-growth `(4N)^{Re s − 1}` smallest.
+3. **What §2gg2 does not do.**  It does not discharge `centeredPaperHoriz_o`: at the paper's own height the
+   sup-route still needs an arithmetic bound on `D31 N s · centeredResiduePhiExt N s` along
+   `x ± i·N^{4+perronEps N}`, `x ∈ uIcc (2 + perronEps N/2) 3` (§2ee2's `centeredPaperHoriz_sup`).  The
+   available pointwise bounds give `64 · logN N ^ 4` for `‖D31 N s‖` (`D31_norm_le_of_two_le_re`) times
+   `4 · (4N)^2 · Σ |kappa N k|` for `‖centeredResiduePhiExt N s‖` (`centeredResiduePhiExt_norm_le_strip` at
+   `b = 3`), which normalised by `N / logN N` is `~ N · logN N ^ 5`, i.e. *divergent* — recorded so that no
+   later round re-attempts the naive `length × sup` route.  The `1/|h|` pole-layer decay
+   (`centeredHorizSeg_explicitPart_phi_norm_le`) is what makes the existing `tildeD31` estimates work, and
+   any attack on gap B must go through such a decay, not through a sup.
+
+Traps found this round (worth reusing):
+
+1. **A section header may not be a bare docstring.**  Merging `/-- … -/` followed by a blank line and then
+   another docstring gives "unexpected token '/--'; expected 'lemma'" at the header's closing line: two
+   docstring tokens cannot be adjacent.  The fix is to fold the header text into the first declaration's
+   docstring, which is what §2gg2 does; earlier sections avoided this because their header comment ended in
+   `-` and continued.
+2. `Tendsto`, `atTop`, `nhds` must all be written `Filter.Tendsto` / `Filter.atTop` in a probe that does not
+   `open Filter` — but `Filter.nhds` does **not** exist in this snapshot (`nhds` lives in the root `Topology`
+   namespace), so a blanket `atTop → Filter.atTop` rewrite must not be applied to `eventually_atTop`, and
+   `nhds` must be left alone.
+3. In this snapshot `add_le_add_right (h : a ≤ b) (c) : c + a ≤ c + b` (the *left*-hand addition) — the names
+   are the opposite of the natural reading.  `‖P − H‖ + ‖H‖ ≤ tail + ‖H‖` therefore needs
+   `add_le_add_left h2 _`, and getting it backwards costs an "application type mismatch" that looks like a
+   math error.
+4. Rewriting with `h : X = Y + (X − Y)` inside a norm rewrites the `X` under the difference too, producing
+   `‖Y + (X − Y) − Y + Y‖`.  Use `norm_add_le` on the explicit terms and close with `rwa [sub_add_cancel] at
+   this` instead of `rw [h]`.
+5. `norm_sub_add_cancel` does not exist here; the needed `‖x‖ ≤ ‖x − y‖ + ‖y‖` is one `norm_add_le` plus
+   `sub_add_cancel`.
+6. `centeredPaperHoriz_o` is *not* accepted by plain definitional unfolding in term mode (`:= h` fails with a
+   type mismatch although both sides print identically); `unfold centeredPaperHoriz_o centeredPaperHoriz_o_at
+   centeredPaperHorizPair centeredPaperIntegrand paperHorizHeight at *` followed by `exact h` does work.
+
+Mathlib facts used: `rectBoundaryAsym_eq_zero_off_countable`, `vertSegAsym_shift`,
+`rectBoundaryAsym_eq_segments`, `differentiable_D31_centeredPhi`, `norm_sub_le`, `norm_add_le`,
+`norm_mul`, `sub_add_cancel`, `sub_eq_zero`, `add_div`, `div_nonneg`, `div_le_div_of_nonneg_right`,
+`mul_le_mul_of_nonneg_left`, `add_le_add`, `add_le_add_left`, `Filter.Tendsto.add`,
+`Filter.Tendsto.congr'`, `Filter.eventually_atTop.mpr`, `tendsto_of_tendsto_of_tendsto_of_le_of_le'`,
+`Filter.atTop`, `nlinarith`, `ring`.
+
+Verification:
+
+- Probe `~/tmp/Check_gg1.lean` (namespaces `Goldbach.TypeIReduction` + `T31`) iterated 7 → 4 → 4 →
+  **0 error / 0 warning** (`REAL_EXIT=0`, `~/tmp/gg5_out.txt`).
+- Merged into `Goldbach/PerronTypeIReduction.lean` (11387 → **11538** lines, `git diff --stat` =
+  **151 insertions, 0 deletions**; file still ends in exactly one `end Goldbach.TypeIReduction`).
+- Name-conflict scan over all 12 new names: all free; the section tag `§2gg2` was unused.
+- Single-file `lake env lean Goldbach/PerronTypeIReduction.lean`: 0 errors, and no warning inside
+  11388–11538 (only the pre-existing ones at 4693/5378/5381).
+- Full `lake build`: **"Build completed successfully (8801 jobs)"**, `BUILD_EXIT=0`, `: error` count 0
+  (`~/tmp/build_2gg.txt`).
+- `lake env lean Check.lean`: `CHECK_EXIT=0`, 0 errors, `grep -c sorryAx` = 0, and all twelve §2gg2
+  entries read `depends on axioms: [propext, Classical.choice, Quot.sound]`.
+
+Axiom discipline: `grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` = **15**
+before and after; `Vmin_31_perron_axiom` untouched at `Goldbach/Chapter19_ZeroResidual.lean:644`, as are
+`Cmin_o_of_N`, `pnt_effective`, `siegel_walfisz`, `vinogradov_korobov_L_bound`, `Vmin_11_o_of_NL`,
+`Vmin_21_o_of_NL`.  `grep -cw sorry Goldbach/PerronTypeIReduction.lean` = 2 (the two pre-existing
+docstring occurrences), 0 inside the new region.  No axiom was discharged, added, or reworded here.
+
+Next:
+
+- gap B′ / `centeredPaperHoriz_sup` at a *chosen* height sequence, now via
+  `centeredPaperHoriz_o_of_at_of_tails` rather than at the paper height: the free choice of `H` should be
+  used to keep `Re s` as far left as the `(4N)^{Re s − 1}` growth allows while the tails stay controlled.
+- `centeredPaperHoriz_o`'s model comparison: `centeredTildeD31_perron_error_identity` writes the
+  `D31`-vs-`tildeD31` difference as horizontal sides plus residues — combine with §2gg2's transport.
+- §2abt's `constC0 = 0` routing (`PerronTypeIReduction.lean:2932`, `:2971`, `:10422`).
+- Appendix B.1 in the infinite-series form (`N → ∞`).
