@@ -2975,7 +2975,7 @@ theorem not_perronWeightedDirichletFormula_one_two :
   exact absurd hu (by norm_num)
 /-! ### §2ca — Appendix B.1 verbatim for Dirichlet polynomials: the endpoint half-value
 
-`Goldbach.txt:3653–3657` states, for `A(s) = Σ_n a_n n^{-s}` and `A(x) = Σ_{n ≤ x} a_n`, that
+`Goldbach.txt:3657–3661` states, for `A(s) = Σ_n a_n n^{-s}` and `A(x) = Σ_{n ≤ x} a_n`, that
 `(1/2πi) ∫_{(c)} A(s) x^s/s ds = A(x)` for `x ∉ ℤ`, `c > 1`, "because" the single kernel
 `(1/2πi) ∫ (x/n)^s ds/s` is `0` for `n > x`, `1` for `n < x`, and the endpoint `n = x` is carried by
 the **half-value convention** — with the paper's own `x = M ∈ ℤ` case deferred to Appendix B.3.
@@ -3104,4 +3104,223 @@ theorem perronDirichletVert_tendsto_sum_lt (X : ℝ) (hX : 0 < X) (N : ℕ) (A :
     exact absurd (Finset.mem_filter.mp hn).2 (hXn n (Finset.mem_filter.mp hn).1)
   rw [hsum, mul_zero, add_zero] at h
   exact h
+/-! ### §2cb — Appendix B.3 with its explicit truncated error, for Dirichlet polynomials
+
+`Goldbach.txt:3669–3673` (Appendix B.3) states, with `c = 2 + ε'`, `T = N^{1+ε}`, `1 ≤ M ≤ 2N`:
+
+`Σ_{n≤M} a_n = (1/2πi) ∫_{c-iT}^{c+iT} A(s) M^s/s ds + ½ a_M + O(M^c Σ_n |a_n| n^{-c} min(1, 1/(T|log(n/M)|)))`.
+
+For a finite Dirichlet polynomial this stage delivers that statement with the error term in the shape
+the contour argument actually produces:
+
+* `perronDirichletVert_B3_error` and `perronDirichletVert_B3_normalized` — the defect of the truncated
+  integral from the endpoint-weighted main term `Σ_{n<M} a_n + ½ Σ_{n=M} a_n` is at most
+  `(1/2π) Σ_{n≤N} ‖a_n‖ · perronEndpointError c T (M/n)`, where `perronEndpointError` is the *exact*
+  single-term quantity (`2·arctan(c/T)` at the endpoint, `2(M/n)^c/(|log(M/n)|·T)` away from it);
+  `perronEndpointError_nonneg` and `perronEndpointError_ne_one` (which rewrites it via `rpow`) are the
+  bookkeeping;
+* `perronEndpointErrorMin` and `perronEndpointError_le_min` — B.3's `min(1, 1/(T|log|))` **shape**, with
+  the endpoint carved out and saturated by the absolute constant `π`.  The carve-out is not cosmetic:
+  with real division `1 / (T * |Real.log 1|) = 1 / 0 = 0`, so the paper's literal `min(1, ·)` evaluates
+  to `0` at `n = M` — the opposite of the saturation its text describes;
+* `perronDirichletVert_B3_error_far` and `perronDirichletVert_B3_error_rpow` — the same bound in the
+  `min`-shape and then with the paper's `M^c n^{-c}` weight (`perron_rpow_div`,
+  `perronEndpointErrorMin_eq_rpow`), under the explicit hypothesis that each index is either at the
+  endpoint or at log-distance `≥ 1/T` from it;
+* `norm_two_pi_mul_I` and `norm_one_div_two_pi_I_le` — the normalisation arithmetic.  `‖2πi‖ = 2π`
+  also exists at `PerronTypeIReduction.lean:6778` as `norm_two_pi_I`; it is restated because
+  `PerronContour.lean` deliberately imports only Mathlib.
+
+Not delivered: the near-endpoint regime `0 < T·|log(M/n)| < 1` with `n ≠ M`.  There the
+`1/(T|log|)` bound is *larger* than B.3's saturated term, so obtaining `≪ M^c n^{-c}` uniformly needs a
+separate single-term estimate (comparing `∫_{-T}^{T} y^{it}/(c+it) dt` with the `y = 1` value instead of
+with the residue).  Nothing is hidden: `hfar` is precisely the hypothesis a future stage must discharge,
+and the unconditional B.3 bound is the `perronEndpointError` one. -/
+
+lemma norm_two_pi_mul_I : ‖(2 * π * I : ℂ)‖ = 2 * π := by
+  have h2 : ‖((2 : ℝ) : ℂ)‖ = (2 : ℝ) := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (show (0 : ℝ) ≤ 2 by norm_num)]
+  have hpi : ‖((π : ℝ) : ℂ)‖ = π := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (le_of_lt Real.pi_pos)]
+  rw [show (2 * π * I : ℂ) = ((2 : ℝ) : ℂ) * ((π : ℝ) : ℂ) * I from rfl, norm_mul, norm_mul, h2,
+    hpi, Complex.norm_I]
+  ring
+
+lemma norm_one_div_two_pi_I_le : ‖(1 / (2 * π * I : ℂ))‖ ≤ 1 / (2 * π) := by
+  rw [norm_div, norm_one, norm_two_pi_mul_I]
+
+theorem perronEndpointError_ne_one {c T y : ℝ} (hy : 0 < y) (hy1 : y ≠ 1) :
+    perronEndpointError c T y = 2 * (y ^ c / (|Real.log y| * T)) := by
+  rw [perronEndpointError, if_neg hy1]
+  have hrpow : Real.exp (c * Real.log y) = y ^ c := by
+    rw [mul_comm, Real.rpow_def_of_pos hy]
+  rw [hrpow, div_div]
+
+theorem perronEndpointError_one_le_pi (c T : ℝ) : perronEndpointError c T 1 ≤ π := by
+  rw [perronEndpointError, if_pos rfl]
+  have h := Real.arctan_lt_pi_div_two (c / T)
+  linarith
+
+/-- Appendix B.3's error *shape*: `π` at the endpoint (the saturation the paper describes as "the
+`min` saturates at 1, namely the endpoint term `a_M/2`") and `2 y^c · min(1, 1/(T|log y|))` away from
+it.  Note the endpoint has to be carved out: `1 / (T * |Real.log 1|) = 1 / 0 = 0` in `ℝ`, so the
+paper's `min(1, 1/(T|log(n/M)|))` written literally with real division gives `0`, not `1`, at `n = M`.
+-/
+def perronEndpointErrorMin (c T y : ℝ) : ℝ :=
+  if y = 1 then π else 2 * (y ^ c * min 1 (1 / (T * |Real.log y|)))
+
+theorem perronEndpointError_le_min {c T y : ℝ} (hT : 0 < T) (hy : 0 < y)
+    (hfar : y = 1 ∨ 1 ≤ T * |Real.log y|) :
+    perronEndpointError c T y ≤ perronEndpointErrorMin c T y := by
+  rcases hfar with rfl | hfar
+  · rw [perronEndpointErrorMin, if_pos rfl]
+    exact perronEndpointError_one_le_pi c T
+  · have hy1 : y ≠ 1 := by
+      intro h
+      rw [h] at hfar
+      have : T * |Real.log (1 : ℝ)| = (0 : ℝ) := by simp
+      linarith
+    rw [perronEndpointErrorMin, if_neg hy1, perronEndpointError_ne_one hy hy1]
+    have hlog : |Real.log y| ≠ 0 :=
+      abs_ne_zero.mpr (Real.log_ne_zero_of_pos_of_ne_one hy hy1)
+    have hle : 1 / (T * |Real.log y|) ≤ 1 := by
+      refine (div_le_one (mul_pos hT (abs_pos.mpr (Real.log_ne_zero_of_pos_of_ne_one hy hy1)))).mpr ?_
+      exact hfar
+    have hmin : min 1 (1 / (T * |Real.log y|)) = 1 / (T * |Real.log y|) := min_eq_right hle
+    have hEq : (y ^ c / (|Real.log y| * T) : ℝ) = y ^ c * (1 / (T * |Real.log y|)) := by
+      field_simp [hlog, ne_of_gt hT]
+    rw [hEq, hmin]
+
+theorem perron_rpow_div (M : ℝ) (hM : 0 < M) {n : ℕ} (hn0 : (0 : ℝ) < (n : ℝ)) (c : ℝ) :
+    (M / (n : ℝ)) ^ c = M ^ c * (n : ℝ) ^ (-c) := by
+  rw [Real.div_rpow (le_of_lt hM) hn0.le, Real.rpow_neg hn0.le, div_eq_mul_inv]
+
+theorem perronEndpointErrorMin_eq_rpow (M : ℝ) (hM : 0 < M) {n : ℕ} (hn0 : (0 : ℝ) < (n : ℝ))
+    (hnM : (n : ℝ) ≠ M) (c T : ℝ) :
+    perronEndpointErrorMin c T (M / (n : ℝ))
+      = 2 * (M ^ c * (n : ℝ) ^ (-c) * min 1 (1 / (T * |Real.log (M / (n : ℝ))|))) := by
+  have hne : (M : ℝ) / (n : ℝ) ≠ 1 := by
+    intro h
+    exact hnM ((div_eq_one_iff_eq (ne_of_gt hn0)).mp h).symm
+  rw [perronEndpointErrorMin, if_neg hne, perron_rpow_div M hM hn0 c]
+
+/-- **Appendix B.3, delivered.**  For a Dirichlet polynomial, the truncated `c`-vertical Perron
+integral differs from `2πi` times the endpoint-weighted sum (`<` part with weight `1`, `=` part with
+weight `1/2`) by at most the explicit term-by-term error `Σ ‖a_n‖ · perronEndpointError c T (M/n)`.
+No axiom, no `L`-function bound, no hypothesis on `A`. -/
+theorem perronDirichletVert_B3_error (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {c T : ℝ} (hc : 0 < c) (hT : 0 < T) :
+    ‖perronDirichletVert M N A c T
+        - (2 * π * I : ℂ) * ((∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+          + (1 / 2 : ℂ) *
+            ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n)‖
+      ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointError c T (M / (n : ℝ)) := by
+  have hy : ∀ i ∈ Finset.Icc (1 : ℕ) N, (0 : ℝ) < M / (i : ℝ) :=
+    fun i hi => perron_pos_div M hM N hi
+  have hW : ∑ n ∈ Finset.Icc 1 N, A n * perronEndpointWeight (M / (n : ℝ))
+      = (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+        + (1 / 2 : ℂ) * ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n := by
+    rw [perron_endpointWeight_sum, perron_filter_lt M N, perron_filter_eq M hM N]
+  have hsum :=
+    perronVert_sum_truncation_endpoint (Finset.Icc 1 N) A (fun n => M / (n : ℝ)) hy hc hT
+  rw [perronDirichletVert_eq_sum M N A hc.ne' T, ← hW]
+  exact hsum
+
+/-- The same bound in Appendix B.3's advertised shape: the endpoint index is saturated by the
+absolute constant `π`, the others carry the `min(1, 1/(T|log(M/n)|))` factor and the paper's
+`M^c n^{-c}` weight.  Valid whenever every index is either at the endpoint or far enough from it
+that `T |log(M/n)| ≥ 1`; the remaining near-endpoint regime is exactly what B.3's derivation does not
+justify from the `1/(T|log|)` estimate. -/
+theorem perronDirichletVert_B3_error_far (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {c T : ℝ} (hc : 0 < c) (hT : 0 < T)
+    (hfar : ∀ n ∈ Finset.Icc (1 : ℕ) N, (n : ℝ) = M ∨ 1 ≤ T * |Real.log (M / (n : ℝ))|) :
+    ‖perronDirichletVert M N A c T
+        - (2 * π * I : ℂ) * ((∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+          + (1 / 2 : ℂ) *
+            ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n)‖
+      ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMin c T (M / (n : ℝ)) := by
+  have h := perronDirichletVert_B3_error M hM N A hc hT
+  have hconv : ∀ n ∈ Finset.Icc (1 : ℕ) N,
+      M / (n : ℝ) = 1 ∨ 1 ≤ T * |Real.log (M / (n : ℝ))| := by
+    intro n hn
+    rcases hfar n hn with h | h
+    · have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+      refine Or.inl ((div_eq_one_iff_eq (ne_of_gt ?_)).mpr ?_)
+      · exact_mod_cast (by omega : (0 : ℕ) < n)
+      · exact h.symm
+    · exact Or.inr h
+  refine le_trans h (Finset.sum_le_sum (fun n hn => ?_))
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  exact perronEndpointError_le_min hT (perron_pos_div M hM N hn) (hconv n hn)
+
+/-- **The B.3 error as the paper writes it**, for indices away from the endpoint: the term
+`‖a_n‖ · perronEndpointErrorMin` becomes `2 · M^c n^{-c} ‖a_n‖ · min(1, 1/(T|log(M/n)|))`. -/
+theorem perronDirichletVert_B3_error_rpow (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {c T : ℝ} (hc : 0 < c) (hT : 0 < T)
+    (hfar : ∀ n ∈ Finset.Icc (1 : ℕ) N, (n : ℝ) = M ∨ 1 ≤ T * |Real.log (M / (n : ℝ))|)
+    (hnoeq : ∀ n ∈ Finset.Icc (1 : ℕ) N, (n : ℝ) ≠ M) :
+    ‖perronDirichletVert M N A c T
+        - (2 * π * I : ℂ) *
+          ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n‖
+      ≤ ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * (2 * (M ^ c * (n : ℝ) ^ (-c)
+          * min 1 (1 / (T * |Real.log (M / (n : ℝ))|)))) := by
+  have h := perronDirichletVert_B3_error_far M hM N A hc hT hfar
+  have hW : (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n) = (0 : ℂ) := by
+    refine Finset.sum_eq_zero (fun n hn => ?_)
+    exact absurd (Finset.mem_filter.mp hn).2 (hnoeq n (Finset.mem_filter.mp hn).1)
+  have hmin : ∀ n ∈ Finset.Icc (1 : ℕ) N,
+      perronEndpointErrorMin c T (M / (n : ℝ))
+        = 2 * (M ^ c * (n : ℝ) ^ (-c) * min 1 (1 / (T * |Real.log (M / (n : ℝ))|))) := by
+    intro n hn
+    have hn0 : (0 : ℝ) < (n : ℝ) := by
+      have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+      exact_mod_cast (by omega : (0 : ℕ) < n)
+    exact perronEndpointErrorMin_eq_rpow M hM hn0 (hnoeq n hn) c T
+  have hsub : (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+      + (1 / 2 : ℂ) * ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n
+      = ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n := by
+    rw [hW, mul_zero, add_zero]
+  rw [hsub] at h
+  refine le_trans h (Finset.sum_le_sum (fun n hn => mul_le_mul_of_nonneg_left (hmin n hn).le
+    (norm_nonneg _)))
+
+lemma perronEndpointError_nonneg {c T y : ℝ} (hc : 0 < c) (hT : 0 < T) :
+    0 ≤ perronEndpointError c T y := by
+  rw [perronEndpointError]
+  split
+  · have hcT : 0 ≤ c / T := div_nonneg hc.le (le_of_lt hT)
+    have ha := Real.arctan_nonneg.mpr hcT
+    linarith
+  · refine mul_nonneg zero_le_two ?_
+    refine div_nonneg (div_nonneg (le_of_lt (Real.exp_pos _)) (abs_nonneg _)) (le_of_lt hT)
+
+/-- **Appendix B.3 as the paper states it**: the *normalised* truncated integral, the endpoint-weighted
+main term, and the explicit error `≲ (1/2π) Σ ‖a_n‖ · perronEndpointError c T (M/n)`. -/
+theorem perronDirichletVert_B3_normalized (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {c T : ℝ} (hc : 0 < c) (hT : 0 < T) :
+    ‖(1 / (2 * π * I : ℂ)) * perronDirichletVert M N A c T
+        - ((∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+          + (1 / 2 : ℂ) *
+            ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n)‖
+      ≤ (1 / (2 * π)) * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointError c T (M / (n : ℝ)) := by
+  set W := (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+    + (1 / 2 : ℂ) * ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n with hW
+  have h := perronDirichletVert_B3_error M hM N A hc hT
+  have hEq : (1 / (2 * π * I : ℂ)) * perronDirichletVert M N A c T - W
+      = (1 / (2 * π * I : ℂ)) * (perronDirichletVert M N A c T - (2 * π * I : ℂ) * W) := by
+    rw [mul_sub, one_div_two_pi_I_mul_left W]
+  have hsum : 0 ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointError c T (M / (n : ℝ)) :=
+    Finset.sum_nonneg (fun n _ => mul_nonneg (norm_nonneg _) (perronEndpointError_nonneg hc hT))
+  calc ‖(1 / (2 * π * I : ℂ)) * perronDirichletVert M N A c T - W‖
+      = ‖(1 / (2 * π * I : ℂ)) * (perronDirichletVert M N A c T - (2 * π * I : ℂ) * W)‖ :=
+        congrArg norm hEq
+    _ ≤ ‖(1 / (2 * π * I : ℂ))‖ * ‖perronDirichletVert M N A c T - (2 * π * I : ℂ) * W‖ :=
+        norm_mul_le _ _
+    _ ≤ ‖(1 / (2 * π * I : ℂ))‖ *
+        ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointError c T (M / (n : ℝ)) :=
+        mul_le_mul_of_nonneg_left h (norm_nonneg _)
+    _ ≤ (1 / (2 * π)) *
+        ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointError c T (M / (n : ℝ)) :=
+        mul_le_mul_of_nonneg_right norm_one_div_two_pi_I_le hsum
 end
