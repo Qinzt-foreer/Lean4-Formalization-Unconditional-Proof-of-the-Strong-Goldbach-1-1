@@ -6264,3 +6264,85 @@ needs the sum/integral interchange, i.e. `integral_finset_sum`-style machinery o
 C: route `constC0 = 0` (from §2abt/§2abr) into `contourShift_o_of_trunc_and_model`
 (`PerronTypeIReduction.lean:2932`) so the reduction's hypotheses become explicit; `B`/`C` do not
 remove `Vmin_31_perron_axiom` by themselves.
+
+## §2abv — the two ends of the Appendix B.2 shifted contour, bounded (`Goldbach/PerronContour.lean:1943–2147`)
+
+**Trigger.** §2abu delivered the weighted contour-shift *identity*
+`V_y(c,T) − 2πi(1 − 1/y) = V_y(a,T) + H_y(T,a,c) − H_y(−T,a,c)`.  The paper's Appendix B.2/B.3
+(`Goldbach.txt:3663–3690`) goes on to say that the left vertical piece dies as `a → −∞` and the
+horizontal pieces die as `T → ∞`, and uses this to replace a sharp cut by the triangular weight
+`max(0, 1 − n/X)`.  Those two vanishing claims had no counterpart anywhere in this repository: the
+unweighted file has `perronVert_norm_le`/`perronHoriz_norm_le_explicit` for `y^s/s`, but nothing for
+`y^s/(s(s+1))`.  This section bounds the two ends, so the identity becomes an estimate.
+
+**Delivered (all unconditional; 0 `sorry`; 0 new axioms).**
+
+| name | line | content |
+|---|---|---|
+| `perronNum_norm_eq_rpow` | 1980 | `‖perronNum y s‖ = y ^ s.re` for `y > 0` — `Im s` is norm-free |
+| `norm_perronWeightedKernel_eq` | 1988 | `‖kernel‖ = y^re s / (‖s‖·‖s+1‖)` off the two poles |
+| `rpow_le_max_endpoints` | 1997 | `y^x ≤ max (y^a) (y^b)` on `[a,b]` (splits at `y = 1`) |
+| `norm_perronWeightedKernel_left_le` | 2007 | `a < −1` ⟹ `‖kernel (a+it)‖ ≤ y^a/((-a)(-a-1))` |
+| `norm_perronWeightedKernel_horiz_le` | 2036 | `T ≠ 0` ⟹ `‖kernel (x+iT)‖ ≤ y^x/T²` |
+| `norm_perronWeightedHoriz_le` | 2064 | `‖H_y(T,a,b)‖ ≤ (b−a)·max(y^a,y^b)/T²` |
+| `perronWeightedHoriz_tendsto_zero` | 2084 | `Tendsto (λ T, H_y(T,a,b)) atTop (𝓝 0)` — a real limit |
+| `norm_perronWeightedVert_left_le` | 2103 | `‖V_y(a,T)‖ ≤ 2T·y^a/((-a)(-a-1))` |
+| `norm_perronWeightedVert_shift_le` | 2123 | `‖V_y(c,T) − 2πi(1−1/y)‖ ≤ 2T·y^a/((-a)(-a-1)) + 2(c−a)·max(y^a,y^c)/T²` |
+
+The mechanism is only the modulus formula plus the two distance facts
+`|re s| ≤ ‖s‖`, `|im s| ≤ ‖s‖` (`Complex.abs_re_le_norm`, `Complex.abs_im_le_norm`): a double pole is
+quadratically small away from the origin, which is exactly why the weighted kernel — and not the
+unweighted one — has integrable horizontal segments.  No residue theorem is used: these are pointwise
+norm bounds integrated with `intervalIntegral.norm_integral_le_of_norm_le` (a.e./`Ioc` form, as in
+`perronVert_norm_le`) and, for the limit, `squeeze_zero'` + `Tendsto.const_div_atTop`.
+
+**What is *not* claimed.** The left-segment bound keeps the factor `T` (from integrating over a
+segment of length `2T`), so `‖V_y(a,T)‖ → 0` needs `a → −∞` *at fixed* `T`, and the horizontal bound
+needs `T → ∞` at fixed `a`; the two are proved separately and the combined double limit is **not**
+packaged into a single theorem, because nothing here says which order the paper intends.  Also, all
+of it is kernel-level: no `A(s) = Σ a_n n^{−s}` is introduced, so no interchange of sum and integral
+has been justified, and `y = X/n` never appears.  Consequently §2abv does not by itself imply any
+`o(·)` statement about `Vmin`, and nothing in the reduction chain may cite it as if it did.
+
+**Pitfalls found in this snapshot** (each cost an iteration):
+1. `div_le_div_iff`, `div_le_div_of_le`, `div_le_div_right`, `Filter.squeeze_zero` and
+   `Filter.eventually_of_forall` are *not* reachable from this file's imports; the usable forms are
+   `div_le_div_of_nonneg_left (ha : 0 ≤ a) (hc : 0 < c) (hcb : c ≤ b) : a / b ≤ a / c`,
+   `gcongr`, `squeeze_zero'` and `eventually_atTop.mpr ⟨…, …⟩`.
+2. `positivity` refuses `0 < T * T` from `T ≠ 0` ("would be possible to prove nonzeroness");
+   `mul_self_pos.mpr hT` is the right term.
+3. `Filter.Tendsto.atTop_mul_atTop` needs `IsOrderedMonoid ℝ`, which is *not* available (ℝ is not
+   multiplicatively ordered), so `Tendsto (λ T, T * T) atTop atTop` must be built from
+   `tendsto_atTop_atTop.mpr` with an explicit witness (`max 1 (b + 1)`).
+4. `intervalIntegral.norm_integral_le_of_norm_le` expects the bound a.e. on `Set.Ioc a b` (not
+   `uIoc`), so `Set.uIoc_of_le` must **not** be rewritten here — `Set.Ioc_subset_Icc_self` applies
+   directly.
+5. `le_or_lt` is still unknown; `rcases le_total 1 y with h | h` is the working split.
+6. `tendsto_zero_iff_norm_tendsto_zero` cannot be used as
+   `(tendsto_zero_iff_norm_tendsto_zero (f := ·)).mp` because its *filter* binder is named `a` and
+   stays unresolved; `rw [tendsto_zero_iff_norm_tendsto_zero]` works.
+7. **A term of the form `rw [show t = u by simp [lemmas]] at h` compiled in a standalone probe but
+   broke with a parser error (`unexpected token ']]'`) inside `PerronContour.lean`** — the same bytes,
+   a different file.  Splitting it into `have he : t = u := by simp […]` + `rwa [he] at h` fixes it.
+   Worth remembering: probe-green does not guarantee merge-green.
+8. `mul_le_mul_of_nonneg_right h1 (le_of_lt (by linarith : (0 : ℝ) < x)))` fails (linarith sees an
+   unresolved meta); `have hpos : (0 : ℝ) ≤ x := le_trans (le_of_lt zero_lt_one) h1` is deterministic.
+
+**Axiom discipline.** Unchanged: `axiom`/`opaque` tally still 21, `Vmin_31_perron_axiom` still at
+`Chapter19_ZeroResidual.lean:644`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`/`Vmin_21_o_of_NL`, `pnt_effective`,
+`siegel_walfisz`, `vinogradov_korobov_L_bound` untouched.
+
+**Verification.** `lake env lean Goldbach/PerronContour.lean` exit 0, 0 errors, 0 warnings in the new
+region; full `lake build` → "Build completed successfully (8801 jobs)", 0 `error:` lines; `Check.lean`
+(now 347 lines) reports `depends on axioms: [propext, Classical.choice, Quot.sound]` for all nine new
+names (277 axiom lines, 0 `sorryAx`); `grep -n sorry Goldbach/PerronContour.lean` empty.  Code commit
+`231cb57`.
+
+**Next.** A: the sum side — assemble `Σ_{n ∈ Icc 1 N} a_n · perronWeightedVert (X/n) c T` with
+`integral_finset_sum`/`Finset.sum` linearity and state the resulting weighted Perron formula as a
+named-gap `Prop` (this is the first place a hypothesis about `a_n` must appear, and the honest place
+to record that the paper never supplies one).  B: `a → −∞` as a literal `Tendsto` for fixed `T`
+(needs `Tendsto (λ a, y^a) atBot (𝓝 0)` for `1 < y`, i.e. `Real.tendsto_rpow_atBot` if present).
+C: route §2abt's `constC0 = 0` into `contourShift_o_of_trunc_and_model`
+(`PerronTypeIReduction.lean:2932`) so it becomes an explicit hypothesis.  None of A/B/C removes
+`Vmin_31_perron_axiom`.
