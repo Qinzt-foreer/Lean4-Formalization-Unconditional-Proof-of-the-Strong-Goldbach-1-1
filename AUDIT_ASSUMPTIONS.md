@@ -3542,7 +3542,7 @@ Cauchy–Schwarz 把 `‖convDiag N N‖` 控制成两个二阶矩之积的平�
 
 ---
 
-## §2aaz（`Goldbach/PerronTypeIReduction.lean` 7841–8089，commit `dffd5b9`）
+## §2aaz（`Goldbach/PerronTypeIReduction.lean` 7841–8095，commit `dffd5b9`，§2aaza 更正见下节）
 
 ### 论文参数截断算术的正检，以及仓库自有 Perron 参数的反检
 
@@ -3599,7 +3599,7 @@ N^c P L² / T  ≪  N^{ε'−ε} P L²  =  N e^{L^{1/4} − (1/2) L^{1/4} log L}
 即 §2aaz **没有引入任何新公理，也没有消耗任何既有公理**：它是仓库里目前少数完全无条件
 （不含 `pnt_effective` / `siegel_walfisz` / VK 界）的分析定理之一。
 `lake build` → `Build completed successfully (8801 jobs)`；
-`lake env lean Goldbach/PerronTypeIReduction.lean` 对 7841–8089 区间零 error、零 warning
+`lake env lean Goldbach/PerronTypeIReduction.lean` 对 7841–8095 区间零 error、零 warning
 （整文件仅 8 条来自 `.lake/packages` 的 "has local changes" 噪声）。
 
 ### 负面结论（必须记录）：仓库的 `c = 3`、`T = N logN` 无法复现 (B.1)
@@ -3610,30 +3610,56 @@ N^c P L² / T  ≪  N^{ε'−ε} P L²  =  N e^{L^{1/4} − (1/2) L^{1/4} log L}
 ¬ Tendsto (fun N : ℕ => (N : ℝ) ^ 3 * arcCutoff N * (logN N) ^ 2 / ((N : ℝ) * logN N)) atTop (𝓝 0)
 ```
 
-来源是本仓库的 Perron 表示把参数**钉死**了——`perronConvCentered`
+来源是 `perronConvCentered` 这条链把参数**钉死**了——它
 （`PerronTypeIReduction.lean:2459`）定义为
 `centeredPerronVert N N 3 ((N : ℝ) * logN N) / (2πi)`，即实轴点 `c = 3`、高度
-`T = N·logN`，而 §2g–§2aay 的所有截断/围道陈述都是从它推出来的。把 (B.1) 的形状
+`T = N·logN`，而 §2g–§2kk 的截断/围道陈述都是从它推出来的。把 (B.1) 的形状
 `N^c P L² / T` 用这组参数代入得到 `N³ P L² / (N L) = N² P L`，它不但不是 `o(N/L²)`，
 连 `o(1)` 都不是（`repoTrunc_size_not_o` 的证法：`eventually_ge_atTop 2` +
 `eventually_logN_ge 1` 给出 `1 ≤ᶠ[atTop] N²·P·L`，`field_simp` 把它和原式在
 `=ᶠ[atTop]` 意义下等同，`le_of_tendsto_of_tendsto` 导出 `1 ≤ 0`）。
 
-**这条负面结论不是失败，而是本轮最重要的结构性发现**：只要 Perron 表示仍固定在
-`c = 3`，任何"估计截断误差"的努力都不可能兑现论文的 `O(N^cPL²/T) = o(N/L²)`；论文之所以
-顺利，是因为它的 `c` 只比 2 大一个 `ε'`、`T` 是 `N^{1+ε}` 的**变量**高度。因此
-`Vmin_31_perron_axiom` 的消除路线必须先做**重新参数化**（见下节），而不是继续加不等式。
+### 对本节初稿的更正（写于 §2aaza，commit `889a170`）
+
+初稿把上面这条结论说成"仓库的 Perron 表示钉死在 `c = 3`，所以 `Vmin_31_perron_axiom`
+的消除必须先重新参数化"。**这个断言超出了定理的射程，是错的**，现更正如下：
+
+* `repoTrunc_size_not_o` 只否定 **`perronConvCentered` 这一条 `c = 3` 链**，不否定整个仓库。
+* 仓库**已经有**变量参数的链：§2z 的
+  `centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (N^{4 + perronEps N})`
+  （`PerronTypeIReduction.lean:1852`）用的就是变元实轴点，而它的截断误差
+  **早已是无条件定理**：`convD31_sub_major_eq_centeredAlt_o`（:1889），
+  证明来自 `PerronCenteredTruncation.lean:430
+  centeredPerronPhi_truncation_endpoint_paper_tendsto`（名字里的 "paper" 即此意）。
+* §2aaza 的 `paperEps_eq_perronEps` 进一步证明：`PerronD31.lean:7401` 的
+  `perronEps N = log (log N) / (log N)^{3/4}` 与论文的 `ε = L^{-3/4} log L`
+  （`Goldbach.txt:3669`）逐字相等，故 `2 + perronEps N / 2` **就是**论文的
+  `c = 2 + ε'`；仓库取的 `T = N^{4+ε}` 比论文的 `T = N^{1+ε}` 更高，只会让截断误差更小。
+* 因此 §2aaz 的真正意义被收窄为一件好事：它独立复核了 (B.1) 的指数核算与 `o(N/L²)`，
+  并且指出 `c = 3` 那条链不可能承担这一步——而论文参数路线**已经存在**，
+  其唯一剩余缺口是**留数侧** `centeredPerronPhi_R1_o`（:1914），
+  即"`centeredPerronAlt N = R1 N + o(N/L)`"，`Vmin_31_of_centeredPerronPhi_R1`（:1918）
+  说明这一条就足以消掉 `Vmin_31_perron_axiom`。
 
 ### 由此得到的后续待办路线（仍属目标，尚未完成）
 
-1. 把 `perronConvCentered` 推广成带参数的 `perronConvAt N (c : ℝ) (T : ℝ)`，
-   并在 `c = 2 + ε'`、`T = N^{1+ε}` 处重证 §2kk 的 Perron 桥（需要
-   `centeredPerronVert` 的 `c`、`T` 一般形式，目前只对 `c = 3` 实例化过）。
-2. 在新参数下重述 `perronTruncDiag_o` / `endpointSum_o`（2472/2480/2611，不在临界路径上）
-   ——它们才是"截断"型缺口，§2aaz 只证明了**截断预算在论文参数下是够的**。
-3. 围道移动：把 `contourShift_o`（4433）的目标线从固定的 `perronC N` 改成变量
-   `c = 2+ε'` → 左侧线，这一步才真正需要 Appendix C 的零点无关区域与
-   `vinogradov_korobov_L_bound`。
+1. 论文参数的 Perron 表示**不必再造**（见上面的更正）；要做的是把
+   `centeredPerronPhi_R1_o` 拆开：用 `PerronCenteredContour.lean:1677
+   centeredPerronPhi_eq_normalized_vertSeg` 把 `centeredPerronAlt` 写成
+   `(1/2πi)·vertSeg (fun s => D31 N s * centeredResiduePhiExt N s) (2 + perronEps N/2) T`，
+   再用 `centeredTildeD31_perron_error_identity`（:1858，对 `a b T` 已是一般形式）
+   在**论文实轴点** `b = 2 + perronEps N / 2`、`a = 0`、`T = N^{4+ε}` 处实例化——
+   仓库目前只有 `b = 3` 的实例（`centeredTildeD31_perron_error_identity_truncation_eventually`，:1945），
+   这条实例化就是下一节 §2aba 要构造的"缺失的围道移动引理"。
+2. 拆出的每一项各自归约：水平段在论文参数下已有定理
+   （`PerronCenteredHorizontal.lean:1487,1519,1554,1594` 的 `b := 2 + perronEps N / 2`、
+   `T := N^{4+perronEps N}` 版本）；左侧竖线有 `centeredVertical_left_*_tendsto_div_NL`
+   （`PerronCenteredContour.lean:1511,1563`）；留数多余项有
+   `centeredR1_sub_R1_o_of_NL`（`PerronCenteredR1.lean:1253`）、
+   `centeredRhoResidue_o_of_NL`、`centeredNonR1_residue_o_of_NL`
+   （`PerronCenteredContour.lean:63,178`）。剩下的 `tildeD31 − D31` 修正项才是真缺口。
+3. 围道移动要成立仍需零点落在开临界带（`zeta_zeros_critical_strip`）与 Appendix C 的
+   零点无关区域；`vinogradov_korobov_L_bound`（`Chapter9a_VKUniform.lean:47`）继续原样保留。
 4. 临界路径上唯一仍需攻克的**分析型**缺口依旧是 `v31MajorArc_o`（2983；
    其充分条件 `v31MajorArc_o_of_L2` 在 4069）。§2aay 的 `diagCoeff_PL_o`（7806→7811）、
    §2aax 的 `rhoSqLambda3SqShift_o`（7615→7620）与 §2aaw 的 `rhoSqLambda3Sq_o`
@@ -3677,3 +3703,53 @@ N^c P L² / T  ≪  N^{ε'−ε} P L²  =  N e^{L^{1/4} − (1/2) L^{1/4} log L}
 * `gcongr <;> nlinarith` 触发 `unnecessarySeqFocus` lint，写 `gcongr; nlinarith`。
 * `interval_cases N` 后接 `<;> simp` 同样触发该 lint；改成 `interval_cases N` 后分点
   `· simp [logN]`，或用 `rcases Nat.lt_or_ge N 2` 分支。
+
+---
+
+## §2aaza（`Goldbach/PerronTypeIReduction.lean` 8097–8138，commit `889a170`）
+
+### `paperEps = perronEps`：§2aaz 的 (B.1) 算术作用在仓库自己的参数上
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 8097 | 节说明 `/-! **§2aaza …** -/` | 记录 `perronEps`（`PerronD31.lean:7401`）= 论文 `ε = L^{-3/4} log L`（`Goldbach.txt:3669`） |
+| 8110 | `paperEps_eq_perronEps` | `1 < N → paperEps N = perronEps N` |
+| 8129 | `paperSaving_eq_perronEps` | `paperSaving N = perronEps N * logN N / 2`（(B.1) 的 saving 指数用仓库 `ε` 写） |
+| 8135 | `paperAbscissa_eq_repo` | `2 + paperEps N / 2 = 2 + perronEps N / 2`，即 §2z `centeredPerronAlt` 的实轴点就是论文的 `c = 2 + ε'` |
+
+**证法。** 核心是 `L^{1/4}/L = L^{-3/4}`：
+`div_eq_mul_inv` → `← Real.rpow_neg_one` → `← Real.rpow_add hL`（本版本
+`Real.rpow_add` 要 **`0 < x`**，给 `≠ 0` 会报
+"expected `0 < logN N`"）→ `show (1/4:ℝ) + -1 = (-(3/4):ℝ) by norm_num`。
+乘法交换那一步不能用 `field_simp [hL.ne']; ring`（`field_simp` 对
+`a * b / c = (a / c) * b` 这种形状**不做任何化简**，随后 `ring` 因除法而失败），
+`simp only [div_eq_mul_inv]` 把两侧都变成多项式后 `ring` 即闭合。
+右尾用 `Real.rpow_neg (le_of_lt hL)`（`0 ≤ x` 版本）+ `← div_eq_mul_inv`，
+`perronEps` 侧先 `unfold perronEps; rw [← hlog]` 把 `Real.log ↑N` 换回 `logN N`。
+
+**外部复验（未跟踪 `Check.lean` 现 24 条，全绿）。**
+
+```
+'Goldbach.TypeIReduction.paperEps_eq_perronEps'    depends on axioms: [propext, Classical.choice, Quot.sound]
+'Goldbach.TypeIReduction.paperSaving_eq_perronEps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Goldbach.TypeIReduction.paperAbscissa_eq_repo'    depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+**验证状态（本轮结束时）。** `lake build` → `Build completed successfully (8801 jobs)`；
+`PerronTypeIReduction.lean` 共 8139 行，§2aaz/§2aaza 区间（7841–8138）零 error 零 warning
+（文件里其余 warning 都在 ≤5380 行的历史段落，且早已存在）；
+仓库 `Goldbach/*.lean` 中 `sorry` 只有 1 次命中，是
+`Chapter19_ZeroResidual.lean:577` 文档字符串里对 `NOTE_zero_sorry_interface.md` 文件名的提及；
+`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、
+`pnt_effective`、`siegel_walfisz`、`vinogradov_korobov_L_bound` 全部原样在位；
+`git status --porcelain` 仍只有约定的 4 个未跟踪文件；提交链
+`ceda39 → d288028 → bd04881 → dffd5b9 → 889a170`，未 push、未建 PR。
+
+**下一节（§2aba）的具体目标已在本节定位清楚**：仓库缺的是
+`centeredTildeD31_perron_error_identity`（`PerronCenteredContour.lean:1858`，对 `a b T` 一般）
+在**论文实轴点** `b = 2 + perronEps N / 2`、`a = 0`、`T = N^{4 + perronEps N}` 处的实例化
+（现有实例是 `:1945` 的 `b = 3`），配合
+`centeredPerronPhi_eq_normalized_vertSeg`（`:1677`）把 §2aa 的留数侧缺口
+`centeredPerronPhi_R1_o`（`PerronTypeIReduction.lean:1914`）拆成
+"左侧竖线 + 两条水平段 + `tildeD31 − D31` 修正 + 留数多余项"四项，
+再逐项判定哪些已是定理、哪些需要命名成 Prop。
