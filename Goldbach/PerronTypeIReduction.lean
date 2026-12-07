@@ -9785,7 +9785,8 @@ Delivered, unconditionally:
   `eventually_two_mul_logN_le_paperDecay` (`2·L + 2 ≤ N·exp(−c₀·deltaFac L)` for `c₀ ≤ 1/2`);
 * `eventually_rpow_one_sub_vkDelta_le_paperShape`: `M^{1−δ_c(M)} ≤ 2N·exp(−c₀·deltaFac L)` for
   `2 ≤ M ≤ 2N`, by the `M ≤ √N` / `M > √N` split;
-* `prop184b_smoothLayer c` — the paper's display, verbatim, as a *named* Prop;
+* `prop184b_smoothLayer c` — the paper's majorant, as displayed, posed of `smoothDiffCoeff` (see
+  §2abl for why that is *not* the paper's `ε_M^smooth`);
 * `eventually_abs_M1U_paramP_lt_one`, `eventually_log_one_add_div_le_logN`,
   `eventually_second_term_le` (the second term is `≤ 4·L²`);
 * `hpt_of_prop184b`, which feeds §2abj, and the four downstream `…_of_prop184b` theorems.
@@ -10142,13 +10143,19 @@ theorem eventually_rpow_one_sub_vkDelta_le_paperShape (c : ℝ) (hc : 0 < c) :
     have : (0 : ℝ) ≤ (N : ℝ) := hN0.le
     positivity
 
-/-- **Proposition 18.4b, verbatim, restricted to the smooth layer** (`Goldbach.txt:2472`):
+/-- **Proposition 18.4b's display, applied to `smoothDiffCoeff`** (`Goldbach.txt:2472`):
 
     |ε_M| ≪ L^{O(1)} ( M^{1−δ} + |M₁(U)|·L·log(1+N/M)/log²M ),   δ = c(log M)^{-2/3}(log log M)^{-1/3}
 
 with `U = paramP N`, `L = logN N`; `vkDelta c (M : ℝ)` is exactly the displayed `δ`.  This is the
 *only* analytic input §2abk needs, and the repository has no proof of it (`convDiag` is available
 only through its support lemmas), so it is *named* here as a gap and *reduced* below.
+
+Read this together with §2abl: the shape of the majorant is the paper's, but the object being bounded
+is `smoothDiffCoeff`, which §2abl shows is the paper's `ε_M^smooth` *minus* one more copy of the zero
+residue `Z`.  So this is the paper's display with `ε_M` replaced by `ε_M^smooth − Z`, and it is
+neater than the paper's statement only by accident — §2abl's `prop184b_smoothLayer_paper` is the
+faithful reading, and it needs `zeroResidue_paperShape` on top.
 
 The paper does prove it, at `Goldbach.txt:2472–2516`, by an "inverse-transform dictionary" split
 into five classes of `E^{prod}(t) = 𝓔₁𝓛₃ − 𝓔̃₁𝓛̃₃`: the first class gives `M^{1−δ}` from the pole
@@ -10342,5 +10349,288 @@ theorem centeredErrorPaperVert_o_of_prop184b (c : ℝ) (hc : 0 < c)
   obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b c hc h
   exact centeredErrorPaperVert_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
 
+
+
+/-! **§2abl: the paper's own smooth layer, and the zero-residue term §2abk's gap silently absorbs.**
+
+`Goldbach.txt:2448` sets `ε_M = ε_M^pole + ε_M^smooth`, and `Goldbach.txt:2450` writes out
+`ε_M^pole` *including* the sum `Σ_{|γ|≤T}(m_ρ/(Lρ))M^ρ` — which is exactly `zeroResidueCoeff`.  The
+repository's `smoothDiffCoeff` (`Chapter19c_V31Difference.lean:31`) subtracts that sum a *second*
+time, so `smoothDiffCoeff = ε_M^smooth − Z` and not `ε_M^smooth`.  The first two theorems below make
+this a theorem rather than a reading of a docstring, so §2abk's `prop184b_smoothLayer` must be
+understood as a statement about `ε_M^smooth − Z`.
+
+Delivered, unconditionally:
+* `paperEpsilonSmooth` — the paper's `ε_M^smooth`, i.e. `convDiag − epsilonMPole`;
+* `epsilonMPole_eq_explicit_add_zeroResidueCoeff`, exhibiting the duplicated term, and
+  `smoothDiffCoeff_eq_paperEpsilonSmooth_sub_zeroResidueCoeff` /
+  `paperEpsilonSmooth_eq_smoothDiffCoeff_add_zeroResidueCoeff`;
+* `prop184b_smoothLayer_paper` — Proposition 18.4b's display applied to the object the paper
+  actually bounds, as a second *named* gap;
+* `zeroResidue_paperShape` — the extra input that reading costs;
+* `hpt_paper` (§2abk's `hpt_of_prop184b` verbatim, for `paperEpsilonSmooth`) and
+  `hpt_of_prop184b_paper`, which merges the two at exponent `max s₁ C₂`, decay rate `min c₁ c₂` and
+  constant `C₁ + C₂`;
+* `smoothCoeff_o_of_prop184b_paper`, `smoothLayerSum_o_of_prop184b_paper`,
+  `Vmin_31_perron_of_prop184b_paper`, `centeredErrorPaperVert_o_of_prop184b_paper`.
+
+Not done here.  Neither `prop184b_smoothLayer_paper` nor `zeroResidue_paperShape` is proved, and no
+implication between §2abk's `prop184b_smoothLayer` and `prop184b_smoothLayer_paper` is claimed: they
+are statements about different objects, and `Z` is not known to be small.  Bounding
+`zeroResidueCoeff` needs the Vinogradov–Korobov zero-free region (`Chapter9a_VKUniform.lean:47`)
+together with a bound on the `opaque zetaZeroMult` (`Chapter18_PoleCancellation.lean:53`), and
+neither exists in this repository.  `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`) is
+still in place, untouched. -/
+/-- **The paper's own smooth layer** (`Goldbach.txt:2448`, `Goldbach.txt:2450`).  The paper sets
+`ε_M = ε_M^pole + ε_M^smooth` and writes out
+`ε_M^pole = −(M₁(U)+c₀/L)M + (M₁/L)M log M − c₃M₁(U)log M + g₀
+            + Σ_{|γ|≤T}(m_ρ/(Lρ))M^ρ − Σ_{|γ|≤T}c₃m_ρ M^{ρ−1}`,
+so the zero-residue sum `Σ_ρ (m_ρ/(Lρ))M^ρ` sits **inside** `ε_M^pole` and there is no third,
+separately subtracted `Z`.  The paper's `ε_M^smooth` is therefore `convDiag − ε^pole`. -/
+def paperEpsilonSmooth (N M : ℕ) : ℂ := convDiag N M - epsilonMPole N M
+
+/-- The part of `epsilonMPole` that is *not* the explicit pole data, as written in the repository. -/
+def epsilonMPoleExplicit (N M : ℕ) : ℂ :=
+  -((M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * (M : ℂ)
+    + ((M1U (paramP N) : ℂ) / (logN N : ℂ)) * (M : ℂ) * Complex.log (M : ℂ)
+    - (constC3 : ℂ) * (M1U (paramP N) : ℂ) * Complex.log (M : ℂ) + (g0 : ℂ)
+    - ∑ ρ ∈ zetaZeros, (constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * (M : ℂ) ^ (ρ - 1)
+
+/-- **Evidence for the discrepancy, as a theorem:** the repository's `epsilonMPole` already contains
+`zeroResidueCoeff` verbatim as its fifth term, so subtracting both from `convDiag` removes the
+zero-residue sum twice. -/
+theorem epsilonMPole_eq_explicit_add_zeroResidueCoeff (N M : ℕ) :
+    epsilonMPole N M = epsilonMPoleExplicit N M + zeroResidueCoeff N M := by
+  unfold epsilonMPole epsilonMPoleExplicit zeroResidueCoeff
+  ring
+
+/-- Hence the repository's `smoothDiffCoeff` is the paper's `ε_M^smooth` **minus one more copy** of
+the zero residue.  This is the whole content of the §2abl correction. -/
+theorem smoothDiffCoeff_eq_paperEpsilonSmooth_sub_zeroResidueCoeff (N M : ℕ) :
+    smoothDiffCoeff N M = paperEpsilonSmooth N M - zeroResidueCoeff N M := by
+  unfold paperEpsilonSmooth smoothDiffCoeff
+  ring
+
+theorem paperEpsilonSmooth_eq_smoothDiffCoeff_add_zeroResidueCoeff (N M : ℕ) :
+    paperEpsilonSmooth N M = smoothDiffCoeff N M + zeroResidueCoeff N M := by
+  unfold paperEpsilonSmooth smoothDiffCoeff
+  ring
+
+/-- **The gap as the paper states it** (`Goldbach.txt:2472`, applied to the paper's own `ε_M^smooth`).
+Unlike §2abk's `prop184b_smoothLayer` this is a faithful reading of (18.4b); it is *not* implied by
+it, because the two differ by `zeroResidueCoeff`. -/
+def prop184b_smoothLayer_paper (c : ℝ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
+    ‖paperEpsilonSmooth N M‖ ≤
+      C * (logN N) ^ C * ((M : ℝ) ^ (1 - vkDelta c (M : ℝ))
+        + |M1U (paramP N)| * logN N * Real.log (1 + (N : ℝ) / (M : ℝ))
+          / Real.log (M : ℝ) ^ 2)
+
+/-- **The extra gap that the repository's definition choice costs.**  Reaching the §2abi/§2abj
+envelope from the *paper's* display needs one more input: the zero-residue sum itself is
+`O(L^C · N · exp(−c·deltaFac L))`.  Proving this needs the Vinogradov–Korobov zero-free region
+(`vinogradov_korobov_L_bound`) plus a bound on the opaque `zetaZeroMult`; neither exists here. -/
+def zeroResidue_paperShape (c : ℝ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
+    ‖zeroResidueCoeff N M‖
+      ≤ C * (logN N) ^ C * ((N : ℝ) * Real.exp (-(c * deltaFac (logN N))))
+
+/-- §2abk's `hpt_of_prop184b`, verbatim but for `paperEpsilonSmooth`. -/
+theorem hpt_paper (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer_paper c) :
+    ∃ s c₀ C₁ : ℝ, 0 < c₀ ∧ 0 < C₁ ∧ ∀ᶠ N : ℕ in atTop,
+      ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖paperEpsilonSmooth N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := by
+  classical
+  obtain ⟨C, hC, hC'⟩ := h
+  obtain ⟨c₀, hc₀, hc₀', hmain⟩ := eventually_rpow_one_sub_vkDelta_le_paperShape c hc
+  have hsecond := eventually_second_term_le
+  have hdecay := eventually_two_mul_logN_le_paperDecay c₀ (le_of_lt hc₀) hc₀'
+  have hL1ev : ∀ᶠ N : ℕ in atTop, (1 : ℝ) ≤ logN N := by
+    filter_upwards [eventually_ge_atTop ⌈Real.exp 1⌉₊] with N hN
+    have hge : (Real.exp 1 : ℝ) ≤ (N : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hN)
+    have h := Real.log_le_log (Real.exp_pos 1) hge
+    rwa [Real.log_exp] at h
+  refine ⟨C + 2, c₀, 6 * C, hc₀, by positivity, ?_⟩
+  filter_upwards [hmain, hC', hsecond, hdecay, hL1ev] with N h1 h2 h3 h4 hL1
+  have hL0 : (0 : ℝ) < logN N := lt_of_lt_of_le zero_lt_one hL1
+  have hNE : (1 : ℝ) ≤ (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) :=
+    (show (1 : ℝ) ≤ 2 * logN N + 2 by linarith [logN_nonneg N]).trans h4
+  have hL2 : (1 : ℝ) ≤ (logN N) ^ 2 := by
+    have h : (logN N) ^ 2 = logN N * logN N := pow_two _
+    rw [h]
+    nlinarith
+  have hcp : (logN N) ^ (C + 2) = (logN N) ^ C * (logN N) ^ 2 := by
+    rw [show ((logN N) ^ 2 : ℝ) = (logN N) ^ ((2 : ℝ)) from
+      (Real.rpow_natCast (logN N) 2).symm, ← Real.rpow_add hL0 C ((2 : ℝ))]
+  intro j hj
+  obtain ⟨hj2, hjN⟩ := Finset.mem_Icc.mp hj
+  have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by linarith
+  have hM2 : (2 : ℕ) ≤ ((N : ℤ) + j).toNat := by
+    have h : (2 : ℤ) ≤ ((N : ℤ) + j).toNat := by
+      rw [Int.toNat_of_nonneg hnonneg]
+      linarith
+    exact_mod_cast h
+  have hM : (((N : ℤ) + j).toNat : ℝ) ≤ 2 * (N : ℝ) := by
+    have h : (((N : ℤ) + j).toNat : ℤ) ≤ 2 * (N : ℤ) := by
+      rw [Int.toNat_of_nonneg hnonneg]
+      linarith
+    exact_mod_cast h
+  have hX : (((N : ℤ) + j).toNat : ℝ) ^ (1 - vkDelta c (((N : ℤ) + j).toNat : ℝ))
+      ≤ 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := h1 _ hM2 hM
+  have hY : |M1U (paramP N)| * logN N
+      * Real.log (1 + (N : ℝ) / (((N : ℤ) + j).toNat : ℝ))
+      / Real.log (((N : ℤ) + j).toNat : ℝ) ^ 2 ≤ 4 * (logN N) ^ 2 := h3 _ hM2
+  have hsum : (((N : ℤ) + j).toNat : ℝ) ^ (1 - vkDelta c (((N : ℤ) + j).toNat : ℝ))
+      + |M1U (paramP N)| * logN N
+        * Real.log (1 + (N : ℝ) / (((N : ℤ) + j).toNat : ℝ))
+        / Real.log (((N : ℤ) + j).toNat : ℝ) ^ 2
+      ≤ 6 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by
+    refine le_trans (add_le_add hX hY) ?_
+    have hX' : 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+        ≤ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by
+      calc 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+          = 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * 1 := by ring
+        _ ≤ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 :=
+            mul_le_mul_of_nonneg_left hL2 (by positivity)
+    have hY' : 4 * (logN N) ^ 2
+        ≤ 4 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by
+      calc 4 * (logN N) ^ 2
+          ≤ 4 * (logN N) ^ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) :=
+            le_mul_of_one_le_right (by positivity) hNE
+        _ = 4 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by ring
+    calc 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) + 4 * (logN N) ^ 2
+        ≤ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2
+          + 4 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 :=
+            add_le_add hX' hY'
+        _ = 6 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by ring
+  refine le_trans (h2 _ hM2 hM) ?_
+  rw [mul_assoc]
+  refine le_trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left hsum (Real.rpow_nonneg (logN_nonneg N) C)) (le_of_lt hC)) ?_
+  have hrew : C * ((logN N) ^ C * (6 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))
+      * (logN N) ^ 2))
+      = C * (6 * ((logN N) ^ C * (logN N) ^ 2)
+      * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))) := by ring
+  refine le_of_eq ?_
+  rw [hrew, hcp]
+  ring
+
+/-- **The paper-faithful route, plus the price of the repository's definition.**  Reading Prop 18.4b
+literally (`prop184b_smoothLayer_paper`) does *not* by itself give §2abj's `hpt`, because
+`smoothDiffCoeff = paperEpsilonSmooth − zeroResidueCoeff`.  It gives it together with one further
+named gap, `zeroResidue_paperShape`.  The exponent is `max s₁ C₂`, the decay constant the smaller of
+the two, and the leading constant a sum — no loss beyond the extra hypothesis. -/
+theorem hpt_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    ∃ s c₀ C₁ : ℝ, 0 < c₀ ∧ 0 < C₁ ∧ ∀ᶠ N : ℕ in atTop,
+      ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := by
+  classical
+  obtain ⟨s₁, c₁, C₁, hc₁, hC₁, h1⟩ := hpt_paper c hc h
+  obtain ⟨C₂, hC₂, h2⟩ := hz
+  have hmin₁ : min c₁ c₂ ≤ c₁ := min_le_left _ _
+  have hmin₂ : min c₁ c₂ ≤ c₂ := min_le_right _ _
+  have hcmin : 0 < min c₁ c₂ := lt_min hc₁ hc₂
+  refine ⟨max s₁ C₂, min c₁ c₂, C₁ + C₂, hcmin, add_pos hC₁ hC₂, ?_⟩
+  filter_upwards [h1, h2, eventually_ge_atTop ⌈Real.exp 1⌉₊] with N h1 h2 hN
+  have hL1 : (1 : ℝ) ≤ logN N := by
+    have hge : (Real.exp 1 : ℝ) ≤ (N : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hN)
+    have h := Real.log_le_log (Real.exp_pos 1) hge
+    rwa [Real.log_exp] at h
+  have hL0 : (0 : ℝ) ≤ logN N := le_of_lt (lt_of_lt_of_le zero_lt_one hL1)
+  have hFd : (0 : ℝ) ≤ deltaFac (logN N) := deltaFac_nonneg (logN N) hL1
+  have hp1 : (logN N) ^ s₁ ≤ (logN N) ^ (max s₁ C₂) :=
+    Real.rpow_le_rpow_of_exponent_le hL1 (le_max_left _ _)
+  have hp2 : (logN N) ^ C₂ ≤ (logN N) ^ (max s₁ C₂) :=
+    Real.rpow_le_rpow_of_exponent_le hL1 (le_max_right _ _)
+  have hE1 : Real.exp (-(c₁ * deltaFac (logN N)))
+      ≤ Real.exp (-(min c₁ c₂ * deltaFac (logN N))) :=
+    Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right hmin₁ hFd))
+  have hE2 : Real.exp (-(c₂ * deltaFac (logN N)))
+      ≤ Real.exp (-(min c₁ c₂ * deltaFac (logN N))) :=
+    Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right hmin₂ hFd))
+  have hC1p : (0 : ℝ) ≤ C₁ * (logN N) ^ (max s₁ C₂) :=
+    mul_nonneg (le_of_lt hC₁) (Real.rpow_nonneg hL0 _)
+  have hC2p : (0 : ℝ) ≤ C₂ * (logN N) ^ (max s₁ C₂) :=
+    mul_nonneg (le_of_lt hC₂) (Real.rpow_nonneg hL0 _)
+  have hNE1 : (0 : ℝ) ≤ (N : ℝ) * Real.exp (-(c₁ * deltaFac (logN N))) :=
+    mul_nonneg (Nat.cast_nonneg N) (Real.exp_nonneg _)
+  have hNE2 : (0 : ℝ) ≤ (N : ℝ) * Real.exp (-(c₂ * deltaFac (logN N))) :=
+    mul_nonneg (Nat.cast_nonneg N) (Real.exp_nonneg _)
+  have hX1 : C₁ * (logN N) ^ s₁ * (N : ℝ) * Real.exp (-(c₁ * deltaFac (logN N)))
+      ≤ C₁ * (logN N) ^ (max s₁ C₂) * ((N : ℝ) * Real.exp (-(min c₁ c₂ * deltaFac (logN N)))) := by
+    have h1r : C₁ * (logN N) ^ s₁ * (N : ℝ) * Real.exp (-(c₁ * deltaFac (logN N)))
+        = C₁ * (logN N) ^ s₁ * ((N : ℝ) * Real.exp (-(c₁ * deltaFac (logN N)))) := by ring
+    refine le_trans (le_of_eq h1r) ?_
+    refine le_trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hp1 (le_of_lt hC₁)) hNE1) ?_
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hE1 (Nat.cast_nonneg N)) hC1p
+  have hX2 : C₂ * (logN N) ^ C₂ * ((N : ℝ) * Real.exp (-(c₂ * deltaFac (logN N))))
+      ≤ C₂ * (logN N) ^ (max s₁ C₂) * ((N : ℝ) * Real.exp (-(min c₁ c₂ * deltaFac (logN N)))) := by
+    refine le_trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hp2 (le_of_lt hC₂)) hNE2) ?_
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hE2 (Nat.cast_nonneg N)) hC2p
+  intro j hj
+  obtain ⟨hj2, hjN⟩ := Finset.mem_Icc.mp hj
+  have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by linarith
+  have hM2 : (2 : ℕ) ≤ ((N : ℤ) + j).toNat := by
+    have h : (2 : ℤ) ≤ ((N : ℤ) + j).toNat := by
+      rw [Int.toNat_of_nonneg hnonneg]
+      linarith
+    exact_mod_cast h
+  have hM : (((N : ℤ) + j).toNat : ℝ) ≤ 2 * (N : ℝ) := by
+    have h : (((N : ℤ) + j).toNat : ℤ) ≤ 2 * (N : ℤ) := by
+      rw [Int.toNat_of_nonneg hnonneg]
+      linarith
+    exact_mod_cast h
+  have hZ : ‖zeroResidueCoeff N (((N : ℤ) + j).toNat)‖
+      ≤ C₂ * (logN N) ^ (max s₁ C₂) * ((N : ℝ) * Real.exp (-(min c₁ c₂ * deltaFac (logN N)))) :=
+    le_trans (h2 _ hM2 hM) hX2
+  have hP : ‖paperEpsilonSmooth N (((N : ℤ) + j).toNat)‖
+      ≤ C₁ * (logN N) ^ (max s₁ C₂) * ((N : ℝ) * Real.exp (-(min c₁ c₂ * deltaFac (logN N)))) :=
+    le_trans (h1 _ hj) hX1
+  calc ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+      = ‖paperEpsilonSmooth N (((N : ℤ) + j).toNat)
+          - zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ := by
+          rw [smoothDiffCoeff_eq_paperEpsilonSmooth_sub_zeroResidueCoeff]
+    _ ≤ ‖paperEpsilonSmooth N (((N : ℤ) + j).toNat)‖
+          + ‖zeroResidueCoeff N (((N : ℤ) + j).toNat)‖ := norm_sub_le _ _
+    _ ≤ C₁ * (logN N) ^ (max s₁ C₂) * ((N : ℝ) * Real.exp (-(min c₁ c₂ * deltaFac (logN N))))
+        + C₂ * (logN N) ^ (max s₁ C₂) * ((N : ℝ) * Real.exp (-(min c₁ c₂ * deltaFac (logN N)))) :=
+          add_le_add hP hZ
+    _ = (C₁ + C₂) * (logN N) ^ (max s₁ C₂) * (N : ℝ)
+        * Real.exp (-(min c₁ c₂ * deltaFac (logN N))) := by ring
+
+/-- The paper-faithful reading of Prop 18.4b, plus `zeroResidue_paperShape`, gives §2abi's
+`smoothCoeff_o`. -/
+theorem smoothCoeff_o_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    smoothCoeff_o := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b_paper c c₂ hc hc₂ h hz
+  exact smoothCoeff_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+/-- ... hence §2abi's `smoothLayerSum_o`. -/
+theorem smoothLayerSum_o_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    smoothLayerSum_o := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b_paper c c₂ hc hc₂ h hz
+  exact smoothLayerSum_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+/-- ... hence the statement of `Vmin_31_perron_axiom`, with no trace of the axiom. -/
+theorem Vmin_31_perron_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b_paper c c₂ hc hc₂ h hz
+  exact Vmin_31_perron_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+/-- ... and the Appendix-B contour defect. -/
+theorem centeredErrorPaperVert_o_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    centeredErrorPaperVert_o := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b_paper c c₂ hc hc₂ h hz
+  exact centeredErrorPaperVert_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
 
 end Goldbach.TypeIReduction
