@@ -8417,4 +8417,274 @@ theorem Vmin_31_of_d31_perronInversion_and_major_uncond (h : d31_perronInversion
       atTop (nhds 0) :=
   Vmin_31_of_d31_perronInversion_and_major h hm zeta_zeros_critical_strip
 
+/-! **§2abc: the model side of the paper rectangle is a THEOREM, so the whole Perron obligation
+collapses onto one vertical error integral.**
+
+§2aba split `centeredPerronPhi_R1_o` into gap A (the residue gap at the repository's fixed abscissa
+`c = 3`) and gap B (the two horizontal segments of the `D31` kernel over `3 -> 2 + eps'/2`).  This
+section takes the other route, the one the paper's Appendix B actually walks: compare the Perron
+integral against the *model* `tildeD31` at the paper abscissa
+`c = 2 + perronEps N / 2`, height `T = N^{4 + perronEps N}`.  Every ingredient on the model side is
+already an archive theorem - `centeredTildeD31_phi_vertSeg_shift` (the pole-crossing contour move),
+`centeredVertical_left_truncation_tendsto_div_NL` (the centered line `Re s = 0`),
+`centeredHorizontal_general_{positive,negative}_tendsto_div_NL` (the two horizontal segments over
+`0 -> 2 + eps'/2`), `centeredNonR1_residue_o_of_NL` and `centeredR1_sub_R1_o_of_NL` (the residue
+inventory) - and §2abb's `paper_contour_conditions_eventually` supplies the four side-condition
+bundles, so `centeredPerronTildePaper_R1_o` assembles them into
+
+    centeredPerronTildePaper N = R1 N + o(N / logN N)      (theorem, no new axiom)
+
+whence `centeredPerronPhi_R1_o_of_errorPaperVert`: the single obligation
+
+    centeredErrorPaperVert_o :  ‖(1/2πi)∫_{c} D31·Φ − (1/2πi)∫_{c} tildeD31·Φ‖ = o(N / logN N)
+
+implies it, and `Vmin_31_perron_of_errorPaperVert` then implies the conclusion of
+`Vmin_31_perron_axiom` (composed with §2aa's
+`Vmin_31_of_centeredPerronPhi_R1`, whose other input `convD31_sub_major_eq_centeredAlt_o` is already
+unconditional).  So the paper's Appendix B contour needs exactly one analytic input beyond the model:
+the error term `D31 − tildeD31` along the paper vertical, which is where the `L`-function bound
+enters.
+
+Two honest scope notes.  (i) The gap is stated as the *difference of the two normalized vertical
+integrals*; the paper writes it as a single integral of `(D31 − tildeD31) · Φ`, and converting between
+them needs linearity of `vertSeg`, i.e. interval integrability of both integrands
+(`differentiable_D31_centeredPhi` gives the `D31` side outright, `centeredTildeD31_phi_edge_integrable`
+the `tildeD31` side under the rectangle's side conditions) - not done here.  (ii)
+`centeredPerronTildePaper_R1_o` inherits `pnt_effective` from the model-side estimates, so this route
+`centeredPerronTildePaper_R1_o` inherits `pnt_effective` from the model-side estimates (unlike §2aba's
+`Vmin_31_perron_of_paper_shift`, which needs no literature axiom but leaves *two* obligations - gap A
+and gap B; §2abc trades that for a single obligation at the price of `pnt_effective`).  Nothing here
+touches `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `siegel_walfisz`
+or the interface axioms' statements. -/
+
+set_option maxHeartbeats 800000
+
+/-- The Euclidean norm of `2 * π * I` is `2 * π`.  (`norm_two_pi_I` above states the same fact with
+the coercion spelled on `π` alone; this spelling is the one the centered sections produce.) -/
+lemma norm_two_pi_mul_I : ‖(2 * Real.pi * Complex.I : ℂ)‖ = 2 * Real.pi := by
+  have h2 : ‖(2 : ℂ)‖ = (2 : ℝ) := by norm_num
+  have hpi : ‖(Real.pi : ℂ)‖ = Real.pi := by
+    rw [norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (by linarith [Real.pi_pos] : (0 : ℝ) ≤ Real.pi)]
+  rw [norm_mul, norm_I, mul_one, norm_mul, h2, hpi]
+
+/-- `2 * π * I ≠ 0`, so the Perron normalising factor is defined. -/
+lemma two_pi_I_ne_zero : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
+  intro h
+  have h1 : ‖(2 * Real.pi * Complex.I : ℂ)‖ = ‖(0 : ℂ)‖ := congrArg (fun z : ℂ => ‖z‖) h
+  rw [norm_two_pi_mul_I, norm_zero] at h1
+  linarith [Real.pi_pos]
+
+/-- **§2abc helper**: the Perron normalising factor has norm at most one. -/
+lemma norm_one_div_two_pi_I_le_one : ‖(1 : ℂ) / (2 * Real.pi * Complex.I : ℂ)‖ ≤ 1 := by
+  rw [norm_div, norm_one, norm_two_pi_I]
+  refine (div_le_one (by positivity)).mpr ?_
+  nlinarith [Real.pi_gt_three]
+
+/-- Multiplying by the Perron normalising factor does not increase a norm. -/
+lemma norm_mul_one_div_two_pi_I_le (z : ℂ) :
+    ‖(1 : ℂ) / (2 * Real.pi * Complex.I : ℂ) * z‖ ≤ ‖z‖ := by
+  refine le_trans (norm_mul_le _ _) ?_
+  have h := mul_le_mul_of_nonneg_right norm_one_div_two_pi_I_le_one (norm_nonneg z)
+  rw [one_mul] at h
+  exact h
+
+/-- **§2abc helper**: the normalising factor cancels `2 * π * I`. -/
+lemma one_div_two_pi_I_mul_two_pi_I :
+    (1 : ℂ) / (2 * Real.pi * Complex.I : ℂ) * (2 * Real.pi * Complex.I : ℂ) = 1 := by
+  field_simp [two_pi_I_ne_zero]
+
+/-- **§2abc helper**: the normalising factor cancels a copy of `2 * π * I` inside a product. -/
+lemma one_div_two_pi_I_mul (z : ℂ) :
+    (1 : ℂ) / (2 * Real.pi * Complex.I : ℂ) * ((2 * Real.pi * Complex.I : ℂ) * z) = z := by
+  rw [← mul_assoc, one_div_two_pi_I_mul_two_pi_I, one_mul]
+
+/-- The comparison scale is nonnegative for every `N`. -/
+lemma div_N_logN_nonneg (N : ℕ) : 0 ≤ (N : ℝ) / logN N := by
+  rcases N with _|_|n
+  · simp only [Nat.cast_zero, logN, Real.log_zero]
+    simp
+  · rw [Nat.cast_one]
+    have h1log : logN 1 = (0 : ℝ) := by simp [logN]
+    rw [h1log]
+    simp
+  · refine div_nonneg (Nat.cast_nonneg _) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ n + 2)
+
+/-- Triangle inequality for three terms with one subtraction. -/
+lemma norm_add_sub_le (a b c : ℂ) : ‖a + b - c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ := by
+  have e1 : ‖(a + b) - c‖ ≤ ‖a + b‖ + ‖c‖ := norm_sub_le _ _
+  have e2 : ‖a + b‖ ≤ ‖a‖ + ‖b‖ := norm_add_le _ _
+  linarith
+
+/-- The model vertical segment on the centered line `Re s = 0`. -/
+noncomputable def paperModelVert0 (N : ℕ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+      0 ((N : ℝ) ^ (4 + perronEps N))
+
+/-- The model horizontal segment at height `h`, from the centered line to the paper line. -/
+noncomputable def paperModelHoriz (N : ℕ) (h : ℝ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+      h 0 (2 + perronEps N / 2)
+
+/-- The model residue inventory, with `R1` separated off. -/
+noncomputable def paperModelResidues (N : ℕ) : ℂ :=
+  (centeredExplicitResidue N + centeredRhoResidue N) + (centeredR1 N - R1 N)
+
+/-- The `tildeD31` (model) Perron integral at the paper abscissa. -/
+noncomputable def centeredPerronTildePaper (N : ℕ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+      (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
+
+/-- **§2abc main theorem**: the model side of the paper rectangle equals `R1 + o(N / logN N)`.
+Every input is an existing theorem: `centeredTildeD31_phi_vertSeg_shift`,
+`centeredVertical_left_truncation_tendsto_div_NL`,
+`centeredHorizontal_general_{positive,negative}_tendsto_div_NL`,
+`centeredNonR1_residue_o_of_NL`, `centeredR1_sub_R1_o_of_NL`, plus §2abb's side conditions. -/
+theorem centeredPerronTildePaper_R1_o :
+    Tendsto (fun N : ℕ => ‖centeredPerronTildePaper N - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  classical
+  have hnorm := norm_mul_one_div_two_pi_I_le
+  have hv : Tendsto (fun N : ℕ => ‖paperModelVert0 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    refine squeeze_zero_norm' (f := fun N => ‖paperModelVert0 N‖ / ((N : ℝ) / logN N)) ?_
+      centeredVertical_left_truncation_tendsto_div_NL
+    filter_upwards [] with N
+    have hd := div_N_logN_nonneg N
+    have key : ‖paperModelVert0 N‖ ≤
+        ‖vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) 0
+          ((N : ℝ) ^ (4 + perronEps N))‖ := hnorm _
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd)]
+    exact div_le_div_of_nonneg_right key hd
+  have ht : Tendsto (fun N : ℕ => ‖paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖
+      / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    refine squeeze_zero_norm'
+      (f := fun N => ‖paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖ / ((N : ℝ) / logN N)) ?_
+      centeredHorizontal_general_positive_tendsto_div_NL
+    filter_upwards [] with N
+    have hd := div_N_logN_nonneg N
+    have key : ‖paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖ ≤
+        ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+            ((N : ℝ) ^ (4 + perronEps N)) 0 (2 + perronEps N / 2)‖ := hnorm _
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd)]
+    exact div_le_div_of_nonneg_right key hd
+  have ht' : Tendsto (fun N : ℕ =>
+      ‖paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    refine squeeze_zero_norm'
+      (f := fun N => ‖paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖ / ((N : ℝ) / logN N)) ?_
+      centeredHorizontal_general_negative_tendsto_div_NL
+    filter_upwards [] with N
+    have hd := div_N_logN_nonneg N
+    have key : ‖paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖ ≤
+        ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+            (-((N : ℝ) ^ (4 + perronEps N))) 0 (2 + perronEps N / 2)‖ := hnorm _
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd)]
+    exact div_le_div_of_nonneg_right key hd
+  have hres : Tendsto (fun N : ℕ => ‖paperModelResidues N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    refine squeeze_zero_norm' (f := fun N => ‖paperModelResidues N‖ / ((N : ℝ) / logN N)) ?_
+      (by simpa using centeredNonR1_residue_o_of_NL.add centeredR1_sub_R1_o_of_NL)
+    filter_upwards [] with N
+    have hd := div_N_logN_nonneg N
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd), ← add_div]
+    refine div_le_div_of_nonneg_right ?_ hd
+    show ‖(centeredExplicitResidue N + centeredRhoResidue N) + (centeredR1 N - R1 N)‖
+      ≤ ‖centeredExplicitResidue N + centeredRhoResidue N‖ + ‖centeredR1 N - R1 N‖
+    exact norm_add_le _ _
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖paperModelVert0 N‖ / ((N : ℝ) / logN N)
+        + ‖paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖ / ((N : ℝ) / logN N)
+        + ‖paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖ / ((N : ℝ) / logN N)
+        + ‖paperModelResidues N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using ((hv.add ht).add ht').add hres
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖centeredPerronTildePaper N - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [paper_contour_conditions_eventually] with N hc
+  have hd := div_N_logN_nonneg N
+  rcases hc with ⟨h2, h1, hρ, h1ρ⟩
+  have hshift := centeredTildeD31_phi_vertSeg_shift N (a := (0 : ℝ))
+    (b := 2 + perronEps N / 2) (T := (N : ℝ) ^ (4 + perronEps N)) h2 h1 hρ h1ρ
+  have hdecomp : centeredPerronTildePaper N - R1 N
+      = paperModelVert0 N + paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))
+        - paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N))) + paperModelResidues N := by
+    unfold centeredPerronTildePaper paperModelVert0 paperModelHoriz paperModelResidues
+    rw [hshift, mul_add, mul_sub, mul_add, one_div_two_pi_I_mul]
+    abel
+  have hbnd : ‖centeredPerronTildePaper N - R1 N‖ ≤
+      ‖paperModelVert0 N‖
+        + ‖paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖
+        + ‖paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖
+        + ‖paperModelResidues N‖ := by
+    rw [hdecomp]
+    have e1 : ‖(paperModelVert0 N + paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))
+        - paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N))))
+        + paperModelResidues N‖
+        ≤ ‖paperModelVert0 N + paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))
+          - paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖
+          + ‖paperModelResidues N‖ := norm_add_le _ _
+    have e2 : ‖paperModelVert0 N + paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))
+        - paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖
+        ≤ ‖paperModelVert0 N + paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖
+          + ‖paperModelHoriz N (-((N : ℝ) ^ (4 + perronEps N)))‖ := norm_sub_le _ _
+    have e3 : ‖paperModelVert0 N + paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖
+        ≤ ‖paperModelVert0 N‖ + ‖paperModelHoriz N ((N : ℝ) ^ (4 + perronEps N))‖
+        := norm_add_le _ _
+    linarith
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd)]
+  refine le_trans (div_le_div_of_nonneg_right hbnd hd) ?_
+  rw [← add_div, ← add_div, ← add_div]
+
+/-- **§2abc gap**: the error term along the paper vertical - the difference of the normalized
+vertical integrals of `D31` and of its model `tildeD31`. -/
+noncomputable def centeredPerronErrorPaper (N : ℕ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    vertSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+      (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
+    - (1 / (2 * Real.pi * Complex.I : ℂ)) *
+      vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
+
+/-- **§2abc gap statement**. -/
+noncomputable def centeredErrorPaperVert_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖centeredPerronErrorPaper N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2abc reduction**: `centeredPerronPhi_R1_o` follows from the single obligation
+`centeredErrorPaperVert_o`. -/
+theorem centeredPerronPhi_R1_o_of_errorPaperVert (hE : centeredErrorPaperVert_o) :
+    centeredPerronPhi_R1_o := by
+  classical
+  unfold centeredPerronPhi_R1_o centeredErrorPaperVert_o at *
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)) ?_
+    (by simpa using hE.add centeredPerronTildePaper_R1_o)
+  filter_upwards [eventually_perronEps_pos] with N heps
+  have hd := div_N_logN_nonneg N
+  have hb0 : (2 + perronEps N / 2 : ℝ) ≠ 0 := by linarith
+  have hca : centeredPerronAlt N
+      = centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) := by
+    simp only [centeredPerronAlt]
+  rw [hca, centeredPerronPhi_eq_normalized_vertSeg N hb0 ((N : ℝ) ^ (4 + perronEps N))]
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hd
+  have hsplit : (1 / (2 * Real.pi * Complex.I : ℂ)) *
+        vertSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+          (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) - R1 N
+      = centeredPerronErrorPaper N + (centeredPerronTildePaper N - R1 N) := by
+    unfold centeredPerronErrorPaper centeredPerronTildePaper
+    ring
+  rw [hsplit]
+  exact norm_add_le _ _
+
+/-- **§2abc**: one named obligation - the error term along the paper vertical - gives the conclusion
+of `Vmin_31_perron_axiom`. -/
+theorem Vmin_31_perron_of_errorPaperVert (hE : centeredErrorPaperVert_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_of_centeredPerronPhi_R1 (centeredPerronPhi_R1_o_of_errorPaperVert hE)
 end Goldbach.TypeIReduction
