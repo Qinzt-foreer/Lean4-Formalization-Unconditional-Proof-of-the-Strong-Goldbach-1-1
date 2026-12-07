@@ -8246,3 +8246,35 @@ machinery that turns `paramP N * logN N^k / N → 0` (`tendsto_paramP_log4_div_N
 Steps 1–3 would be the first point where `centeredPaperHoriz_o` (§2aba's gap B, feeding
 `Vmin_31_perron_stmt_of_centered`) is no longer an open obligation, which is the concrete way the
 objective's "逐步消除 Vmin_31_perron_axiom" advances next.
+
+### §2gg9 (partial, committed): `D31_norm_le_sum_pairAbs` — the first gap-B input proved outright
+
+`Goldbach/PerronTypeIReduction.lean:12691-12739`.  `D31 N s` is a **finite** double sum
+(`Chapter16_LaplaceMellin.lean:71-73`), and for `0 ≤ s.re`, `m ≥ 2`:
+`‖((m : ℕ) : ℂ) ^ (-s)‖ = (m : ℝ) ^ (-s.re) ≤ (m : ℝ) ^ 0 = 1`
+(`Complex.norm_cpow_eq_rpow_re_of_pos`, `Real.rpow_le_rpow_of_exponent_le`, `Real.rpow_zero`).  Hence
+`‖D31 N s‖ ≤ ∑ p ∈ (Icc 1 N).product (Icc 1 N), ‖Λ₃ N p.1‖ * ‖rhoWeight N p.2‖` with no hypothesis on
+zeros, on `paramP`, or on any opaque constant — the `∑_n |a_n| n^{-c}` of Appendix B.3's derivation
+paragraph, now inside the proof.
+
+Not delivered this stage: the factorisation `D31_norm_le_prod_sumAbs`.  `rw [Finset.sum_mul]` reaches
+`∑ x, ‖Λ x‖ * ∑ y, ‖rho y‖`, but pulling the inner sum out needs `← Finset.mul_sum` **under a binder**
+(plain `rw` cannot, and `simp only [← Finset.mul_sum, ← Finset.sum_product]` reported the argument
+unused because `Finset.sum_product` has the opposite orientation here: the goal keeps
+`{ val := s.val ×ˢ t.val, nodup := ⋯ }`, so `Finset.prod_eq_sum_product`-style rewriting must target
+`Finset.product_eq`/`×ˢ`).  Next session: `simp only [Finset.sum_product, Finset.mul_sum,
+Finset.sum_mul]` on the goal as an equality, or `Finset.sum_mul_sum`.  The file stays in
+`~/tmp/Check_jj1_full.lean`.
+
+Process note (why an earlier §2gg9 run was rolled back): the guarded chain appended
+`#print axioms D31_norm_le_prod_sumAbs` to `Check.lean` for a declaration the downgrade had removed, so
+`CHECK_EXIT=1` with `error: Unknown constant`; the guard restored PTI and nothing was committed.  The
+retry repaired `Check.lean` first, then merged.  Lesson: any auto-appended `#print axioms` block must be
+generated **after** the probe's final declaration list is known.
+
+Gates at commit time: `lake build` `BUILD_EXIT=0`, "Build completed successfully (8801 jobs)",
+`error:`=0, `declaration uses 'sorry'`=0; `Check.lean` `CHECK_EXIT=0`, `error:`=0, `sorryAx`=0,
+`#print axioms D31_norm_le_sum_pairAbs` = `[propext, Classical.choice, Quot.sound]`.
+Axiom/opaque count unchanged at 21; `Vmin_31_perron_axiom`, `smoothLayer_o`, `pnt_effective`,
+`siegel_walfisz`, `vinogradov_korobov_L_bound`, `constC0`, `constC3`, `g0`, `zetaZeroMult`, `L3reg`
+all still present and unweakened.
