@@ -1096,4 +1096,206 @@ theorem intervalIntegrable_segmentModelProd_iff {N : ℕ} (hN2 : 2 ≤ N) :
     exact not_intervalIntegrable_segmentModelProd hN2 hn h
   · intro h0
     exact intervalIntegrable_segmentModelProd_of_constC0 (by omega : 1 ≤ N) h0
+/-!
+### §2abs — cut-off segments `t0 < 1`: integrability and the closed form, with no `constC0` hypothesis
+
+§2abr ended with the dichotomy "the model product is interval-integrable on the *full* segment
+`[[1/N, 1]]` iff `constC0 = 0`".  Re-reading the paper shows that this hypothesis is **not** available,
+so the full segment is the wrong object.  `Goldbach.txt:450` declares `c_0` to be one of the "effective
+absolute constants" whose "values may differ from place to place"; `Goldbach.txt:455` specialises it for
+(18.1) as "the absolute constant of the asymptotic formula for `L_3(t)`"; and the display at
+`Goldbach.txt:2402` keeps the term `+ c_0 / t` — nothing in the paper sets `c_0 = 0`.  Meanwhile the
+model `E_1` term of `Goldbach.txt:2420` is `+1/(t·log(1/t))`, which diverges at the *right* endpoint
+`t = 1` (the paper's own range statement at `:2400` and `:2418` is the closed interval `1/N ≤ t ≤ 1`, and
+`Goldbach.txt:2432` remarks only on the left endpoint: "(not applicable as `t → 0`) … so (18.2) is used
+only on `t ∈ [1/N, 1]`").  Hence the product model carries `c_0/(t²·log(1/t)) ~ c_0/(1-t)` at `t = 1`
+and is not integrable there unless the segment is **cut off**: the paper's segment representations must be
+read as limits `t0 → 1⁻`.  This section delivers exactly that, unconditionally: integrability and the
+closed form on `[[1/N, t0]]` for every `t0 < 1`, with no hypothesis on `constC0`.
+
+Delivered, unconditionally:
+* `segmentMemSub` : every point of `[[1/N, t0]]` with `1 ≤ N`, `1/N ≤ t0 < 1` satisfies `0 < t < 1`.
+* `continuousAt_segmentComplexModel`, `continuousAt_segmentModelProd` : the model factor
+  `t ↦ 1/(t · log(1/t))` and the product with `L3mean N` are continuous at each `0 < t ≠ 1`
+  (`complexLog_inv_ne_zero` from §2abr kills the denominator).
+* `continuousOn_segmentModelProd_sub`, `intervalIntegrable_segmentModelProd_sub` : hence the model
+  product is continuous and interval-integrable on the cut-off segment — **no** `constC0` hypothesis.
+* `modelProd_decomp` : pointwise on `0 < t ≠ 1`,
+  `1/(t·log(1/t)) · L3mean N t = -(M1U (paramP N))/t² + constC0/(t² · log(1/t))`, i.e. the offending
+  `constC0` term is isolated exactly, and it is the only place where `constC0` occurs.
+* `continuousAt_segmentModelProdBad`, `continuousOn_segmentModelProdBad_sub`,
+  `intervalIntegrable_segmentModelProdBad_sub` : the isolated `constC0` term is itself continuous and
+  interval-integrable on every cut-off segment (its norm blows up as `t0 → 1⁻`, which is why the cut
+  is necessary, not cosmetic).
+* `intervalIntegrable_segmentCanc_sub` : `t ↦ c / t²` is interval-integrable on every positive segment.
+* `integral_segmentModelProd_eq_sub` : the cut-off integral splits into the two terms.
+* `integral_segmentCanc_eq` : `∫_{1/N}^{t0} c/t² = -c/t0 + c·N`, from
+  `intervalIntegral.integral_eq_sub_of_hasDerivAt` with the antiderivative `y ↦ -(c/y)`.
+* `integral_segmentModelProd_closed` : combine the last two —
+  `∫_{1/N}^{t0} model = M1U (paramP N)·(1/t0 − N) + ∫_{1/N}^{t0} constC0/(t²·log(1/t))`.
+
+Not done here: no bound on the `constC0` term as a function of `t0` (needed before any `t0 → 1⁻`
+limit can be taken; expected to be `‖constC0‖/(t0² · log(1/t0))`-type and therefore divergent), and no
+statement about the uncut segment beyond §2abq/§2abr.  Consequence to carry forward: `hM` in
+`prop184b_smoothLayer_paper` and any downstream use of `segmentMellin … (1 : ℝ)` must be re-read as a
+cut-off limit, or the paper's `constC0` must be shown to vanish.  See the §2abs entry in
+`AUDIT_ASSUMPTIONS.md`.
+-/
+
+/-- Every point of a cut-off segment `[[1/N, t0]]` with `t0 < 1` is a positivity/applicability point. -/
+lemma segmentMemSub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N) (hle : (1 : ℝ) / (N : ℝ) ≤ t0)
+    (ht0 : t0 < 1) {t : ℝ} (ht : t ∈ Set.uIcc (1 / (N : ℝ)) t0) : 0 < t ∧ t < 1 := by
+  have h1o : t ∈ Set.Icc ((1 : ℝ) / (N : ℝ)) t0 := by
+    rw [← Set.uIcc_of_le hle]
+    exact ht
+  refine ⟨lt_of_lt_of_le ?_ h1o.1, lt_of_le_of_lt h1o.2 ht0⟩
+  exact one_div_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < N))
+
+/-- The pure model factor `t ↦ 1/(t · log(1/t))` is continuous at every `0 < t ≠ 1`. -/
+lemma continuousAt_segmentComplexModel {t : ℝ} (ht : 0 < t) (ht1 : t ≠ 1) :
+    ContinuousAt (fun t : ℝ => (1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) t := by
+  have hd : ContinuousAt (fun t : ℝ => (t : ℂ) * Complex.log (1 / (t : ℂ))) t :=
+    Complex.continuous_ofReal.continuousAt.mul (continuousAt_segmentLogInv ht)
+  exact continuousAt_const.div hd
+    (mul_ne_zero (by exact_mod_cast ht.ne') (complexLog_inv_ne_zero ht ht1))
+
+/-- The model product is continuous at every `0 < t ≠ 1`. -/
+lemma continuousAt_segmentModelProd {N : ℕ} {t : ℝ} (ht : 0 < t) (ht1 : t ≠ 1) :
+    ContinuousAt (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t) t :=
+  (continuousAt_segmentComplexModel ht ht1).mul (continuousAt_segmentL3mean ht)
+
+theorem continuousOn_segmentModelProd_sub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    ContinuousOn (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+      (Set.uIcc (1 / (N : ℝ)) t0) := by
+  intro t ht
+  obtain ⟨hpos, hlt⟩ := segmentMemSub hN hle ht0 ht
+  exact (continuousAt_segmentModelProd hpos (ne_of_lt hlt)).continuousWithinAt
+
+/-- **Cut-off integrability, with no hypothesis on `constC0`.** -/
+theorem intervalIntegrable_segmentModelProd_sub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    IntervalIntegrable (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+      volume (1 / (N : ℝ)) t0 :=
+  (continuousOn_segmentModelProd_sub hN hle ht0).intervalIntegrable
+
+/-- **The offending term, isolated.** Pointwise on `0 < t ≠ 1` the model product splits into the
+cancelled part plus the part that carries `constC0`. -/
+lemma modelProd_decomp {N : ℕ} {t : ℝ} (ht : 0 < t) (ht1 : t ≠ 1) :
+    (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t =
+      (-(M1U (paramP N : ℝ) : ℂ)) / ((t : ℂ) * (t : ℂ))
+        + (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ))) := by
+  have hℓ : Complex.log (1 / (t : ℂ)) ≠ 0 := complexLog_inv_ne_zero ht ht1
+  have ht0 : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
+  unfold L3mean
+  rw [add_comm]
+  field_simp [hℓ, ht0]
+  ring
+
+/-- The `constC0`-carrying term is continuous at every `0 < t ≠ 1`. -/
+lemma continuousAt_segmentModelProdBad {t : ℝ} (ht : 0 < t) (ht1 : t ≠ 1) :
+    ContinuousAt
+      (fun t : ℝ => (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))) t := by
+  have hd : ContinuousAt
+      (fun t : ℝ => (t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ))) t :=
+    (Complex.continuous_ofReal.continuousAt.mul Complex.continuous_ofReal.continuousAt).mul
+      (continuousAt_segmentLogInv ht)
+  refine continuousAt_const.div hd
+    (mul_ne_zero (mul_ne_zero (by exact_mod_cast ht.ne') (by exact_mod_cast ht.ne'))
+      (complexLog_inv_ne_zero ht ht1))
+
+theorem continuousOn_segmentModelProdBad_sub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    ContinuousOn
+      (fun t : ℝ => (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ))))
+      (Set.uIcc (1 / (N : ℝ)) t0) := by
+  intro t ht
+  obtain ⟨hpos, hlt⟩ := segmentMemSub hN hle ht0 ht
+  exact (continuousAt_segmentModelProdBad hpos (ne_of_lt hlt)).continuousWithinAt
+
+theorem intervalIntegrable_segmentModelProdBad_sub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    IntervalIntegrable
+      (fun t : ℝ => (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))) volume
+      (1 / (N : ℝ)) t0 :=
+  (continuousOn_segmentModelProdBad_sub hN hle ht0).intervalIntegrable
+
+/-- `t ↦ c / t²` is interval-integrable on every segment that stays positive. -/
+lemma intervalIntegrable_segmentCanc_sub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (c : ℂ) :
+    IntervalIntegrable (fun t : ℝ => c / ((t : ℂ) * (t : ℂ))) volume (1 / (N : ℝ)) t0 := by
+  have hd : ContinuousOn (fun t : ℝ => (t : ℂ) * (t : ℂ)) (Set.uIcc (1 / (N : ℝ)) t0) :=
+    Complex.continuous_ofReal.continuousOn.mul Complex.continuous_ofReal.continuousOn
+  have hn : ∀ t ∈ Set.uIcc (1 / (N : ℝ)) t0, (t : ℂ) * (t : ℂ) ≠ 0 := by
+    intro t ht
+    have h1o : t ∈ Set.Icc ((1 : ℝ) / (N : ℝ)) t0 := by
+      rw [← Set.uIcc_of_le hle]
+      exact ht
+    have hpos : (0 : ℝ) < t :=
+      lt_of_lt_of_le (one_div_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < N))) h1o.1
+    exact mul_ne_zero (by exact_mod_cast hpos.ne') (by exact_mod_cast hpos.ne')
+  exact ((continuousOn_const (s := Set.uIcc (1 / (N : ℝ)) t0)).div hd hn).intervalIntegrable
+
+/-- **The cut-off integral splits.** The pole-carrying part is the explicit `1/t²` integral; the
+`constC0` part is a separate term that has no limit as `t0 → 1⁻`. -/
+theorem integral_segmentModelProd_eq_sub {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    ∫ t in (1 / (N : ℝ))..t0,
+      (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t
+      = (∫ t in (1 / (N : ℝ))..t0, (-(M1U (paramP N : ℝ) : ℂ)) / ((t : ℂ) * (t : ℂ)))
+        + ∫ t in (1 / (N : ℝ))..t0,
+          (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ))) := by
+  have hsplit : (∫ t in (1 / (N : ℝ))..t0,
+      (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+      = ∫ t in (1 / (N : ℝ))..t0, ((-(M1U (paramP N : ℝ) : ℂ)) / ((t : ℂ) * (t : ℂ))
+        + (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))) :=
+    integral_congr fun t ht => by
+      obtain ⟨hpos, hlt⟩ := segmentMemSub hN hle ht0 ht
+      exact modelProd_decomp hpos (ne_of_lt hlt)
+  rw [hsplit, integral_add (intervalIntegrable_segmentCanc_sub hN hle _)
+    (intervalIntegrable_segmentModelProdBad_sub hN hle ht0)]
+
+/-- **Closed form of the cancelled part.** `∫_{1/N}^{t0} c/t² = c·N − c/t0`. -/
+theorem integral_segmentCanc_eq {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N) (hle : (1 : ℝ) / (N : ℝ) ≤ t0)
+    (c : ℂ) :
+    ∫ t in (1 / (N : ℝ))..t0, c / ((t : ℂ) * (t : ℂ))
+      = -(c : ℂ) * (t0 : ℂ)⁻¹ + (c : ℂ) * (N : ℂ) := by
+  have hpos : (0 : ℝ) < 1 / (N : ℝ) := one_div_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < N))
+  have hderiv : ∀ x ∈ Set.uIcc (1 / (N : ℝ)) t0,
+      HasDerivAt (fun y : ℝ => -(c * (y : ℂ)⁻¹)) (c / ((x : ℂ) * (x : ℂ))) x := by
+    intro x hx
+    have h1o : x ∈ Set.Icc ((1 : ℝ) / (N : ℝ)) t0 := by
+      rw [← Set.uIcc_of_le hle]
+      exact hx
+    have hx0 : (0 : ℝ) < x := lt_of_lt_of_le hpos h1o.1
+    have hx0c : (x : ℂ) ≠ 0 := by exact_mod_cast hx0.ne'
+    have h1 : HasDerivAt (fun y : ℝ => (y : ℂ)) (1 : ℂ) x := Complex.ofRealCLM.hasDerivAt
+    have hz : HasDerivAt (fun z : ℂ => z⁻¹) (-((x : ℂ) ^ 2)⁻¹) (x : ℂ) := hasDerivAt_inv hx0c
+    have h2 : HasDerivAt (fun y : ℝ => (y : ℂ)⁻¹) (-((x : ℂ) ^ 2)⁻¹ * (1 : ℂ)) x := hz.comp x h1
+    rw [mul_one] at h2
+    have h4 : -((c : ℂ) * -((x : ℂ) ^ 2)⁻¹) = c / ((x : ℂ) * (x : ℂ)) := by
+      field_simp [pow_two]
+    rw [← h4]
+    exact (h2.const_mul c).neg
+  have hint : IntervalIntegrable (fun t : ℝ => c / ((t : ℂ) * (t : ℂ))) volume (1 / (N : ℝ)) t0 :=
+    intervalIntegrable_segmentCanc_sub hN hle c
+  have hFTC := integral_eq_sub_of_hasDerivAt hderiv hint
+  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega : (N : ℕ) ≠ 0)
+  rw [hFTC]
+  field_simp [hN0]
+  simp
+
+/-- **Cut-off segment integral in closed form.** On `[[1/N, t0]]` with `t0 < 1` the model
+product's integral equals the explicit two-endpoint pole term `M1U · (1/t0 − N)` plus the separate
+`constC0` term. No hypothesis on `constC0` is needed. -/
+theorem integral_segmentModelProd_closed {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    ∫ t in (1 / (N : ℝ))..t0,
+      (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t
+      = ((M1U (paramP N : ℝ) : ℂ) * (t0 : ℂ)⁻¹ - (M1U (paramP N : ℝ) : ℂ) * (N : ℂ)
+          + ∫ t in (1 / (N : ℝ))..t0,
+            (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))) := by
+  rw [integral_segmentModelProd_eq_sub hN hle ht0,
+      integral_segmentCanc_eq hN hle (-(M1U (paramP N : ℝ) : ℂ))]
+  simp only [neg_neg, neg_mul, sub_eq_add_neg]
 end
