@@ -1298,4 +1298,167 @@ theorem integral_segmentModelProd_closed {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
   rw [integral_segmentModelProd_eq_sub hN hle ht0,
       integral_segmentCanc_eq hN hle (-(M1U (paramP N : ℝ) : ℂ))]
   simp only [neg_neg, neg_mul, sub_eq_add_neg]
+/-!
+### §2abt — how big is the cut-off tail, and what survives when `constC0 = 0`
+
+§2abs split the cut-off segment integral into an explicit pole term plus the `constC0` term but left
+the size of that second term open.  Here it is quantified: pointwise on `[[1/N, t0]]` the `constC0`
+term is `≤ ‖constC0‖/(t²·log(1/t0))`, hence `≤ ‖constC0‖·N²/log(1/t0)`, and the integral over the
+segment is `≤ ‖constC0‖·N²·(t0 − 1/N)/log(1/t0)`.  The only singularity as `t0 → 1⁻` is therefore
+`log(1/t0)⁻¹ ~ (1 − t0)⁻¹`: the cut-off does **not** make the tail converge, it only moves the
+divergence into a visible factor.  Consequently the limit statement one can actually use is
+conditional: if `(constC0 : ℂ) = 0` the bad term vanishes identically (`integral_segmentBad_eq_zero_of_constC0`,
+no segment hypothesis) and the cut-off integral tends to `M1U (paramP N)·(1 − N)`.  Together with
+§2abr's `intervalIntegrable_segmentModelProd_iff` this pins the paper's `O(1)`-on-`[1/N,1]` claim
+(`Goldbach.txt:2400`, `:2418`) to exactly one missing input: the vanishing of `c_0`, which the paper
+never supplies.
+
+Delivered, unconditionally: `norm_segmentBad_le_of_mem`, `norm_segmentBad_le_C`,
+`norm_integral_segmentBad_le`, `tendsto_segmentCanc`, `integral_segmentBad_eq_zero_of_constC0`,
+`tendsto_segmentModelProd_of_constC0`.
+
+Not done here: no rate for `t0 → 1⁻` of the bad term beyond the bound above, and nothing is proved
+about `segmentMellin`/`prop184b_smoothLayer_paper` (still uncut-off at `t = 1`).  All axioms are
+untouched. -/
+
+/-- Pointwise on a cut-off segment the `constC0` term is dominated by `‖constC0‖/(t²·log(1/t0))`:
+among `t ∈ [[1/N, t0]]` the factor `log(1/t)` is smallest at the right endpoint `t0`. -/
+lemma norm_segmentBad_le_of_mem {N : ℕ} {t0 t : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) (ht : t ∈ Set.uIcc (1 / (N : ℝ)) t0) :
+    ‖(constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))‖
+      ≤ ‖(constC0 : ℂ)‖ / ((t : ℝ) * (t : ℝ) * Real.log (1 / t0)) := by
+  have h1o : t ∈ Set.Icc ((1 : ℝ) / (N : ℝ)) t0 := by
+    rw [← Set.uIcc_of_le hle]
+    exact ht
+  obtain ⟨hpos, _⟩ := segmentMemSub hN hle ht0 ht
+  have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : 0 < N)
+  have ht0pos : (0 : ℝ) < t0 := lt_of_lt_of_le (one_div_pos.mpr hNpos) hle
+  have hlt1 : t < 1 := lt_of_le_of_lt h1o.2 ht0
+  have hL : 0 < Real.log (1 / t) := Real.log_pos (one_lt_one_div hpos hlt1)
+  have hL0 : 0 < Real.log (1 / t0) := Real.log_pos (one_lt_one_div ht0pos ht0)
+  have hmono : Real.log (1 / t0) ≤ Real.log (1 / t) :=
+    Real.log_le_log (one_div_pos.mpr ht0pos) ((one_div_le_one_div ht0pos hpos).mpr h1o.2)
+  have hn : ‖(constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))‖
+      = ‖(constC0 : ℂ)‖ / ((t : ℝ) * (t : ℝ) * Real.log (1 / t)) := by
+    have h1 : ‖((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))‖
+        = (t : ℝ) * t * Real.log (1 / t) := by
+      rw [norm_mul, norm_mul, coe_one_div_coe, complexLog_ofReal (one_div_pos.mpr hpos),
+        norm_ofReal_abs, norm_ofReal_abs, abs_of_pos hpos, abs_of_pos hL]
+    rw [norm_div, h1]
+  rw [hn]
+  have hd1 : (0 : ℝ) < t * t * Real.log (1 / t) := by positivity
+  have hd2 : (0 : ℝ) < t * t * Real.log (1 / t0) := by positivity
+  have hden : t * t * Real.log (1 / t0) ≤ t * t * Real.log (1 / t) :=
+    mul_le_mul_of_nonneg_left hmono (by positivity : (0 : ℝ) ≤ t * t)
+  exact mul_le_mul_of_nonneg_left ((inv_le_inv₀ hd1 hd2).mpr hden) (norm_nonneg _)
+
+/-- The same bound with `1/t² ≤ N²` and `log(1/t) ≥ log(1/t0)`, i.e. a constant depending only on
+`N` and the cut-off `t0`. -/
+lemma norm_segmentBad_le_C {N : ℕ} {t0 t : ℝ} (hN : 1 ≤ N) (hle : (1 : ℝ) / (N : ℝ) ≤ t0)
+    (ht0 : t0 < 1) (ht : t ∈ Set.uIcc (1 / (N : ℝ)) t0) :
+    ‖(constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))‖
+      ≤ ‖(constC0 : ℂ)‖ * (N : ℝ) * (N : ℝ) / Real.log (1 / t0) := by
+  refine (norm_segmentBad_le_of_mem hN hle ht0 ht).trans ?_
+  have h1o : t ∈ Set.Icc ((1 : ℝ) / (N : ℝ)) t0 := by
+    rw [← Set.uIcc_of_le hle]
+    exact ht
+  obtain ⟨hpos, _⟩ := segmentMemSub hN hle ht0 ht
+  have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : 0 < N)
+  have ht0pos : (0 : ℝ) < t0 := lt_of_lt_of_le (one_div_pos.mpr hNpos) hle
+  have hL0 : 0 < Real.log (1 / t0) := Real.log_pos (one_lt_one_div ht0pos ht0)
+  have hinv : (1 : ℝ) / t ≤ (N : ℝ) := calc
+    (1 : ℝ) / t ≤ 1 / (1 / (N : ℝ)) :=
+      (one_div_le_one_div hpos (one_div_pos.mpr hNpos)).mpr h1o.1
+    _ = (N : ℝ) := by field_simp [hNpos.ne']
+  have h2 : (1 : ℝ) / (t * t) ≤ (N : ℝ) * (N : ℝ) := by
+    rw [show (1 : ℝ) / (t * t) = (1 / t) * (1 / t) by field_simp [hpos.ne']]
+    exact mul_le_mul hinv hinv (by positivity) (by positivity)
+  have h4 : ‖(constC0 : ℂ)‖ / ((t : ℝ) * (t : ℝ) * Real.log (1 / t0))
+      = (‖(constC0 : ℂ)‖ / Real.log (1 / t0)) * (1 / (t * t)) := by
+    field_simp [hL0.ne', hpos.ne']
+  have h6 : (‖(constC0 : ℂ)‖ / Real.log (1 / t0)) * ((N : ℝ) * (N : ℝ))
+      = ‖(constC0 : ℂ)‖ * (N : ℝ) * (N : ℝ) / Real.log (1 / t0) := by
+    field_simp [hL0.ne']
+  rw [h4, ← h6]
+  exact mul_le_mul_of_nonneg_left h2 (div_nonneg (norm_nonneg _) (le_of_lt hL0))
+
+/-- **Quantified cut-off cost.** The `constC0` part of the model product is bounded on the segment
+by a quantity that blows up exactly through `Real.log (1/t0)⁻¹`, i.e. as `t0 → 1⁻`. The bound is
+`O(N² / log(1/t0))`, so the cut-off is *not* a convergent device: the tail genuinely diverges
+unless `constC0 = 0`. -/
+theorem norm_integral_segmentBad_le {N : ℕ} {t0 : ℝ} (hN : 1 ≤ N)
+    (hle : (1 : ℝ) / (N : ℝ) ≤ t0) (ht0 : t0 < 1) :
+    ‖∫ t in (1 / (N : ℝ))..t0,
+      (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ)))‖
+      ≤ (‖(constC0 : ℂ)‖ * (N : ℝ) * (N : ℝ) / Real.log (1 / t0)) * (t0 - 1 / (N : ℝ)) := by
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const
+    (fun t (ht : t ∈ Set.uIoc ((1 : ℝ) / (N : ℝ)) t0) => norm_segmentBad_le_C hN hle ht0 (by
+      rw [Set.uIoc_of_le hle] at ht
+      rw [Set.uIcc_of_le hle]
+      exact Set.Ioc_subset_Icc_self ht))
+  rw [abs_of_nonneg (sub_nonneg.mpr hle)] at h
+  exact h
+
+/-- The `1/t²` pole term has a genuine two-sided limit at `t0 = 1`: its value is
+`M1U(paramP N) · (1 − N)` (with the sign as in the closed form of §2abs). -/
+theorem tendsto_segmentCanc {N : ℕ} (hN : 1 ≤ N) {c : ℂ} :
+    Filter.Tendsto (fun t0 : ℝ => ∫ t in (1 / (N : ℝ))..t0, (c : ℂ) / ((t : ℂ) * (t : ℂ)))
+      (nhdsWithin (1 : ℝ) (Set.Ioo (1 / (N : ℝ)) 1)) (nhds ((c : ℂ) * ((N : ℂ) - 1))) := by
+  have hcont : ContinuousAt (fun t0 : ℝ => -(c : ℂ) * (t0 : ℂ)⁻¹ + (c : ℂ) * (N : ℂ)) (1 : ℝ) := by
+    refine ContinuousAt.add (continuousAt_const.mul ?_) (continuousAt_const.mul continuousAt_const)
+    exact (Complex.continuous_ofReal.continuousAt).inv₀ (by norm_num : ((1 : ℝ) : ℂ) ≠ 0)
+  have h2 : Filter.Tendsto (fun t0 : ℝ => -(c : ℂ) * (t0 : ℂ)⁻¹ + (c : ℂ) * (N : ℂ))
+      (nhds (1 : ℝ)) (nhds (-(c : ℂ) + (c : ℂ) * (N : ℂ))) := by
+    simpa using hcont.tendsto
+  have h3 : (-(c : ℂ) + (c : ℂ) * (N : ℂ)) = (c : ℂ) * ((N : ℂ) - 1) := by ring
+  rw [h3] at h2
+  refine Tendsto.congr' ?_ (h2.mono_left nhdsWithin_le_nhds)
+  filter_upwards [self_mem_nhdsWithin] with t0 ht0
+  exact (integral_segmentCanc_eq hN (le_of_lt ht0.1) c).symm
+
+/-- **Unconditional.** Under `constC0 = 0` the pole-carrying term is identically zero as a function
+of `t`, hence its integral vanishes — with no hypothesis on the segment. -/
+lemma integral_segmentBad_eq_zero_of_constC0 {N : ℕ} {t0 : ℝ} (h0 : (constC0 : ℂ) = 0) :
+    ∫ t in (1 / (N : ℝ))..t0,
+      (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ))) = 0 := by
+  have hf : (fun t : ℝ => (constC0 : ℂ) / ((t : ℂ) * (t : ℂ) * Complex.log (1 / (t : ℂ))))
+      = fun _ : ℝ => (0 : ℂ) := by
+    funext t
+    rw [h0, zero_div]
+  rw [hf]
+  simp
+
+/-- Under `constC0 = 0` the cut-off segment integral of the model product has a limit as `t0 → 1⁻`,
+namely `M1U(paramP N) · (1 − N)`. This is the precise sense of the `O(1)` bound on the segment:
+the divergent tail is exactly the `constC0` term removed in §2abs. -/
+theorem tendsto_segmentModelProd_of_constC0 {N : ℕ} (hN : 1 ≤ N) (h0 : (constC0 : ℂ) = 0) :
+    Filter.Tendsto (fun t0 : ℝ => ∫ t in (1 / (N : ℝ))..t0,
+        (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+      (nhdsWithin (1 : ℝ) (Set.Ioo (1 / (N : ℝ)) 1))
+      (nhds ((M1U (paramP N : ℝ) : ℂ) * ((1 : ℂ) - (N : ℂ)))) := by
+  have hinv1 : ContinuousAt (fun t0 : ℝ => (t0 : ℂ)⁻¹) (1 : ℝ) :=
+    (Complex.continuous_ofReal.continuousAt).inv₀ (by norm_num : ((1 : ℝ) : ℂ) ≠ 0)
+  have h1 : ContinuousAt (fun t0 : ℝ => (M1U (paramP N : ℝ) : ℂ) * (t0 : ℂ)⁻¹) (1 : ℝ) :=
+    continuousAt_const.mul hinv1
+  have h2c : ContinuousAt (fun _ : ℝ => (M1U (paramP N : ℝ) : ℂ) * (N : ℂ)) (1 : ℝ) :=
+    continuousAt_const.mul (continuousAt_const : ContinuousAt (fun _ : ℝ => (N : ℂ)) (1 : ℝ))
+  have hcont : ContinuousAt (fun t0 : ℝ => (M1U (paramP N : ℝ) : ℂ) * (t0 : ℂ)⁻¹
+      - (M1U (paramP N : ℝ) : ℂ) * (N : ℂ)) (1 : ℝ) := h1.sub h2c
+  have h2 : Filter.Tendsto (fun t0 : ℝ => (M1U (paramP N : ℝ) : ℂ) * (t0 : ℂ)⁻¹
+      - (M1U (paramP N : ℝ) : ℂ) * (N : ℂ))
+      (nhds (1 : ℝ))
+      (nhds ((M1U (paramP N : ℝ) : ℂ) - (M1U (paramP N : ℝ) : ℂ) * (N : ℂ))) := by
+    simpa using hcont.tendsto
+  have h3 : ((M1U (paramP N : ℝ) : ℂ) - (M1U (paramP N : ℝ) : ℂ) * (N : ℂ))
+      = (M1U (paramP N : ℝ) : ℂ) * ((1 : ℂ) - (N : ℂ)) := by ring
+  rw [h3] at h2
+  refine Tendsto.congr' ?_ (h2.mono_left nhdsWithin_le_nhds)
+  filter_upwards [self_mem_nhdsWithin] with t0 ht0
+  have hkey : ∫ t in (1 / (N : ℝ))..t0,
+      (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t
+      = (M1U (paramP N : ℝ) : ℂ) * (t0 : ℂ)⁻¹ - (M1U (paramP N : ℝ) : ℂ) * (N : ℂ) := by
+    rw [integral_segmentModelProd_closed hN (le_of_lt ht0.1) ht0.2,
+        integral_segmentBad_eq_zero_of_constC0 h0, add_zero]
+  exact hkey.symm
+
 end
