@@ -7747,3 +7747,89 @@ weakened or replaced, no new `axiom`/`opaque` introduced.
   respecting the orientation caveat above.
 * The `D31 − tildeD31` half still needs the §2abb `centeredTildeD31_perron_error_identity` route;
   `constC0 = 0` routing (`:2932/:2971/:10422`) remains blocked because `constC0` is `opaque`.
+
+## §2gg5 — the split of §2gg4 costs nothing at the paper heights (commit `530030d`)
+
+Paper anchor: `Goldbach.txt:3669–3673` / `:3673`.  §2gg4 reduced gap B to
+`perronModelPaperHoriz_o ∧ perronDiffPaperHoriz_o` plus an integrability side-condition.  This
+section removes that side-condition, so the remaining content of gap B is exactly the two
+asymptotics.
+
+### Delivered (all unconditional)
+
+| Declaration | Line | Content |
+| --- | --- | --- |
+| `paperHorizZeroIm_le_trunc` | 11879 | `ρ ∈ zetaZeros → |ρ.im| ≤ zetaTruncRadius`, reproved from `Goldbach.mem_zetaZerosUpTo` because `PerronCoefficientKernel` (where the same lemma lives as `zetaZeros_im_abs_le_trunc`) is **not** in `PerronTypeIReduction`'s import closure |
+| `paperHorizModelContinuous` | 11885 | `h ≠ 0` and `∀ ρ ∈ zetaZeros, ρ.im ≠ h` ⇒ `Continuous (fun x ↦ tildeD31 N (x + h·I) · Φ N (x + h·I))`, assembled from `tildeD31_layer_decomp`, the three `·_mul_centeredPhi` identities and `centeredContinuous_horizSeg_phi_pole` |
+| `paperHorizD31Continuous` | 11943 | same for `D31 · Φ` with **no** hypothesis (`differentiable_D31` × `differentiable_centeredResiduePhiExt` composed with the line map) |
+| `paperHorizDiffContinuous` | 11952 | same for `(D31 − tildeD31) · Φ` |
+| `paperHorizHeight_pos` | 11961 | `3 ≤ N → 0 < paperHorizHeight N` |
+| `paperHorizHeight_gt_trunc` | 11964 | `3 ≤ N → 0 < perronEps N → zetaTruncRadius < paperHorizHeight N` (chain `20 < 3^4 ≤ N^4 ≤ N^(4+ε)`) |
+| `eventually_paperHorizSplitIntegrable` | 11984 | `∀ᶠ N, perronPaperHorizSplitIntegrable N (paperHorizHeight N) (−paperHorizHeight N)` |
+| `centeredPaperHoriz_o_of_model_and_diff_o` | 12031 | `perronModelPaperHoriz_o → perronDiffPaperHoriz_o → centeredPaperHoriz_o` |
+
+### What is *not* claimed
+
+* Neither `perronModelPaperHoriz_o` nor `perronDiffPaperHoriz_o` is proved, so gap B — and through
+  §2aba's `Vmin_31_perron_of_paper_shift` (`:8288`) the axiom `Vmin_31_perron_axiom` — is still
+  open.  What improved is the *shape* of the obligation: no integrability or measurability
+  assumption is left anywhere in the chain from gap B down to two `Tendsto` statements.
+* `paperHorizModelContinuous` is a regularity statement, not an estimate.  The pole-avoidance
+  argument used here (`|ρ.im| ≤ 20 < N^(4+ε)`) says nothing about the *size* of
+  `horizSeg (tildeD31 · Φ)`; that still has to come from
+  `PerronCenteredHorizontal.centeredHorizSeg_tildeD31_phi_norm_le_abs :499`, whose bound mixes
+  `1/|h|`, `1/|h|²`, `1/|h−(1+ρ).im|`, `1/|h−ρ.im|` with the growing factor
+  `4·(4N)^{b−1}·(∑ |κ N k|)·(b−a)` — see the §2gg4 entry.
+* The hypotheses `3 ≤ N` and `0 < perronEps N` are only available eventually, which is why the
+  statement is an `∀ᶠ` and not a `∀`.  `paperHorizHeight 0 = 0` is a real degeneracy (the height is
+  `N^(4+ε N)` with no `N ≥ 1` guard), harmless here because it is masked by `eventually`.
+
+### Snapshot facts learned this round
+
+* `Continuous.congr` takes the continuity proof **first**: `Continuous.congr (hf : Continuous f)
+  (h' : ∀ x, f x = g x) : Continuous g`; dot notation `hf.congr` does not resolve (the first
+  explicit argument is not the `Continuous` one) and reports "Function expected at …".
+* `Continuous.intervalIntegrable (hu : Continuous u) (a b : ℝ) : IntervalIntegrable u μ a b` — the
+  endpoints are explicit, the measure is implicit.  Calling it without `a b` leaves a Pi type and a
+  stuck `?μ`.
+* `a ^ 1` is **not** definitionally `a` here (`Monoid.npow` unfolds to `a * 1`), so matching a
+  `k = 1` instance of `centeredContinuous_horizSeg_phi_pole` against a `/(s − w)` goal needs
+  `Continuous.congr … (fun x => by rw [pow_one])`, not `exact`.
+* `Ne` direction matters: the repo's pole hypotheses are `ρ.im ≠ h` while
+  `centeredContinuous_horizSeg_phi_pole` wants `h ≠ w.im`; use `.symm`.
+* `ring` fails on goals whose atoms contain division (`… / (s − w) ^ 2`); `rw` of the layer
+  identity followed by `simp only [Pi.add_apply]` is what closes them, and in two of the three
+  layers even that was unnecessary (the `rw` alone closed the goal, so the extra tactic then failed
+  with "No goals to be solved").
+* `zetaTruncRadius` unfolds with `have htr : zetaTruncRadius = (20 : ℝ) := rfl` ✓, and
+  `paperHorizHeight N` unfolds under `show`/`exact` (defeq) but not under `rw`.
+
+### Verification
+
+* `lake build` → `Build completed successfully (8801 jobs)`, `BUILD_EXIT=0`, `: error` 0,
+  `declaration uses 'sorry'` 0.
+* `lake env lean Goldbach/PerronTypeIReduction.lean` → `PTI_EXIT=0`, 0 errors.
+* `lake env lean Check.lean` → `CHECK_EXIT=0`, 0 errors, `sorryAx` 0; the four new
+  `#print axioms` lines all read exactly `[propext, Classical.choice, Quot.sound]`.
+* Probe `~/tmp/Check_hh3.lean`: 0 errors / 0 warnings after 7 iterations (16 → 10 → 4 → 3 → 1 → 0).
+* `git show --stat 530030d`: 169 insertions, 0 deletions; new region 11865–12034 has 0 `sorry`.
+  Untracked files remain exactly the four agreed ones.
+
+### Axiom discipline
+
+`Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound`, `smoothLayer_o` and `opaque constC0` untouched; no new `axiom` or
+`opaque` declaration; nothing weakened or deleted.
+
+### Next
+
+* Model half: transport the `0 → 2` decay/tendsto chain of `PerronCenteredHorizontal`
+  (`:1484/:1551/:1637/:1709/:1727`) to the sides `3 ↔ 2 + perronEps N / 2`, respecting both the
+  orientation caveat (§2gg4) and the growing `(4N)^{b−1}·∑|κ|` factor, and feed
+  `perronModelPaperHoriz_o_of_bound`.
+* Difference half: bound `(D31 − tildeD31) · Φ` on the same sides via
+  `centeredTildeD31_perron_error_identity` (§2abb); this is the factor the paper calls the
+  truncation error and it is where `vinogradov_korobov_L_bound` must enter.
+* §2gg2's `centeredPaperHoriz_o_of_at_of_tails` still allows choosing a different height, which
+  would change the `1/|h|` loss; combine with the above if the `N^4` height is too weak.
