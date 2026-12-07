@@ -3939,4 +3939,125 @@ theorem perronDirichletVert_shift_norm_le_rpow (M : ℝ) (hM : 0 < M) (N : ℕ) 
         norm_sub_le _ _
     _ ≤ 2 * ((b - a) / T * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b) := by
         nlinarith
+/-! ### §2ff: the horizontal sides vanish at infinite height, so the Perron line integral forgets its
+abscissa (Appendix B.1's structural fact, derived from B.3's rectangle)
+
+B.1 states the Perron integral over the whole line `Re s = c` and asserts the value is independent of
+the chosen `c > 1`; B.3 replaces it by a truncated integral at height `T` with an explicit error.  The
+bridge between the two is exactly the vanishing of the rectangle's horizontal sides, which §2dd bounded
+by `(b − a)/|h| · max (y^a) (y^b)` — an estimate that goes to `0` with `|h|` and needs no hypothesis on
+`y` beyond `y > 0` (in particular no `y ≠ 1`, so the endpoint index `n = M` is covered).  Squeezing that
+bound gives:
+
+* `tendsto_perronHoriz` / `tendsto_perronHoriz_neg` — each side `→ 0` as the height `→ ∞`;
+* `perronVert_shift_tendsto_zero` — `perronVert y b T − perronVert y a T → 0` for `0 < a ≤ b`, i.e. the
+  principal-value line integral does not remember its abscissa;
+* `tendsto_perronDirichletHoriz` and `perronDirichletVert_shift_tendsto_zero` — the same two facts
+  summed against weights `A n`, which is the form the Dirichlet polynomial `D_{3,1}` needs.
+
+The limit statements are `Tendsto … (nhds 0)`, not existence of an infinite integral: the Perron kernel
+`y^s / s` is only conditionally convergent along the line (`|y^s/s| ~ y^c / |t|`), so B.1's integral is a
+principal value and is formalised here through the symmetric truncation that B.3 already uses.  Nothing
+here discharges an axiom: `Vmin_31_perron_axiom` is untouched. -/
+
+/-- Constant numerator over a height tending to infinity. -/
+lemma tendsto_const_div_atTop_zero (K : ℝ) : Tendsto (fun h : ℝ => K / h) atTop (nhds 0) :=
+  tendsto_const_nhds.div_atTop tendsto_id
+
+/-- The §2dd bound rewritten without the absolute value, valid eventually along `atTop`. -/
+lemma perronHoriz_norm_le_div (y : ℝ) (hy : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    ∀ᶠ h : ℝ in atTop, ‖perronHoriz y h a b‖ ≤ (b - a) / h * max (y ^ a) (y ^ b) := by
+  filter_upwards [eventually_ge_atTop 1] with h hh
+  have hle := perronHoriz_norm_le_max y hy (by linarith : h ≠ 0) hab
+  rwa [abs_of_nonneg (by linarith : (0 : ℝ) ≤ h)] at hle
+
+/-- The same for the side at height `-h`. -/
+lemma perronHoriz_neg_norm_le_div (y : ℝ) (hy : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    ∀ᶠ h : ℝ in atTop, ‖perronHoriz y (-h) a b‖ ≤ (b - a) / h * max (y ^ a) (y ^ b) := by
+  filter_upwards [eventually_ge_atTop 1] with h hh
+  have hle := perronHoriz_norm_le_max y hy (by linarith : -h ≠ 0) hab
+  rwa [abs_neg, abs_of_nonneg (by linarith : (0 : ℝ) ≤ h)] at hle
+
+lemma tendsto_perronHoriz_norm_aux (y : ℝ) (hy : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    Tendsto (fun h : ℝ => ‖perronHoriz y h a b‖) atTop (nhds 0) := by
+  have hK := tendsto_const_div_atTop_zero ((b - a) * max (y ^ a) (y ^ b))
+  have hrew : (fun h : ℝ => (b - a) / h * max (y ^ a) (y ^ b)) =
+      (fun h : ℝ => ((b - a) * max (y ^ a) (y ^ b)) / h) := funext fun h => by ring
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hrew ▸ hK)
+    (eventually_atTop.mpr ⟨0, fun h _ => norm_nonneg _⟩) ?_
+  filter_upwards [perronHoriz_norm_le_div y hy hab] with h hh
+  exact hh
+
+lemma tendsto_perronHoriz_neg_norm_aux (y : ℝ) (hy : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    Tendsto (fun h : ℝ => ‖perronHoriz y (-h) a b‖) atTop (nhds 0) := by
+  have hK := tendsto_const_div_atTop_zero ((b - a) * max (y ^ a) (y ^ b))
+  have hrew : (fun h : ℝ => (b - a) / h * max (y ^ a) (y ^ b)) =
+      (fun h : ℝ => ((b - a) * max (y ^ a) (y ^ b)) / h) := funext fun h => by ring
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hrew ▸ hK)
+    (eventually_atTop.mpr ⟨0, fun h _ => norm_nonneg _⟩) ?_
+  filter_upwards [perronHoriz_neg_norm_le_div y hy hab] with h hh
+  exact hh
+
+/-- **The horizontal side of the Perron rectangle vanishes as its height tends to infinity** — the
+step that turns Appendix B.3's truncated rectangle into B.1's infinite line integral. -/
+theorem tendsto_perronHoriz (y : ℝ) (hy : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    Tendsto (fun h : ℝ => perronHoriz y h a b) atTop (nhds 0) :=
+  tendsto_zero_iff_norm_tendsto_zero.mpr (tendsto_perronHoriz_norm_aux y hy hab)
+
+/-- Same for the side at height `-h`. -/
+theorem tendsto_perronHoriz_neg (y : ℝ) (hy : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    Tendsto (fun h : ℝ => perronHoriz y (-h) a b) atTop (nhds 0) :=
+  tendsto_zero_iff_norm_tendsto_zero.mpr (tendsto_perronHoriz_neg_norm_aux y hy hab)
+
+/-- **Abscissa-independence of the principal-value Perron integral.**  For `0 < a ≤ b` the difference of
+the truncated integrals `T ↦ ∫_{-T}^{T} y^s / s ds` tends to `0` as `T → ∞`: the two vertical sides of
+the rectangle agree at infinite height because both horizontal sides vanish.  This is Appendix B.1's
+"the value does not depend on the abscissa `c`", derived from B.3's finite rectangle. -/
+theorem perronVert_shift_tendsto_zero (y : ℝ) (hy : 0 < y) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    Tendsto (fun T : ℝ => perronVert y b T - perronVert y a T) atTop (nhds 0) := by
+  have heq : ∀ᶠ T : ℝ in atTop, perronHoriz y T a b - perronHoriz y (-T) a b
+      = perronVert y b T - perronVert y a T :=
+    eventually_atTop.mpr ⟨0, fun T _ => (perronKernel_shift y ha hab T).symm⟩
+  simpa using (tendsto_perronHoriz y hy hab).sub (tendsto_perronHoriz_neg y hy hab) |>.congr' heq
+
+/-- **Summed horizontal vanishing** for a Dirichlet polynomial. -/
+theorem tendsto_perronDirichletHoriz (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ) {a b : ℝ}
+    (hab : a ≤ b) : Tendsto (fun h : ℝ => perronDirichletHoriz M N A h a b) atTop (nhds 0) := by
+  set K := (b - a) * ∑ n ∈ Finset.Icc 1 N,
+    ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) with hKdef
+  have hK := tendsto_const_div_atTop_zero K
+  have hrew : (fun h : ℝ => (b - a) / h *
+      ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b)) =
+      (fun h : ℝ => K / h) := funext fun h => by rw [hKdef]; ring
+  refine tendsto_zero_iff_norm_tendsto_zero.mpr
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hrew ▸ hK)
+      (eventually_atTop.mpr ⟨0, fun h _ => norm_nonneg _⟩) ?_)
+  filter_upwards [eventually_ge_atTop 1] with h hh
+  have hle := perronDirichletHoriz_norm_le_max M hM N A (by linarith : h ≠ 0) hab
+  rwa [abs_of_nonneg (by linarith : (0 : ℝ) ≤ h)] at hle
+
+/-- **Summed abscissa-independence**: for a Dirichlet polynomial and `0 < a ≤ b`,
+`perronDirichletVert M N A b T - perronDirichletVert M N A a T → 0` as `T → ∞`. -/
+theorem perronDirichletVert_shift_tendsto_zero (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    Tendsto (fun T : ℝ => perronDirichletVert M N A b T - perronDirichletVert M N A a T)
+      atTop (nhds 0) := by
+  have h2 : Tendsto (fun T : ℝ => perronDirichletHoriz M N A (-T) a b) atTop (nhds 0) := by
+    set K := (b - a) * ∑ n ∈ Finset.Icc 1 N,
+      ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) with hKdef
+    have hK := tendsto_const_div_atTop_zero K
+    have hrew : (fun T : ℝ => (b - a) / T *
+        ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b)) =
+        (fun T : ℝ => K / T) := funext fun T => by rw [hKdef]; ring
+    refine tendsto_zero_iff_norm_tendsto_zero.mpr
+      (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (hrew ▸ hK)
+        (eventually_atTop.mpr ⟨0, fun T _ => norm_nonneg _⟩) ?_)
+    filter_upwards [eventually_ge_atTop 1] with T hT
+    have hle := perronDirichletHoriz_norm_le_max M hM N A (by linarith : -T ≠ 0) hab
+    rwa [abs_neg, abs_of_nonneg (by linarith : (0 : ℝ) ≤ T)] at hle
+  have heq : ∀ᶠ T : ℝ in atTop,
+      perronDirichletHoriz M N A T a b - perronDirichletHoriz M N A (-T) a b
+        = perronDirichletVert M N A b T - perronDirichletVert M N A a T :=
+    eventually_atTop.mpr ⟨0, fun T _ => (perronDirichletVert_shift_horiz_sum M N A ha hab T).symm⟩
+  simpa using (tendsto_perronDirichletHoriz M hM N A hab).sub h2 |>.congr' heq
 end
