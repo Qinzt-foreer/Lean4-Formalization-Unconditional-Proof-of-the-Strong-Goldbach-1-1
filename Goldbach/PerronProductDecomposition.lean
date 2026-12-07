@@ -1,6 +1,8 @@
 import Goldbach.Chapter18_PoleCancellation
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 open scoped BigOperators
 open Complex MeasureTheory
@@ -455,5 +457,240 @@ theorem tendsto_one_sub_cpow_neg_div (N : ℕ) (hN : 1 ≤ N) :
   refine hsl2.congr' (Filter.Eventually.of_forall (fun z => by
     show -(slope (fun z : ℂ => (N : ℂ) ^ (-z)) 0 z) = (1 - (N : ℂ) ^ (-z)) / z
     rw [slope_def_field, neg_zero, Complex.cpow_zero, sub_zero, ← neg_div, neg_sub]))
+
+
+/-! **§2abp — which `IntervalIntegrable` hypotheses are theorems and which are open problems**
+
+The dictionary of §2abo is applied inside `segmentMellin_Eprod_sub_mean` and
+`segmentMellin_Eprod_sub_main` (above), which carry five and two `IntervalIntegrable` hypotheses.
+This section decides, hypothesis by hypothesis, which of them are genuine obstructions.
+
+Delivered, unconditionally:
+* every *genuine* object built from the Laplace sums is a finite sum, hence continuous
+  (`continuous_E1t_segment`, `continuous_L3t_segment`, `continuous_Eprod_segment`,
+  `continuous_EprodThirdClass`); consequently the Mellin weight paired with them is
+  interval-integrable (`intervalIntegrable_segmentMellinWeight`,
+  `intervalIntegrable_mellinWeightCpow`, `intervalIntegrable_mellinWeight_Eprod`,
+  `intervalIntegrable_mellinWeight_EprodThirdClass`), and the two structural lemmas lose two and one
+  hypothesis (`segmentMellin_Eprod_sub_mean_threeHyps`: 5 → 3;
+  `segmentMellin_Eprod_sub_main_oneHyp`: 2 → 1);
+* the *model* factors have a non-removable endpoint singularity at `t = 1`:
+  `one_div_one_sub_le_segmentInvLog` is the comparison `1/(1-t) ≤ 1/(t·log(1/t))`, and
+  `not_intervalIntegrable_segmentInvLog` (with `not_intervalIntegrable_segmentInvLog_of_le` on every
+  segment with `2 ≤ N`) proves that `t ↦ 1/(t·log(1/t))` is **not** interval-integrable.  This is the
+  formal content of the paper's `∫_0^L du/u` at `Goldbach.txt:2497`: the integral it writes for
+  `F_j(s)` does not converge.
+
+Not done here:
+* the surviving hypotheses `hM`, `h1`, `h2` are not technicalities.  Each contains `E1mean` or
+  `L3mean`, hence a term `constC0 / (t²·log(1/t))`; since `constC0` is `opaque`
+  (`Chapter18_PoleCancellation.lean:56`), interval-integrability of the product is equivalent to
+  `constC0 = 0`, and only the *model* function itself is settled above.  The transfer from the real
+  model to the `Complex.log`-valued `E1mean`, and the asymptotic comparison between
+  `1/(t²·log(1/t))` and the whole product, remain open here.
+* `EprodSecondClass N J` is defined through `E1mean`/`L3mean`, so `h2` is out of reach for the same
+  reason; §2abo therefore formalized only the derivative identity
+  (`segmentMellin_secondClass_deriv`), never `F_j` itself. -/
+
+/-- The model power `t ↦ (t : ℂ) ^ p` is continuous on the paper's segment `[[1/N, 1]]`, because
+that segment stays away from `0` (`segmentZeroNotMem`). -/
+lemma continuousOn_segmentCpow {N : ℕ} (hN : 1 ≤ N) (p : ℂ) :
+    ContinuousOn (fun t : ℝ => (t : ℂ) ^ p) (Set.uIcc (1 / (N : ℝ)) (1 : ℝ)) :=
+  (Complex.continuous_ofReal.continuousOn).cpow continuousOn_const
+    fun _t ht => Or.inl (segmentMemPos hN ht)
+
+/-- The Mellin weight alone is interval-integrable on `[[1/N, 1]]`. -/
+lemma intervalIntegrable_segmentMellinWeight (N : ℕ) (hN : 1 ≤ N) (s : ℂ) :
+    IntervalIntegrable (fun t => mellinWeight s t) volume (1 / (N : ℝ)) (1 : ℝ) := by
+  unfold mellinWeight
+  exact (continuousOn_segmentCpow hN (s - 1)).intervalIntegrable
+
+/-- Every dictionary row's integrand is interval-integrable: the weight times a model power. -/
+lemma intervalIntegrable_mellinWeightCpow (N : ℕ) (hN : 1 ≤ N) (s p : ℂ) :
+    IntervalIntegrable (fun t => mellinWeight s t * (t : ℂ) ^ p) volume
+      (1 / (N : ℝ)) (1 : ℝ) := by
+  unfold mellinWeight
+  refine ((continuousOn_segmentCpow hN (s - 1)).mul
+    (continuousOn_segmentCpow hN p)).intervalIntegrable
+
+/-- The Laplace sum `E1t N` is continuous: a finite sum of exponentials (Definition 16.4). -/
+lemma continuous_E1t_segment (N : ℕ) : Continuous (fun t : ℝ => E1t N t) := by
+  unfold E1t
+  refine continuous_finsetSum _ (fun n hn => ?_)
+  have h1 : Continuous (fun t : ℝ => ((n : ℝ) : ℂ) * ((t : ℝ) : ℂ)) :=
+    continuous_const.mul (Complex.continuous_ofReal.comp continuous_id)
+  exact continuous_const.mul (Complex.continuous_exp.comp h1.neg)
+
+/-- The Laplace sum `L3t N` is continuous (Definition 16.4). -/
+lemma continuous_L3t_segment (N : ℕ) : Continuous (fun t : ℝ => L3t N t) := by
+  unfold L3t
+  refine continuous_finsetSum _ (fun n hn => ?_)
+  have h1 : Continuous (fun t : ℝ => ((n : ℝ) : ℂ) * ((t : ℝ) : ℂ)) :=
+    continuous_const.mul (Complex.continuous_ofReal.comp continuous_id)
+  exact continuous_const.mul (Complex.continuous_exp.comp h1.neg)
+
+/-- **The genuine `Eprod` is continuous.**  Contrast this with the *model* factors `E1mean`,
+`L3mean` of `PerronProductDecomposition.lean:15,19`, which blow up like `1/log(1/t)` at `t = 1`:
+the singularity is an artefact of the asymptotic model, not of the object being approximated. -/
+lemma continuous_Eprod_segment (N : ℕ) : Continuous (fun t : ℝ => Eprod N t) :=
+  (continuous_E1t_segment N).mul (continuous_L3t_segment N)
+
+/-- ★ The `hE` hypothesis of `segmentMellin_Eprod_sub_mean` and of `segmentMellin_Eprod_sub_main`
+holds unconditionally. -/
+theorem intervalIntegrable_mellinWeight_Eprod (N : ℕ) (hN : 1 ≤ N) (s : ℂ) :
+    IntervalIntegrable (fun t => mellinWeight s t * Eprod N t) volume
+      (1 / (N : ℝ)) (1 : ℝ) := by
+  unfold mellinWeight
+  refine ((continuousOn_segmentCpow hN (s - 1)).mul
+    (continuous_Eprod_segment N).continuousOn).intervalIntegrable
+
+/-- The moment polynomials `E1momentPartial N J` and `L3momentPartial N J` are continuous. -/
+lemma continuous_EprodThirdClass (N J : ℕ) :
+    Continuous (fun t : ℝ => EprodThirdClass N J t) := by
+  unfold EprodThirdClass E1momentPartial L3momentPartial
+  refine Continuous.mul (continuous_finsetSum _ (fun j hj => ?_))
+    (continuous_finsetSum _ (fun j hj => ?_))
+  · exact by fun_prop
+  · exact by fun_prop
+
+/-- ★ The `h3` hypothesis of `segmentMellin_Eprod_sub_mean` holds unconditionally: the third class
+is a polynomial, so it has no endpoint problem at all. -/
+theorem intervalIntegrable_mellinWeight_EprodThirdClass (N J : ℕ) (hN : 1 ≤ N) (s : ℂ) :
+    IntervalIntegrable (fun t => mellinWeight s t * EprodThirdClass N J t) volume
+      (1 / (N : ℝ)) (1 : ℝ) := by
+  unfold mellinWeight
+  refine ((continuousOn_segmentCpow hN (s - 1)).mul
+    (continuous_EprodThirdClass N J).continuousOn).intervalIntegrable
+
+/-- ★★ **Five hypotheses become three.**  `segmentMellin_Eprod_sub_mean` carries five
+`IntervalIntegrable` assumptions; two of them (`hE`, `h3`) are theorems.  What remains are exactly
+the three whose integrands contain the model factors `E1mean`/`L3mean`, i.e. the ones with the
+`1/log(1/t)` singularity at `t = 1`. -/
+theorem segmentMellin_Eprod_sub_mean_threeHyps (N J : ℕ) (hN : 1 ≤ N) (s : ℂ)
+    (hM : IntervalIntegrable
+      (fun t => mellinWeight s t * (E1mean N t * L3mean N t)) volume (1 / (N : ℝ)) (1 : ℝ))
+    (h1 : IntervalIntegrable (fun t => mellinWeight s t * EprodFirstClass N J t) volume
+      (1 / (N : ℝ)) (1 : ℝ))
+    (h2 : IntervalIntegrable (fun t => mellinWeight s t * EprodSecondClass N J t) volume
+      (1 / (N : ℝ)) (1 : ℝ)) :
+    segmentMellin N (Eprod N) s -
+        segmentMellin N (fun t => E1mean N t * L3mean N t) s =
+      segmentMellin N (EprodFirstClass N J) s +
+        segmentMellin N (EprodSecondClass N J) s +
+        segmentMellin N (EprodThirdClass N J) s :=
+  segmentMellin_Eprod_sub_mean N J s
+    (intervalIntegrable_mellinWeight_Eprod N hN s) hM h1 h2
+    (intervalIntegrable_mellinWeight_EprodThirdClass N J hN s)
+
+/-- ★★ **Two hypotheses become one.**  The decomposition that feeds the first-class dictionary row
+(`segmentMellin N Eprod − segmentMellin N main = segmentMellin N EprodFirstClass`) needs only the
+integrability of the model main term. -/
+theorem segmentMellin_Eprod_sub_main_oneHyp (N J : ℕ) (hN : 1 ≤ N) (s : ℂ)
+    (hM : IntervalIntegrable
+      (fun t => mellinWeight s t * (E1mainPartial N J t * L3mainPartial N J t)) volume
+      (1 / (N : ℝ)) (1 : ℝ)) :
+    segmentMellin N (Eprod N) s -
+        segmentMellin N (fun t => E1mainPartial N J t * L3mainPartial N J t) s =
+      segmentMellin N (EprodFirstClass N J) s :=
+  segmentMellin_Eprod_sub_main N J s
+    (intervalIntegrable_mellinWeight_Eprod N hN s) hM
+
+/-- **The endpoint mechanism** behind `Goldbach.txt:2497`: `log(1/t) ≤ (1-t)/t` is
+`Real.log_le_sub_one_of_pos` at `x = 1/t`.  It says the model weight is bounded below by
+`1/(1-t)`, i.e. that the paper's `∫_0^L du/u` diverges at `u = 0`. -/
+lemma segmentLog_le_div {t : ℝ} (ht0 : 0 < t) :
+    Real.log (1 / t) ≤ (1 - t) / t := by
+  have h := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < 1 / t)
+  have h2 : (1 / t : ℝ) - 1 = (1 - t) / t := by field_simp
+  rw [← h2]
+  exact h
+
+/-- The model weight dominates `1/(1-t)` on `(0,1)`: `1/(t·log(1/t)) ≥ 1/(1-t)`. -/
+lemma one_div_one_sub_le_segmentInvLog {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
+    (1 : ℝ) / (1 - t) ≤ 1 / (t * Real.log (1 / t)) := by
+  have h1 : (1 : ℝ) < 1 / t := (one_lt_div ht0).mpr ht1
+  have hL : 0 < Real.log (1 / t) := Real.log_pos h1
+  have h2 : t * ((1 - t) / t) = 1 - t := by field_simp
+  have hmul : t * Real.log (1 / t) ≤ 1 - t := by
+    rw [← h2]
+    exact mul_le_mul_of_nonneg_left (segmentLog_le_div ht0) ht0.le
+  rw [one_div, one_div]
+  exact (inv_le_inv₀ (by linarith) (mul_pos ht0 hL)).mpr hmul
+
+/-- The two-sided endpoint bound behind the divergence of the paper's second class: for `t` close
+to `1`, `‖(t-1)⁻¹‖ ≤ 2‖1/(t·log(1/t))‖`.  Left of `1` this is `one_div_one_sub_le_segmentInvLog`;
+right of `1` it is `t·log t ≤ 2(t-1)`, again `Real.log_le_sub_one_of_pos`. -/
+lemma norm_sub_inv_le_two_norm_segmentInvLog {t : ℝ} (h12 : (1 / 2 : ℝ) < t) (ht2 : t < 2) :
+    ‖((t : ℝ) - 1)⁻¹‖ ≤ (2 : ℝ) * ‖(1 : ℝ) / (t * Real.log (1 / t))‖ := by
+  rcases lt_trichotomy t 1 with hlt | heq | hgt
+  · have ht0 : (0 : ℝ) < t := by linarith
+    have h1 : (1 : ℝ) < 1 / t := (one_lt_div ht0).mpr hlt
+    have hL : (0 : ℝ) < Real.log (1 / t) := Real.log_pos h1
+    have hpos : (0 : ℝ) < t * Real.log (1 / t) := mul_pos ht0 hL
+    have he1 : ‖((t : ℝ) - 1)⁻¹‖ = 1 / (1 - t) := by
+      rw [norm_inv, Real.norm_eq_abs, abs_of_neg (by linarith : (t : ℝ) - 1 < 0), neg_sub,
+        inv_eq_one_div]
+    have he2 : ‖(1 : ℝ) / (t * Real.log (1 / t))‖ = 1 / (t * Real.log (1 / t)) := by
+      rw [Real.norm_eq_abs, abs_of_nonneg ((one_div_nonneg).mpr hpos.le)]
+    have hb : (1 : ℝ) / (1 - t) ≤ 1 / (t * Real.log (1 / t)) :=
+      one_div_one_sub_le_segmentInvLog ht0 hlt
+    have hy : (0 : ℝ) ≤ 1 / (t * Real.log (1 / t)) := (one_div_nonneg).mpr hpos.le
+    linarith
+  · subst heq
+    simp
+  · have ht0 : (0 : ℝ) < t := by linarith
+    have hlogt : (0 : ℝ) < Real.log t := Real.log_pos (by linarith)
+    have hlg : Real.log (1 / t) = -Real.log t := by rw [← inv_eq_one_div, Real.log_inv]
+    have he1 : ‖((t : ℝ) - 1)⁻¹‖ = 1 / (t - 1) := by
+      rw [norm_inv, Real.norm_eq_abs, abs_of_pos (by linarith : (0 : ℝ) < t - 1), inv_eq_one_div]
+    have he2 : ‖(1 : ℝ) / (t * Real.log (1 / t))‖ = 1 / (t * Real.log t) := by
+      rw [hlg, mul_neg, norm_div, norm_one, norm_neg, norm_mul, Real.norm_eq_abs, abs_of_pos ht0,
+        Real.norm_eq_abs, abs_of_pos hlogt]
+    have key : t * Real.log t ≤ (2 : ℝ) * (t - 1) := by
+      have hl : Real.log t ≤ t - 1 := Real.log_le_sub_one_of_pos ht0
+      have h1 : t * Real.log t ≤ t * (t - 1) := mul_le_mul_of_nonneg_left hl ht0.le
+      have h2 : t * (t - 1) ≤ (2 : ℝ) * (t - 1) :=
+        mul_le_mul_of_nonneg_right (by linarith) (by linarith : (0 : ℝ) ≤ t - 1)
+      linarith
+    have hb : (1 : ℝ) / (t - 1) ≤ (2 : ℝ) / (t * Real.log t) :=
+      (div_le_div_iff₀ (by linarith) (mul_pos ht0 hlogt)).mpr (by rw [one_mul]; exact key)
+    have hmul2 : (2 : ℝ) / (t * Real.log t) = (2 : ℝ) * (1 / (t * Real.log t)) := by
+      rw [div_eq_mul_inv, div_eq_mul_inv, one_mul]
+    linarith [he1, he2, hb, hmul2]
+
+/-- ★★ **The paper's second-class Mellin integral does not converge.**
+`Goldbach.txt:2497` writes `F_j(s) = ∫_{1/N}^1 t^{s+j-2}/log(1/t) dt = ∫_0^L e^{-(s+j-1)u} du/u`;
+the right-hand side diverges at `u = 0` and the left-hand side diverges at `t = 1`.  Formalized for
+the weight itself: `t ↦ 1/(t·log(1/t))` is not interval-integrable on `[1/2, 1]`.  Engine:
+`not_intervalIntegrable_of_sub_inv_isBigO_punctured`
+(`Mathlib/Analysis/SpecialFunctions/NonIntegrable.lean:173`). -/
+theorem not_intervalIntegrable_segmentInvLog :
+    ¬ IntervalIntegrable (fun t : ℝ => 1 / (t * Real.log (1 / t))) volume (1 / 2) (1 : ℝ) := by
+  have huv : ∀ᶠ (t : ℝ) in nhds (1 : ℝ), t ∈ Set.Ioo (1 / 2 : ℝ) (2 : ℝ) := by
+    apply IsOpen.mem_nhds isOpen_Ioo
+    norm_num
+  refine not_intervalIntegrable_of_sub_inv_isBigO_punctured
+    (Asymptotics.IsBigO.of_bound 2
+      ((huv.filter_mono nhdsWithin_le_nhds).mono fun t ht =>
+        norm_sub_inv_le_two_norm_segmentInvLog ht.1 ht.2))
+    (by norm_num) Set.right_mem_uIcc
+
+
+/-- ★ The same divergence on every paper segment with `2 ≤ N`: integrability on `[[1/N, 1]]` would
+restrict to the subinterval `[1/2, 1]`. -/
+theorem not_intervalIntegrable_segmentInvLog_of_le {N : ℕ} (hN : 2 ≤ N) :
+    ¬ IntervalIntegrable (fun t : ℝ => 1 / (t * Real.log (1 / t))) volume (1 / (N : ℝ)) (1 : ℝ) := by
+  intro h
+  have hN0 : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : 0 < N)
+  have hinv : (1 : ℝ) / (N : ℝ) ≤ 1 / 2 := by
+    refine (div_le_div_iff₀ hN0 (by norm_num : (0 : ℝ) < (2 : ℝ))).mpr ?_
+    have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith :
+      (1 : ℝ) / (N : ℝ) ≤ (1 : ℝ))] at h
+  exact not_intervalIntegrable_segmentInvLog
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num :
+      (1 / 2 : ℝ) ≤ (1 : ℝ))).mpr
+      (h.mono_set (Set.Ioc_subset_Ioc hinv (le_refl _))))
 
 end
