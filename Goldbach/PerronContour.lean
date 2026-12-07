@@ -2446,4 +2446,117 @@ theorem perronWeightedDirichletVert_shift_across_poles (X : ℝ) (hX : 0 < X) (N
   rw [hrect] at h
   linear_combination h
 
+/-! ### §2abx — interchanging the finite `a_n`-sum with the vertical integral, and naming the
+remaining contour gap (Appendix B.1 + B.2, `Goldbach.txt:2472–2516`)
+
+Delivered here: `perronWeightedDirichletVert_eq_sum` (linearity of the Bochner integral carries the
+`a_n`-weighted sum of §2abu single-term vertical integrals into the §2abw summed-kernel vertical
+integral, for `c > 0` so the kernel is continuous along the line), `residueBlock_eq_sum_one_sub`
+(the §2abw residue block rewritten as `Σ_{n ≤ N} a_n (1 − n/X)`), the named gap
+`perronWeightedDirichletFormula` as a `def … : Prop` (never asserted), and the reduction
+`perronWeightedFormula_of_gap`.
+
+Not done here: the `T → ∞` limit itself, the left-edge shift to `a → −∞`, and the right-edge `b → +∞`
+shift that would turn the signed factor `1 − n/X` into the truncated `max(0, 1 − n/X)`.  See
+`AUDIT_ASSUMPTIONS.md` §2abx. -/
+
+
+/-- **Sum / integral interchange for the weighted vertical line** (`c > 0`).  The `a_n`-weighted sum
+of the §2abu single-term vertical integrals is exactly the vertical integral of the §2abw summed
+kernel.  No convergence hypothesis on `a` is used: the sum is finite, so this is linearity of the
+Bochner integral, not a limiting argument. -/
+theorem perronWeightedDirichletVert_eq_sum (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) (T : ℝ) :
+    ∑ n ∈ Finset.Icc 1 N, A n • perronWeightedVert (X / (n : ℝ)) c T
+      = perronWeightedDirichletVert X N A c T := by
+  have hc0 : ∀ t : ℝ, ((c : ℂ) + t * I) ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hc1 : ∀ t : ℝ, ((c : ℂ) + t * I) ≠ -1 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have ec : Continuous fun t : ℝ => (c : ℂ) + t * I := by fun_prop
+  have ed : Continuous fun t : ℝ => ((c : ℂ) + t * I) * ((c : ℂ) + t * I + 1) := by fun_prop
+  have hd : ∀ t : ℝ, ((c : ℂ) + t * I) * ((c : ℂ) + t * I + 1) ≠ 0 := by
+    intro t
+    refine mul_ne_zero (hc0 t) (fun h => hc1 t ?_)
+    exact eq_neg_of_add_eq_zero_left h
+  have cont_k (n : ℕ) : Continuous fun t : ℝ =>
+      perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I) := by
+    unfold perronWeightedKernel
+    exact (continuous_perronNum (X / (n : ℝ))).comp ec |>.div ed hd
+  have integ_k (n : ℕ) : IntervalIntegrable
+      (fun t : ℝ => A n • perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I)) volume (-T) T := by
+    have hc' : Continuous fun t : ℝ =>
+        A n • perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I) := (cont_k n).const_smul (A n)
+    exact hc'.intervalIntegrable (-T) T
+  have heg : ∀ t : ℝ, ∑ n ∈ Finset.Icc 1 N, A n • perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I)
+      = perronWeightedDirichletKernel X N A ((c : ℂ) + t * I) := by
+    intro t
+    simp only [smul_eq_mul]
+    exact perronWeightedDirichletKernel_eq_sum X hX N A _
+  have hswap (n : ℕ) : A n • (I • ∫ t : ℝ in (-T)..T,
+      perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I))
+      = I • (A n • ∫ t : ℝ in (-T)..T, perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I)) := by
+    rw [smul_smul, smul_smul, mul_comm (A n) I]
+  have hsmul (n : ℕ) : A n • ∫ t : ℝ in (-T)..T,
+      perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I)
+      = ∫ t : ℝ in (-T)..T, A n • perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I) :=
+    (intervalIntegral.integral_smul (A n) (fun t => perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I))).symm
+  have hsum : (∑ n ∈ Finset.Icc 1 N,
+        ∫ t : ℝ in (-T)..T, A n • perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I))
+      = ∫ t : ℝ in (-T)..T, ∑ n ∈ Finset.Icc 1 N,
+        A n • perronWeightedKernel (X / (n : ℝ)) ((c : ℂ) + t * I) :=
+    (integral_finsetSum (fun n _ => integ_k n)).symm
+  unfold perronWeightedDirichletVert perronWeightedVert
+  rw [Finset.sum_congr rfl (fun n _ => hswap n), ← Finset.smul_sum,
+    Finset.sum_congr rfl (fun n _ => hsmul n), hsum,
+    integral_congr (fun t _ => (heg t).symm)]
+
+/-- The residue block of §2abw is the paper's weighted sum `Σ_n a_n (1 − n/X)` (before truncation). -/
+lemma residueBlock_eq_sum_one_sub (X : ℝ) (N : ℕ) (A : ℕ → ℂ) :
+    ((∑ n ∈ Finset.Icc 1 N, A n) - (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ))
+      = ∑ n ∈ Finset.Icc 1 N, A n * (1 - (n : ℂ) / X) := by
+  have h2 : (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ)
+      = ∑ n ∈ Finset.Icc 1 N, A n * ((n : ℂ) / X) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl (fun n _ => ?_)
+    simp only [div_eq_mul_inv, mul_comm, mul_left_comm]
+  rw [h2, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl (fun n _ => ?_)
+  rw [mul_sub, mul_one]
+
+/-- **Named gap — the summed weighted Perron formula as a contour limit.**  This is exactly the
+missing contour machinery of Appendix B.1 + B.2 (the same shape of claim as `Vmin_31_perron_axiom`,
+but for the weighted kernel): the `c`-vertical integral of `X^s D(s)/(s(s+1))`, normalised by
+`1/(2πi)`, tends to the residue block of §2abw.  It is stated as a `def … : Prop` so that it can be
+hypothesised, never asserted. -/
+def perronWeightedDirichletFormula (X : ℝ) (N : ℕ) (A : ℕ → ℂ) (c : ℝ) : Prop :=
+  Filter.Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronWeightedDirichletVert X N A c T)
+    Filter.atTop
+    (nhds ((∑ n ∈ Finset.Icc 1 N, A n) - (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ)))
+
+/-- **Reduction.** The named gap implies the weighted Perron formula in the paper's own shape — the
+`a_n`-weighted sum of the single-term truncated Perron integrals — with the residue block written as
+`Σ_n a_n (1 − n/X)`.  So everything the paper's Appendix B.2 asks for is contained in
+`perronWeightedDirichletFormula`; nothing is proved here beyond the reduction.  Note the honest
+weakening recorded in `AUDIT_ASSUMPTIONS.md`: the sum runs over all `n ≤ N` with the *signed* factor
+`1 − n/X`, not over `n ≤ X` with `max(0, 1 − n/X)`; obtaining the truncation needs a right-edge shift
+that is not available in this repository. -/
+theorem perronWeightedFormula_of_gap (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ) {c : ℝ} (hc : 0 < c)
+    (hgap : perronWeightedDirichletFormula X N A c) :
+    Filter.Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) *
+        ∑ n ∈ Finset.Icc 1 N, A n • perronWeightedVert (X / (n : ℝ)) c T)
+      Filter.atTop
+      (nhds (∑ n ∈ Finset.Icc 1 N, A n * (1 - (n : ℂ) / X))) := by
+  unfold perronWeightedDirichletFormula at hgap
+  have heq : (fun T : ℝ => (1 / (2 * π * I : ℂ)) *
+        ∑ n ∈ Finset.Icc 1 N, A n • perronWeightedVert (X / (n : ℝ)) c T)
+      = (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronWeightedDirichletVert X N A c T) := by
+    funext T
+    rw [perronWeightedDirichletVert_eq_sum X hX N A hc T]
+  have hres : ((∑ n ∈ Finset.Icc 1 N, A n) - (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ))
+      = ∑ n ∈ Finset.Icc 1 N, A n * (1 - (n : ℂ) / X) :=
+    residueBlock_eq_sum_one_sub X N A
+  rw [← heq, hres] at hgap
+  exact hgap
+
 end
