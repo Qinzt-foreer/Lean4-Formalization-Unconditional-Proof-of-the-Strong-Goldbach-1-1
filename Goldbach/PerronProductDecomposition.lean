@@ -693,4 +693,279 @@ theorem not_intervalIntegrable_segmentInvLog_of_le {N : ℕ} (hN : 2 ≤ N) :
       (1 / 2 : ℝ) ≤ (1 : ℝ))).mpr
       (h.mono_set (Set.Ioc_subset_Ioc hinv (le_refl _))))
 
+
+
+/-! **§2abq — the `E1mean`/`L3mean` endpoint obstruction, now in `ℂ`**
+
+§2abp proved the *real* model function `t ↦ 1/(t·log(1/t))` non-integrable.  `E1mean` and `L3mean`
+are however `ℂ`-valued and use `Complex.log`, so this section closes that gap and identifies which
+constant is responsible.
+
+Delivered, unconditionally:
+* the two bridges `complexLog_ofReal` (`Complex.log = Real.log` on positive reals, via
+  `Complex.log_re`/`Complex.log_im`/`Complex.arg_ofReal_of_nonneg`) and `complexModel_eq_ofReal`
+  (`norm_complexModel_eq`, `complexModel_re`): the complex model factor of `E1mean` *is* the real
+  model function of §2abp;
+* `not_intervalIntegrable_complexModel` (N ≥ 2) — transported through `Integrable.re`, so no
+  ℝ↔ℂ integrability transfer is needed;
+* ★★ `not_intervalIntegrable_E1mean` (N ≥ 2): the paper's own `E1mean` is not interval-integrable on
+  `[1/N, 1]`, because it differs from the model factor by the integrable
+  `1/((logN N)·t) - constC3` (`intervalIntegrable_segmentE1meanCorr`);
+* `continuousAt_segmentLogInv`, `continuousAt_segmentL3mean`, `continuousOn_segmentL3mean`,
+  `intervalIntegrable_segmentL3mean`, `L3mean_one`, `tendsto_L3mean_one`,
+  `eventually_norm_L3mean_gt_half`: `L3mean` is continuous on the segment and tends to `constC0` at
+  `t = 1`, so the whole obstruction sits in `E1mean`;
+* ★★★ `not_intervalIntegrable_segmentModelProd`: for `N ≥ 2` and `constC0 ≠ 0` the model product
+  `(1/((t:ℂ)·Complex.log(1/(t:ℂ)))) · L3mean N t` is not interval-integrable, quantitatively
+  dominating `‖(t-1)⁻¹‖·‖constC0‖/4` near `t = 1`.  This turns the `hM` hypothesis of
+  `segmentMellin_Eprod_sub_mean` / `segmentMellin_Eprod_sub_main_oneHyp` into the *condition*
+  `constC0 = 0` on the `opaque` constant of `Chapter18_PoleCancellation.lean:59`.
+
+Not done here: the converse direction (`constC0 = 0 ⇒` the model product *is* integrable) — the
+equality after cancelling `log(1/t)` holds only for `t ≠ 1`, so it needs an a.e. transfer
+(`Integrable.congr` with `volume {1} = 0`) rather than `IntervalIntegrable.congr`; the `h1`, `h2`
+hypotheses of `segmentMellin_Eprod_sub_mean` (which mix `E1mean` with the moment polynomials) are
+settled by `not_intervalIntegrable_E1mean` only after the same `constC0`-free split; and of course
+`Vmin_31_perron_axiom`, `pnt_effective`, `siegel_walfisz`, `vinogradov_korobov_L_bound` are
+untouched.
+-/
+
+
+
+/-- Casting commutes with the reciprocal. -/
+lemma coe_one_div_coe {t : ℝ} : (1 : ℂ) / (t : ℂ) = ((1 / t : ℝ) : ℂ) :=
+  (map_div₀ (algebraMap ℝ ℂ) (1 : ℝ) t).symm
+
+/-- **Bridge 1.**  On a positive real, the complex logarithm is the coerced real logarithm.  Engine:
+`Complex.ext` with `Complex.log_re` (where `‖(x:ℂ)‖ = |x|`) and `Complex.log_im` (`arg = 0`). -/
+lemma complexLog_ofReal {x : ℝ} (hx : 0 < x) : Complex.log (x : ℂ) = (Real.log x : ℂ) := by
+  refine Complex.ext_iff.mpr ⟨?_, ?_⟩
+  · rw [Complex.log_re, norm_real, Real.norm_eq_abs, abs_of_nonneg hx.le, Complex.ofReal_re]
+  · rw [Complex.log_im, Complex.arg_ofReal_of_nonneg hx.le, Complex.ofReal_im]
+
+/-- **Bridge 2.**  The complex model factor of `E1mean` (`PerronProductDecomposition.lean:17`) is
+literally the real function `t ↦ 1/(t·log(1/t))` whose non-integrability was proved in §2abp. -/
+lemma complexModel_eq_ofReal {t : ℝ} (ht : 0 < t) :
+    1 / ((t : ℂ) * Complex.log (1 / (t : ℂ))) = ((1 : ℝ) / (t * Real.log (1 / t)) : ℂ) := by
+  rw [coe_one_div_coe, complexLog_ofReal ((one_div_pos).mpr ht), ← Complex.ofReal_mul,
+    ← Complex.ofReal_one, ← Complex.ofReal_div]
+
+/-- The real part of the complex model factor is the real model function of §2abp. -/
+lemma complexModel_re {t : ℝ} (ht : 0 < t) :
+    (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))).re = (1 : ℝ) / (t * Real.log (1 / t)) := by
+  rw [complexModel_eq_ofReal ht]
+  simp
+
+/-- ★★ **The complex model factor is not interval-integrable** on every paper segment with `2 ≤ N`.
+This is §2abp's `not_intervalIntegrable_segmentInvLog_of_le` transported to `ℂ` through
+`complexModel_eq_ofReal`: the real part of the complex integrand *is* the real model function, and
+`Integrable.re` preserves interval-integrability, so a convergent complex integral would give a
+convergent real one.  (The complex model is genuinely complex off `t > 0`: there `Complex.log` picks
+up the branch value `π i` — irrelevant here because the segment is positive by `segmentMemPos`.) -/
+theorem not_intervalIntegrable_complexModel {N : ℕ} (hN2 : 2 ≤ N) :
+    ¬ IntervalIntegrable (fun t : ℝ => 1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) volume
+      (1 / (N : ℝ)) (1 : ℝ) := by
+  intro h
+  have hN : (1 : ℕ) ≤ N := by omega
+  have hle : (1 : ℝ) / (N : ℝ) ≤ (1 : ℝ) := by
+    rw [div_le_one (Nat.cast_pos.mpr (by omega : 0 < N))]
+    exact_mod_cast (by omega : 1 ≤ N)
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hle] at h
+  have hre : IntervalIntegrable
+      (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))).re) volume (1 / (N : ℝ)) (1 : ℝ) := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hle]
+    exact h.re
+  have hreal : IntervalIntegrable (fun t : ℝ => (1 : ℝ) / (t * Real.log (1 / t))) volume
+      (1 / (N : ℝ)) (1 : ℝ) :=
+    hre.congr fun t ht => by
+      have ht0 : (0 : ℝ) < t := by
+        rcases Set.mem_uIoc.mp ht with h | h <;> linarith [show (0 : ℝ) < 1 / (N : ℝ) from
+          one_div_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < N))]
+      exact complexModel_re ht0
+  exact not_intervalIntegrable_segmentInvLog_of_le hN2 hreal
+
+/-- The bounded correction `1/((logN N)·t)` of `E1mean` is interval-integrable: the segment avoids
+`t = 0` (`segmentMemPos`) and `logN N ≠ 0` for `N ≥ 2`. -/
+lemma intervalIntegrable_segmentE1meanCorr (N : ℕ) (hN : 1 ≤ N) (hN2 : 2 ≤ N) :
+    IntervalIntegrable (fun t : ℝ => (1 : ℂ) / ((logN N : ℂ) * (t : ℂ))) volume
+      (1 / (N : ℝ)) (1 : ℝ) := by
+  have hLr : (logN N : ℝ) ≠ 0 := by
+    rw [logN]
+    refine Real.log_ne_zero_of_pos_of_ne_one (Nat.cast_pos.mpr (by omega : 0 < N)) ?_
+    intro he
+    exact absurd he (by exact_mod_cast (by omega : (N : ℕ) ≠ 1))
+  have hL : (logN N : ℂ) ≠ 0 := fun he => hLr (by rw [Complex.ofReal_eq_zero] at he; exact he)
+  have hd : ContinuousOn (fun t : ℝ => (logN N : ℂ) * (t : ℂ))
+      (Set.uIcc (1 / (N : ℝ)) (1 : ℝ)) :=
+    continuousOn_const.mul Complex.continuous_ofReal.continuousOn
+  have hn : ∀ t ∈ Set.uIcc (1 / (N : ℝ)) (1 : ℝ), (logN N : ℂ) * (t : ℂ) ≠ 0 := fun t ht =>
+    mul_ne_zero hL (by exact_mod_cast (segmentMemPos hN ht).ne')
+  exact ((continuousOn_const (s := Set.uIcc (1 / (N : ℝ)) (1 : ℝ))).div hd hn).intervalIntegrable
+
+/-- ★★ **The paper's `E1mean` is not interval-integrable** on `[1/N, 1]` for `N ≥ 2`.  It differs
+from the non-integrable model factor only by the integrable correction
+`1/((logN N)·t) - constC3` (`PerronProductDecomposition.lean:17-18`), and `IntervalIntegrable` is
+closed under addition.  Thus the hypotheses of `segmentMellin_Eprod_sub_mean` that mention `E1mean`
+are *false*, not merely unproved. -/
+theorem not_intervalIntegrable_E1mean {N : ℕ} (hN2 : 2 ≤ N) :
+    ¬ IntervalIntegrable (fun t : ℝ => E1mean N t) volume (1 / (N : ℝ)) (1 : ℝ) := by
+  intro h
+  have hN : (1 : ℕ) ≤ N := by omega
+  have hB : IntervalIntegrable (fun t : ℝ => (1 : ℂ) / ((logN N : ℂ) * (t : ℂ))) volume
+    (1 / (N : ℝ)) (1 : ℝ) := intervalIntegrable_segmentE1meanCorr N hN hN2
+  have hC : IntervalIntegrable (fun _t : ℝ => (constC3 : ℂ)) volume (1 / (N : ℝ)) (1 : ℝ) :=
+    continuousOn_const.intervalIntegrable
+  have heq : (fun t : ℝ => 1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) =
+      (fun t : ℝ => E1mean N t + 1 / ((logN N : ℂ) * (t : ℂ)) - (constC3 : ℂ)) := by
+    funext t
+    unfold E1mean
+    abel
+  refine not_intervalIntegrable_complexModel hN2 ?_
+  rw [heq]
+  exact (h.add hB).sub hC
+
+/-- `Complex.log (1/(t:ℂ))` is continuous at every positive real `t`.  The branch cut of
+`Complex.log` is the non-positive real axis, which the image `1/(t:ℂ)`, `t > 0`, avoids; the proof
+routes through Bridge 1 and the real logarithm. -/
+lemma continuousAt_segmentLogInv {x : ℝ} (hx : 0 < x) :
+    ContinuousAt (fun t : ℝ => Complex.log (1 / (t : ℂ))) x := by
+  have hev : ∀ᶠ (t : ℝ) in nhds x, 0 < t := by
+    apply IsOpen.mem_nhds isOpen_Ioi
+    exact hx
+  have h1 : ContinuousAt (fun t : ℝ => (1 : ℝ) / t) x :=
+    continuousAt_const.div continuousAt_id (ne_of_gt hx)
+  have hc : ContinuousAt (fun t : ℝ => ((Real.log (1 / t) : ℝ) : ℂ)) x :=
+    Complex.continuous_ofReal.continuousAt.comp
+      ((Real.continuousAt_log (ne_of_gt ((one_div_pos).mpr hx))).comp h1)
+  have haeq : (fun t : ℝ => Complex.log (1 / (t : ℂ))) =ᶠ[nhds x]
+      (fun t : ℝ => ((Real.log (1 / t) : ℝ) : ℂ)) := by
+    filter_upwards [hev] with t ht
+    rw [coe_one_div_coe]
+    rw [← complexLog_ofReal ((one_div_pos).mpr ht)]
+  exact hc.congr_of_eventuallyEq haeq
+
+/-- The second model factor `L3mean` (`PerronProductDecomposition.lean:21`) is continuous at every
+positive real: the endpoint `t = 1` is *not* a singularity of `L3mean`. -/
+lemma continuousAt_segmentL3mean {N : ℕ} {x : ℝ} (hx : 0 < x) :
+    ContinuousAt (fun t : ℝ => L3mean N t) x := by
+  unfold L3mean
+  exact ((continuousAt_const.mul (continuousAt_segmentLogInv hx)).add continuousAt_const).div
+    Complex.continuous_ofReal.continuousAt (by exact_mod_cast hx.ne')
+
+/-- The second model factor is continuous on every paper segment. -/
+theorem continuousOn_segmentL3mean (N : ℕ) (hN : 1 ≤ N) :
+    ContinuousOn (fun t : ℝ => L3mean N t) (Set.uIcc (1 / (N : ℝ)) (1 : ℝ)) :=
+  fun _t ht => (continuousAt_segmentL3mean (segmentMemPos hN ht)).continuousWithinAt
+
+/-- ★ Hence the endpoint obstruction of the paper's `E1mean · L3mean` main term sits **entirely** in
+`E1mean` (`not_intervalIntegrable_E1mean`), not in `L3mean`. -/
+theorem intervalIntegrable_segmentL3mean (N : ℕ) (hN : 1 ≤ N) :
+    IntervalIntegrable (fun t : ℝ => L3mean N t) volume (1 / (N : ℝ)) (1 : ℝ) :=
+  (continuousOn_segmentL3mean N hN).intervalIntegrable
+
+/-- `L3mean N 1 = constC0`: the endpoint value of the second model factor, i.e. the coefficient of
+the `1/log(1/t)` singularity in the product `E1mean · L3mean`. -/
+lemma L3mean_one (N : ℕ) : L3mean N 1 = (constC0 : ℂ) := by
+  unfold L3mean
+  simp
+
+
+
+/-- **Bridge 3.**  The complex model factor and the real model function of §2abp have the same norm.
+The right-hand side of `complexModel_eq_ofReal` elaborates with the coercion pushed to the leaves, so
+`norm_real` needs the casts recollected first. -/
+lemma norm_complexModel_eq {t : ℝ} (ht : 0 < t) :
+    ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ = ‖(1 : ℝ) / (t * Real.log (1 / t))‖ := by
+  rw [complexModel_eq_ofReal ht, ← Complex.ofReal_mul, ← Complex.ofReal_div, norm_real]
+
+/-- `L3mean N` tends to its endpoint value `constC0` as `t → 1` (`L3mean_one`). -/
+lemma tendsto_L3mean_one (N : ℕ) :
+    Tendsto (fun t : ℝ => L3mean N t) (nhds (1 : ℝ)) (nhds (constC0 : ℂ)) := by
+  have hc : ContinuousAt (fun t : ℝ => L3mean N t) (1 : ℝ) :=
+    continuousAt_segmentL3mean (by norm_num : (0 : ℝ) < 1)
+  have h2 : Tendsto (fun t : ℝ => L3mean N t) (nhds (1 : ℝ)) (nhds (L3mean N 1)) := hc.tendsto
+  rw [L3mean_one N] at h2
+  exact h2
+
+/-- Near `t = 1` the second model factor stays away from `0`, so it cannot cancel the
+`1/log(1/t)` singularity of the first one. -/
+lemma eventually_norm_L3mean_gt_half {N : ℕ} (hC0 : (constC0 : ℂ) ≠ 0) :
+    ∀ᶠ (t : ℝ) in nhds (1 : ℝ), ‖L3mean N t‖ > ‖(constC0 : ℂ)‖ / 2 := by
+  have hb0 : ∀ᶠ (y : ℂ) in nhds (constC0 : ℂ),
+      y ∈ Metric.ball (constC0 : ℂ) (‖(constC0 : ℂ)‖ / 2) :=
+    Metric.ball_mem_nhds (constC0 : ℂ) (by positivity : (0 : ℝ) < ‖(constC0 : ℂ)‖ / 2)
+  have hb : ∀ᶠ (y : ℂ) in nhds (constC0 : ℂ), ‖y‖ > ‖(constC0 : ℂ)‖ / 2 :=
+    hb0.mono fun y hy => by
+      have hd : ‖y - (constC0 : ℂ)‖ < ‖(constC0 : ℂ)‖ / 2 := by
+        rw [← dist_eq_norm]
+        exact Metric.mem_ball.mp hy
+      have h2 : ‖(constC0 : ℂ)‖ ≤ ‖(constC0 : ℂ) - y‖ + ‖y‖ := by
+        have := dist_triangle (constC0 : ℂ) y (0 : ℂ)
+        simpa [dist_eq_norm] using this
+      linarith [norm_sub_rev (constC0 : ℂ) y]
+  exact (tendsto_L3mean_one N).eventually hb
+
+/-- ★★★ **The decisive dichotomy.**  For `N ≥ 2` the model main term `E1mean · L3mean` of the paper's
+decomposition (`Goldbach.txt:2472-2516`; this repository
+`PerronProductDecomposition.lean:17-22`) is interval-integrable on `[1/N, 1]` **only if**
+`constC0 = 0`.  Quantitatively its norm dominates `‖(t-1)⁻¹‖ · ‖constC0‖ / 4` near `t = 1`.  Combined
+with `segmentMellin_Eprod_sub_main_oneHyp` this shows that the hypothesis `hM` there is not an
+incidental regularity assumption but a condition on the (here `opaque`) constant `constC0`. -/
+theorem not_intervalIntegrable_segmentModelProd {N : ℕ} (hN2 : 2 ≤ N)
+    (hC0 : (constC0 : ℂ) ≠ 0) :
+    ¬ IntervalIntegrable
+      (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t) volume
+      (1 / (N : ℝ)) (1 : ℝ) := by
+  intro h
+  have hC0n : (0 : ℝ) < ‖(constC0 : ℂ)‖ := norm_pos_iff.mpr hC0
+  have hne : (1 / (N : ℝ) : ℝ) ≠ (1 : ℝ) := by
+    intro he
+    rw [div_eq_iff (Nat.cast_ne_zero.mpr (by omega : (N : ℕ) ≠ 0))] at he
+    norm_num at he
+    linarith [show (2 : ℝ) ≤ (N : ℝ) from by exact_mod_cast hN2]
+  have hI : ∀ᶠ (t : ℝ) in nhds (1 : ℝ), t ∈ Set.Ioo (1 / 2 : ℝ) (2 : ℝ) := by
+    apply IsOpen.mem_nhds isOpen_Ioo
+    norm_num
+  have huv : ∀ᶠ (t : ℝ) in nhds (1 : ℝ),
+      t ∈ Set.Ioo (1 / 2 : ℝ) (2 : ℝ) ∧ ‖L3mean N t‖ > ‖(constC0 : ℂ)‖ / 2 :=
+    Filter.Eventually.and hI (eventually_norm_L3mean_gt_half hC0)
+  have hbig : (fun x : ℝ => (x - (1 : ℝ))⁻¹) =O[nhdsWithin (1 : ℝ) ({1} : Set ℝ)ᶜ]
+      (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t) :=
+    Asymptotics.IsBigO.of_bound ((4 : ℝ) / ‖(constC0 : ℂ)‖)
+      ((huv.filter_mono nhdsWithin_le_nhds).mono fun t ht => by
+        have ht0 : (0 : ℝ) < t := by linarith [ht.1.1]
+        have h2 : ‖(1 : ℝ) / (t * Real.log (1 / t))‖ =
+            ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ := (norm_complexModel_eq ht0).symm
+        have h3 : ‖(1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t‖ =
+            ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ * ‖L3mean N t‖ := norm_mul _ _
+        have hL : (1 : ℝ) ≤ (2 : ℝ) / ‖(constC0 : ℂ)‖ * ‖L3mean N t‖ := by
+          have hp : (0 : ℝ) < (2 : ℝ) / ‖(constC0 : ℂ)‖ := div_pos (by norm_num) hC0n
+          have h9 : (2 : ℝ) / ‖(constC0 : ℂ)‖ * (‖(constC0 : ℂ)‖ / 2) = 1 := by
+            field_simp
+          have := mul_lt_mul_of_pos_left ht.2 hp
+          linarith
+        have hn : (0 : ℝ) ≤ ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ := norm_nonneg _
+        have h7 : (2 : ℝ) / ‖(constC0 : ℂ)‖ *
+            (‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ * ‖L3mean N t‖)
+            = ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ *
+              ((2 : ℝ) / ‖(constC0 : ℂ)‖ * ‖L3mean N t‖) := by rw [mul_left_comm]
+        have h8 : ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ * 1 ≤
+            ‖(1 : ℂ) / ((t : ℂ) * Complex.log (1 / (t : ℂ)))‖ *
+              ((2 : ℝ) / ‖(constC0 : ℂ)‖ * ‖L3mean N t‖) :=
+          mul_le_mul_of_nonneg_left hL hn
+        rw [mul_one] at h8
+        have hE : ‖(1 : ℝ) / (t * Real.log (1 / t))‖ ≤
+            (2 : ℝ) / ‖(constC0 : ℂ)‖ *
+              ‖(1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t‖ := by
+          rw [h2, h3, h7]
+          exact h8
+        have hF : ∀ x : ℝ, (4 : ℝ) / ‖(constC0 : ℂ)‖ * x =
+            (2 : ℝ) * ((2 : ℝ) / ‖(constC0 : ℂ)‖ * x) := by
+          intro x
+          field_simp
+          ring
+        refine le_trans (norm_sub_inv_le_two_norm_segmentInvLog ht.1.1 ht.1.2) ?_
+        rw [hF]
+        exact mul_le_mul_of_nonneg_left hE (by norm_num : (0 : ℝ) ≤ 2))
+  exact not_intervalIntegrable_of_sub_inv_isBigO_punctured hbig hne Set.right_mem_uIcc h
 end
