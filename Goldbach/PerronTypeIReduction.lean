@@ -8687,4 +8687,139 @@ theorem Vmin_31_perron_of_errorPaperVert (hE : centeredErrorPaperVert_o) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
       atTop (nhds 0) :=
   Vmin_31_of_centeredPerronPhi_R1 (centeredPerronPhi_R1_o_of_errorPaperVert hE)
+/-! **§2abd: the single remaining Perron obligation IS the paper's own single integral.**
+
+§2abc isolated the gap as the *difference* of two normalised vertical integrals, `(D31 N s)·Φ N s` minus
+`(tildeD31 N s)·Φ N s` (where `Φ = centeredResiduePhiExt N`).  Goldbach.txt Appendix B writes it as ONE integral
+of `(D31 − tildeD31) · Φ`, and here that rewriting is legitimate: `D31 N · Φ N` is continuous along every vertical
+(`differentiable_D31`, hence integrable with no hypothesis at all), while `tildeD31 N · Φ N` is integrable along the
+paper vertical by `centeredTildeD31_phi_edge_integrable` under §2abb's rectangle side conditions.  `vertSeg_neg` and
+`vertSeg_sub` supply the linearity of the truncated contour integral that turns the difference into the single
+integral.
+
+`centeredPerronErrorPaper_eq_single` identifies the two shapes for every `N` satisfying those side conditions; its
+own dependency set is the three base axioms only - **no literature axiom enters this identification**, so the
+reshaping is pure contour bookkeeping.  `Vmin_31_perron_of_errorPaperVert_single` then derives the conclusion of
+`Vmin_31_perron_axiom` from the paper-shaped obligation `centeredErrorPaperVertSingle_o` (inheriting only
+`pnt_effective`, which §2abc's model-side estimates already carry).
+
+What is *not* done: `centeredErrorPaperVertSingle_o` itself is still unproven - that is where the `L`-function
+bound has to enter - and `Vmin_31_perron_axiom` and the other six axioms are left verbatim. -/
+/-- The vertical segment map `t ↦ a + t·I` is continuous. -/
+lemma continuous_verticalSeg_map (a : ℝ) : Continuous (fun t : ℝ => (a : ℂ) + t * I) :=
+  continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
+
+/-- `vertSeg` commutes with negation (no integrability needed: the Bochner integral of a
+non-integrable function is `0` on both sides). -/
+lemma vertSeg_neg (f : ℂ → ℂ) (a T : ℝ) :
+    vertSeg (fun s => -f s) a T = -vertSeg f a T := by
+  simp only [vertSeg]
+  rw [intervalIntegral.integral_neg, smul_neg]
+
+/-- `vertSeg` commutes with subtraction, given integrability of both sides. -/
+lemma vertSeg_sub (f g : ℂ → ℂ) (a T : ℝ)
+    (hf : IntervalIntegrable (fun t : ℝ => f ((a : ℂ) + t * I)) volume (-T) T)
+    (hg : IntervalIntegrable (fun t : ℝ => g ((a : ℂ) + t * I)) volume (-T) T) :
+    vertSeg (fun s => f s - g s) a T = vertSeg f a T - vertSeg g a T := by
+  have h := vertSeg_add f (fun s => -g s) a T hf hg.neg
+  rw [vertSeg_neg g a T] at h
+  have heq : (fun s : ℂ => f s - g s) = (fun s : ℂ => f s + -g s) := by
+    ext s
+    rw [sub_eq_add_neg]
+  rw [heq, h, sub_eq_add_neg]
+
+/-- The `D31 · Φ` integrand is continuous along every vertical, so integrable there. -/
+lemma d31_phi_vert_integrable (N : ℕ) (f : ℂ → ℂ) (hf : Continuous f) (a T : ℝ) :
+    IntervalIntegrable
+      (fun t : ℝ => f ((a : ℂ) + t * I) * centeredResiduePhiExt N ((a : ℂ) + t * I)) volume (-T) T :=
+  ((hf.mul (differentiable_centeredResiduePhiExt N).continuous).comp
+    (continuous_verticalSeg_map a)).intervalIntegrable (-T) T
+
+/-- The `tildeD31 · Φ` integrand is integrable along the paper vertical, under the rectangle side
+conditions (this is the third conjunct of `centeredTildeD31_phi_edge_integrable`). -/
+lemma tilde_phi_paperVert_integrable (N : ℕ) (b T : ℝ)
+    (h2 : (0 : ℝ) < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : (0 : ℝ) < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, (0 : ℝ) < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      (0 : ℝ) < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T) :
+    IntervalIntegrable
+      (fun t : ℝ => tildeD31 N ((b : ℂ) + t * I) * centeredResiduePhiExt N ((b : ℂ) + t * I))
+      volume (-T) T :=
+  (centeredTildeD31_phi_edge_integrable (a := (0 : ℝ)) (b := b) (T := T) N
+    h2 h1 hρ h1ρ).2.2.1
+
+/-- **§2abd**: the paper's single-integral form of the vertical error term. -/
+noncomputable def centeredPerronErrorPaperSingle (N : ℕ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    vertSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
+
+/-- **§2abd gap statement**, exactly as the paper writes it. -/
+noncomputable def centeredErrorPaperVertSingle_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖centeredPerronErrorPaperSingle N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2abd**: on the paper vertical, §2abc's difference of integrals *is* the paper's single
+integral.  Both integrands are integrable there: `D31` unconditionally, `tildeD31` from the
+rectangle side conditions. -/
+theorem centeredPerronErrorPaper_eq_single (N : ℕ)
+    (h2 : (0 : ℝ) < (2 : ℂ).re ∧ (2 : ℂ).re < 2 + perronEps N / 2 ∧
+      -((N : ℝ) ^ (4 + perronEps N)) < (2 : ℂ).im ∧
+      (2 : ℂ).im < (N : ℝ) ^ (4 + perronEps N))
+    (h1 : (0 : ℝ) < (1 : ℂ).re ∧ (1 : ℂ).re < 2 + perronEps N / 2 ∧
+      -((N : ℝ) ^ (4 + perronEps N)) < (1 : ℂ).im ∧
+      (1 : ℂ).im < (N : ℝ) ^ (4 + perronEps N))
+    (hρ : ∀ ρ ∈ zetaZeros, (0 : ℝ) < ρ.re ∧ ρ.re < 2 + perronEps N / 2 ∧
+      -((N : ℝ) ^ (4 + perronEps N)) < ρ.im ∧ ρ.im < (N : ℝ) ^ (4 + perronEps N))
+    (h1ρ : ∀ ρ ∈ zetaZeros, (0 : ℝ) < (1 + ρ).re ∧ (1 + ρ).re < 2 + perronEps N / 2 ∧
+      -((N : ℝ) ^ (4 + perronEps N)) < (1 + ρ).im ∧
+      (1 + ρ).im < (N : ℝ) ^ (4 + perronEps N)) :
+    centeredPerronErrorPaper N = centeredPerronErrorPaperSingle N := by
+  have hd : IntervalIntegrable
+      (fun t : ℝ => (fun s => D31 N s * centeredResiduePhiExt N s)
+        ((2 + perronEps N / 2 : ℝ) + t * I))
+      volume (-((N : ℝ) ^ (4 + perronEps N))) ((N : ℝ) ^ (4 + perronEps N)) :=
+    d31_phi_vert_integrable N (fun s => D31 N s) ((differentiable_D31 N).continuous) _ _
+  have ht : IntervalIntegrable
+      (fun t : ℝ => (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        ((2 + perronEps N / 2 : ℝ) + t * I))
+      volume (-((N : ℝ) ^ (4 + perronEps N))) ((N : ℝ) ^ (4 + perronEps N)) :=
+    tilde_phi_paperVert_integrable N _ _ h2 h1 hρ h1ρ
+  unfold centeredPerronErrorPaper centeredPerronErrorPaperSingle
+  rw [← mul_sub, ← vertSeg_sub _ _ _ _ hd ht]
+  have hfun : (fun s : ℂ => D31 N s * centeredResiduePhiExt N s
+      - tildeD31 N s * centeredResiduePhiExt N s)
+      = (fun s : ℂ => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s) := by
+    ext s
+    rw [← sub_mul]
+  rw [hfun]
+
+/-- The two shapes of the obligation agree for all large `N`. -/
+theorem centeredErrorPaperVert_o_eq_eventually :
+    (fun N : ℕ => ‖centeredPerronErrorPaper N‖ / ((N : ℝ) / logN N))
+      =ᶠ[atTop] fun N : ℕ => ‖centeredPerronErrorPaperSingle N‖ / ((N : ℝ) / logN N) := by
+  filter_upwards [paper_contour_conditions_eventually] with N hc
+  rcases hc with ⟨h2, h1, hρ, h1ρ⟩
+  rw [centeredPerronErrorPaper_eq_single N h2 h1 hρ h1ρ]
+
+/-- The paper-shaped obligation implies §2abc's obligation. -/
+theorem centeredErrorPaperVert_o_of_single (hS : centeredErrorPaperVertSingle_o) :
+    centeredErrorPaperVert_o := by
+  unfold centeredErrorPaperVert_o centeredErrorPaperVertSingle_o at *
+  exact hS.congr' centeredErrorPaperVert_o_eq_eventually.symm
+
+/-- §2abc's obligation implies the paper-shaped one. -/
+theorem centeredErrorPaperVertSingle_o_of (hE : centeredErrorPaperVert_o) :
+    centeredErrorPaperVertSingle_o := by
+  unfold centeredErrorPaperVert_o centeredErrorPaperVertSingle_o at *
+  exact hE.congr' centeredErrorPaperVert_o_eq_eventually
+
+/-- **§2abd**: the paper's own single-integral obligation implies the conclusion of
+`Vmin_31_perron_axiom`. -/
+theorem Vmin_31_perron_of_errorPaperVert_single (hS : centeredErrorPaperVertSingle_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_errorPaperVert (centeredErrorPaperVert_o_of_single hS)
+
 end Goldbach.TypeIReduction
