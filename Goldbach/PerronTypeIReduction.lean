@@ -12265,4 +12265,197 @@ theorem paperHorizModel_o : perronModelPaperHoriz_o :=
 /-- **Gap B now hangs on the difference half alone.** -/
 theorem centeredPaperHoriz_o_of_diff_o (hd : perronDiffPaperHoriz_o) : centeredPaperHoriz_o :=
   centeredPaperHoriz_o_of_model_and_diff_o paperHorizModel_o hd
+
+/-! **§2gg7: the remaining half of gap B, as one pointwise sup on the discrepancy.**
+
+§2gg6 discharged the model half of §2gg4's split.  This section puts the discrepancy half,
+`perronDiffPaperHoriz_o`, into the shape the arithmetic input has to arrive in: a single sequence
+`E N` that bounds `(D31 N s - tildeD31 N s) * centeredResiduePhiExt N s` *pointwise* on the two
+horizontal sides of the paper rectangle, and is `o (N / logN N)`.  Two facts are delivered:
+
+* `paperHorizDiff_side_of_D31_le` — the weight can be stripped: a bound for the discrepancy alone
+  costs exactly the strip factor `4 * (4N) ^ 2 * ∑ |κ N k|` of
+  `centeredResiduePhiExt_norm_le_strip`, which is the form §2gg's `h2` hypothesis and the form
+  every repository estimate on `D31 - tildeD31` comes in;
+* `centeredPaperHoriz_o_of_diff_sup` — that sup, plus `o (N / logN N)`, closes all of gap B,
+  because §2gg6 already provides the model half.
+
+The length factor `|perronEps N / 2 - 1|` of the sides is carried explicitly
+(`paperHoriz_len_le_one`) so that no `perronEps N < 2` information is needed in the segment bound
+itself.  No axiom is discharged here: `paperHorizDiff_sup` is a new sufficient condition. -/
+
+/-- **§2gg7: the pointwise side form of the half of gap B that is left.**  `paperHorizModel_o`
+proved the model side; what remains is the discrepancy `(D31 - tildeD31) * Phi`.  This names the
+*pointwise* obligation on the two paper heights (the shape Appendix B.3 argues about) and proves it
+suffices, reusing §2ee2's sign-free segment machinery. -/
+def paperHorizDiff_side (N : ℕ) (E : ℝ) : Prop :=
+  ∀ (h : ℝ), h = paperHorizHeight N ∨ h = -(paperHorizHeight N) →
+    ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+      ‖(D31 N (x + h * I) - tildeD31 N (x + h * I)) * centeredResiduePhiExt N (x + h * I)‖ ≤ E
+
+/-- One comparison sequence bounds the discrepancy integrand on both paper sides, at every index. -/
+def paperHorizDiff_sup (E : ℕ → ℝ) : Prop := ∀ N : ℕ, paperHorizDiff_side N (E N)
+
+/-- The comparison sequence for the discrepancy half, `‖(2πi)⁻¹‖ · 2 |E N| · |length|`. -/
+noncomputable def paperHorizDiffEstimate (E : ℕ → ℝ) (N : ℕ) : ℝ :=
+  ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N| * |perronEps N / 2 - 1|)
+
+/-- The remaining obligation, stated as an asymptotic: the discrepancy side sup is
+`o (N / logN N)`. -/
+noncomputable def perronDiffPaperHoriz_sup_o (E : ℕ → ℝ) : Prop :=
+  Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N|)
+    / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+lemma paperHorizDiffEstimate_nonneg (E : ℕ → ℝ) (N : ℕ) :
+    0 ≤ paperHorizDiffEstimate E N := by
+  unfold paperHorizDiffEstimate
+  exact mul_nonneg (norm_nonneg _)
+    (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (abs_nonneg _)) (abs_nonneg _))
+
+/-- The paper rectangle's horizontal length is `≤ 1` as soon as `0 ≤ perronEps N ≤ 2`, which is the
+eventually-true range (`eventually_perronEps_pos`, `eventually_perronEps_lt_one`). -/
+theorem paperHoriz_len_le_one (N : ℕ) (h0 : 0 ≤ perronEps N) (h2 : perronEps N ≤ 2) :
+    |perronEps N / 2 - 1| ≤ (1 : ℝ) :=
+  abs_le.mpr ⟨by linarith, by linarith⟩
+
+/-- The length factor is harmless: the estimate without it dominates the one with it. -/
+theorem paperHorizDiffEstimate_le (E : ℕ → ℝ) (N : ℕ) (h0 : 0 ≤ perronEps N) (h2 : perronEps N ≤ 2) :
+    paperHorizDiffEstimate E N
+      ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N|) := by
+  have hlen := paperHoriz_len_le_one N h0 h2
+  have hK0 : (0 : ℝ) ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N|) :=
+    mul_nonneg (norm_nonneg _) (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (abs_nonneg _))
+  have h1 : paperHorizDiffEstimate E N
+      = ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N|) * |perronEps N / 2 - 1| := by
+    unfold paperHorizDiffEstimate
+    ring
+  rw [h1]
+  exact (mul_le_mul_of_nonneg_left hlen hK0).trans (le_of_eq (mul_one _))
+
+/-- **The discrepancy pair is bounded by the side sup.**  Both sides have length
+`|perronEps N / 2 - 1|` (§2ee2's sign-free segment bound), and the two segments are added after the
+`norm_sub_le` step. -/
+theorem paperHorizDiffEstimate_bound (N : ℕ) {E : ℕ → ℝ}
+    (hE : paperHorizDiff_side N (E N)) :
+    ‖paperHorizPairDiff N (paperHorizHeight N) (-(paperHorizHeight N))‖
+      ≤ paperHorizDiffEstimate E N := by
+  have h1 : ‖horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (paperHorizHeight N) 3 (2 + perronEps N / 2)‖ ≤ |E N| * |perronEps N / 2 - 1| := by
+    have hsup := norm_horizSeg_le_of_forall_Icc
+      (f := fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (h := paperHorizHeight N) (a := (3 : ℝ)) (b := 2 + perronEps N / 2) (C := |E N|)
+      (fun x hx => (hE (paperHorizHeight N) (Or.inl rfl) x hx).trans (le_abs_self (E N)))
+    rw [paperHoriz_len N] at hsup
+    exact hsup
+  have h2 : ‖horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (-(paperHorizHeight N)) 3 (2 + perronEps N / 2)‖ ≤ |E N| * |perronEps N / 2 - 1| := by
+    have hsup := norm_horizSeg_le_of_forall_Icc
+      (f := fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (h := -(paperHorizHeight N)) (a := (3 : ℝ)) (b := 2 + perronEps N / 2) (C := |E N|)
+      (fun x hx => (hE (-(paperHorizHeight N)) (Or.inr rfl) x hx).trans (le_abs_self (E N)))
+    rw [paperHoriz_len N] at hsup
+    exact hsup
+  have hdef : paperHorizDiffEstimate E N
+      = ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * (|E N| * |perronEps N / 2 - 1|)) := by
+    unfold paperHorizDiffEstimate
+    ring
+  rw [hdef]
+  show ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+        (horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+            (paperHorizHeight N) 3 (2 + perronEps N / 2)
+          - horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+            (-(paperHorizHeight N)) 3 (2 + perronEps N / 2))‖
+      ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * (|E N| * |perronEps N / 2 - 1|))
+  calc ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+          (horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+              (paperHorizHeight N) 3 (2 + perronEps N / 2)
+            - horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+              (-(paperHorizHeight N)) 3 (2 + perronEps N / 2))‖
+      ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          (‖horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+              (paperHorizHeight N) 3 (2 + perronEps N / 2)‖
+            + ‖horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+              (-(paperHorizHeight N)) 3 (2 + perronEps N / 2)‖) :=
+          (norm_mul_le _ _).trans
+            (mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _))
+    _ ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          (|E N| * |perronEps N / 2 - 1| + |E N| * |perronEps N / 2 - 1|) :=
+          mul_le_mul_of_nonneg_left (add_le_add h1 h2) (norm_nonneg _)
+    _ = ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * (|E N| * |perronEps N / 2 - 1|)) := by ring
+
+/-- **The sup obligation is `o (N / logN N)` ⟹ the discrepancy half of gap B.** -/
+theorem perronDiffPaperHoriz_o_of_sup {E : ℕ → ℝ}
+    (hE : ∀ᶠ N : ℕ in atTop, paperHorizDiff_side N (E N))
+    (hasy : perronDiffPaperHoriz_sup_o E)
+    (heps : ∀ᶠ N : ℕ in atTop, 0 ≤ perronEps N ∧ perronEps N ≤ 2) : perronDiffPaperHoriz_o := by
+  classical
+  have hest : Tendsto (fun N : ℕ => paperHorizDiffEstimate E N / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hasy ?_ ?_
+    · exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+        div_nonneg (paperHorizDiffEstimate_nonneg E N) (centeredPaperHoriz_den_nonneg N)⟩
+    · filter_upwards [heps] with N hN
+      refine div_le_div_of_nonneg_right
+        (paperHorizDiffEstimate_le E N hN.1 hN.2) (centeredPaperHoriz_den_nonneg N)
+  unfold perronDiffPaperHoriz_o
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hest ?_ ?_
+  · exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+      div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
+  · filter_upwards [hE] with N hN
+    exact div_le_div_of_nonneg_right (paperHorizDiffEstimate_bound N hN)
+      (centeredPaperHoriz_den_nonneg N)
+
+/-- **Gap B, closed by a pointwise sup on the discrepancy alone.**  Composing with the model half
+`paperHorizModel_o` this is the whole of `centeredPaperHoriz_o`: one sequence, bounded pointwise on
+the two paper heights and `o (N / logN N)`, finishes the horizontal sides. -/
+theorem centeredPaperHoriz_o_of_diff_sup {E : ℕ → ℝ}
+    (hE : paperHorizDiff_sup E) (hasy : perronDiffPaperHoriz_sup_o E) : centeredPaperHoriz_o :=
+  centeredPaperHoriz_o_of_diff_o
+    (perronDiffPaperHoriz_o_of_sup (Filter.eventually_atTop.mpr ⟨0, fun N _ => hE N⟩) hasy
+      (by
+        filter_upwards [eventually_perronEps_pos, eventually_perronEps_lt_one] with N h1 h2
+        exact ⟨h1.le, by linarith⟩))
+
+/-- **The side sup with the weight stripped off.**  A bound on the *discrepancy alone*
+`‖D31 N s - tildeD31 N s‖ ≤ D` along the two paper heights gives the side sup at the price of the
+strip bound for `Φ` (`centeredResiduePhiExt_norm_le_strip`, at `b = 3`), i.e. the polynomial factor
+`4 · (4N) ^ 2 · ∑ |κ N k|`.  This is the shape the arithmetic input comes in: `§2gg`'s
+`centeredPaperHoriz_side_decay_of_model_and_diff` hypothesis `h2` bounds the discrepancy alone too. -/
+theorem paperHorizDiff_side_of_D31_le (N : ℕ) (D : ℝ) (hN : (2 : ℕ) ≤ N)
+    (heps : perronEps N ≤ 2)
+    (hD : ∀ (h : ℝ), h = paperHorizHeight N ∨ h = -(paperHorizHeight N) →
+        ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+          ‖D31 N (x + h * I) - tildeD31 N (x + h * I)‖ ≤ D) :
+    paperHorizDiff_side N
+      (D * (4 * (4 * (N : ℝ)) ^ ((3 : ℝ) - 1)
+        * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)) := by
+  set PhiB : ℝ := 4 * (4 * (N : ℝ)) ^ ((3 : ℝ) - 1)
+    * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| with hPhiB
+  have hPhiB0 : (0 : ℝ) ≤ PhiB := by
+    rw [hPhiB]
+    refine mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4)
+      (Real.rpow_nonneg (by positivity) _)) ?_
+    exact Finset.sum_nonneg fun _ _ => abs_nonneg _
+  intro h hh x hx
+  have hx3 : x ≤ (3 : ℝ) := by
+    have h' : x ∈ Set.Icc (min (3 : ℝ) (2 + perronEps N / 2))
+        (max (3 : ℝ) (2 + perronEps N / 2)) := hx
+    have hmax : max (3 : ℝ) (2 + perronEps N / 2) = (3 : ℝ) :=
+      max_eq_left (by linarith)
+    rw [hmax] at h'
+    exact h'.2
+  have hre : ((x : ℂ) + h * I).re = x := by simp
+  have hphi : ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ PhiB := by
+    rw [hPhiB]
+    exact centeredResiduePhiExt_norm_le_strip N hN _ (3 : ℝ) (by norm_num)
+      (by rw [hre]; exact hx3)
+  have hD0 : (0 : ℝ) ≤ D := (norm_nonneg _).trans (hD h hh x hx)
+  show ‖(D31 N ((x : ℂ) + h * I) - tildeD31 N ((x : ℂ) + h * I))
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ D * PhiB
+  have h1 : ‖D31 N ((x : ℂ) + h * I) - tildeD31 N ((x : ℂ) + h * I)‖
+      * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ D * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ :=
+    mul_le_mul_of_nonneg_right (hD h hh x hx) (norm_nonneg _)
+  have h2 : D * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ D * PhiB :=
+    mul_le_mul_of_nonneg_left hphi hD0
+  exact (norm_mul_le _ _).trans (h1.trans h2)
 end Goldbach.TypeIReduction
