@@ -3151,3 +3151,78 @@ perronConvCentered N - perronConvRight N
 PerronTypeIReduction.lean:16,17，`pnt_effective` Literature.lean:206，`siegel_walfisz` Literature.lean:228，
 `vinogradov_korobov_L_bound` Chapter9a_VKUniform.lean:47）；`lake build` → 8801 jobs；仓库 `sorry`
 计数 0；未 push；未跟踪仍为约定的 4 个文件。
+
+---
+
+## §2aat（2026-12-07）把 §2aas 的两条具名缺口再下沉一层：从"线段"到"被积函数的 L¹ 范数"
+
+论文 §19.5 的围道移动只给**线段**上的估计，而 Vinogradov–Korobov / 零点自由区的所有输入都是**逐点**
+（或 `L^p` 均值）形式的。本节把 §2aas 的两条缺口 `genuineHSeg_o`、`modelLineReplace_o` 归约到这一层，
+使得后续任何解析估计都能直接接上。文件：`Goldbach/PerronTypeIReduction.lean`（现 7057 行），
+章节说明块在 6868 行 `/-! **§2aat …`。
+
+| 行号 | 新名字 | 作用 |
+|---|---|---|
+| 6886 | `continuous_line` | 竖线 `t ↦ c + t·I` 连续 |
+| 6889 | `line_ne_zero` | `Re = c ≠ 0` 的竖线避开原点 |
+| 6897 | `continuous_d31PerronIntegrand_line` | 真实被积函数沿竖线连续（`D31` 全纯 × `perronNum` 连续 ÷ `s`） |
+| 6907 | `continuous_hline` | 横线 `t ↦ t + h·I` 连续 |
+| 6910 | `hline_ne_zero` | `Im = h ≠ 0` 的横线避开原点 |
+| 6918 | `continuous_d31PerronIntegrand_hline` | 真实被积函数沿横线连续 |
+| 6929 | `norm_vertSegAsym_sub3_line_le` | 同一条竖线上三条线段相减 `≤ ∫ ‖三个被积函数之差‖` |
+| 6958 | `norm_horizSeg_line_le` | 水平线段 `≤ ∫ ‖f‖` |
+| 6968 / 6977 | `vlineL1Gap` / `vlineL1Gap_o` | **新缺口 A**（L¹ 形） |
+| 6982 / 6986 / 6993 | `genuineHSegL1Term` / `genuineHSegL1Sum` / `genuineHSegL1_o` | **新缺口 B**（L¹ 形） |
+| 6997 | `modelLineReplace_o_of_vlineL1` | 缺口 A ⇒ `modelLineReplace_o` |
+| 7020 | `genuineHSeg_o_of_L1` | 缺口 B ⇒ `genuineHSeg_o` |
+| 7054 | `d31ModelDiff_o_of_L1_gaps` | 两条 L¹ 缺口 ⇒ `d31ModelDiff_o` |
+
+证明骨架只用现成机器：`intervalIntegral.norm_integral_le_of_norm_le` + `integral_sub` +
+`Continuous.intervalIntegrable` + `norm_smul`/`Complex.norm_I`（把 `vertSegAsym` 里的 `I •` 提出去），
+以及 `squeeze_zero_norm'` 夹逼；连续性由 `differentiable_D31`、`continuous_perronNum`、
+`continuous_tildeD31_line (perronC_gt_two N hN)`、`continuous_residuePhi_line` 提供。线段端点次序
+`perronC N ≤ 3` 只在 `filter_upwards` 内成立（用的是 eventually 版 `perronC_le_three_eventually`，
+PerronD31:6499；仓库里没有逐点版）。
+
+**外部模块复验**（`Check.lean` 只 import 编译产物）：
+
+```
+'...norm_vertSegAsym_sub3_line_le'        depends on axioms: [propext, choice, Quot.sound]
+'...norm_horizSeg_line_le'                depends on axioms: [propext, choice, Quot.sound]
+'...continuous_d31PerronIntegrand_line'   depends on axioms: [propext, choice, Quot.sound]
+'...continuous_d31PerronIntegrand_hline'  depends on axioms: [propext, choice, Quot.sound]
+'...modelLineReplace_o_of_vlineL1'        depends on axioms: [propext, choice, Quot.sound]
+'...genuineHSeg_o_of_L1'                  depends on axioms: [propext, choice, Quot.sound]
+'...d31ModelDiff_o_of_L1_gaps'            depends on axioms: [propext, choice, Quot.sound]
+```
+即这一节的归约**不含 `sorryAx`、不含任何数学公理**。
+
+**未证明的东西（如实记录）。** `vlineL1Gap_o` 与 `genuineHSegL1_o` 仍然只是 Prop，没有证明；
+而且本节顺带确认了它们**不可能**由仓库现有的粗逐点界推出：
+
+- `D31_norm_le_of_two_le_re`（PerronCenteredContour.lean:1625）在 `2 < N`、`2 ≤ s.re` 时给
+  `‖D31 N s‖ ≤ 64 · logN N ^ 4`，**与 `s.im` 完全无关**；
+- `norm_perronNum_eq_rpow`（PTIR:5051）给 `‖perronNum x s‖ = x ^ s.re`（`x > 0`），
+  即虚部方向**没有任何衰减**；
+- 于是水平线段用逐点界最多得 `O(N² · logN³)` 级（长度 `3 − perronC N ≤ 1`、`1/‖s‖ ≈ 1/(N logN)`），
+  比目标 `o(N / logN)` 差约 `N · log⁴N` 倍。
+
+结论：`genuineHSegL1_o` 的正路是 `σ` 方向的**振荡抵消**（nonstationous phase / 相位 `x^{iτ}` 的积分
+抵消），不是逐点模长；这与 §2aan、§2qq 记录的失败同源。`vlineL1Gap_o` 的正路是零点自由区 +
+Vinogradov–Korobov + 留数：仓库里目前**不存在** `‖tildeD31 N s‖` 的逐点界（PTIR:5146、5195 明确把它
+列为缺失的解析内容），`D31` 与 `tildeD31` 的比较至今全是围道积分恒等式（PerronD31:1279、3228、6330、
+6440、7140），唯一带小性的 `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`（PerronD31:7056）是
+**线段级**结论且其假设 `hZ`（零点落在开临界带内）由定理 `zeta_zeros_critical_strip`
+（Chapter19_ZeroResidual.lean:582）兑现；`vinogradov_korobov_L_bound`、`pnt_effective` 至今没有被任何
+D31↔tildeD31 比较引理使用过。
+
+**两条 Lean 层面的坑（供后续复用）。** (1) 一个 doc comment `/-- … -/` 后面紧跟另一个 doc comment 再接
+声明会报 `unexpected token '/--'; expected 'lemma'`——章节级说明必须写成 `/-! … -/`。(2)
+`∫ x in a..b, A + ∫ x in a..b, B` 会被解析成**一个**积分（第二个积分被吸进第一个被积函数），多段积分相加
+必须逐段加括号；把带高度参数的被积函数抽成 `genuineHSegL1Term N M h` 这类辅助定义，可让 `exact` 层面的
+coercion 展示差异（`↑(a*b)` 与 `↑a*↑b`）自然消失。
+
+**未动的东西。** 9 条 `axiom` 声明原样保留（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、
+`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz`、
+`vinogradov_korobov_L_bound` 等）；`lake build` → 8801 jobs 成功；仓库 tactic 级 `sorry` 计数 0；
+未 push；未跟踪仍为约定的 4 个文件。
