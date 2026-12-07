@@ -12687,4 +12687,53 @@ theorem centeredPaperHoriz_o_of_diff_crude_sup {D : ℕ → ℝ}
   centeredPaperHoriz_o_of_diff_o
     (perronDiffPaperHoriz_o_of_crude_sup
       (Filter.eventually_atTop.mpr ⟨0, fun N _ => hD N⟩) hasy)
+
+/-
+**§2gg9: the first gap-B input, `‖D31 N s‖` on the paper strip, is elementary.**  `D31` is a
+finite double sum over `(Icc 1 N).product (Icc 1 N)` (`Chapter16_LaplaceMellin.lean:71`) and its kernel
+factor satisfies `‖(m : ℂ) ^ (-s)‖ = m ^ (-s.re) ≤ 1` whenever `0 ≤ s.re` and `m ≥ 2` — so the whole
+right half-plane is covered by a bound that uses no growth estimate, no zero-free region, and no axiom.
+This is Appendix B.3's `∑_n |a_n| n^{-c}` input in the shape §2gg8's `paperHorizDiff_crude_side`
+consumes; only `tildeD31`'s ansatz size and the decay asymptotic remain.
+-/
+
+/-- **§2gg9 (1a): `D31` is a finite double sum whose kernel factor is `≤ 1` on the paper strip.**
+`D31 N s = ∑ p ∈ (Icc 1 N).product (Icc 1 N), (Λ₃ N p.1) * rhoWeight N p.2 * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)`
+(`Chapter16_LaplaceMellin.lean:71`), and `p.1 + p.2 ≥ 2` with `0 ≤ s.re` gives
+`‖(m : ℂ) ^ (-s)‖ = m ^ (-s.re) ≤ m ^ 0 = 1`.  So `‖D31 N s‖` is bounded by the sum of the two
+coefficient moduli uniformly along the whole right half-plane — this is Appendix B.3's
+`∑_n |a_n| n^{-c}` input, and unlike every earlier `D31` bound it uses no growth hypothesis, no zero
+location, and no axiom. -/
+theorem D31_norm_le_sum_pairAbs (N : ℕ) {s : ℂ} (hsre : (0 : ℝ) ≤ s.re) :
+    ‖D31 N s‖ ≤ ∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+      ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖ := by
+  classical
+  have hpow : ∀ m : ℕ, 2 ≤ m → ‖((m : ℕ) : ℂ) ^ (-s)‖ ≤ (1 : ℝ) := by
+    intro m hm
+    have h2 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast (by linarith : (1 : ℕ) ≤ m)
+    have hz : (-s.re : ℝ) ≤ 0 := by linarith
+    calc ‖((m : ℕ) : ℂ) ^ (-s)‖ = (m : ℝ) ^ (-s.re) :=
+        Complex.norm_cpow_eq_rpow_re_of_pos (by positivity : (0 : ℝ) < (m : ℝ)) _
+      _ ≤ (m : ℝ) ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le h2 hz
+      _ = 1 := Real.rpow_zero _
+  have hterm : ∀ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+      ‖(vaughanLambda3 N p.1 : ℂ) * (rhoWeight N p.2 : ℂ) * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)‖
+        ≤ ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖ := by
+    intro p hp
+    have hm : 2 ≤ p.1 + p.2 := by
+      have := Finset.mem_product.mp hp
+      exact Nat.add_le_add (Finset.mem_Icc.mp this.1).1 (Finset.mem_Icc.mp this.2).1
+    have h1 : ‖(vaughanLambda3 N p.1 : ℂ) * (rhoWeight N p.2 : ℂ)
+        * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)‖
+      ≤ ‖(vaughanLambda3 N p.1 : ℂ) * (rhoWeight N p.2 : ℂ)‖
+          * ‖((p.1 + p.2 : ℕ) : ℂ) ^ (-s)‖ := norm_mul_le _ _
+    have h2 : ‖(vaughanLambda3 N p.1 : ℂ) * (rhoWeight N p.2 : ℂ)‖
+        * ‖((p.1 + p.2 : ℕ) : ℂ) ^ (-s)‖
+        ≤ ‖(vaughanLambda3 N p.1 : ℂ) * (rhoWeight N p.2 : ℂ)‖ * 1 :=
+        mul_le_mul_of_nonneg_left (hpow _ hm) (norm_nonneg _)
+    have h3 : ‖(vaughanLambda3 N p.1 : ℂ) * (rhoWeight N p.2 : ℂ)‖ * 1
+        = ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖ := by
+      rw [mul_one, norm_mul]
+    exact h1.trans (h2.trans (le_of_eq h3))
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum hterm)
 end Goldbach.TypeIReduction
