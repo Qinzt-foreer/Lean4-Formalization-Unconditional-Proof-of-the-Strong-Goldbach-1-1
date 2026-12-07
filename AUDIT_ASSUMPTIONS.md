@@ -7386,3 +7386,81 @@ Next:
   `perronNum` differences — arithmetic/derivative input, not contour machinery.
 - §2abt's `constC0 = 0` still needs routing to `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
 - Appendix B.1 in the infinite-series form (`N → ∞`).
+
+
+## §2ff — the horizontal sides vanish at infinite height, so the Perron line integral forgets its abscissa (`Goldbach/PerronContour.lean:3942–4063`)
+
+Paper reference: Appendix B.1's "standard form" and its proof framework (`Goldbach.txt:3657`–`3661`),
+read together with B.3's truncated rectangle (`Goldbach.txt:3669`–`3673`).  Delivered on top of §2dd's
+`perronHoriz_norm_le_max`:
+
+| name | line | content |
+| --- | --- | --- |
+| `tendsto_const_div_atTop_zero` | 3964 | `K / h → 0` along `atTop` (the only filter fact the section needs) |
+| `perronHoriz_norm_le_div` | 3968 | §2dd's bound without the absolute value, eventually: `‖perronHoriz y h a b‖ ≤ (b − a)/h · max (y^a) (y^b)` |
+| `perronHoriz_neg_norm_le_div` | 3975 | same for the side at height `-h` (`abs_neg`) |
+| `tendsto_perronHoriz_norm_aux` | 3981 | squeeze: `‖perronHoriz y h a b‖ → 0` |
+| `tendsto_perronHoriz_neg_norm_aux` | 3991 | same for `-h` |
+| `tendsto_perronHoriz` | 4003 | **the upper side vanishes** |
+| `tendsto_perronHoriz_neg` | 4008 | **the lower side vanishes** |
+| `perronVert_shift_tendsto_zero` | 4016 | **B.1's abscissa-independence**: `perronVert y b T − perronVert y a T → 0` for `0 < a ≤ b` |
+| `tendsto_perronDirichletHoriz` | 4024 | summed version: `perronDirichletHoriz M N A h a b → 0` |
+| `perronDirichletVert_shift_tendsto_zero` | 4041 | summed abscissa-independence for a Dirichlet polynomial |
+
+Findings:
+
+1. **B.1's integral is a principal value, and the formalisation must say so.**  `‖perronKernel y (c + it)‖
+   = y^c / |c + it| ~ y^c / |t|` is *not* integrable on `ℝ`, so `∫ t : ℝ, perronKernel y (c + t·I)` does not
+   exist as a Bochner integral and the honest B.1 statement is `Tendsto (fun T => perronVert y c T) atTop`
+   (symmetric truncation) — which is also exactly the shape B.3's error term is written against.  This
+   section therefore ends in `Tendsto … (nhds 0)` statements about differences, not in an existence claim
+   for an infinite integral.
+2. **The vanishing is a property of the §2dd bound, not of §2cc's.**  §2cc's near-endpoint estimate has the
+   paper's `min(1, 1/(T|log y|))` shape; §2dd's `(b − a)/|h| · max(y^a)(y^b)` is the one that is uniform in
+   `y` and therefore summable against `A n`.  Both directions of the limit argument need the *uniform* form,
+   which is why §2ff is built on §2dd rather than on §2cc.
+3. **No axiom moved.**  These are limit statements about the kernel and about a Dirichlet polynomial; they
+   do not touch `Vmin_31_perron_axiom`, which stays at `Chapter19_ZeroResidual.lean:644`.
+
+Traps found this round:
+
+1. In this snapshot `1 ≤ h` is `Real.le 1 h`, and **`Real.le` has no `.le` field** — `abs_of_nonneg hh.le`
+   errors with "The environment does not contain `Real.le.le`".  (`hT : 0 < T` *does* have `.le`, because
+   `LT.lt` is a structure with a `le` field — which is why the same spelling worked in §2dd.)  Use
+   `abs_of_nonneg (by linarith : (0 : ℝ) ≤ h)`.
+2. `tendsto_zero_iff_abs_tendsto_zero` is for `|·|` on the codomain; for a normed target the name is
+   `tendsto_zero_iff_norm_tendsto_zero`.  The former exists here too, but applying it to a `ℂ`-valued
+   function's norm gives "unknown constant …mpr".
+3. `Tendsto.sub` concludes `Tendsto (fun x => f x - g x) l (𝓝 (0 - 0))` — the subtraction of the two limit
+   values is *not* reduced, so handing that to `Filter.Tendsto.congr'` mismatches against `𝓝 0`.  `simpa
+   using …` closes the gap without an explicit `sub_zero`.
+4. `Filter.Tendsto.congr'` takes the eventuality **first** (`congr' (h : f =ᶠ[l] g) (hf : Tendsto f …) :
+   Tendsto g …`), so the equality must be spelled `target = source`, here via `(…).symm` inside
+   `eventually_atTop.mpr ⟨0, fun T _ => …⟩`.
+5. `tendsto_of_tendsto_of_tendsto_of_le_of_le'` in this snapshot needs only the two outer limits and the
+   non-negativity eventuality to fix the middle function; the ordering eventuality is then a single
+   remaining goal (the repo's `:7742` usage passes four arguments for two bullets).
+
+Verification:
+
+- Probe `~/tmp/Check_ff1.lean` (imports only `Goldbach.PerronContour`): 10 errors → 7 errors →
+  **0 error / 0 warning** (`REAL_EXIT=0`, `~/tmp/ff3_out.txt`).  Name-conflict scan: all eight public
+  names free before merging.
+- Merged by script before the file's unique bare `end`: `Goldbach/PerronContour.lean` 3942 → **4063**
+  lines, `git diff --stat` = **121 insertions, 0 deletions**; the only textual edit to the probe body was
+  dropping `private` from the two squeeze helper lemmas.
+- Single-file `lake env lean Goldbach/PerronContour.lean`: `PC_EXIT=0`, 0 errors, warnings only at the ten
+  pre-existing sites (101, 102, 183 ×2, 316, 795 ×3, 796, 1317) — none inside 3942–4063.
+- Full `lake build`: **"Build completed successfully (8801 jobs)"**, `BUILD_EXIT=0`, 0 errors.
+- `lake env lean Check.lean`: `CHECK_EXIT=0`, `grep -c sorryAx` = **0**, and all ten §2ff entries print
+  `depends on axioms: [propext, Classical.choice, Quot.sound]`.
+- Axiom discipline: the `axiom|opaque` count is still **15**, `Vmin_31_perron_axiom` is retained at
+  `Chapter19_ZeroResidual.lean:644`, and `grep -cw sorry Goldbach/PerronContour.lean` = 0.
+
+Next:
+
+- B.1's term-by-term form for an *infinite* series: §2ff gives abscissa-independence for each fixed
+  truncation `N`, and the passage `N → ∞` needs domination by `Σ_n ‖A n‖ n^{-c} < ∞` — arithmetic input on
+  the coefficients, not contour machinery.
+- §2ee2's gap B′ (a side sup for `D31 N · centeredResiduePhiExt N`) and §2abt's `constC0 = 0` routing stay
+  open; neither is closed by this section.
