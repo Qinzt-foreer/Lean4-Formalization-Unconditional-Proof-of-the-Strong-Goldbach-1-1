@@ -8008,27 +8008,29 @@ Region `12269–12461` of `Goldbach/PerronTypeIReduction.lean` (file 12268 → 1
   bridge if it is ever needed.
 * `paperHorizDiff_side_of_D31_le` hides a real cost: stripping `ΦExt` multiplies the obligation by
   the strip factor `4 · (4N)² · ∑ |κ N k|` (which grows like `N² · P · L`), and it needs
-  `2 ≤ N` and `perronEps N ≤ 2`.  Any `D\)-bound fed into it must beat `N / logN N\) by that factor.
+  `2 ≤ N` and `perronEps N ≤ 2`.  Any `D`-bound fed into it must beat `N / logN N` by that factor.
 
 ### Snapshot facts learned this round
 
 * `Filter.eventually_of_forall` does **not** exist in this snapshot; write
-  `Filter.eventually_atTop.mpr ⟨0, fun N _ => h N⟩`.
-* The first `calc` line whose LHS is a norm of a  application fails with
-  "Function expected at `norm_mul_le ?m ?m`" — the unifier cannot unfold the def through .
-  Fix:  the unfolded target before  (delta+beta is accepted by ).
-*  with  an inequality → "Invalid rewrite argument: Expected an equality or iff proof";
-  chain with  /  instead.
-*  is not a simp lemma (" made no progress").  Get the bound by defeq:
-  , then .
-*  on a  hypothesis → "Invalid field "; pass non-negativity explicitly
-  ().
-*  closes with plain  (repo idiom,
-  ); feed it as .
-*  still cannot handle the strip factor's ; 
-  is what works.
-*  nesting must follow the actual association of the term
-  (, not ), otherwise the "0 ≤ 4" proof lands on the wrong goal.
+  `Filter.eventually_atTop.mpr ⟨0, fun N _ => h N⟩` instead.
+* A `calc` whose first line has LHS `‖<noncomputable def> …‖` fails with "Function expected at
+  `norm_mul_le ?m ?m`" — the unifier will not unfold a def through `_` when the pattern is
+  `‖?a * ?b‖`.  Fix: issue `show` with the delta+beta-unfolded target before the `calc`.
+* `rw [h]` where `h : a ≤ b` → "Invalid rewrite argument: Expected an equality or iff proof".
+  Chain with `.trans` and `le_of_eq` instead.
+* `Set.mem_uIcc` is not a simp lemma ("`simp` made no progress").  Obtain the endpoint bound by
+  defeq: `have h' : x ∈ Set.Icc (min a b) (max a b) := hx`, then `rw [max_eq_left (by linarith)] at h'`.
+* `hphi.le` on a `‖·‖ ≤ B` hypothesis → "Invalid field `Real.le.le`"; supply the non-negativity
+  proof explicitly (`mul_le_mul_of_nonneg_left hphi hD0`).
+* `((x : ℂ) + h * I).re = x` closes with plain `by simp` (repo idiom,
+  `PerronCenteredHorizontal.lean:24`); feed it as `(by rw [hre]; exact hx3)`.
+* `positivity` cannot handle the strip factor's `rpow`; `Real.rpow_nonneg (by positivity) _` works.
+* `mul_nonneg` nesting must follow the term's actual association (`(4 * A) * B`, not `4 * (A * B)`),
+  otherwise the `0 ≤ 4` proof lands on the wrong goal ("0 ≤ 4 * (4 * ↑N) ^ (3 − 1)" mismatch).
+* Writing a Markdown heredoc with `<<EOF` (unquoted) makes every `` `…` `` span a command
+  substitution: the first draft of this section lost its inline code.  Use `<<'EOF'` plus a
+  `python3` patch for text containing backticks.
 
 ### Verification
 
@@ -8051,18 +8053,18 @@ Region `12269–12461` of `Goldbach/PerronTypeIReduction.lean` (file 12268 → 1
 `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
 `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
 `vinogradov_korobov_L_bound`, `smoothLayer_o` (`:1927`) and `opaque constC0` untouched; no new
-`axiom`/`opaque`, no statement deleted or weakened.  `perronDiffPaperHoriz_o\) keeps its exact §2gg4
+`axiom`/`opaque`, no statement deleted or weakened.  `perronDiffPaperHoriz_o` keeps its exact §2gg4
 statement — §2gg7 only adds a sufficient condition above it.
 
 ### Next
 
 * The discrepancy half needs a *new* complex-analytic input: a horizontal `D31` bound with genuine
-  `1/|T|` decay beyond `N⁶\), i.e. the oscillation (moment) structure the paper uses in Prop 18.4b /
+  `1/|T|` decay beyond `N⁶`, i.e. the oscillation (moment) structure the paper uses in Prop 18.4b /
   Lemma 18.7a rather than the triangle bound `D31_norm_le_of_zero_le_re` (`:548`).  In the repo's
   vocabulary that is exactly the arithmetic gap `smoothLayer_o` (§2bb), so the two halves of
-  `Vmin_31_perron_axiom\) and gap B meet there.
+  `Vmin_31_perron_axiom` and gap B meet there.
 * Alternative: raise the rectangle.  §2gg2's `centeredPaperHoriz_o_of_at_of_tails` permits a
-  different height; `N^(8 + ε)` would absorb `N⁶\) and leave `tendsto_paramP_log4_div_N\), but §2abb's
+  different height; `N^(8 + ε)` would absorb `N⁶` and leave `tendsto_paramP_log4_div_N`, but §2abb's
   contour identities are instantiated at `N^(4 + perronEps N)\) and the vertical sides would have to
   be re-estimated at the new height.
-* `constC0 = 0\) wiring (`:2932/:2971/:10422`) remains blocked by `opaque constC0\).
+* `constC0 = 0` wiring (`:2932/:2971/:10422`) remains blocked by `opaque constC0`.
