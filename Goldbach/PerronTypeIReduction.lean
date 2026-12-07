@@ -12458,4 +12458,233 @@ theorem paperHorizDiff_side_of_D31_le (N : ℕ) (D : ℝ) (hN : (2 : ℕ) ≤ N)
   have h2 : D * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ D * PhiB :=
     mul_le_mul_of_nonneg_left hphi hD0
   exact (norm_mul_le _ _).trans (h1.trans h2)
+
+/-
+**§2gg8: the `1/T` of Appendix B.3 lives in the kernel, so a decay-free discrepancy sup closes gap B.**
+The paper's horizontal-side saving `N^c P L^2 / T = o(N / L^2)` (Goldbach.txt, Appendix B.3 and the
+(B.1) line) comes from `|M^s/s| ≪ M^c/t` -- the Perron kernel's `1/t`, not from any estimate of the
+discrepancy.  §2gg7 compared its sup against `centeredResiduePhiExt_norm_le_strip`, which is uniform
+in `Im s` and therefore throws that `1/t` away; the result was an apparent `N^4` obstruction.  Here we
+keep the decay: `centeredResiduePhiExt` is a sum of `dslope … 0 s`, so `‖Φ N s‖ * ‖s‖ ≤ 2 (4N)^b ∑|κ|`
+is unconditional (no `s ≠ 0`, no `s.re ≤ 1` alternative), and along the paper heights `‖s‖ ≥ N^(4 + eps)`.
+Hence `paperHorizDiff_side_of_D31_le_decay`: a polynomial bound on `‖D31 - tildeD31‖` alone yields the
+side sup with a built-in `1/T`, and `centeredPaperHoriz_o_of_diff_crude_sup` turns that plus an
+asymptotic into all of gap B.  No axiom is discharged: the new inputs
+`paperHorizDiff_crude_side` and `perronDiffPaperHoriz_decay_sup_o` are sufficient conditions.
+-/
+
+/-- **§2gg8 (1): the kernel's `1/|s|` decay, kept.**  `centeredResiduePhiExt` is a sum of
+`dslope … 0 s`, i.e. of quotients by `s`, so multiplying by `‖s‖` recovers the numerator only.  This is
+the analytic content of Appendix B.3's `|M^s/s| ≪ M^c/t`: strip size `2 (4N)^b` times the kernel's
+`1/‖s‖`.  Unlike `centeredResiduePhiExt_norm_le_strip` this bound decays in `Im s`, and it needs no
+`s.re ≤ 1` alternative and no `s ≠ 0` hypothesis (at `s = 0` the left side vanishes). -/
+theorem centeredResiduePhiExt_norm_mul_norm_le_strip (N : ℕ) (hN : 2 ≤ N) (s : ℂ) (b : ℝ)
+    (hb : (1 : ℝ) ≤ b) (hs : s.re ≤ b) :
+    ‖centeredResiduePhiExt N s‖ * ‖s‖
+      ≤ 2 * (4 * (N : ℝ)) ^ b * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| := by
+  have h4N : (1 : ℝ) ≤ 4 * (N : ℝ) := by
+    have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith
+  have hS : 0 ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| :=
+    Finset.sum_nonneg (fun _ _ => abs_nonneg _)
+  unfold centeredResiduePhiExt
+  by_cases hs0 : s = 0
+  · subst hs0
+    rw [norm_zero, mul_zero]
+    exact mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2)
+      (Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 4 * (N : ℝ)) b)) hS
+  · have hterm : ∀ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖(kappa N k : ℂ) * dslope (fun z : ℂ =>
+            perronNum ((N : ℝ) + (k : ℝ) + 1 / 2) z
+              - perronNum ((N : ℝ) + (k : ℝ) - 1 / 2) z) 0 s‖ * ‖s‖
+          ≤ 2 * (4 * (N : ℝ)) ^ b * |kappa N k| := by
+      intro k hk
+      have hk1 := (Finset.mem_Icc.mp hk).1
+      have hk2 := (Finset.mem_Icc.mp hk).2
+      have hN2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+      have hzk : (2 : ℤ) ≤ (N : ℤ) + k := by omega
+      have hk1r : (2 : ℝ) ≤ (N : ℝ) + (k : ℝ) := by exact_mod_cast hzk
+      have hk2r : (k : ℝ) ≤ (N : ℝ) := by exact_mod_cast hk2
+      have hka : (1 : ℝ) ≤ (N : ℝ) + (k : ℝ) + 1 / 2 := by linarith
+      have hkb : (1 : ℝ) ≤ (N : ℝ) + (k : ℝ) - 1 / 2 := by linarith
+      have hka4 : (N : ℝ) + (k : ℝ) + 1 / 2 ≤ 4 * (N : ℝ) := by linarith
+      have hkb4 : (N : ℝ) + (k : ℝ) - 1 / 2 ≤ 4 * (N : ℝ) := by linarith
+      set f : ℂ → ℂ := fun z : ℂ => perronNum ((N : ℝ) + (k : ℝ) + 1 / 2) z
+        - perronNum ((N : ℝ) + (k : ℝ) - 1 / 2) z with hf
+      have hf0 : f 0 = 0 := by
+        rw [hf]
+        simp only [perronNum_zero]
+        ring
+      have hds : dslope f 0 s = f s / s := by
+        rw [dslope_of_ne _ hs0]
+        unfold slope
+        rw [hf0]
+        simp
+        simp only [div_eq_mul_inv, mul_comm]
+      have hn : ‖f s‖ ≤ (4 * (N : ℝ)) ^ b + (4 * (N : ℝ)) ^ b := by
+        rw [hf]
+        by_cases hsre : (0 : ℝ) ≤ s.re
+        · refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+          · calc ‖perronNum ((N : ℝ) + (k : ℝ) + 1 / 2) s‖
+                = ((N : ℝ) + (k : ℝ) + 1 / 2) ^ s.re :=
+                    perronNum_norm_eq_rpow _ (by linarith) s
+              _ ≤ (4 * (N : ℝ)) ^ s.re :=
+                  Real.rpow_le_rpow (by linarith) hka4 hsre
+              _ ≤ (4 * (N : ℝ)) ^ b :=
+                  Real.rpow_le_rpow_of_exponent_le h4N hs
+          · calc ‖perronNum ((N : ℝ) + (k : ℝ) - 1 / 2) s‖
+                = ((N : ℝ) + (k : ℝ) - 1 / 2) ^ s.re :=
+                    perronNum_norm_eq_rpow _ (by linarith) s
+              _ ≤ (4 * (N : ℝ)) ^ s.re :=
+                  Real.rpow_le_rpow (by linarith) hkb4 hsre
+              _ ≤ (4 * (N : ℝ)) ^ b :=
+                  Real.rpow_le_rpow_of_exponent_le h4N hs
+        · have hp : (1 : ℝ) ≤ (4 * (N : ℝ)) ^ b :=
+            Real.one_le_rpow h4N (by linarith)
+          refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+          · rw [perronNum_norm_eq_rpow _ (by linarith) s]
+            have : ((N : ℝ) + (k : ℝ) + 1 / 2) ^ s.re ≤ (1 : ℝ) :=
+              (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)).trans
+                (le_of_eq (Real.rpow_zero _))
+            linarith
+          · rw [perronNum_norm_eq_rpow _ (by linarith) s]
+            have : ((N : ℝ) + (k : ℝ) - 1 / 2) ^ s.re ≤ (1 : ℝ) :=
+              (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)).trans
+                (le_of_eq (Real.rpow_zero _))
+            linarith
+      have hsum2 : (4 * (N : ℝ)) ^ b + (4 * (N : ℝ)) ^ b = 2 * (4 * (N : ℝ)) ^ b := by ring
+      have hden : ‖dslope f 0 s‖ * ‖s‖ ≤ 2 * (4 * (N : ℝ)) ^ b := by
+        rw [hds, norm_div, div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hs0)]
+        exact hn.trans hsum2.le
+      calc ‖(kappa N k : ℂ) * dslope f 0 s‖ * ‖s‖
+          = |(kappa N k : ℝ)| * ‖dslope f 0 s‖ * ‖s‖ := by
+              rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+          _ = |(kappa N k : ℝ)| * (‖dslope f 0 s‖ * ‖s‖) := by ring
+          _ ≤ |(kappa N k : ℝ)| * (2 * (4 * (N : ℝ)) ^ b) :=
+              mul_le_mul_of_nonneg_left hden (abs_nonneg _)
+          _ = 2 * (4 * (N : ℝ)) ^ b * |kappa N k| := by ring
+    refine (mul_le_mul_of_nonneg_right (norm_sum_le _ _) (norm_nonneg _)).trans ?_
+    rw [Finset.sum_mul]
+    refine (Finset.sum_le_sum hterm).trans ?_
+    show ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        2 * (4 * (N : ℝ)) ^ b * |kappa N k|
+      ≤ 2 * (4 * (N : ℝ)) ^ b * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|
+    rw [Finset.mul_sum]
+
+/-- **§2gg8 (2): the paper's height `T` buys a `1/T` on the discrepancy half.**  Along the two paper
+heights an integrand point is at distance `≥ paperHorizHeight N` from the origin, so (1) turns a crude
+discrepancy sup `D` into `D · 2(4N)^b · ∑|κ| / T` — Appendix B.3's `(M^c/T) ∑ |a_n| n^{-c}`.  Compare
+`paperHorizDiff_side_of_D31_le` (§2gg7), which pays `4 (4N)^{b-1} ∑|κ|` with no `1/T`: the saving comes
+from the kernel, not from an estimate of the discrepancy. -/
+theorem paperHorizDiff_side_of_D31_le_decay (N : ℕ) (D : ℝ) (hN : (2 : ℕ) ≤ N)
+    (heps : perronEps N ≤ 2)
+    (hD : ∀ (h : ℝ), h = paperHorizHeight N ∨ h = -(paperHorizHeight N) →
+        ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+          ‖D31 N (x + h * I) - tildeD31 N (x + h * I)‖ ≤ D) :
+    paperHorizDiff_side N
+      (D * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+        * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+        / paperHorizHeight N) := by
+  classical
+  set K : ℝ := 2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+    * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| with hK
+  have hK0 : (0 : ℝ) ≤ K := by
+    rw [hK]
+    refine mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2)
+      (Real.rpow_nonneg (by positivity) _)) ?_
+    exact Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hHp : (0 : ℝ) < paperHorizHeight N := by
+    unfold paperHorizHeight
+    refine Real.rpow_pos_of_pos ?_ _
+    have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith
+  intro h hh x hx
+  have hx3 : x ≤ (3 : ℝ) := by
+    have h' : x ∈ Set.Icc (min (3 : ℝ) (2 + perronEps N / 2))
+        (max (3 : ℝ) (2 + perronEps N / 2)) := hx
+    have hmax : max (3 : ℝ) (2 + perronEps N / 2) = (3 : ℝ) := max_eq_left (by linarith)
+    rw [hmax] at h'
+    exact h'.2
+  have hre : ((x : ℂ) + h * I).re = x := by simp
+  have hnorm : (paperHorizHeight N : ℝ) ≤ ‖(x : ℂ) + h * I‖ := by
+    have h1 : |h| ≤ ‖(x : ℂ) + h * I‖ := by
+      have := Complex.abs_im_le_norm ((x : ℂ) + h * I)
+      simpa using this
+    have h2 : |h| = paperHorizHeight N := by
+      rcases hh with rfl | rfl
+      · exact abs_of_pos hHp
+      · rw [abs_neg]
+        exact abs_of_pos hHp
+    rw [← h2]
+    exact h1
+  have hphi : ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ K / paperHorizHeight N := by
+    have h1 : ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ * ‖(x : ℂ) + h * I‖ ≤ K := by
+      rw [hK]
+      exact centeredResiduePhiExt_norm_mul_norm_le_strip N hN _ (3 : ℝ) (by norm_num)
+        (by rw [hre]; exact hx3)
+    have hspos : (0 : ℝ) < ‖(x : ℂ) + h * I‖ := lt_of_lt_of_le hHp hnorm
+    have h2 : ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ K / ‖(x : ℂ) + h * I‖ :=
+      (le_div_iff₀ hspos).mpr h1
+    have hinv : (‖(x : ℂ) + h * I‖ : ℝ)⁻¹ ≤ (paperHorizHeight N)⁻¹ :=
+      (inv_le_inv₀ hspos hHp).mpr hnorm
+    have h3 : K / ‖(x : ℂ) + h * I‖ ≤ K / paperHorizHeight N := by
+      show K * ‖(x : ℂ) + h * I‖⁻¹ ≤ K * (paperHorizHeight N)⁻¹
+      exact mul_le_mul_of_nonneg_left hinv hK0
+    exact h2.trans h3
+  have hD0 : (0 : ℝ) ≤ D := (norm_nonneg _).trans (hD h hh x hx)
+  show ‖(D31 N ((x : ℂ) + h * I) - tildeD31 N ((x : ℂ) + h * I))
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ D * K / paperHorizHeight N
+  have h1 : ‖D31 N ((x : ℂ) + h * I) - tildeD31 N ((x : ℂ) + h * I)‖
+      * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖
+      ≤ D * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ :=
+    mul_le_mul_of_nonneg_right (hD h hh x hx) (norm_nonneg _)
+  have h2 : D * ‖centeredResiduePhiExt N ((x : ℂ) + h * I)‖ ≤ D * (K / paperHorizHeight N) :=
+    mul_le_mul_of_nonneg_left hphi hD0
+  have h3 : D * (K / paperHorizHeight N) = D * K / paperHorizHeight N := by
+    show D * (K * (paperHorizHeight N)⁻¹) = D * K * (paperHorizHeight N)⁻¹
+    ring
+  exact (norm_mul_le _ _).trans (h1.trans (h2.trans (le_of_eq h3)))
+
+/-- The decay comparison sequence: crude discrepancy sup, strip size `2 (4N)^3 ∑|κ|`, kernel's `1/T`. -/
+noncomputable def paperHorizDiffDecayEstimate (D : ℕ → ℝ) (N : ℕ) : ℝ :=
+  D N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+    * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|) / paperHorizHeight N
+
+/-- **§2gg8 (3): the gap-B input in the paper's shape.**  A decay-free (polynomial) bound on the
+discrepancy along the two paper heights, at a legal index. -/
+def paperHorizDiff_crude_side (N : ℕ) (D : ℝ) : Prop :=
+  (2 : ℕ) ≤ N ∧ perronEps N ≤ 2
+    ∧ ∀ (h : ℝ), h = paperHorizHeight N ∨ h = -(paperHorizHeight N) →
+        ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+          ‖D31 N (x + h * I) - tildeD31 N (x + h * I)‖ ≤ D
+
+/-- The decay-sequence asymptotic: `‖(2πi)⁻¹‖ · 2 |paperHorizDiffDecayEstimate D N| = o(N / logN N)`. -/
+noncomputable def perronDiffPaperHoriz_decay_sup_o (D : ℕ → ℝ) : Prop :=
+  perronDiffPaperHoriz_sup_o (paperHorizDiffDecayEstimate D)
+
+/-- **Gap B, closed by a decay-free discrepancy sup plus the kernel's `1/T`.**  Composing §2gg8 (2)
+with §2gg7's `perronDiffPaperHoriz_o_of_sup`: the horizontal sides follow from a polynomial bound on
+`‖D31 - tildeD31‖` along the two paper heights and the asymptotic
+`D N · (4N)^3 ∑|κ| / N^(4 + perronEps N) = o(N / logN N)` — which is Appendix B.3's
+`(N^c P L^2)/T = o(N/L^2)` with the `1/T` supplied by the Perron kernel rather than by an estimate of
+the discrepancy.  No axiom is discharged: the input is a new sufficient condition. -/
+theorem perronDiffPaperHoriz_o_of_crude_sup {D : ℕ → ℝ}
+    (hD : ∀ᶠ N : ℕ in atTop, paperHorizDiff_crude_side N (D N))
+    (hasy : perronDiffPaperHoriz_decay_sup_o D) : perronDiffPaperHoriz_o :=
+  perronDiffPaperHoriz_o_of_sup
+    (by
+      filter_upwards [hD] with N hN
+      exact paperHorizDiff_side_of_D31_le_decay N (D N) hN.1 hN.2.1 hN.2.2)
+    hasy
+    (by
+      filter_upwards [eventually_perronEps_pos, eventually_perronEps_lt_one] with N h1 h2
+      exact ⟨h1.le, by linarith⟩)
+
+/-- The same, with the pointwise input required at every index (the §2gg7 `paperHorizDiff_sup` style). -/
+theorem centeredPaperHoriz_o_of_diff_crude_sup {D : ℕ → ℝ}
+    (hD : ∀ N : ℕ, paperHorizDiff_crude_side N (D N))
+    (hasy : perronDiffPaperHoriz_decay_sup_o D) : centeredPaperHoriz_o :=
+  centeredPaperHoriz_o_of_diff_o
+    (perronDiffPaperHoriz_o_of_crude_sup
+      (Filter.eventually_atTop.mpr ⟨0, fun N _ => hD N⟩) hasy)
 end Goldbach.TypeIReduction
