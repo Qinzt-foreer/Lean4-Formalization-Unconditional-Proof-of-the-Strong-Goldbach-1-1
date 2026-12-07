@@ -7952,3 +7952,117 @@ deleted or weakened.  `perronModelPaperHoriz_o` went from "assumption of
 * Then reconnect through `Vmin_31_perron_of_errorPaperVert` to attack
   `Vmin_31_perron_axiom` itself.
 * `constC0 = 0` wiring (`:2932/:2971/:10422`) is still blocked by `opaque constC0`.
+
+---
+
+## §2gg7 — the discrepancy half of gap B, as one pointwise sup (commit `fb33b2d`)
+
+Region `12269–12461` of `Goldbach/PerronTypeIReduction.lean` (file 12268 → 12461 lines).
+
+### Delivered
+
+| Declaration | Line | Content |
+| --- | --- | --- |
+| `paperHorizDiff_side` | 12291 | pointwise sup of `(D31 − tildeD31)·ΦExt` on both paper heights |
+| `paperHorizDiff_sup` | 12297 | one sequence works at every index |
+| `paperHorizDiffEstimate` | 12300 | `‖(2πi)⁻¹‖ · 2 · \|E N\| · \|perronEps N / 2 − 1\|` |
+| `perronDiffPaperHoriz_sup_o` | 12305 | the obligation: `‖(2πi)⁻¹‖ · 2\|E N\| = o(N / logN N)` |
+| `paperHorizDiffEstimate_nonneg` | 12309 | non-negativity (no `positivity`) |
+| `paperHoriz_len_le_one` | 12317 | `0 ≤ ε ≤ 2 ⇒ \|ε/2 − 1\| ≤ 1` |
+| `paperHorizDiffEstimate_le` | 12322 | the length factor is harmless |
+| `paperHorizDiffEstimate_bound` | 12338 | `‖paperHorizPairDiff N T₁ T₂‖ ≤ paperHorizDiffEstimate E N` |
+| `perronDiffPaperHoriz_o_of_sup` | 12387 | sup + `o(N / logN N)` ⟹ `perronDiffPaperHoriz_o` |
+| `centeredPaperHoriz_o_of_diff_sup` | 12411 | sup ⟹ **all of gap B** (composes `paperHorizModel_o`) |
+| `paperHorizDiff_side_of_D31_le` | 12424 | the weight `ΦExt` can be stripped off |
+
+### What is not claimed
+
+* Nothing proves `paperHorizDiff_sup`.  It is a new *sufficient* condition, like §2ee2's
+  `centeredPaperHoriz_sup`; gap B remains open.
+* A full sweep of the repository this round (all `Goldbach/*.lean`) found **no pointwise bound
+  on `D31 − tildeD31` whatsoever**.  Every occurrence is a contour identity
+  (`PerronCenteredContour.lean:1798 centeredD31_sub_tildeD31_residue`,
+  `PerronTypeIReduction.lean:8382`), a hypothesis
+  (`centeredPaperHoriz_side_decay_of_model_and_diff : 11622`'s `h2`), or mere continuity
+  (`paperHorizDiffContinuous : 11952`).
+* The obstruction is quantitative and worth stating exactly.  The only horizontal bound for the
+  `D31` side is
+  `D31_centeredCoeffWeightedPhi_horizSeg_norm_le_high_line_abs`
+  (`PerronCoefficientWeightedResidue.lean:822`), which gives
+  `864 · paramP N · N^(b+3) · log(N+1) · (1+log(N+1))² · (y−x) / |T|` with `b ≤ 3`, i.e. `N⁶`.
+  Against `|T| = paperHorizHeight N = N^(4 + perronEps N)` and the target `N / logN N` the ratio is
+  `paramP N · N^(1 − perronEps N) · log⁴ N → ∞`: the paper height is short by ≈ `N⁴`.  Importing
+  that lemma therefore cannot close the discrepancy half at the §2gg4 height.
+* `vinogradov_korobov_L_bound` is *not* the missing input for this half either.  It is used in
+  exactly two places in the whole repository (`Chapter9b_CharAbel.lean:122`,
+  `Chapter9g_CleanVK.lean:200`), neither of which touches `D31 − tildeD31`; and since
+  `tildeD31` is a partial-fraction ansatz over the *finite* box `zetaZeros` plus the four
+  `opaque` constants — not a truncated Euler product — there is no zeta-truncation error to
+  estimate.  `PerronTypeIReduction.lean:11706` already says the finiteness of `zetaTruncRadius = 20`
+  is what makes pole avoidance automatic.
+* Deliberate decision, not an oversight: no new `import` was added.
+  `PerronTypeIReduction` does not transitively import `PerronCoefficientWeightedResidue`
+  (that module is reached only from `Main.lean → PerronCoefficientLeft`), so the `N⁶` lemma is not
+  even in scope.  Wiring it in would buy nothing per the previous bullet, and
+  `centeredCoeffWeightedPhi_eq` (`PerronCoefficientWeightedResidue.lean:68`) is on record as the
+  bridge if it is ever needed.
+* `paperHorizDiff_side_of_D31_le` hides a real cost: stripping `ΦExt` multiplies the obligation by
+  the strip factor `4 · (4N)² · ∑ |κ N k|` (which grows like `N² · P · L`), and it needs
+  `2 ≤ N` and `perronEps N ≤ 2`.  Any `D\)-bound fed into it must beat `N / logN N\) by that factor.
+
+### Snapshot facts learned this round
+
+* `Filter.eventually_of_forall` does **not** exist in this snapshot; write
+  `Filter.eventually_atTop.mpr ⟨0, fun N _ => h N⟩`.
+* The first `calc` line whose LHS is a norm of a  application fails with
+  "Function expected at `norm_mul_le ?m ?m`" — the unifier cannot unfold the def through .
+  Fix:  the unfolded target before  (delta+beta is accepted by ).
+*  with  an inequality → "Invalid rewrite argument: Expected an equality or iff proof";
+  chain with  /  instead.
+*  is not a simp lemma (" made no progress").  Get the bound by defeq:
+  , then .
+*  on a  hypothesis → "Invalid field "; pass non-negativity explicitly
+  ().
+*  closes with plain  (repo idiom,
+  ); feed it as .
+*  still cannot handle the strip factor's ; 
+  is what works.
+*  nesting must follow the actual association of the term
+  (, not ), otherwise the "0 ≤ 4" proof lands on the wrong goal.
+
+### Verification
+
+* Probe `~/tmp/Check_hh5.lean`: 7 iterations, errors 5 → 1 → 1 → 0 → 4 → 2 → 0; final
+  `REAL_EXIT=0` and no Lean message mentioning the probe file (0 warnings of its own).
+* `lake env lean Goldbach/PerronTypeIReduction.lean` → `PTI_EXIT=0`, `error:` 0,
+  `declaration uses 'sorry'` 0.
+* `lake build` → `BUILD_EXIT=0`, "Build completed successfully (8801 jobs)", `error:` 0,
+  `declaration uses 'sorry'` 0.
+* `lake env lean Check.lean` → `CHECK_EXIT=0`, `error:` 0, `sorryAx` 0.  New `#print axioms`:
+  `paperHorizDiffEstimate_bound`, `paperHorizDiff_side_of_D31_le`, `perronDiffPaperHoriz_o_of_sup`
+  are exactly `[propext, Classical.choice, Quot.sound]`; `centeredPaperHoriz_o_of_diff_sup`
+  additionally carries `pnt_effective`, inherited through §2gg6's `paperHorizModel_o` (via
+  `horizontal_height_eventually`) — a kept axiom.
+* New region `12269–12461`: 0 `sorry`.  Repo-wide `axiom`/`opaque` count still 21;
+  `Vmin_31_perron_axiom` still referenced by 8 files.
+
+### Axiom discipline
+
+`Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
+`Vmin_11_o_of_NL` / `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound`, `smoothLayer_o` (`:1927`) and `opaque constC0` untouched; no new
+`axiom`/`opaque`, no statement deleted or weakened.  `perronDiffPaperHoriz_o\) keeps its exact §2gg4
+statement — §2gg7 only adds a sufficient condition above it.
+
+### Next
+
+* The discrepancy half needs a *new* complex-analytic input: a horizontal `D31` bound with genuine
+  `1/|T|` decay beyond `N⁶\), i.e. the oscillation (moment) structure the paper uses in Prop 18.4b /
+  Lemma 18.7a rather than the triangle bound `D31_norm_le_of_zero_le_re` (`:548`).  In the repo's
+  vocabulary that is exactly the arithmetic gap `smoothLayer_o` (§2bb), so the two halves of
+  `Vmin_31_perron_axiom\) and gap B meet there.
+* Alternative: raise the rectangle.  §2gg2's `centeredPaperHoriz_o_of_at_of_tails` permits a
+  different height; `N^(8 + ε)` would absorb `N⁶\) and leave `tendsto_paramP_log4_div_N\), but §2abb's
+  contour identities are instantiated at `N^(4 + perronEps N)\) and the vertical sides would have to
+  be re-estimated at the new height.
+* `constC0 = 0\) wiring (`:2932/:2971/:10422`) remains blocked by `opaque constC0\).
