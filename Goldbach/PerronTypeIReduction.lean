@@ -4236,7 +4236,8 @@ theorem contourShift_o_of_convDiag_o (h : convDiag_o) : contourShift_o := by
 /-- **§2ggg inside the `(3,1)` component statement**: `Vmin_31_perron_axiom`'s conclusion follows from
 the arithmetic diagonal gap `convDiag_o` plus the major-arc gap `v31MajorArc_o` — the contour move
 itself no longer appears as a hypothesis, because its moved-line term is `o(N / logN N)`
-unconditionally (`perronConvRight_o`). No axiom is used. -/
+unconditionally (`perronConvRight_o`).  No Perron/Type-I axiom is used; the only axiom in scope is the
+literature input `pnt_effective`, inherited through `perronConvRight_o` (corrected 2026-12-07, §2aau). -/
 theorem Vmin_31_perron_stmt_of_convDiag_and_major (hshift : convDiag_o)
     (hmajor : v31MajorArc_o) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
@@ -7158,5 +7159,156 @@ theorem Vmin_31_perron_of_convDiag_and_major (htrunc : perronTruncDiag_o) (hdiag
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
       atTop (nhds 0) :=
   Vmin_31_perron_of_trunc_model_major htrunc (d31ModelDiff_o_of_convDiag htrunc hdiag) hmajor
+
+
+/-! **§2aav: where the cancellation in the remaining arithmetic gap has to come from.**
+
+After §2aau the analytic side of `Vmin_31_perron_axiom` is closed, and the whole residual content is
+the arithmetic diagonal gap `convDiag_o`, i.e. `‖Σ_{m+n=N} Λ₃(m) ρ_n‖ = o(N / logN N)`.  This section
+splits that sum by size into the two factors the paper implicitly uses: the total `ρ`-mass and the
+supremum of `Λ₃`.  `rhoMass_eq_sub` is the algebraic content of the paper's "cancellation of the first
+two orders" (§5.4): the `ρ`-mass is `π(N) − θ(N)/logN N`, i.e. *second order* (`Θ(N/logN²)` given PNT),
+whereas a sup-bound on `Λ₃` costs one `logN`.  So the product lands on the target scale
+`N / logN N` exactly, and `rhoMassSup_o` is a sufficient (and quantitatively sharp) replacement of
+`convDiag_o`.  All three theorems are proved with `[propext, choice, Quot.sound]` only. -/
+
+/-- **§2aav**: the total mass of the Type-I weight, `R(N) = Σ_{n ≤ N} ρ_n`. -/
+noncomputable def rhoMass (N : ℕ) : ℝ :=
+  ∑ n ∈ Finset.Icc 1 N, if n.Prime then weight N n else 0
+
+/-- **First-order cancellation of the `ρ`-mass (paper §5.4)**: `Σ_{p ≤ N} ρ_p = π(N) − θ(N)/log N`.
+Both terms are `N/logN` to leading order, so the `ρ`-mass is a second-order quantity; this is the
+source of the margin that makes the diagonal gap `convDiag_o` attainable at the scale `N/logN`. -/
+theorem rhoMass_eq_sub (N : ℕ) (hN : 1 < N) :
+    rhoMass N = ((Finset.Icc 1 N).filter Nat.Prime).card
+      - (∑ n ∈ (Finset.Icc 1 N).filter Nat.Prime, Real.log n) / logN N := by
+  classical
+  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega : N ≠ 0)
+  have hLpos : (0 : ℝ) < Real.log N := Real.log_pos (by exact_mod_cast hN)
+  have hstep : ∀ n ∈ (Finset.Icc 1 N).filter Nat.Prime,
+      weight N n = (1 : ℝ) - Real.log n / Real.log N := by
+    intro n hn
+    have h1 : 1 ≤ n := (Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).1
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega : n ≠ 0)
+    rw [weight, Real.log_div hN0 hn0, sub_div, div_self (ne_of_gt hLpos)]
+  have hcard : (∑ x ∈ (Finset.Icc 1 N).filter Nat.Prime, (1 : ℝ))
+      = ((Finset.Icc 1 N).filter Nat.Prime).card := by
+    simp
+  unfold rhoMass
+  rw [← Finset.sum_filter, Finset.sum_congr rfl hstep, Finset.sum_sub_distrib,
+    Finset.sum_div, hcard]
+  simp only [logN]
+
+/-- The `ρ`-weight is nonnegative on the support `1 ≤ n ≤ N`. -/
+lemma weight_nonneg_of_mem (N n : ℕ) (hN : 1 < N) (hn : n ∈ Finset.Icc 1 N) :
+    (0 : ℝ) ≤ weight N n := by
+  have h1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
+  have h2n : n ≤ N := (Finset.mem_Icc.mp hn).2
+  have h2 : (n : ℝ) ≤ (N : ℝ) := by exact_mod_cast h2n
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega : n ≠ 0)
+  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega : N ≠ 0)
+  have hpos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hLpos : (0 : ℝ) < Real.log N := Real.log_pos (by exact_mod_cast hN)
+  rw [weight, Real.log_div hN0 hn0]
+  refine div_nonneg (sub_nonneg.mpr (Real.log_le_log hpos h2)) (le_of_lt hLpos)
+
+/-- `Λ₃` at its largest point of the support `0 … N`. -/
+noncomputable def lambda3Sup (N : ℕ) : ℝ :=
+  (Finset.range (N + 1)).sup' ⟨0, Finset.mem_range.mpr (Nat.succ_pos N)⟩
+    (fun m => |vaughanLambda3 N m|)
+
+lemma abs_vaughanLambda3_le_lambda3Sup {N m : ℕ} (hm : m ≤ N) :
+    |vaughanLambda3 N m| ≤ lambda3Sup N :=
+  Finset.le_sup' (f := fun k : ℕ => |vaughanLambda3 N k|)
+    (Finset.mem_range.mpr (by omega))
+
+lemma zero_le_lambda3Sup (N : ℕ) : (0 : ℝ) ≤ lambda3Sup N :=
+  le_trans (norm_nonneg (a := vaughanLambda3 N 0)) (abs_vaughanLambda3_le_lambda3Sup (Nat.zero_le N))
+
+/-- `rhoMass` is nonnegative once `1 < N`. -/
+lemma zero_le_rhoMass (N : ℕ) (hN : 1 < N) : (0 : ℝ) ≤ rhoMass N := by
+  classical
+  unfold rhoMass
+  apply Finset.sum_nonneg
+  intro n hn
+  by_cases hp : n.Prime
+  · rw [if_pos hp]
+    exact weight_nonneg_of_mem N n hN hn
+  · rw [if_neg hp]
+
+/-- **§2aav**: the diagonal `convDiag N N` is bounded by the `ρ`-mass times the `Λ₃` supremum. This
+localises the cancellation needed for `convDiag_o`: a sup-bound on `Λ₃` costs `logN N`, the `ρ`-mass
+saves `logN N ^ 2` by `rhoMass_eq_sub`, so the product sits on the target scale `N / logN N` up to the
+`o(1)` factor the paper's Remark 16.1a asks for. -/
+theorem norm_convDiag_le_rhoMass_mul_sup (N : ℕ) (hN : 1 < N) :
+    ‖convDiag N N‖ ≤ rhoMass N * lambda3Sup N := by
+  classical
+  set S := (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = N) with hSdef
+  have hmem : ∀ p ∈ S, ‖D31Coeff N p‖ ≤ lambda3Sup N * ‖rhoWeight N p.2‖ := by
+    intro p hp
+    rw [Finset.mem_filter] at hp
+    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hp.1
+    have h1N : p.1 ≤ N := (Finset.mem_Icc.mp ha).2
+    rw [D31Coeff, norm_mul]
+    refine mul_le_mul (by simpa using abs_vaughanLambda3_le_lambda3Sup h1N) (le_refl _)
+      (norm_nonneg _) (zero_le_lambda3Sup N)
+  have himg : S.image (fun p : ℕ × ℕ => p.2) ⊆ Finset.Icc 1 N := by
+    rw [Finset.image_subset_iff]
+    intro p hp
+    rw [Finset.mem_filter] at hp
+    have h := (Finset.mem_Icc.mp ((Finset.mem_product.mp hp.1).2))
+    exact Finset.mem_Icc.mpr ⟨h.1, h.2⟩
+  have hlinj : Set.InjOn (fun p : ℕ × ℕ => p.2) (↑S) := by
+    intro p hp q hq h2
+    have h1 : p.1 + p.2 = N := (Finset.mem_filter.mp hp).2
+    have h2q : q.1 + q.2 = N := (Finset.mem_filter.mp hq).2
+    have h2' : p.2 = q.2 := by simpa using h2
+    exact Prod.ext (by omega) h2' 
+  have hmass : (∑ n ∈ Finset.Icc 1 N, ‖rhoWeight N n‖) ≤ rhoMass N := by
+    unfold rhoMass
+    refine Finset.sum_le_sum (fun n hn => ?_)
+    rw [rhoWeight]
+    split_ifs with hp
+    · have hn' : ‖(weight N n : ℂ)‖ = |weight N n| := by simp
+      rw [hn', abs_of_nonneg (weight_nonneg_of_mem N n hN hn)]
+    · simp
+  have hsum_le : (∑ p ∈ S, ‖rhoWeight N p.2‖) ≤ rhoMass N := by
+    rw [← Finset.sum_image (f := fun n : ℕ => ‖rhoWeight N n‖)
+      (g := fun p : ℕ × ℕ => p.2) hlinj]
+    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg himg (fun _ _ _ => norm_nonneg _)) hmass
+  calc ‖convDiag N N‖
+      = ‖∑ p ∈ S, D31Coeff N p‖ := by rw [convDiag_eq_filter]
+    _ ≤ ∑ p ∈ S, ‖D31Coeff N p‖ := norm_sum_le _ _
+    _ ≤ ∑ p ∈ S, (lambda3Sup N * ‖rhoWeight N p.2‖) := Finset.sum_le_sum hmem
+    _ = lambda3Sup N * ∑ p ∈ S, ‖rhoWeight N p.2‖ := (Finset.mul_sum _ _ _).symm
+    _ ≤ lambda3Sup N * rhoMass N := mul_le_mul_of_nonneg_left hsum_le (zero_le_lambda3Sup N)
+    _ = rhoMass N * lambda3Sup N := mul_comm _ _
+
+/-- **New named gap `rhoMassSup_o`**: `lambda3Sup N * rhoMass N = o(N / logN N)`.  By
+`norm_convDiag_le_rhoMass_mul_sup` this is a *sufficient* replacement of the diagonal gap
+`convDiag_o`, split into two separately interpretable quantities. -/
+noncomputable def rhoMassSup_o : Prop :=
+  Tendsto (fun N : ℕ => lambda3Sup N * rhoMass N / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- The new gap discharges `convDiag_o`, hence (with §2ggg, §2hhh, §2aau) everything that
+`Vmin_31_perron_axiom` was standing in for. -/
+theorem convDiag_o_of_rhoMassSup_o (h : rhoMassSup_o) : convDiag_o := by
+  classical
+  unfold convDiag_o
+  refine squeeze_zero_norm' ?_ h
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  exact (norm_convDiag_le_rhoMass_mul_sup N (by omega)).trans (le_of_eq (mul_comm _ _))
+
+/-- **§2aav: the chain restated.** `Vmin_31_perron_axiom`'s conclusion follows from the two
+quantitative gaps above - the `ρ`-mass/supremum product and the major-arc estimate.  No contour move,
+no Perron representation and no truncation gap is left among the hypotheses. -/
+theorem Vmin_31_perron_stmt_of_rhoMassSup_and_major (h : rhoMassSup_o) (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_rhoMassSup_o h) hmajor
 
 end Goldbach.TypeIReduction
