@@ -11259,4 +11259,129 @@ theorem strong_goldbach_main_assembly_of_prop184b_paper_only
     (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
       (Vmin_31_target_of_prop184b_paper_only c c₂ hc hc₂ h)) Cmin_target
 
+/-! ### §2ee2: gap B (the paper rectangle's horizontal sides) reduced to a pointwise sup
+
+`§2dd` in `PerronContour.lean` bounded the horizontal sides of the *Perron-kernel* rectangle.  The
+obligation §2aba isolated here, `centeredPaperHoriz_o`, has the same rectangle shape but the centred
+integrand `s ↦ D31 N s * centeredResiduePhiExt N s`, so what is needed is a sup bound on that
+integrand, not on the kernel.  This section names that stronger-looking but *pointwise* obligation
+(`centeredPaperHoriz_sup`) and proves it suffices — turning gap B into a single estimate along two
+horizontal line segments, which is exactly the shape Appendix B.3 argues about.
+
+Two details are load-bearing.  The move runs from the repository's `c = 3` *down* to
+`2 + perronEps N / 2`, so the segment is traversed in the decreasing direction and every length must
+appear as `|b − a|`: hence the sign-free wrappers `norm_horizSeg_le_of_forall_uIoc/_Icc`, which unlike
+§2dd's `norm_intervalIntegral_le_of_forall_Icc` carry no `a ≤ b` hypothesis.  And the normalising
+constant `‖(2πi)⁻¹‖` is kept as an atom rather than evaluated to `1/(2π)`, because no trigonometric
+bookkeeping is needed for a fixed positive factor.  No axiom is discharged here: `gap B′` is a new
+sufficient condition, not a proof of gap B. -/
+
+/-- **Sign-free horizontal-segment bound.**  `‖∫ along the segment at height h‖ ≤ C · |b − a|`, with
+the sup taken over `Ι a b` itself.  No `a ≤ b` hypothesis: the paper rectangle runs from the
+repository's `c = 3` *down* to `2 + perronEps N / 2`, so the segment is traversed in the decreasing
+direction and `b − a < 0` there. -/
+theorem norm_horizSeg_le_of_forall_uIoc (f : ℂ → ℂ) {h a b : ℝ} {C : ℝ}
+    (hC : ∀ x ∈ Set.uIoc a b, ‖f (x + h * I)‖ ≤ C) :
+    ‖horizSeg f h a b‖ ≤ C * |b - a| :=
+  intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := b) (C := C) hC
+
+/-- Same with the sup over the closed span `uIcc a b` — the form the arithmetic input comes in. -/
+theorem norm_horizSeg_le_of_forall_Icc (f : ℂ → ℂ) {h a b : ℝ} {C : ℝ}
+    (hC : ∀ x ∈ Set.uIcc a b, ‖f (x + h * I)‖ ≤ C) :
+    ‖horizSeg f h a b‖ ≤ C * |b - a| :=
+  norm_horizSeg_le_of_forall_uIoc f fun x hx => hC x (Set.uIoc_subset_uIcc hx)
+
+/-- The height of the paper rectangle, `T = N^{4 + perronEps N}`. -/
+noncomputable def paperHorizHeight (N : ℕ) : ℝ := (N : ℝ) ^ (4 + perronEps N)
+
+/-- **Gap B′, at one index.**  The centered integrand `s ↦ D31 N s * centeredResiduePhiExt N s` is
+bounded by `E` along *both* horizontal sides of the paper rectangle, uniformly in the real part.  This
+is the pointwise form of §2aba's `centeredPaperHoriz_o`, and the shape Appendix B.3 argues about. -/
+def centeredPaperHoriz_side (N : ℕ) (E : ℝ) : Prop :=
+  ∀ (h : ℝ), h = paperHorizHeight N ∨ h = -(paperHorizHeight N) →
+    ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+      ‖D31 N (x + h * I) * centeredResiduePhiExt N (x + h * I)‖ ≤ E
+
+/-- **Gap B′ as an obligation.**  One comparison sequence `E N` bounds both sides of every rectangle. -/
+def centeredPaperHoriz_sup (E : ℕ → ℝ) : Prop :=
+  ∀ N : ℕ, centeredPaperHoriz_side N (E N)
+
+/-- The length of the paper rectangle's horizontal sides, as an absolute value. -/
+lemma paperHoriz_len (N : ℕ) : (2 + perronEps N / 2) - 3 = perronEps N / 2 - 1 := by ring
+
+/-- **The horizontal part of the paper shift, bounded by the side sup.**  Two sides of length
+`|perronEps N / 2 − 1|`, times the normalising constant `‖(2πi)^{-1}‖` left unevaluated (it is
+`1 / (2π) ≤ 1`, and no trigonometric bookkeeping is needed here). -/
+theorem norm_centeredPaperHoriz_expr_le (N : ℕ) {E : ℝ}
+    (hE : centeredPaperHoriz_side N E) :
+    ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+        (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+            (paperHorizHeight N) 3 (2 + perronEps N / 2)
+          - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+            (-(paperHorizHeight N)) 3 (2 + perronEps N / 2))‖
+      ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E| * |perronEps N / 2 - 1|) := by
+  have h1 : ‖horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+      (paperHorizHeight N) 3 (2 + perronEps N / 2)‖ ≤ |E| * |perronEps N / 2 - 1| := by
+    have hsup := norm_horizSeg_le_of_forall_Icc
+      (f := fun s => D31 N s * centeredResiduePhiExt N s)
+      (h := paperHorizHeight N) (a := (3 : ℝ)) (b := 2 + perronEps N / 2) (C := |E|)
+      (fun x hx => (hE (paperHorizHeight N) (Or.inl rfl) x hx).trans (le_abs_self E))
+    rw [paperHoriz_len N] at hsup
+    exact hsup
+  have h2 : ‖horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+      (-(paperHorizHeight N)) 3 (2 + perronEps N / 2)‖ ≤ |E| * |perronEps N / 2 - 1| := by
+    have hsup := norm_horizSeg_le_of_forall_Icc
+      (f := fun s => D31 N s * centeredResiduePhiExt N s)
+      (h := -(paperHorizHeight N)) (a := (3 : ℝ)) (b := 2 + perronEps N / 2) (C := |E|)
+      (fun x hx => (hE (-(paperHorizHeight N)) (Or.inr rfl) x hx).trans (le_abs_self E))
+    rw [paperHoriz_len N] at hsup
+    exact hsup
+  calc ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+          (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              (paperHorizHeight N) 3 (2 + perronEps N / 2)
+            - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              (-(paperHorizHeight N)) 3 (2 + perronEps N / 2))‖
+      ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          ‖horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              (paperHorizHeight N) 3 (2 + perronEps N / 2)
+            - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              (-(paperHorizHeight N)) 3 (2 + perronEps N / 2)‖ := norm_mul_le _ _
+    _ ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          (‖horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              (paperHorizHeight N) 3 (2 + perronEps N / 2)‖
+            + ‖horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              (-(paperHorizHeight N)) 3 (2 + perronEps N / 2)‖) :=
+          mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _)
+    _ ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          (|E| * |perronEps N / 2 - 1| + |E| * |perronEps N / 2 - 1|) :=
+          mul_le_mul_of_nonneg_left (add_le_add h1 h2) (norm_nonneg _)
+    _ = ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E| * |perronEps N / 2 - 1|) := by ring
+
+/-- The rectangle denominator is non-negative at every index: `logN 0 = 0` and division by `0` is `0`,
+so no filtering is needed. -/
+lemma centeredPaperHoriz_den_nonneg (N : ℕ) : 0 ≤ (N : ℝ) / logN N := by
+  rcases Nat.eq_zero_or_pos N with hz | hpos
+  · rw [hz]
+    simp only [Nat.cast_zero, logN, Real.log_zero, div_zero]
+    exact le_refl 0
+  · refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast hpos
+
+/-- **Gap B′ ⟹ gap B.**  If the centered integrand is bounded by `E N` on the two horizontal sides of
+the paper rectangle and `‖(2πi)^{-1}‖ · 2 |E N| |perronEps N / 2 − 1| = o(N / logN N)`, then §2aba's
+obligation `centeredPaperHoriz_o` follows.  The absolute value on the length is what removes any need
+to know the sign of `perronEps N − 2`. -/
+theorem centeredPaperHoriz_o_of_sup {E : ℕ → ℝ} (hE : centeredPaperHoriz_sup E)
+    (hasy : Tendsto (fun N : ℕ =>
+        ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N| * |perronEps N / 2 - 1|)
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    centeredPaperHoriz_o := by
+  classical
+  unfold centeredPaperHoriz_o
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hasy
+    (Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+      div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩) ?_
+  exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+    div_le_div_of_nonneg_right
+      (norm_centeredPaperHoriz_expr_le N (hE N)) (centeredPaperHoriz_den_nonneg N)⟩
 end Goldbach.TypeIReduction
