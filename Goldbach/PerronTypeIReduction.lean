@@ -6,6 +6,7 @@ import Goldbach.Chapter16_LaplaceMellin
 import Goldbach.Chapter19_ZeroResidual
 import Goldbach.PerronD31
 import Goldbach.Chapter22_FinalAssembly
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Reduction of the Type-I Perron axioms `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` (paper §15.3–§15.4)
@@ -9452,4 +9453,319 @@ theorem exists_smoothCum_bound_of_smoothCoeff (h : smoothCoeff_o) :
   filter_upwards [hpt] with N hN
   intro M hM2 hM
   exact smoothCum_norm_le_of_envelope N M E hE0 hM2 hM hN
+/-! **§2abj: the paper's Prop 18.4b decay computation, formalized, and the paper-shaped envelope.**
+
+Goldbach.txt (Prop 18.4b and the §21 count) closes the smooth layer with the sentence that the
+cutoff-and-polynomial factor `P·L^{O(1)} = e^{L^{1/4}}·L^{O(1)}` is swallowed by the zero-free-region
+decay `e^{-c·L^{1/3}(log L)^{-1/3}}`, leaving `N·e^{L^{1/4}-c·L^{1/3}/(log L)^{1/3}}·L^{O(1)} = o(N/L)`.
+That step is pure real analysis, so it is constructed here independently of any coefficient bound.
+
+Deliverables:
+* `deltaFac t = t^{1/3}/(log t)^{1/3}` — this is the paper's `δ log M` with `M ~ N`;
+* `eventually_rpow_le_deltaFac` — `deltaFac t ≥ t^{7/24}` eventually;
+* `eventually_paper_exponent_le` — `t^{1/4} − c·deltaFac t ≤ −(c/2)·t^{7/24}` eventually;
+* `paperShape_tendsto` — `t^s · exp(t^{1/4} − c·deltaFac t) → 0` for every `s` and every `c > 0`;
+* `paperShape_logN_tendsto` — the same decay along `t = logN N` (via `tendsto_logN_atTop`);
+* `paramP_eq_exp_rpow` — the repository's `paramP N = arcCutoff N` *is* the paper's `e^{L^{1/4}}`;
+* `kappaL1Major_le_exp_mul_log_sq` — `Σ_{|k|≤N}|κ(k)| ≤ C·e^{L^{1/4}}·L²` with an explicit `C`,
+  i.e. the paper's `≪ P·L²` of §17.3;
+* `paperShape_envelope_tendsto` — `kappaL1Major N · E N / (N/L) → 0` for a paper-shaped `E`;
+* `smoothCoeff_o_of_paperShape` — **the paper's pointwise shape implies the §2abi envelope gap**;
+* `smoothLayerSum_o_of_paperShape`, `Vmin_31_perron_of_paperShape`,
+  `centeredErrorPaperVert_o_of_paperShape` — the same hypothesis pushed through §2abi, §2abe and
+  §2abc, i.e. down to the statement of `Vmin_31_perron_axiom`.
+
+What this section does *not* do: it does not prove the pointwise bound
+`‖smoothDiffCoeff N M‖ ≤ C₁·L^s·N·e^{−c·deltaFac L}` itself.  That is the analytic content of §18.4b
+(Vinogradov–Korobov zero-free region + the residue extraction), and it is the single remaining input;
+`Vmin_31_perron_axiom` is kept, with its statement unchanged. -/
+
+/-- `0 ≤ logN N` for every `N` (`log 0 = 0`, `log x ≥ 0` for `x ≥ 1`). -/
+lemma logN_nonneg (N : ℕ) : 0 ≤ logN N := by
+  rcases N.eq_zero_or_pos with h | h
+  · rw [h]
+    have he : logN 0 = (0 : ℝ) := by unfold logN; rw [Nat.cast_zero, Real.log_zero]
+    rw [he]
+  · refine Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N))
+
+/-- The paper's `δ log M` factor: `deltaFac t = t^{1/3}/(log t)^{1/3}`. -/
+noncomputable abbrev deltaFac (t : ℝ) : ℝ := t ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3)
+
+/-- `(log t)^r ≤ t^s` eventually, for every `r` and every `s > 0`. -/
+lemma eventually_log_rpow_le_rpow (r s : ℝ) (hs : 0 < s) :
+    ∀ᶠ t : ℝ in atTop, Real.log t ^ r ≤ t ^ s := by
+  have h := (isLittleO_log_rpow_rpow_atTop r hs).tendsto_div_nhds_zero
+  have hev : ∀ᶠ t : ℝ in atTop, (fun t : ℝ => Real.log t ^ r / t ^ s) t ∈ Set.Iic 1 :=
+    h.eventually (Iic_mem_nhds zero_lt_one)
+  filter_upwards [hev, eventually_gt_atTop 1] with t ht hgt
+  refine (div_le_one (Real.rpow_pos_of_pos (by linarith : (0 : ℝ) < t) s)).mp ht
+
+/-- `t^{-s} ≤ C` eventually, for `s > 0`, `C > 0`. -/
+lemma eventually_rpow_neg_le (s C : ℝ) (hs : 0 < s) (hC : 0 < C) :
+    ∀ᶠ t : ℝ in atTop, t ^ (-s) ≤ C :=
+  ((tendsto_rpow_neg_atTop hs).eventually
+      (isOpen_Iio.mem_nhds (Set.mem_Iio.mpr hC))).mono fun _ h => h.le
+
+/-- **`deltaFac t ≥ t^{7/24}` eventually.** -/
+lemma eventually_rpow_le_deltaFac :
+    ∀ᶠ t : ℝ in atTop, t ^ ((7 : ℝ) / 24) ≤ deltaFac t := by
+  have h1 := eventually_log_rpow_le_rpow ((1 : ℝ) / 3) ((1 : ℝ) / 24) (by norm_num)
+  filter_upwards [h1, eventually_gt_atTop (Real.exp 1)] with t ht hgt
+  have hpos : (0 : ℝ) < t := lt_trans (Real.exp_pos 1) hgt
+  have hlogp : (0 : ℝ) < Real.log t := by
+    have h := Real.log_lt_log (Real.exp_pos 1) hgt
+    rw [Real.log_exp] at h
+    exact lt_trans zero_lt_one h
+  unfold deltaFac
+  refine (le_div_iff₀ (Real.rpow_pos_of_pos hlogp _)).mpr ?_
+  refine le_trans (mul_le_mul_of_nonneg_left ht (Real.rpow_nonneg hpos.le _)) ?_
+  refine le_of_eq ?_
+  rw [← Real.rpow_add hpos]
+  congr 1
+  ring
+
+/-- **The paper's exponent is dominated by a negative power of `t`:**
+`t^{1/4} - c·deltaFac t ≤ -(c/2)·t^{7/24}` eventually. -/
+lemma eventually_paper_exponent_le (c : ℝ) (hc : 0 < c) :
+    ∀ᶠ t : ℝ in atTop, t ^ ((1 : ℝ) / 4) - c * deltaFac t ≤ -(c / 2) * t ^ ((7 : ℝ) / 24) := by
+  filter_upwards
+      [eventually_rpow_neg_le ((1 : ℝ) / 24) (c / 2) (by norm_num) (by linarith),
+        eventually_rpow_le_deltaFac, eventually_gt_atTop 1] with t hn hdiv hgt
+  have hpos : (0 : ℝ) < t := lt_trans zero_lt_one hgt
+  have h7 : 0 ≤ t ^ ((7 : ℝ) / 24) := Real.rpow_nonneg hpos.le _
+  have hp : t ^ ((1 : ℝ) / 4) = t ^ ((7 : ℝ) / 24) * t ^ (-((1 : ℝ) / 24)) := by
+    rw [← Real.rpow_add hpos]
+    congr 1
+    ring
+  have hmul : t ^ ((1 : ℝ) / 4) ≤ (c / 2) * t ^ ((7 : ℝ) / 24) := by
+    rw [hp]
+    refine le_trans (mul_le_mul_of_nonneg_left hn h7) (le_of_eq ?_)
+    ring
+  have hcf : c * t ^ ((7 : ℝ) / 24) ≤ c * deltaFac t :=
+    mul_le_mul_of_nonneg_left hdiv (le_of_lt hc)
+  linarith
+
+/-- **§2abj core decay**: for every real `s` and `c > 0`,
+`t^s · exp(t^{1/4} - c·deltaFac t) → 0`. -/
+theorem paperShape_tendsto (s c : ℝ) (hc : 0 < c) :
+    Tendsto (fun t : ℝ => t ^ s * Real.exp (t ^ ((1 : ℝ) / 4) - c * deltaFac t))
+      atTop (nhds 0) := by
+  have hdecay : Tendsto (fun t : ℝ => t ^ s * Real.exp (-(c / 2) * t ^ ((7 : ℝ) / 24)))
+      atTop (nhds 0) := by
+    have h := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (s * 24 / 7) (c / 2) (by linarith)
+    refine (h.comp (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (7 : ℝ) / 24))).congr' ?_
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    simp only [Function.comp_apply]
+    rw [← Real.rpow_mul ht, show ((7 : ℝ) / 24) * (s * 24 / 7) = s by field_simp]
+  refine squeeze_zero'
+    (f := fun t : ℝ => t ^ s * Real.exp (t ^ ((1 : ℝ) / 4) - c * deltaFac t))
+    (g := fun t : ℝ => t ^ s * Real.exp (-(c / 2) * t ^ ((7 : ℝ) / 24)))
+    ?_ ?_ hdecay
+  · filter_upwards [eventually_ge_atTop 1] with t ht
+    exact mul_nonneg (Real.rpow_nonneg (le_trans zero_le_one ht) s) (Real.exp_nonneg _)
+  · filter_upwards [eventually_paper_exponent_le c hc, eventually_gt_atTop 0] with t hexp ht
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) (Real.rpow_nonneg ht.le s)
+
+/-- The same decay along `t = logN N`. -/
+theorem paperShape_logN_tendsto (s c : ℝ) (hc : 0 < c) :
+    Tendsto (fun N : ℕ => (logN N) ^ s
+        * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N)))
+      atTop (nhds 0) := by
+  refine (paperShape_tendsto s c hc).comp tendsto_logN_atTop
+
+/-- The repository's major-arc cutoff is the paper's `P = e^{L^{1/4}}`. -/
+theorem paramP_eq_exp_rpow (N : ℕ) : paramP N = Real.exp ((logN N) ^ ((1 : ℝ) / 4)) := rfl
+
+/-- `Real.exp 1 ≤ 3`. -/
+lemma exp_one_le_three : Real.exp (1 : ℝ) ≤ 3 := by
+  have h := Real.exp_one_lt_d9
+  norm_num at h ⊢
+  linarith
+
+/-- `1 ≤ Real.log 3`, hence `1 ≤ logN N` for `N ≥ 3`. -/
+lemma one_le_log_three : (1 : ℝ) ≤ Real.log 3 := by
+  have h : Real.log (Real.exp 1) ≤ Real.log 3 :=
+    Real.log_le_log (Real.exp_pos 1) exp_one_le_three
+  rwa [Real.log_exp] at h
+
+/-- `Real.log 2 ≤ 1`. -/
+lemma log_two_le_one : Real.log (2 : ℝ) ≤ 1 := by
+  have h := Real.log_two_lt_d9
+  norm_num at h ⊢
+  linarith
+
+/-- **`log(N+1) ≤ 2·logN N`** for `N ≥ 3`. -/
+lemma log_cast_add_one_le_two_logN (N : ℕ) (hN : 3 ≤ N) :
+    Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * logN N := by
+  have hN' : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hL : (1 : ℝ) ≤ logN N :=
+    le_trans one_le_log_three (Real.log_le_log (by norm_num) hN')
+  have h2 : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+    push_cast
+    norm_cast
+    omega
+  have hpos : (0 : ℝ) < (N : ℝ) := by linarith
+  have hsum : Real.log (2 * (N : ℝ)) = Real.log 2 + logN N := by
+    rw [Real.log_mul (by norm_num) (by linarith), logN]
+  have hle := Real.log_le_log (by positivity) h2
+  rw [hsum] at hle
+  linarith [log_two_le_one, hL]
+
+/-- **`kappaL1Major N = O(exp(L^{1/4})·L²)`** — the paper's `Σ|κ| ≪ P·L²`. -/
+theorem kappaL1Major_le_exp_mul_log_sq :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
+      kappaL1Major N ≤ C * Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * (logN N) ^ 2 := by
+  refine ⟨1 + 2 / Real.pi * 9, ?_, ?_⟩
+  · have hp : 0 ≤ (2 : ℝ) / Real.pi :=
+      div_nonneg (by norm_num) (le_of_lt Real.pi_pos)
+    linarith
+  · have hp : 0 ≤ (2 : ℝ) / Real.pi :=
+      div_nonneg (by norm_num) (le_of_lt Real.pi_pos)
+    filter_upwards [eventually_ge_atTop 3] with N hN
+    have hL : (1 : ℝ) ≤ logN N :=
+      le_trans one_le_log_three (Real.log_le_log (by norm_num) (by exact_mod_cast hN))
+    have hL2 : (1 : ℝ) ≤ (logN N) ^ 2 := by
+      have h := pow_le_pow_left₀ zero_le_one hL 2
+      simpa using h
+    have hexp : (1 : ℝ) ≤ Real.exp ((logN N) ^ ((1 : ℝ) / 4)) :=
+      Real.one_le_exp (Real.rpow_nonneg (logN_nonneg N) _)
+    have hlog : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * logN N := log_cast_add_one_le_two_logN N hN
+    have hA : 0 ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      refine add_nonneg zero_le_one (Real.log_nonneg (by
+        exact_mod_cast (by omega : (1 : ℕ) ≤ N + 1)))
+    have hb : 1 + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * logN N := by linarith
+    have hn : 0 ≤ (3 : ℝ) * logN N := mul_nonneg zero_le_three (logN_nonneg N)
+    have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ 9 * (logN N) ^ 2 := by
+      have h := pow_le_pow_left₀ hA hb 2
+      have hnorm : (3 * logN N) ^ 2 = 9 * (logN N) ^ 2 := by ring
+      rw [hnorm] at h
+      exact h
+    have hpara : paramP N = Real.exp ((logN N) ^ ((1 : ℝ) / 4)) := paramP_eq_exp_rpow N
+    have hY : (1 : ℝ) ≤ Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * (logN N) ^ 2 := by
+      have h1 : (1 : ℝ) ≤ Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * 1 := by
+        rw [mul_one]
+        exact hexp
+      have h2 : Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * 1
+          ≤ Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * (logN N) ^ 2 :=
+        mul_le_mul_of_nonneg_left hL2 (Real.exp_pos _).le
+      exact h1.trans h2
+    have hmid : Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * ((2 : ℝ) / Real.pi) *
+        (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ (2 / Real.pi * 9) * (Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * (logN N) ^ 2) := by
+      refine le_trans (mul_le_mul_of_nonneg_left hsq (mul_nonneg (Real.exp_pos _).le hp))
+        (le_of_eq ?_)
+      ring
+    show kappaL1Major N ≤ (1 + 2 / Real.pi * 9) * Real.exp ((logN N) ^ ((1 : ℝ) / 4)) *
+      (logN N) ^ 2
+    rw [show kappaL1Major N
+        = 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 from rfl, hpara]
+    refine le_trans (add_le_add hY hmid) (le_of_eq ?_)
+    ring
+
+
+/-- **The decay of the whole §2abi integrand**, for a paper-shaped envelope. -/
+theorem paperShape_envelope_tendsto (s c C₁ C₂ : ℝ) (hc : 0 < c) (hC₁ : 0 < C₁) (hC₂ : 0 < C₂)
+    (E : ℕ → ℝ) (hE : ∀ N, E N = C₁ * (logN N) ^ s * (N : ℝ)
+        * Real.exp (-(c * deltaFac (logN N))))
+    (h2 : ∀ᶠ N : ℕ in atTop,
+        kappaL1Major N ≤ C₂ * Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * (logN N) ^ 2) :
+    Tendsto (fun N : ℕ => (kappaL1Major N * E N) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hdecay : Tendsto (fun N : ℕ => (C₁ * C₂) * ((logN N) ^ (s + 3)
+      * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N)))) atTop (nhds 0) := by
+    have h := Tendsto.const_mul (C₁ * C₂) (paperShape_logN_tendsto (s + 3) c hc)
+    rw [mul_zero] at h
+    exact h
+  refine squeeze_zero'
+    (f := fun N : ℕ => (kappaL1Major N * E N) / ((N : ℝ) / logN N))
+    (g := fun N : ℕ => (C₁ * C₂) * ((logN N) ^ (s + 3)
+      * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N)))) ?_ ?_ hdecay
+  · refine Filter.Eventually.of_forall fun N => div_nonneg ?_ (div_N_logN_nonneg N)
+    refine mul_nonneg (le_of_lt (kappaL1Major_pos N)) ?_
+    rw [hE N]
+    refine mul_nonneg (mul_nonneg (mul_nonneg hC₁.le
+      (Real.rpow_nonneg (logN_nonneg N) s)) (Nat.cast_nonneg N)) (Real.exp_nonneg _)
+  · filter_upwards [h2, eventually_ge_atTop 3] with N h2 hN
+    have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hL0 : (0 : ℝ) < logN N :=
+      Real.log_pos (by exact_mod_cast (by omega : (1 : ℕ) < N))
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := div_pos hN0 hL0
+    have hexp : Real.exp ((logN N) ^ ((1 : ℝ) / 4)) * Real.exp (-(c * deltaFac (logN N)))
+        = Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N)) :=
+      (Real.exp_add _ _).symm
+    have hrpow : (logN N) ^ s * (logN N) ^ 2 = (logN N) ^ (s + 2) := by
+      rw [← Real.rpow_natCast (logN N) 2, ← Real.rpow_add hL0]
+      congr 1
+    have hprod : kappaL1Major N * E N
+        ≤ (C₁ * C₂) * ((logN N) ^ (s + 2) * (N : ℝ)
+          * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N))) := by
+      rw [hE N]
+      refine le_trans (mul_le_mul_of_nonneg_right h2 ?_) (le_of_eq ?_)
+      · refine mul_nonneg (mul_nonneg (mul_nonneg hC₁.le
+            (Real.rpow_nonneg (logN_nonneg N) s)) (Nat.cast_nonneg N)) (Real.exp_nonneg _)
+      · rw [← hrpow, ← hexp]
+        ring
+    have hkey : (logN N) ^ (s + 3) = (logN N) ^ (s + 2) * logN N := by
+      have h := Real.rpow_add hL0 (s + 2) (1 : ℝ)
+      rw [show ((s + 2 : ℝ) + 1 = s + 3) by ring, Real.rpow_one] at h
+      exact h
+    refine le_trans (div_le_div_of_nonneg_right hprod hden.le) (le_of_eq ?_)
+    rw [hkey]
+    field_simp [hN0.ne', hL0.ne']
+
+/-- **§2abj main**: the pointwise shape of the paper's Prop 18.4b implies §2abi's envelope gap
+`smoothCoeff_o`. -/
+theorem smoothCoeff_o_of_paperShape (s c C₁ : ℝ) (hc : 0 < c) (hC₁ : 0 < C₁)
+    (hpt : ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c * deltaFac (logN N)))) :
+    smoothCoeff_o := by
+  classical
+  obtain ⟨C₂, hC₂pos, hC₂⟩ := kappaL1Major_le_exp_mul_log_sq
+  let E : ℕ → ℝ := fun N =>
+    C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c * deltaFac (logN N)))
+  have hE : ∀ N, E N = C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c * deltaFac (logN N))) :=
+    fun N => rfl
+  refine ⟨E, ?_, ?_, ?_⟩
+  · intro C₀
+    have hb := paperShape_envelope_tendsto s c C₁ C₂ hc hC₁ hC₂pos E hE hC₂
+    have h2 : Tendsto (fun N => C₀ * ((kappaL1Major N * E N) / ((N : ℝ) / logN N)))
+        atTop (nhds 0) := by
+      have h3 := Tendsto.const_mul C₀ hb
+      rw [mul_zero] at h3
+      exact h3
+    refine h2.congr' (Filter.Eventually.of_forall fun N =>
+      (mul_div_assoc C₀ (kappaL1Major N * E N) ((N : ℝ) / logN N)).symm)
+  · intro N
+    rw [hE]
+    refine mul_nonneg (mul_nonneg (mul_nonneg hC₁.le
+      (Real.rpow_nonneg (logN_nonneg N) s)) (Nat.cast_nonneg N)) (Real.exp_nonneg _)
+  · filter_upwards [hpt] with N hN
+    intro j hj
+    exact (hN j hj).trans (le_of_eq (hE N).symm)
+
+/-- The paper-shaped envelope gives §2abf's `smoothLayerSum_o`. -/
+theorem smoothLayerSum_o_of_paperShape (s c C₁ : ℝ) (hc : 0 < c) (hC₁ : 0 < C₁)
+    (hpt : ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c * deltaFac (logN N)))) :
+        smoothLayerSum_o :=
+  smoothLayerSum_o_of_smoothCoeff_o (smoothCoeff_o_of_paperShape s c C₁ hc hC₁ hpt)
+
+/-- ... and hence the statement of `Vmin_31_perron_axiom`. -/
+theorem Vmin_31_perron_of_paperShape (s c C₁ : ℝ) (hc : 0 < c) (hC₁ : 0 < C₁)
+    (hpt : ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c * deltaFac (logN N)))) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_smoothCoeff_o (smoothCoeff_o_of_paperShape s c C₁ hc hC₁ hpt)
+
+/-- ... and the Appendix-B contour defect. -/
+theorem centeredErrorPaperVert_o_of_paperShape (s c C₁ : ℝ) (hc : 0 < c) (hC₁ : 0 < C₁)
+    (hpt : ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c * deltaFac (logN N)))) :
+        centeredErrorPaperVert_o :=
+  centeredErrorPaperVert_o_of_smoothCoeff_o (smoothCoeff_o_of_paperShape s c C₁ hc hC₁ hpt)
+
 end Goldbach.TypeIReduction
