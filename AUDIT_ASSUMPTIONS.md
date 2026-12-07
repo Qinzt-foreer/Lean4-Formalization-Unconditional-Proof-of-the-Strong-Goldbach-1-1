@@ -4700,3 +4700,124 @@ smoothCumSaving_o  →  smoothCumAbel_o  ⇔  smoothLayerSum_o  ⇔  smoothLayer
 `convCum` 的竖线误差项在该参数下是否已是 `o(N/logN)`——若否，则需换成论文
 Prop 18.4b 的截断 `T = M^{…}`，这会改动 §2abd–§2abf 已经建立的等价链，属高风险重构，
 应先以探针验证再决定是否动手。
+
+## §2abi — 光滑层缺口的"逐点包络"形式：论文 Prop 18.4b 的原本路线
+
+### 动机（逐字核对论文与仓库）
+
+- `Goldbach.txt:2468`：**"The smooth layer $\varepsilon_M^{smooth}$ is handled by the absolute-value
+  dictionary (the $\varepsilon_M$ bound of Proposition 18.4b)"**。紧接着的 Prop 18.4b display 给出
+  `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M_1(U)|L log(1+N/M)/log²M)`，`δ = c(log M)^{−2/3}(log log M)^{−1/3}`，
+  并立刻求和：`Σ_{|k|≤N}|κ(k)||ε_{N+k}| ≪ L^{O(1)}(N^{1−δ}PL² + |M_1(U)|PL)
+  = N·e^{L^{1/4} − cL^{1/3}(log L)^{−1/3}}·L^{O(1)} = o(N/L)`。
+- 也就是说：论文**不做分部求和**，而是"逐点界 × `Σ|κ| ≪ P·L²`"。§2abh 的 Abel 改写是我自己的等价
+  变形，不是论文的机制；本节按论文原本路线把它落地。
+- 仓库侧的对应输入齐全：`Chapter17_Ramanujan.lean:2561` `sum_kappa_le`（`Σ_{|k|≤M}|κ| ≤
+  1 + P·(2/π)·(1+log(M+1))²`）与 `Chapter18c_TypeIPerron.lean:948` `sum_abs_kappa_Icc_le`
+  （同一界已在 `Icc (2−N) N` 上写好）。
+- 与论文一致的关键限制（**仓库里已经实测记录过**，见 `Chapter18_PoleCancellation.lean:2780–2791`
+  的文档）：`epsilonMPole` 的绝对值界因对数层 `|M₁(U)|·M·log M/L` 而**远大于** `M^{1−δ}`，
+  所以绝对值路线只对**光滑层** `smoothDiffCoeff` 成立——这正是论文 L2468 把绝对值字典限定于
+  `ε_M^{smooth}` 的原因。本节把缺口定义在 `smoothDiffCoeff` 上，与论文分工严格对应。
+
+### 交付（PTIR 9265–9454，12 个新声明，全部已证）
+
+| 名字 | 行号 | 内容 |
+| --- | --- | --- |
+| `kappaL1Major` | 9282 | 显式 `κ`-ℓ¹ 主项 `1 + P·(2/π)·(1+log(N+1))²` |
+| `kappaL1Major_pos` | 9286 | `0 < kappaL1Major N` |
+| `sum_abs_kappa_Icc_le_kappaL1Major` | 9291 | `Σ_{j∈Icc(2−N)N}|κ(N,j)| ≤ kappaL1Major N`（需 `2P²≤N`） |
+| `smoothCoeff_o` | 9301 | **本节命名缺口**：存在包络 `E`，`∀C₀, C₀·(kappaL1Major·E)/(N/logN) → 0`，`E ≥ 0`，且逐点 `‖smoothDiffCoeff N (N+j)‖ ≤ E N` |
+| `envelope_transfer` | 9311 | 把包络从 `j` 变量换到系数下标 `L = N + j`（`2 ≤ L ≤ 2N`） |
+| `smoothLayerSum_norm_le_of_envelope` | 9325 | 三角不等式 + ℓ¹：`‖Σ κ·sd‖ ≤ kappaL1Major N · E N` |
+| `smoothLayerSum_o_of_smoothCoeff_o` | 9347 | **§2abi 主定理**：包络 ⟹ `smoothLayerSum_o` |
+| `Vmin_31_perron_of_smoothCoeff_o` | 9368 | ⟹ 公理 `Vmin_31_perron_axiom` 的语句（不使用该公理） |
+| `centeredErrorPaperVert_o_of_smoothCoeff_o` | 9374 | ⟹ §2abc–§2abf 的论文竖线围道缺口 |
+| `smoothCum_norm_le_of_envelope` | 9392 | 同一包络亦控制 §2abh 的累聚对象：`‖smoothCum N M‖ ≤ M·E N + ‖sd N 0‖ + ‖sd N 1‖`（`2 ≤ M ≤ 2N`） |
+| `exists_smoothCum_bound_of_smoothCoeff` | 9445 | 上一条的存在式包装 |
+| `strong_goldbach_from_smoothCoeff_o` | 9380 | ⟹ 强哥德巴赫（另需 `h11 h21 hC` 三条显式假设） |
+
+### 归约链条（每箭头都已证）
+
+```
+smoothCoeff_o (§2abi, 逐点包络)
+   ├─► smoothLayerSum_o (§2abf)  ──► Vmin_31_perron_axiom 的语句
+   │        ⇕ smoothCumAbel_o (§2abh, Abel 形式)
+   └─► ‖smoothCum N M‖ ≤ M·E N + 边界两项 (§2abi ⇒ §2abh)
+```
+
+### "更强"的确切含义
+
+`smoothCoeff_o` 逐点控制 `smoothDiffCoeff`，故同时控制其累聚 `smoothCum`（只差 `L=0,1` 两个光滑层
+根本看不到的边界系数）；反之 §2abh 的累聚/Abel 缺口不蕴含任何逐点界。因此就光滑层而言
+§2abi ⟹ §2abh，且 §2abi 不需要分部求和（`Δκ` 不出场），与论文一致。
+
+### 如实说明：本节没有做的事
+
+1. **`smoothCoeff_o` 本身一条都没证**。要证它需要两件事：
+   (a) 论文 Prop 18.4b 的光滑层逐点界——仓库里 `smoothDiffCoeff`、`convDiag` 至今**没有任何上界**
+   （`convDiag` 只有两条支撑引理 `convDiag_eq_zero_of_gt` / `convDiag_eq_zero_of_lt_two` 与 Perron
+   表示缺口）；
+   (b) 实数侧衰减核算：`exp(L^{1/4})·L^b·exp(−c·L^{1/3}/(log L)^{−1/3}) → 0`（仓库
+   `arcCutoff N = exp((log N)^{1/4})` 已定义为论文同款 `P = e^{L^{1/4}}`，但衰减未被形式化）。
+2. **`Vmin_31_perron_axiom` 未被消除**，本节的三条装配定理全部以 `smoothCoeff_o` 为前提。
+3. §2abg 记录的 `c = 3, T = N·logN` 截断障碍在本节路线中**不出现**（本节不经过 `convCum` 的竖线
+   误差项），但它仍然阻碍 §2abh 的累聚路线被直接证明——两条路线的可行性不能混为一谈。
+
+### 踩坑记录（5 轮编译）
+
+- `Complex.norm_eq_abs`、`Complex.abs_ofReal` 在本 Mathlib 快照中**不存在**；正确引理是
+  `RCLike.norm_ofReal : ‖(r : 𝕜)‖ = |r|`。且 `rw [RCLike.norm_ofReal]` 模式匹配失败
+  （目标里是 `‖↑(kappa N j)‖`），必须先 `have hn : ‖(x : ℂ)‖ = |x| := RCLike.norm_ofReal x` 再 `rw [hn]`。
+- `refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j hj => ?_)` 会把内层 `sum_le_sum` 的右端
+  与外层目标 `≤ kappaL1Major N * E N` 统一，报类型不匹配；须先 `have h1 : … ≤ ∑, |κ|·E N`，再
+  `exact h1.trans (le_of_eq h2) |>.trans h3`。
+- `norm_mul_le` 是不等式，不能当 `rw` 参数；用 `refine (norm_mul_le _ _).trans ?_`。
+- `Finset.Icc 2 (M - 1).card` 被解析成 `Icc 2 ((M-1).card)`，必须写 `(Finset.Icc 2 (M - 1)).card`。
+- `∑ L ∈ s, E N = s.card • E N`（`Finset.sum_const`）后需 `rw [nsmul_eq_mul]` 才接到
+  `mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (hE0 N)`。
+- 含 `Int.toNat` 的 ℕ 等式 `((N:ℤ) + ((L:ℤ) − (N:ℤ))).toNat = L` **直接 `omega` 即可**；用
+  `Int.toNat_of_nonneg` 会得到 `(a.toNat : ℤ) = a`，`rw` 无法匹配 ℕ 侧。
+- 分解 `range M = {0,1} ∪ Icc 2 (M−1)` 必须有 `2 ≤ M`；早期版本试图用 `interval_cases` 补 `M < 2`
+  的两个分支，但那两个目标（`0 = sd N 0 + sd N 1` 等）本来就是**假的**——这是一次"编译失败暴露
+  命题写错"的正面样本，改法不是补引理而是加前提。
+- `(by norm_num : (0 : ℝ) ≤ 2 / Real.pi)` 失败（`div_nonneg` 也需手供参数）；`positivity` 一行即可，
+  连 `0 < kappaL1Major N` 整体也能 `unfold kappaL1Major paramP arcCutoff; positivity` 证完。
+- `add_pos_of_nonneg_of_pos` 第一参数要 `zero_le_one`，写成 `zero_lt_one` 报类型不匹配。
+
+### 验证状态（实测）
+
+- `lake build` → `Build completed successfully (8801 jobs)`。
+- `lake env lean Goldbach/PerronTypeIReduction.lean` → exit 0，**0 error**；8 处 warning 全部落在既有
+  区段（2527/2535/2536/2640/4063/4692/5377/5380），§2abi 区段 9265–9454 **0 warning**。
+- 探针 `/tmp/Check_abi.lean` 合并前 exit 0、0 error、0 warning（namespace `T13`）。
+- 新名字全仓库 grep 冲突检查：12 个名字合并前命中数均为 0。
+- `Check.lean`（未跟踪）现 **111** 条 `#print axioms`（本节 +11），运行 exit 0；解析后
+  **`sorryAx` 出现 0 次**。
+- 依赖集：8 条为 `[propext, Classical.choice, Quot.sound]`；
+  `Vmin_31_perron_of_smoothCoeff_o`、`centeredErrorPaperVert_o_of_smoothCoeff_o` 额外仅 `pnt_effective`；
+  `strong_goldbach_from_smoothCoeff_o` 额外 `pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound`。
+  本节 11 条复验中 **0 次**命中 `Vmin_31_perron_axiom / Cmin_o_of_N / Vmin_11_o_of_NL / Vmin_21_o_of_NL`。
+- 对照项仍为真公理：`'Vmin_31_perron_axiom' depends on axioms: [Vmin_31_perron_axiom, …]`、
+  `'Cmin_o_of_N' depends on axioms: [Cmin_o_of_N, …]`。
+- `grep -rn "^axiom " Goldbach/*.lean` 中的**真声明** = 9 行 / 7 个名字
+  （`Chapter19_ZeroResidual.lean:644,649`、`Chapter20b_TypeITargets.lean:264,268`、
+  `Chapter9a_VKUniform.lean:47`、`Literature.lean:206,228`、`PerronTypeIReduction.lean:16,17`），
+  语句逐字未改；其余命中为文档文字。
+- `grep -rn "sorry" Goldbach/*.lean` = 2 处，均为文档文字（`Chapter19_ZeroResidual.lean:577`、
+  `PerronTypeIReduction.lean:8942`），非证明项；§2abi 区段 9265–9454 内 `sorry`/`axiom` 命中 0。
+- `git status --short` 仅约定保留的 4 个未跟踪文件；代码提交 `8177439`。
+- PTIR 行数：9264 → **9455**。
+
+### 下一步
+
+本节把"消除 `Vmin_31_perron_axiom` 还缺什么"压缩成**一条**可核对的逐点界 `smoothCoeff_o`。
+剩下的工作分两层，且第二层是纯 Mathlib 渐近分析、可以先做：
+
+1. **§2abj 候选（低风险，纯实分析）**：证 `Tendsto (fun N => (N:ℝ) * exp(L^{1/4} − c·L^{1/3}/(log L)^{1/3}) * L^b / (N/logN N)) atTop (𝓝 0)`
+   型衰减引理（`arcCutoff N = exp((log N)^{1/4})` 已在 `Definitions.lean:223`），
+   使任何"论文形状的逐点界"能机械地喂进 `smoothCoeff_o`。
+2. **§2abk 候选（真正的解析输入）**：给 `smoothDiffCoeff N M` 一条逐点界。仓库现状是 `convDiag`
+   只有 Perron 表示（其误差本身是缺口），故这条界必然要求 §2abd–§2abf 的围道移动或
+   Type-I 输入进来——这是本目标里最难的一块，且与 AUDIT 早前记录的 `c = 3, T = N·logN`
+   截断不足问题直接相关。
