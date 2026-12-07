@@ -7055,4 +7055,108 @@ theorem d31ModelDiff_o_of_L1_gaps (h1 : genuineHSegL1_o) (h2 : vlineL1Gap_o) : d
   d31ModelDiff_o_of_genuineHSeg_and_modelLine (genuineHSeg_o_of_L1 h1)
     (modelLineReplace_o_of_vlineL1 h2)
 
+
+/-! **§2aau: the contour gap `d31ModelDiff_o` is equivalent to bare smallness of the genuine Perron
+line, and follows from arithmetic gaps only.**
+
+The moved-line statement `perronConvRight_o` is a *theorem* in this repository (it reaches
+`[pnt_effective, propext, choice, Quot.sound]`, i.e. only the literature axiom for the effective prime
+number theorem).  Hence `d31ModelDiff_o`, which asserts that the centred integral and the moved integral
+are `o(N / logN)` apart, carries no contour-deformation content at all: it is equivalent to the single
+display `perronConvCentered_o` saying that the centred Perron integral is itself `o(N / logN)`.
+Moreover §2aau(d) shows that `perronConvCentered_o` is an *arithmetic* consequence of the truncation gap
+`perronTruncDiag_o` and the diagonal gap `convDiag_o` (finite sums, no axiom at all).  So the analytic
+route of §2aas/§2aat — horizontal segment bounds and the line replacement — is a *sufficient* route to
+`d31ModelDiff_o` but is not needed, and §2aan/§2qq record that it cannot be closed by modulus bounds. -/
+
+/-- triangle form of the difference bound -/
+lemma norm_sub_add {V : Type*} [SeminormedAddCommGroup V] (A B : V) : ‖A - B‖ ≤ ‖A‖ + ‖B‖ := by
+  have h := dist_triangle A 0 B
+  simp only [dist_eq_norm, sub_zero, zero_sub, norm_neg] at h
+  exact h
+
+/-- reverse triangle in sum form -/
+lemma norm_le_norm_sub_add {V : Type*} [SeminormedAddCommGroup V] (A B : V) :
+    ‖A‖ ≤ ‖A - B‖ + ‖B‖ := by
+  have h := dist_triangle A B 0
+  simp only [dist_eq_norm, sub_zero] at h
+  exact h
+
+/-- **`perronConvCentered_o`**: the centred Perron integral of the *genuine* series at abscissa `3` is
+`o(N / logN)`. -/
+noncomputable def perronConvCentered_o : Prop :=
+  Tendsto (fun N : ℕ => ‖perronConvCentered N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2aau(a)**: since the moved line `perronConvRight` is already `o(N / logN)` unconditionally
+(`perronConvRight_o`), the contour gap `d31ModelDiff_o` is *equivalent* to the bare statement that the
+genuine Perron line is small. No contour deformation is involved. -/
+theorem d31ModelDiff_o_of_convCentered_o (h : perronConvCentered_o) : d31ModelDiff_o := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖perronConvCentered N‖ / ((N : ℝ) / logN N)
+        + ‖perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa using h.add perronConvRight_o
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖perronConvCentered N - perronConvRight N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  exact norm_sub_add _ _
+
+/-- **§2aau(b)**: the converse - `d31ModelDiff_o` gives `perronConvCentered_o`. -/
+theorem perronConvCentered_o_of_d31ModelDiff (h : d31ModelDiff_o) : perronConvCentered_o := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖perronConvCentered N - perronConvRight N‖ / ((N : ℝ) / logN N)
+        + ‖perronConvRight N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa using h.add perronConvRight_o
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖perronConvCentered N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  exact norm_le_norm_sub_add _ _
+
+/-- **§2aau(c)**: the equivalence. -/
+theorem d31ModelDiff_o_iff_perronConvCentered_o : d31ModelDiff_o ↔ perronConvCentered_o :=
+  ⟨perronConvCentered_o_of_d31ModelDiff, d31ModelDiff_o_of_convCentered_o⟩
+
+/-- **§2aau(d)**: `perronConvCentered_o` is an *arithmetic* statement - it follows from the truncation
+gap `perronTruncDiag_o` and the diagonal gap `convDiag_o`, i.e. from finite sums only. -/
+theorem perronConvCentered_o_of_truncDiag_and_convDiag (h1 : perronTruncDiag_o) (h2 : convDiag_o) :
+    perronConvCentered_o := by
+  classical
+  have h1' : Tendsto (fun N : ℕ =>
+      ‖perronConvCentered N - convDiag N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    refine h1.congr (fun N => congrArg (fun z : ℝ => z / ((N : ℝ) / logN N))
+      (norm_sub_rev (convDiag N N) (perronConvCentered N)))
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖perronConvCentered N - convDiag N N‖ / ((N : ℝ) / logN N)
+        + ‖convDiag N N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    simpa using h1'.add h2
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖perronConvCentered N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+    div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  exact norm_le_norm_sub_add _ _
+
+/-- **§2aau(e)**: the analytic gap of the main chain follows from the two arithmetic gaps alone; the
+horizontal segments and the line replacement of §2aas/§2aat are *not* needed. -/
+theorem d31ModelDiff_o_of_convDiag (h1 : perronTruncDiag_o) (h2 : convDiag_o) : d31ModelDiff_o :=
+  d31ModelDiff_o_of_convCentered_o (perronConvCentered_o_of_truncDiag_and_convDiag h1 h2)
+
+/-- **§2aau(f)**: the main chain with the analytic hypothesis replaced by arithmetic ones. -/
+theorem Vmin_31_perron_of_convDiag_and_major (htrunc : perronTruncDiag_o) (hdiag : convDiag_o)
+    (hmajor : Tendsto (fun N : ℕ =>
+        ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_trunc_model_major htrunc (d31ModelDiff_o_of_convDiag htrunc hdiag) hmajor
+
 end Goldbach.TypeIReduction
