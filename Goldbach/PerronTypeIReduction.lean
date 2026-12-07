@@ -9792,10 +9792,12 @@ Delivered, unconditionally:
 
 Not done here.  `prop184b_smoothLayer` is *assumed*, never proved: `smoothDiffCoeff` is
 `convDiag − zeroResidueCoeff − epsilonMPole` (`Chapter19c_V31Difference.lean:31`) and the repository
-knows only its support, never its size.  Proving it needs the Perron/contour representation of
-`convDiag`, a contour shift, and the Vinogradov–Korobov zero-free-region bound
-(`vinogradov_korobov_L_bound`, `Chapter9a_VKUniform.lean:47`); an earlier section of this file
-records that the truncation `c = 3, T = N·logN` is too short for that shift.  Hence
+knows only its support, never its size.  Formalizing the paper's argument needs a `t`-domain bound
+on `E^{prod}(t)` plus the Mellin dictionary that turns `t^{−2+δ}` into `M^{1−δ}`; the equivalent
+`M`-domain route needs the Perron/contour representation of `convDiag`, a contour shift, and the
+Vinogradov–Korobov zero-free-region bound (`vinogradov_korobov_L_bound`,
+`Chapter9a_VKUniform.lean:47`), and an earlier section of this file records that the truncation
+`c = 3, T = N·logN` is too short for that shift.  Hence
 `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`) is still in place, untouched. -/
 
 /-- `(1/2) ≤ log 2`. -/
@@ -10146,7 +10148,16 @@ theorem eventually_rpow_one_sub_vkDelta_le_paperShape (c : ℝ) (hc : 0 < c) :
 
 with `U = paramP N`, `L = logN N`; `vkDelta c (M : ℝ)` is exactly the displayed `δ`.  This is the
 *only* analytic input §2abk needs, and the repository has no proof of it (`convDiag` is available
-only through its support lemmas), so it is *named* here as a gap and *reduced* below. -/
+only through its support lemmas), so it is *named* here as a gap and *reduced* below.
+
+The paper does prove it, at `Goldbach.txt:2472–2516`, by an "inverse-transform dictionary" split
+into five classes of `E^{prod}(t) = 𝓔₁𝓛₃ − 𝓔̃₁𝓛̃₃`: the first class gives `M^{1−δ}` from the pole
+`1/(s−a)` of `∫_{1/N}^1 t^{s−1}t^{−a}dt = (1 − N^{a−s})/(s−a)`, the second gives the
+`|M₁(U)|·L·log(1+N/M)/log²M` term, and classes three to five are entire and drop out.  None of that
+is formalized here.  Note also that the paper is internally inconsistent about `δ`: the display
+quoted above carries `(log log M)^{-1/3}`, while its "unified form" for `|E^{prod}(t)|`
+(`Goldbach.txt:2478`) writes only `δ(t) = c(log(1/t))^{-2/3}`, which is *larger* and would give a
+stronger bound.  `vkDelta` follows the display, i.e. the weaker `δ` and the easier inequality. -/
 def prop184b_smoothLayer (c : ℝ) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
     ‖smoothDiffCoeff N M‖ ≤
