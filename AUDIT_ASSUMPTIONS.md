@@ -5765,3 +5765,101 @@ term-by-term expansion"）。上一节把缺口收缩到唯一的具名 Prop
    即可得到 `constC0 = 0 ↔ hM` 的完整判别式。
 6. 若 (5) 成立而论文坚持 `constC0 ≠ 0`，则 §2abo/§2abp 的段表示必须改成带 `ε` 截断的形式，
    这会影响 `prop184b_smoothLayer_paper` 的陈述方式——这一点必须先于继续堆引理解决。
+
+## §2abq　`E1mean`/`L3mean` 的端点障碍搬到 ℂ（论文 §18 / `Goldbach.txt:2472–2516` 的模型因子）
+
+日期 2026-12-07。目标：补上 §2abp 记录的两处"没做到"——(a) 复对数桥，(b) 由"模型函数不可积"
+到"`E1mean`／模型乘积不可积"的转移——并把障碍精确归因到 `opaque constC0`
+（`Chapter18_PoleCancellation.lean:59`）。全部在 `Goldbach/PerronProductDecomposition.lean`
+第 698–971 行，语句与公理/opaque 一字未改。
+
+### 交付的 16 条声明
+
+| 声明 | 行 | 作用 |
+| --- | --- | --- |
+| `coe_one_div_coe` | 717 | `1/(t:ℂ) = ((1/t:ℝ):ℂ)`（`map_div₀`）——把 coercion 推到叶子的规范化 |
+| `complexLog_ofReal` | 722 | **桥 1**：正实数上 `Complex.log = Real.log`（`Complex.log_re` + `Complex.log_im` + `Complex.arg_ofReal_of_nonneg` + `norm_real`） |
+| `complexModel_eq_ofReal` | 729 | **桥 2**：`1/((t:ℂ)·Complex.log(1/(t:ℂ))) = ((1/(t·Real.log(1/t))):ℂ)`，即 §2abp 的发散函数 |
+| `complexModel_re` | 735 | 上式的取实部版本（给 `IntervalIntegrable.congr` 用） |
+| `not_intervalIntegrable_complexModel` | 746 | ★★ 复模型因子在每个 `2 ≤ N` 的段上不可积 |
+| `intervalIntegrable_segmentE1meanCorr` | 770 | `1/((logN N)·t)` 可积（`logN N ≠ 0` 由 `N ≥ 2`，`Real.log_ne_zero_of_pos_of_ne_one`） |
+| `not_intervalIntegrable_E1mean` | 791 | ★★★ 论文自己的 `E1mean` 在 `[1/N,1]`（`N ≥ 2`）上不可积 |
+| `continuousAt_segmentLogInv` | 811 | `Complex.log(1/(t:ℂ))` 在 `t>0` 连续（绕开分支割线，走桥 1） |
+| `continuousAt_segmentL3mean` | 830 | `L3mean N` 在 `t>0` 连续 |
+| `continuousOn_segmentL3mean` | 837 | 同上，段上 `ContinuousOn` |
+| `intervalIntegrable_segmentL3mean` | 843 | ★ 障碍**不在** `L3mean` |
+| `L3mean_one` | 849 | `L3mean N 1 = constC0`（端点值＝那个 `opaque` 常数） |
+| `norm_complexModel_eq` | 859 | **桥 3**：复模型因子与实模型函数同范数 |
+| `tendsto_L3mean_one` | 864 | `L3mean N →ᶜ constC0`（`t → 1`） |
+| `eventually_norm_L3mean_gt_half` | 874 | `constC0 ≠ 0 ⟹ 𝓝 1 上 `‖L3mean N t‖ > ‖constC0‖/2`：`L3mean` 不可能抵消 `1/log` 奇性 |
+| `not_intervalIntegrable_segmentModelProd` | 896 | ★★★ 判别式 ⟹ 方向：`N ≥ 2 ∧ constC0 ≠ 0 ⟹` 模型乘积不可积，且被 `‖(t−1)⁻¹‖·‖constC0‖/4` 从下方控制 |
+
+### 对 §2abp "下一步"清单的逐条交代
+
+1. 复对数桥 —— **完成**（桥 1 + 桥 2 + 桥 3 + `complexModel_re`）。
+2. ℝ↔ℂ 转移 —— **完成，但换了引擎**。原计划用 `re/im` 双向引理；实际只需单向：
+   `h.re`（`MeasureTheory.Integrable.re`，`L1Space/Integrable.lean:1119`）把复值可积性映到
+   实部可积性，再用 `IntervalIntegrable.congr` 把实部逐点换成 §2abp 的实模型函数
+   （`complexModel_re`），矛盾由 `not_intervalIntegrable_segmentInvLog_of_le` 给出。
+   这样避免了 `MeasureTheory.IntervalIntegrable.re_im_iff` 一类双向引理（本快照里名字不确定）。
+3. `¬IntervalIntegrable (E1mean N)` —— **完成**，与计划一致（加减封闭 + `intervalIntegrable_segmentE1meanCorr`）。
+4. `L3mean` 可积 —— **完成**（第 837/843 行）。补充：连续性不能直接用 `Complex` 的连续性引理，
+   因为 `Complex.log` 在非正实轴上有分支割线；必须先经桥 1 变成 `Real.log`
+   （`Real.continuousAt_log`），即 `continuousAt_segmentLogInv` 的 `congr_of_eventuallyEq` 写法。
+5. 判别式 —— **只做了 ⟹ 方向**（`not_intervalIntegrable_segmentModelProd`）。
+   ⟸ 方向（`constC0 = 0 ⟹ 模型乘积可积`）**没做**，原因具体记录如下：
+   `constC0 = 0` 时 `log(1/t)` 的相消只在 `t ≠ 1` 成立；在 `t = 1` 处
+   `model 1 = 1/(1·log 1) = 0`（`inv_zero`）、`L3mean N 1 = 0`，乘积为 `0`，
+   而相消后的 `-M1U/(t·t)` 取 `-M1U`，两者一般不等。`IntervalIntegrable.congr`
+   要求逐点在 `Set.uIoc (1/N) 1` 上相等（含 `t = 1`），所以必须走真正的 a.e. 路线：
+   `intervalIntegrable_iff_integrableOn_Ioc_of_le` + `Integrable.congr`
+   \+ `volume {1} = 0`（`MeasureTheory.ae_of_mem`／`mem_ae_iff`）。
+   夹逼 `1 - t ≤ log(1/t) ≤ (1-t)/t`（`Real.one_sub_inv_le_log_of_pos` 取 `x = 1/t`）
+   本身没有构成障碍，但**它给的界是 `1/(1-t)` 量级、发散**，因此 ⟸ 只能靠相消，不能靠界。
+6. `constC0 ≠ 0` 与论文陈述的冲突 —— **仍未解决**，且本节把它从"猜测"升级为定理：
+   只要 `constC0 ≠ 0`，`segmentMellin N (fun t => E1mean N t * L3mean N t) s` 的被积函数
+   就不是 Lebesgue 可积的，Bochner 积分对不可积函数仍"有值"（约定为 0 附近的垃圾值），
+   所以论文的 `hM` 假设不是正则性技术条件，而是 `constC0 = 0` 的同义语。
+   这直接影响 `prop184b_smoothLayer_paper` 的陈述方式（下一步 §2abr 之前必须先与用户确认路线）。
+
+### 快照坑（复用，避免重复试错）
+
+- `((1 : ℝ) / (t * x) : ℂ)` 会被 elaborator 规范成 `↑1 / (↑t * ↑x)`（coercion 推到叶子），
+  所以 `rw [← e]` / `norm_real` 直接套不上；要先 `← Complex.ofReal_mul, ← Complex.ofReal_div`
+  把 coercion 收回来（见 `norm_complexModel_eq`）。
+- `have hx : ∀ᶠ t in nhds a, t ∈ s` 若不带期望类型，得到的是 `(nhds a).1 {x | ...}` 形态，
+  `.inf` / `.mono` 字段投影报 "Field projection operates on types of the form `C ...`"；
+  解决：写成 `by have ... ; exact Filter.Eventually.and h1 h2`
+  （**`Filter.Eventually.inf` 不存在**，并的版本叫 `Filter.Eventually.and`）。
+- `IntervalIntegrable.congr` 的逐点条件集是 `Set.uIoc a b`，不是 `Set.uIcc a b`
+  （`segmentMemPos` 因此不能直接用，改由 `Set.mem_uIoc.mp` + `0 < 1/N` 得 `0 < t`）。
+- `ContinuousAt.congr_of_eventuallyEq (hf : ContinuousAt f a) (h : g =ᶠ[𝓝 a] f) : ContinuousAt g a`
+  —— AEEq 的**第一**参数是结论里的那个函数；`ContinuousAt.comp hg hf`  likewise 先外层后内层。
+- `Real.continuousAt_log` 在本快照条件是 `x ≠ 0`（新约定：`Real.log` 在负数上也定义，
+  `Real.log_neg_eq_log`），所以 `Real.log (1/t)` 对 `t < 0` 仍有意义——但
+  `Complex.log` 的虚部会变 `π`，故桥 2 必须保留 `0 < t` 假设。
+
+### 验证
+
+- 探针 `/tmp/Check_abq1.lean`：`lake env lean` EXIT=0，0 error、0 warning、0 `sorry`。
+- 16 个新名在 `Goldbach/` 内冲突扫描全部 0 命中。
+- 合并后单文件 `lake env lean Goldbach/PerronProductDecomposition.lean` EXIT=0；
+  文件 696 → **971 行**。
+- 全量 `lake build`：**Build completed successfully (8801 jobs)**，`grep -c "error:"` = 0。
+- `Check.lean`（未跟踪）追加 16 条 `#print axioms`，输出全部
+  `[propext, Classical.choice, Quot.sound]`；总 236 条中 136 条为标准三公理，其余仍只依赖
+  `pnt_effective`/`siegel_walfisz`/`vinogradov_korobov_L_bound`/`Vmin_31_perron_axiom`/
+  `Cmin_o_of_N` 等既有公理，`_paper_only` 链未新增任何公理。
+- `sorryAx` 出现次数 0；仓库 `^axiom `/`^opaque ` 计数仍为 **21**（未增未减）；
+  `Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 原样保留。
+- 代码提交 `5c9a42d`（imzhou，未 push，未建 PR；4 个未跟踪文件保持未跟踪）。
+
+### 下一步（§2abq 之后，二选一，需用户定路线）
+
+A. **补齐判别式 ⟸ 方向**：走上面记的 a.e. 路线，得到
+   `constC0 = 0 ↔ IntervalIntegrable (模型乘积)` 的完整 iff，把 `hM` 彻底变成一个关于
+   `constC0` 的代数条件。工作量小（约 4 条引理），且不改公理。
+B. **回到 `Vmin_31_perron_axiom` 本体**：§2abq 说明论文的段表示在主项层面是发散的，
+   继续堆引理而不处理 `constC0` 的 `opaque` 状态，收益递减。若要继续推进围道移动，
+   需要先确认：`constC0` 在论文里究竟是不是 0（`Goldbach.txt` 的 `C_0` 定义），
+   以及是否允许把 `prop184b_smoothLayer_paper` 改写成带 `ε` 截断（避开 `t = 1`）的形式。
