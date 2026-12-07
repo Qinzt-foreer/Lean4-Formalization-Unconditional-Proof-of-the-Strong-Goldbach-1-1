@@ -6346,3 +6346,111 @@ to record that the paper never supplies one).  B: `a → −∞` as a literal `T
 C: route §2abt's `constC0 = 0` into `contourShift_o_of_trunc_and_model`
 (`PerronTypeIReduction.lean:2932`) so it becomes an explicit hypothesis.  None of A/B/C removes
 `Vmin_31_perron_axiom`.
+
+## §2abw — the summed (Dirichlet-polynomial) kernel: Appendix B.1 + B.2 residue side (`Goldbach/PerronContour.lean:2150–2449`)
+
+Paper target (`Goldbach.txt:3663–3672`): for `X > 0`, `D(s) = Σ_{n ≤ N} a_n n^{−s}`,
+
+    Σ_{n ≤ X} a_n (1 − n/X) = 1/(2πi) ∫_{(c)} A(s) X^s/(s(s+1)) ds,   A(s) = Σ_n a_n n^{−s}.
+
+§2abu built the *single-term* kernel `y^s/(s(s+1))` and its two-pole pickup.  §2abw builds the
+*sequence* side, i.e. the identity that makes `A(s) X^s` a Dirichlet polynomial in the first place.
+
+| name | what is actually proved |
+| --- | --- |
+| `perronNum_mul_of_pos` | `(y z)^s = y^s z^s` for `0 < y, z` (via `Real.log_mul`) |
+| `perronNum_div` | `(y/z)^s = y^s · z^{−s}` for `0 < y, z` — the step the paper uses silently |
+| `perronNum_one_of_pos` | `y^1 = y` (value read off at the second pole) |
+| `perronDirichlet` | `D(s) = Σ_{n ∈ Icc 1 N} a n · perronNum (n:ℝ) (−s)` — a finite sum, hence entire |
+| `perronDirichlet_zero` / `perronDirichlet_negOne` | `D(0) = Σ a n`, `D(−1) = Σ a n · n` (exact, not asymptotic) |
+| `differentiable_perronDirichlet` / `continuous_perronDirichlet` | `D` is entire |
+| `perronWeightedDirichletKernel` | `s ↦ X^s D(s)/(s(s+1))` |
+| `perronWeightedDirichletKernel_eq_sub` | partial fractions off the poles |
+| `perronWeightedDirichletKernel_eq_sum` | `Σ_n a_n · perronWeightedKernel (X/n) s = X^s D(s)/(s(s+1))` |
+| `intervalIntegrable_rectEdges_div_id` / `_div_add_one` | reusable eight-edge integrability bundles |
+| `rectBoundary_perronWeightedDirichletKernel_eq` | `∮ X^s D(s)/(s(s+1)) ds = 2πi (Σ a_n − X^{−1} Σ n a_n)` |
+| `perronWeightedDirichletVert` / `_Horiz`, `rectBoundary_perronWeightedDirichletKernel_decomp` | the four pieces of the rectangle |
+| `perronWeightedDirichletVert_shift_across_poles` | `Vert_c − 2πi(Σ a_n − X^{−1} Σ n a_n) = Vert_a + Horiz_T − Horiz_{−T}` |
+
+**No hypothesis on `a_n` was needed, and none was invented.**  Every sum above is over the finite set
+`Icc 1 N`, so no growth, no support condition, no Euler-product property, no convergence — in short
+none of the things the paper never states for `a_n` — is assumed here.  This is *not* evidence that
+the paper's `a_n` are harmless: the moment `N → ∞` or the `T → ∞`/`a → −∞` limits are taken, some
+bound on `a_n` becomes unavoidable, and the paper supplies none in Appendix B.  That silence remains
+recorded here as a gap in the paper, not in this development.
+
+**Gap found while stating the residue value (important).**  My pickup is
+`2πi · Σ_{n ≤ N} a_n (1 − n/X)` — with `1 − n/X` *negative* for `n > X` — whereas the paper's left
+hand side is `Σ_{n ≤ X} a_n (1 − n/X)`, i.e. the weight `max(0, 1 − n/X)` of §2abu's
+`kernelValue_eq_max`.  The two agree only because the terms with `n > X` contribute **zero to the
+vertical integral**, which is a *different* contour move: for `0 < y < 1` the kernel decays as
+`Re s → +∞`, so shifting the rectangle's **right** edge `b → +∞` (poles excluded) kills those terms.
+§2abw does not do that shift, so it must not be read as proving the paper's truncated form; what is
+proved is the exact finite identity with all `n ≤ N` present.  Recorded so that no later stage can
+quietly identify `Σ_{n ≤ N} a_n(1 − n/X)` with `Σ_{n ≤ X} a_n(1 − n/X)`.
+
+**Snapshot traps hit in this stage.**
+1. `rw [someDef]` is impossible for a plain `def` (no equation lemma is generated for a
+   non-pattern-matching definition): `unfold`/`show`, or add an explicit `…_apply : f x = … := rfl`
+   lemma.  §2abu's `perronWeightedKernel_eq_sub` got away with `unfold` for the same reason.
+2. `intervalIntegrable_rectEdges (f := fun s => F s / s) (hcont.comp (by fun_prop)).div (by fun_prop) h …`
+   **fails**: because the anonymous `f` makes the expected argument type reducible immediately,
+   `fun_prop` runs against an undetermined meta (`unable to prove Continuous ?m.578`).  The
+   *visually identical* code in §2abu works only because `f := perronKernel y` is a `def` application.
+   Fix: prove the four edge parametrisations' continuity in standalone fully-typed `have`s and wrap
+   them in the two new helper lemmas.  General lesson: never leave `by fun_prop` in an argument
+   position whose type depends on a metavariable that the same expression is supposed to determine.
+3. `rw [perronDirichletNumerator_apply]` before `field_simp` *re-introduced* the unfolding as an
+   open goal (`⊢ perronDirichletNumerator X N a s = perronNum X s * perronDirichlet N a s`); using
+   `unfold perronWeightedDirichletKernel perronDirichletNumerator` alone is fine.
+4. `Differentiable.sum` in this snapshot takes **only** the hypothesis (the finset is an implicit
+   from the sum) and its conclusion is `Differentiable 𝕜 (∑ i ∈ s, f i)` with a *function-valued*
+   sum, so a `show` to `fun x => ∑ i ∈ s, f i x` is rejected as "not definitionally equal".
+   Working form: rewrite with a `funext`-proved `(∑ n ∈ Icc 1 N, fun s => …) = perronDirichlet N a`
+   and then `refine Differentiable.sum (fun n _ => …)`; the summand needs `|>.const_mul _` because
+   `a n * perronNum (n:ℝ) (−·)` is not syntactically `perronNum (n:ℝ) (−·)`.
+5. `perronNum_one` is **already used in the root namespace** by `Chapter18c_TypeIPerron.lean:185`
+   with the identical statement *and* identical proof; since `Chapter18c → PerronD31 → PerronContour`,
+   re-adding the name upstream is an "already introduced" build error.  `perronNum_mul` similarly
+   exists as `Goldbach.TypeIReduction.perronNum_mul` (under the weaker `≠ 0`).  Both new names got an
+   `_of_pos` suffix.  Lesson: the conflict scan must include **downstream** files in the root
+   namespace, not just what is imported from upstream.
+6. After `rw [perronNum_one_of_pos (n : ℝ) …]` the goal is `a n * ↑↑n = a n * ↑n` (nested `ℕ → ℝ → ℂ`
+   cast vs direct `ℕ → ℂ` cast): `rw`/`mul_comm` cannot close it, `simp` can.
+7. Direction of `Complex.exp_neg : exp (−z) = (exp z)⁻¹`: to rewrite `(exp z)⁻¹` into `exp (−z)` one
+   needs `← Complex.exp_neg` **first**, then a `ring`-level `hneg : (−s) * ↑(log z) = −(s * ↑(log z))`.
+   The other order reports "Did not find an occurrence of the pattern".
+8. Point sums are written `∑ n ∈ s, f` in this snapshot (`∑ n in s, f` is a parse error).
+
+**Not claimed.**  The weighted Perron *formula* proper is not proved: the sum of the four edge
+integrals is not yet the integral of the sum (`Σ A n • perronWeightedVert (X/n) c T =
+perronWeightedDirichletVert X N A c T` needs `intervalIntegral.integral_finsetSum` plus the
+`0 < c` continuity hypothesis), there is no `1/(2πi)` normalisation anywhere in §2abw, no `T → ∞`
+limit, no `a → −∞` limit, no `b → +∞` (right-edge) shift, and no size bound for the summed left
+vertical (which grows like `Σ |a_n| (X/n)^a`, i.e. it needs a bound on `D`).
+
+**Axiom discipline.**  Unchanged: no `axiom`/`opaque` added, removed or weakened; the repository
+tally is still 21 (note: a naive `grep -rn '^axiom '` now returns 22 because
+`PerronTypeIReduction.lean:113,1161,1259,2956,4069,4176` and `PerronContour.lean`'s §2abw header wrap
+"axiom" at the start of a prose line — count only `^axiom <name> :`), and `Vmin_31_perron_axiom` is
+still at `Chapter19_ZeroResidual.lean:644` together with `Cmin_o_of_N`, `Vmin_11_o_of_NL`,
+`Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`, `vinogradov_korobov_L_bound`.
+
+**Verification.**  `lake env lean Goldbach/PerronContour.lean` exit 0, `grep -c error` = 0, all 19
+remaining `warning:` lines are at lines ≤ 2149 (pre-existing `unusedSimpArgs` lints in §2aa–§2abv,
+none in the new region); full `lake build` → "Build completed successfully (8801 jobs)"; `Check.lean`
+(now 364 lines) → 292 `depends on axioms` lines, 0 `sorryAx`, and all fifteen new names report
+`[propext, Classical.choice, Quot.sound]`; `grep -n sorry Goldbach/PerronContour.lean` empty; the
+diff against the pre-merge backup is a pure append (`git diff` shows the old trailing `end` re-added
+after the new section, 301 insertions / 1 deletion where that deletion is the `end` line itself).
+Code commit `4bccf4c`.
+
+**Next.** A: the interchange `Σ A n • perronWeightedVert (X/n) c T = perronWeightedDirichletVert X N A
+c T` via `intervalIntegral.integral_finsetSum` + `MeasureTheory.integral_smul` (needs `0 < c` so the
+kernel is continuous on the vertical line, and `smul_smul`/`mul_comm` juggling for the `I •` factor).
+B: the **right-edge** shift for `0 < y < 1` (`perronWeightedVert y c T` with `b → +∞`), which is what
+turns `1 − n/X` into `max(0, 1 − n/X)` — this is the step that closes the gap recorded above.
+C: `T → ∞` for the summed horizontal pieces, `a → −∞` for the summed left vertical.
+D: route §2abt's `constC0 = 0` into `contourShift_o_of_trunc_and_model`
+(`PerronTypeIReduction.lean:2932`) as an explicit hypothesis.  None of A–D removes
+`Vmin_31_perron_axiom`.

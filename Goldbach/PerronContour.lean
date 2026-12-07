@@ -2178,8 +2178,8 @@ Not done here: the sum of the four edge *integrals* is not yet identified with t
 and no `a → −∞` limit is taken for the summed kernel; no size bound for the summed left vertical is
 proved (it grows like `Σ |a_n| (X/n)^a`).  The paper states no hypothesis on `a_n` anywhere in
 Appendix B, so none is assumed here either — that silence is recorded in
-`AUDIT_ASSUMPTIONS.md` rather than filled in by invention.  `Vmin_31_perron_axiom` and every other
-axiom are untouched.
+`AUDIT_ASSUMPTIONS.md` rather than filled in by invention.  `Vmin_31_perron_axiom` (and every other
+retained axiom) is untouched.
 -/
 
 /-- `perronNum` turns multiplication into addition of exponents: `(y z) ^ s = y ^ s · z ^ s`. -/
