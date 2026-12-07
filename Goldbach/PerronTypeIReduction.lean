@@ -8136,4 +8136,158 @@ theorem paperAbscissa_eq_repo (N : ℕ) (hN : 1 < N) :
     (2 : ℝ) + paperEps N / 2 = 2 + perronEps N / 2 := by
   rw [paperEps_eq_perronEps N hN]
 
+
+
+/-! **§2aba: the contour-move lemma for the exact centered kernel, and the split of the only live
+Perron gap `centeredPerronPhi_R1_o` along the paper's contour.**
+
+§2aa left exactly one analytic obligation between `Vmin_31_perron_axiom` and theorems:
+`centeredPerronPhi_R1_o`, i.e. `centeredPerronAlt N = R1 N + o(N / logN N)` where
+`centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (N^{4 + perronEps N})` is the
+centered Perron integral at the paper's abscissa (`paperAbscissa_eq_repo` proved that this is the
+paper's `c = 2 + ε'`).  Until now this file had no contour-shift statement for that object at all:
+`PerronCenteredContour.lean:1858 centeredTildeD31_perron_error_identity` shifts the *difference*
+`tildeD31 − D31`, and its instantiated form `:1945` uses the right line `b = 3`, not `2 + ε'`.
+
+`centeredD31Phi_vertSeg_shift` is the missing piece in its cleanest possible shape.  The centered
+kernel `centeredResiduePhiExt` is the residue-**removed** factor, so
+`fun s => D31 N s * centeredResiduePhiExt N s` is entire
+(`rectBoundary_D31_centeredPhi_eq_zero`); combined with the generic
+`vertSeg_shift` (`PerronD31.lean:3282`) this gives a shift identity with **no side conditions** - no
+restriction on the height, none on the abscissas, and crucially no hypothesis about the zeta zeros
+or a zero-free region.  `centeredPerronPhi_sub_eq_horiz` divides by `2πi` and states the substantive
+fact: the centered Perron integral is independent of its abscissa up to the two horizontal segments.
+`centeredPerronAlt_sub_c3_eq_horiz` then performs the move the paper needs, from the repository's own
+line `c = 3` to the paper's `c = 2 + ε'` at the height `T = N^{4 + perronEps N}`.
+
+With that identity in hand the gap splits into two named obligations - the residue side **at the
+fixed abscissa `c = 3`**, and the **horizontal segments of the paper rectangle** (`centeredPaperHoriz_o`) -
+and `centeredPerronPhi_R1_o_of_c3_and_horiz` is the triangle-inequality assembly, which composes with
+§2aa to give `Vmin_31_perron_of_paper_shift`: the conclusion of `Vmin_31_perron_axiom` from these two
+obligations alone.  Its `#print axioms` is `[propext, Classical.choice, Quot.sound]` - unlike the
+`convDiag`-based routes of §2aaw–§2aay it does not even use `pnt_effective`, because its second input
+`convD31_sub_major_eq_centeredAlt_o` is the unconditional truncation theorem coming from
+`PerronCenteredTruncation.lean:430`.  The axiom itself is kept, unchanged. -/
+
+set_option maxHeartbeats 800000
+
+/-- **Contour shift for the exact centered integrand** `s ↦ D31 N s * centeredResiduePhiExt N s`.
+Because `centeredResiduePhiExt` is the residue-removed kernel this integrand is entire
+(`rectBoundary_D31_centeredPhi_eq_zero`), so the shift carries **no side conditions at all**: not on
+the height, not on the abscissas, not on the zeta zeros. -/
+theorem centeredD31Phi_vertSeg_shift (N : ℕ) {a b T : ℝ} :
+    vertSeg (fun s => D31 N s * centeredResiduePhiExt N s) b T
+      = vertSeg (fun s => D31 N s * centeredResiduePhiExt N s) a T
+        + horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) T a b
+        - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) (-T) a b := by
+  rw [vertSeg_shift, rectBoundary_D31_centeredPhi_eq_zero]
+  ring
+
+/-- **Abscissa-independence of the centered Perron integral up to the horizontal segments.** -/
+theorem centeredPerronPhi_sub_eq_horiz (N : ℕ) {a b T : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    centeredPerronPhi N b T - centeredPerronPhi N a T
+      = (1 / (2 * Real.pi * Complex.I : ℂ)) *
+          (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) T a b
+            - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) (-T) a b) := by
+  have h1 := centeredPerronPhi_eq_normalized_vertSeg N ha T
+  have h2 := centeredPerronPhi_eq_normalized_vertSeg N hb T
+  have h3 := centeredD31Phi_vertSeg_shift (a := a) (b := b) (T := T) N
+  rw [h1, h2, h3]
+  ring
+
+/-- `perronEps N = log (logN N) / (logN N)^{3/4}` - the spelling through `logN`. -/
+lemma perronEps_eq_logN (N : ℕ) :
+    perronEps N = Real.log (logN N) / (logN N) ^ (3 / 4 : ℝ) := by
+  unfold perronEps
+  rw [← (show logN N = Real.log (N : ℝ) from by simp [logN])]
+
+/-- `logN N > 1` for `3 ≤ N`. -/
+lemma one_lt_logN_of_three_le (N : ℕ) (hN : 3 ≤ N) : (1 : ℝ) < logN N := by
+  unfold logN
+  have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have h := Real.log_le_log (by norm_num : (0 : ℝ) < (3 : ℝ)) h3
+  linarith [Real.log_three_gt_d9]
+
+/-- `perronEps N > 0` as soon as `logN N > 1`. -/
+lemma perronEps_pos_of_logN_gt_one (N : ℕ) (hL : (1 : ℝ) < logN N) :
+    (0 : ℝ) < perronEps N := by
+  have hL0 : (0 : ℝ) < logN N := by linarith
+  rw [perronEps_eq_logN]
+  exact div_pos (Real.log_pos hL) (Real.rpow_pos_of_pos hL0 _)
+
+/-- **The move from the repository's abscissa `3` to the paper's `c = 2 + ε'`**
+(`paperAbscissa_eq_repo` identifies `2 + perronEps N / 2` with `2 + paperEps N / 2`). -/
+theorem centeredPerronAlt_sub_c3_eq_horiz (N : ℕ) (hN : 3 ≤ N) :
+    centeredPerronAlt N - centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N))
+      = (1 / (2 * Real.pi * Complex.I : ℂ)) *
+          (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              ((N : ℝ) ^ (4 + perronEps N)) 3 (2 + perronEps N / 2)
+            - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                (-((N : ℝ) ^ (4 + perronEps N))) 3 (2 + perronEps N / 2)) := by
+  have hL : (1 : ℝ) < logN N := one_lt_logN_of_three_le N hN
+  have heps : (0 : ℝ) < perronEps N := perronEps_pos_of_logN_gt_one N hL
+  have hc3 : centeredPerronAlt N
+      = centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) := by
+    simp only [centeredPerronAlt]
+  rw [hc3]
+  exact centeredPerronPhi_sub_eq_horiz N (a := (3 : ℝ)) (b := 2 + perronEps N / 2)
+    (T := (N : ℝ) ^ (4 + perronEps N)) (by norm_num) (by linarith)
+
+/-- §2aba gap A: the residue side **at the repository's fixed abscissa** `c = 3`. -/
+noncomputable def centeredPerronPhi_c3_R1_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - R1 N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- §2aba gap B: the two horizontal segments of the rectangle `3 → 2 + perronEps N / 2` at the
+paper height `T = N^{4 + perronEps N}`. -/
+noncomputable def centeredPaperHoriz_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+          (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+              ((N : ℝ) ^ (4 + perronEps N)) 3 (2 + perronEps N / 2)
+            - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                (-((N : ℝ) ^ (4 + perronEps N))) 3 (2 + perronEps N / 2))‖
+        / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **§2aba reduction**: the paper-abscissa residue gap `centeredPerronPhi_R1_o` is the sum of the
+`c = 3` residue gap and the horizontal segments of the paper rectangle. -/
+theorem centeredPerronPhi_R1_o_of_c3_and_horiz (hA : centeredPerronPhi_c3_R1_o)
+    (hB : centeredPaperHoriz_o) : centeredPerronPhi_R1_o := by
+  classical
+  unfold centeredPerronPhi_R1_o centeredPerronPhi_c3_R1_o centeredPaperHoriz_o at *
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+            (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                ((N : ℝ) ^ (4 + perronEps N)) 3 (2 + perronEps N / 2)
+              - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                  (-((N : ℝ) ^ (4 + perronEps N))) 3 (2 + perronEps N / 2))‖
+          / ((N : ℝ) / logN N)
+        + ‖centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by simpa using hB.add hA
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden, eventually_ge_atTop 3] with N hden hN
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hring : centeredPerronAlt N - R1 N
+      = (centeredPerronAlt N - centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)))
+        + (centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - R1 N) := by ring
+  rw [hring, centeredPerronAlt_sub_c3_eq_horiz N hN]
+  exact norm_add_le _ _
+
+/-- **§2aba: two named complex-analysis obligations along the paper's contour give the conclusion of
+`Vmin_31_perron_axiom`** - composed with §2aa's `Vmin_31_of_centeredPerronPhi_R1`, whose other input
+`convD31_sub_major_eq_centeredAlt_o` is already an unconditional theorem. -/
+theorem Vmin_31_perron_of_paper_shift (hA : centeredPerronPhi_c3_R1_o)
+    (hB : centeredPaperHoriz_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_of_centeredPerronPhi_R1 (centeredPerronPhi_R1_o_of_c3_and_horiz hA hB)
+
 end Goldbach.TypeIReduction
