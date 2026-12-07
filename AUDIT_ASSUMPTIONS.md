@@ -3539,3 +3539,141 @@ Cauchy–Schwarz 把 `‖convDiag N N‖` 控制成两个二阶矩之积的平�
   （`environment does not contain Real.le.le`），用 `le_of_lt (by linarith : 0 < x)`。
 * `interval_cases` 需要 `(1 : ℕ) ≤ N` 这种形式的界；`¬(1 ≤ N)` 情形用
   `rcases Nat.eq_zero_or_pos N` 分支更短，也避免 `<;>` 的 `unnecessarySeqFocus` lint。
+
+---
+
+## §2aaz（`Goldbach/PerronTypeIReduction.lean` 7841–8089，commit `dffd5b9`）
+
+### 论文参数截断算术的正检，以及仓库自有 Perron 参数的反检
+
+**动机。** 整条 Appendix B 路线里，"截断误差不影响主项"这一步全靠一条显示式：
+`Goldbach.txt:3683` 的 **(B.1)**
+
+```
+N^c P L² / T  ≪  N^{ε'−ε} P L²  =  N e^{L^{1/4} − (1/2) L^{1/4} log L} L^{O(1)}  =  o(N/L²)
+```
+
+而参数在 `Goldbach.txt:3669`（B.3 段首）：`c = 2+ε'`，`T = N^{1+ε}`，`ε' = ε/2`，
+`ε = L^{−3/4} log L`；配合 `Goldbach.txt:3681` 的主显示式
+`𝒱^{(3,1)} = (1/2πi)∫_{c−iT}^{c+iT} D_{3,1}(s)Φ(s) ds + O(N^c P L²/T)`。
+这一行以前仓库里**没有任何机器核对**——它既涉及 `rpow` 的指数核算，又涉及
+"P 与 L² 都被 saving 因子吃掉"这一步不等式。§2aaz 把它变成定理，同时给仓库自有参数做反检。
+
+**新增声明与行号。**
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 7869 | `paperEps (N : ℕ) : ℝ` | 论文的 `ε = L^{−3/4} log L`，写成 `L^{1/4}·log L / L`（便于 `ε·L` 相乘而无需 `rpow` 记账） |
+| 7874 | `paperSaving (N : ℕ) : ℝ` | `ε·L/2 = (1/2) L^{1/4} log L`，即 `N^{ε'−ε} = exp(−saving)` 的指数 |
+| 7877 | `paperSaving_eq` | `logN N ≠ 0` 时 saving 的显式形式（`field_simp`） |
+| 7883 | `paperTrunc (N : ℕ) : ℝ` | 按论文参数逐字写出的 `N^c P L² / T`（分子分母各是一个 `rpow`） |
+| 7888 | `paperTrunc_eq_exp` | **(B.1) 的指数核算**：`paperTrunc N = exp(L − saving) · (P·L²)`，`1 < N` |
+| 7915 | `sqrt_sqrt_rpow_quarter` | `√(√x) = x^{1/4}`（`x ≥ 0`），把 `arcCutoff` 读成四次方根 |
+| 7921 | `tendsto_rpow_quarter_log_atTop` | `L^{1/4}·log L → ∞` |
+| 7936 | `tendsto_exp_neg_c_rpow_quarter_log` | 对任意 `c > 0`，`exp(−c·L^{1/4}·log L) → 0`（saving 因子） |
+| 7948 | `paperTrunc_o_div_N_logNSq` | **主结论**：`paperTrunc N / (N / L²) → 0`，即 (B.1) 的 `o(N/L²)` |
+| 8060 | `repoTrunc_size_not_o` | **反检**：仓库参数下同一形状的项 `N³PL²/(N L) = N²PL` 不趋于 0 |
+
+**证明要点（7948）。** 记 `u = L^{1/4}`，`P = exp u`，`S = (1/2) u log L`。用
+`eventually_logN_ge 65536` 与 `eventually_logN_ge (exp 8)` 把 `N` 推到 `u ≥ 16` 且 `log L ≥ 8`
+的区域，于是同时拿到
+`P = exp u ≤ exp(S/4)`（`hcu : u ≤ (1/8) u log L`）与
+`L² ≤ exp(S/4)`（`hsq2`，走 `← Real.exp_log` + `Real.log_pow` + `Real.exp_le_exp` + `nlinarith`），
+从而 `arcCutoff·L² ≤ exp(S/4)·exp(S/4)`；再配 `paperTrunc_eq_exp` 与
+`hexpN : exp (logN N) = N`，把
+`exp(L−S)·(P·L²)·L² / exp L` 用四次 `← Real.exp_add` 合并成
+`exp(L − S + (1/8)u logL + (1/8)u logL + (1/8)u logL − L) = exp(−(1/8) u log L)`（`S = (1/2)u log L`
+由 `paperSaving_eq` 提供，`ring` 收口），最后夹逼到 0。非负性那一支是纯
+`div_nonneg`/`mul_nonneg`/`Real.rpow_nonneg` 组合。
+
+**外部复验（未跟踪 `Check.lean`，21 条）。** §2aax+§2aay 的 14 条 + §2aaz 的 7 条全部通过，
+§2aaz 的 7 条依赖集都是 `[propext, Classical.choice, Quot.sound]`：
+
+```
+'…paperSaving_eq' / '…paperTrunc_eq_exp' / '…sqrt_sqrt_rpow_quarter'
+'…tendsto_rpow_quarter_log_atTop' / '…tendsto_exp_neg_c_rpow_quarter_log'
+'…paperTrunc_o_div_N_logNSq' / '…repoTrunc_size_not_o'
+   depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+即 §2aaz **没有引入任何新公理，也没有消耗任何既有公理**：它是仓库里目前少数完全无条件
+（不含 `pnt_effective` / `siegel_walfisz` / VK 界）的分析定理之一。
+`lake build` → `Build completed successfully (8801 jobs)`；
+`lake env lean Goldbach/PerronTypeIReduction.lean` 对 7841–8089 区间零 error、零 warning
+（整文件仅 8 条来自 `.lake/packages` 的 "has local changes" 噪声）。
+
+### 负面结论（必须记录）：仓库的 `c = 3`、`T = N logN` 无法复现 (B.1)
+
+`repoTrunc_size_not_o` 说：
+
+```lean
+¬ Tendsto (fun N : ℕ => (N : ℝ) ^ 3 * arcCutoff N * (logN N) ^ 2 / ((N : ℝ) * logN N)) atTop (𝓝 0)
+```
+
+来源是本仓库的 Perron 表示把参数**钉死**了——`perronConvCentered`
+（`PerronTypeIReduction.lean:2459`）定义为
+`centeredPerronVert N N 3 ((N : ℝ) * logN N) / (2πi)`，即实轴点 `c = 3`、高度
+`T = N·logN`，而 §2g–§2aay 的所有截断/围道陈述都是从它推出来的。把 (B.1) 的形状
+`N^c P L² / T` 用这组参数代入得到 `N³ P L² / (N L) = N² P L`，它不但不是 `o(N/L²)`，
+连 `o(1)` 都不是（`repoTrunc_size_not_o` 的证法：`eventually_ge_atTop 2` +
+`eventually_logN_ge 1` 给出 `1 ≤ᶠ[atTop] N²·P·L`，`field_simp` 把它和原式在
+`=ᶠ[atTop]` 意义下等同，`le_of_tendsto_of_tendsto` 导出 `1 ≤ 0`）。
+
+**这条负面结论不是失败，而是本轮最重要的结构性发现**：只要 Perron 表示仍固定在
+`c = 3`，任何"估计截断误差"的努力都不可能兑现论文的 `O(N^cPL²/T) = o(N/L²)`；论文之所以
+顺利，是因为它的 `c` 只比 2 大一个 `ε'`、`T` 是 `N^{1+ε}` 的**变量**高度。因此
+`Vmin_31_perron_axiom` 的消除路线必须先做**重新参数化**（见下节），而不是继续加不等式。
+
+### 由此得到的后续待办路线（仍属目标，尚未完成）
+
+1. 把 `perronConvCentered` 推广成带参数的 `perronConvAt N (c : ℝ) (T : ℝ)`，
+   并在 `c = 2 + ε'`、`T = N^{1+ε}` 处重证 §2kk 的 Perron 桥（需要
+   `centeredPerronVert` 的 `c`、`T` 一般形式，目前只对 `c = 3` 实例化过）。
+2. 在新参数下重述 `perronTruncDiag_o` / `endpointSum_o`（2472/2480/2611，不在临界路径上）
+   ——它们才是"截断"型缺口，§2aaz 只证明了**截断预算在论文参数下是够的**。
+3. 围道移动：把 `contourShift_o`（4433）的目标线从固定的 `perronC N` 改成变量
+   `c = 2+ε'` → 左侧线，这一步才真正需要 Appendix C 的零点无关区域与
+   `vinogradov_korobov_L_bound`。
+4. 临界路径上唯一仍需攻克的**分析型**缺口依旧是 `v31MajorArc_o`（2983；
+   其充分条件 `v31MajorArc_o_of_L2` 在 4069）。§2aay 的 `diagCoeff_PL_o`（7806→7811）、
+   §2aax 的 `rhoSqLambda3SqShift_o`（7615→7620）与 §2aaw 的 `rhoSqLambda3Sq_o`
+   （7519→7523）都只是把"系数估计"这一缺口换成了三个等价的命名 Prop。
+5. **不得**声称 `Vmin_31_perron_axiom` 已消除：它（`Chapter19_ZeroResidual.lean:644`）与
+   `Cmin_o_of_N`（:649）、`Vmin_11_o_of_NL`/`Vmin_21_o_of_NL`
+   （`Chapter20b_TypeITargets.lean:264,268` 与 `PerronTypeIReduction.lean:16,17`）、
+   文献公理 `pnt_effective`（`Literature.lean:206`）、`siegel_walfisz`（:228）、
+   `vinogradov_korobov_L_bound`（`Chapter9a_VKUniform.lean:47`）全部原样保留。
+
+### 本轮新增 Lean 陷阱备忘
+
+* **`rw [show (logN N : ℝ) = Real.log (N : ℝ) by simp [logN]]` 在 PTIR 里解析失败**：
+  `unexpected token ']]'; expected ']'`，并连带把同一 `have` 块后面几条目标报成 unsolved。
+  诡异之处：**完全相同的文本在探针文件 `/tmp/Check_aaz9.lean` 里解析通过**（本轮已重跑确认零
+  error），而 `Goldbach/AxerM1U.lean:355,548` 等处的 `rw [show … by …]` 也一直正常，
+  PTIR 内没有任何 `macro_rules` / `local notation` / `syntax` 定义——**根因未隔离**，
+  这里只记录现象与绕行法（不假装解释了它）：把等式从 `rw` 参数列表里移出，改成
+  `have hL0 : (0 : ℝ) < logN N := by simpa [logN] using Real.log_pos (…)` +
+  `have hLne : (logN N : ℝ) ≠ 0 := ne_of_gt hL0`，再 `field_simp [hN0, hLne, …]`。
+  实用结论：合并探针时若 `rw [show … by …]` 报错，先怀疑这一形状的解析，直接改写而不必
+  重排证明逻辑。
+* 探针通过、PTIR 失败的**第二类型**：探针有 `open Real` 而 PTIR 只有
+  `open Complex Filter Classical MeasureTheory`。本轮没踩到（已提前把
+  `Real.tendsto_exp_atBot` 写全名），但 `Real.one_le_exp_iff`、`Real.log_nonneg`、
+  `Real.rpow_nonneg` 这类都必须全名。
+* `Filter.tendsto_atTop_mono' atTop h_le h_lower` 是本版本里"下界函数趋于 atTop ⇒ 上界也趋于
+  atTop"的唯一可用形式；**没有** `Filter.Tendsto.atTop_mono`。
+* `Tendsto.const_mul_atTop (hc : 0 < c)` 产出的函数是 `fun x => c * f x`，而目标是
+  `fun N => -c * (…)`；形状差异一律用
+  `convert … using 1; funext N; simp only [Function.comp_apply, neg_mul]` 归一，
+  不要指望 `ring` 能穿过 `Function.comp`。
+* 否定式极限证明（`¬ Tendsto …`）里，把 `field_simp` 化简得到的等式挂成
+  `=ᶠ[atTop]`（`filter_upwards [eventually_ge_atTop 2]`）而不是逐点 `funext`——
+  `logN 0 = 0` 会让 `N = 0, 1` 处的除法退化，逐点版本永远证不出来；
+  然后 `h.congr' hmul.symm` + `le_of_tendsto_of_tendsto tendsto_const_nhds h7 h6`。
+  （`le_of_tendsto` 在本版本签名是 `le_of_tendsto (lim) (h : ∀ᶠ c in x, f c ≤ b) : a ≤ b`，
+  RHS 必须是**常量**，不适配两函数夹逼。）
+* `Real.one_le_rpow (hx : 1 ≤ x) (hz : 0 ≤ z) : 1 ≤ x ^ z` 用来替代
+  `rw [← Real.rpow_zero]`——后者会把表达式里所有数字 `1`（包括 `1 / 4` 的分子）一起改写。
+* `gcongr <;> nlinarith` 触发 `unnecessarySeqFocus` lint，写 `gcongr; nlinarith`。
+* `interval_cases N` 后接 `<;> simp` 同样触发该 lint；改成 `interval_cases N` 后分点
+  `· simp [logN]`，或用 `rcases Nat.lt_or_ge N 2` 分支。
