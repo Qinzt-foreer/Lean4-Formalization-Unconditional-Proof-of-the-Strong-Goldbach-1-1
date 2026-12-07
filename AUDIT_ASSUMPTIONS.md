@@ -6788,3 +6788,111 @@ Next:
   `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
 - **D**: the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to a Perron integral (no longer
   a contour problem — see "Still missing").
+
+## §2ca — Appendix B.1 verbatim for Dirichlet polynomials: the endpoint half-value is a theorem
+(`Goldbach/PerronContour.lean:2976–3107`; commit `a822c7e`)
+
+Paper reference: Appendix B.1, `Goldbach.txt:3653–3657`.  The paper writes
+
+> for `A(s) = Σ_{n≥1} a_n n^{-s}` absolutely convergent on `Re s > 1` and `A(x) = Σ_{n ≤ x} a_n`:
+> `A(x) = (1/2πi) ∫_{(c)} A(s) x^s/s ds` for `x ∉ ℤ`, `c > 1`, "because" the single kernel
+> `(1/2πi) ∫ (x/n)^s ds/s` equals `0` for `n > x` and `1` for `n < x`; the termwise interchange is
+> legitimate by absolute convergence; the endpoint `n = x` is handled by the half-value convention.
+
+This stage proves that paragraph — including the half-value clause the paper defers to B.3 — for the
+finite Dirichlet polynomials the paper actually applies (`a_n = 0` for `n > 2N`).  Being finite, the
+interchange is an identity rather than a theorem about limits, and the absolute-convergence and
+`c > 1` hypotheses disappear: **`c > 0` is all that is needed**, and no hypothesis on `A` appears at
+all.
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `perronDirichletPoly` | 2998 | `A(s) = Σ_{n≤N} a_n (X/n)^s` — B.1's Dirichlet polynomial, here as a function of `s` |
+| `perronDirichletVert` | 3002 | `I • ∫_{-T}^{T} A(c+it)/(c+it) dt` — the truncated `c`-vertical Perron integral of B.1 |
+| `perronDirichletVert_eq_sum` | 3005 | `perronDirichletVert X N A c T = Σ_{n≤N} a_n · perronVert (X/n) c T` — the "termwise interchange", proved as an algebraic identity (`perronVert_sum`) |
+| `perron_pos_div` | 3010 | `0 < X/n` for `1 ≤ n ≤ N` (the positivity B.1's kernel facts need) |
+| `perronDirichletVert_tendsto_endpoint` | 3019 | `(1/2πi) · perronDirichletVert X N A c T → Σ_{n≤N} a_n · w(X/n)`, `w = perronEndpointWeight ∈ {1, ½, 0}` |
+| `perron_filter_lt` | 3037 | `{n ≤ N : 1 < X/n} = {n ≤ N : n < X}` |
+| `perron_filter_eq` | 3056 | `{n ≤ N : X/n = 1} = {n ≤ N : n = X}` |
+| `perronDirichletVert_tendsto_paper` | 3079 | limit `= Σ_{n≤N, n < X} a_n + ½ · Σ_{n≤N, n = X} a_n` — the paper's split form, half value included |
+| `perronDirichletVert_tendsto_sum_lt` | 3097 | if no `n ≤ N` equals `X`, the limit is exactly `Σ_{n < X} a_n` — B.1's advertised conclusion |
+
+Contrast with §2abz, worth keeping in mind: the **weighted** kernel `1/(s(s+1))` has limit
+`max(0, 1 − n/X)`, which is *continuous* in `X/n` and therefore has **no** half-value at the endpoint
+(it is `0` there), while the **unweighted** kernel `1/s` of B.1 has the jump `1 → ½ → 0`.  That is
+precisely why the paper uses B.2 "in convergence arguments (Appendix D.1)" and B.1 only away from
+integers.
+
+Traps found this round (worth reusing):
+
+1. **`𝓝` is not in scope** in a probe that only does `open Filter` (the notation comes from
+   `Topology/Basic`'s `TopologyFilter`); `PerronContour.lean` itself opens enough to use it.  Probes
+   must write `nhds`.
+2. In a binder `fun n => … (n : ℝ) …` with `n` un-annotated, `(n : ℝ)` is a **type ascription**, not a
+   coercion: it fixes `n : ℝ`, and then `Finset.filter` demands `Finset ℝ` and the whole statement
+   breaks with "argument `Icc 1 N` has type `Finset ℕ` but is expected to have type `Finset ℝ`".
+   Annotate the binder: `fun (n : ℕ) => (n : ℝ) < X`.
+3. `refine ⟨hmem, ?_⟩` cannot prove a goal `n ∈ s.filter p`: after unfolding membership the expected
+   type is `List.Mem`, which has two constructors ("Invalid `⟨...⟩` notation").  Use
+   `exact Finset.mem_filter.mpr ⟨hmem, hp⟩`.
+4. `rw [← h2]` where `h2 : (n : ℝ) = X` rewrites `X` **into** `↑n`, so the goal becomes `↑n/↑n = 1`
+   and `div_self (ne_of_gt hX)` fails with "expected `0 < ↑n`".  Use the forward direction `rw [h2]`.
+5. `Finset.filter_eq_empty` and `Finset.eq_empty_of_forall_not_mem` are **not present** under those
+   names in this snapshot.  Sidestep the set-level lemma: prove `Σ n ∈ s.filter p, A n = 0` by
+   `Finset.sum_eq_zero` with `exact absurd (Finset.mem_filter.mp hn).2 (hXn n (Finset.mem_filter.mp hn).1)`
+   (`absurd : a → ¬a → b` supplies the arbitrary right-hand side, avoiding the missing `False.elim`
+   chain).
+6. Process trap, worth keeping: the first merge inserted the block **after** the file's final bare
+   `end`, which closes `noncomputable section` — that would have left §2ca outside the section (its
+   `∫`-based `def`s would then fail) plus an unmatched `end`.  Caught by asserting
+   `pc == prefix + 'end\n'` before writing; the file was restored from `/tmp/PC_before_2ca.lean` and
+   the insertion re-done before that `end`.  Always assert the tail shape, not just the prefix.
+7. `rw [hw, h1, h2] at h` cascades off the failure of `hw`; a single unknown-arity mistake in a `have`
+   shows up as "unsolved goals" at the theorem's last tactic, which is easy to misread as a
+   statement-mismatch.  Read the errors bottom-up.
+
+Mathlib facts used, all present in this snapshot (`leanprover/lean4:v4.33.1`): `perronVert_sum`,
+`perronVert_sum_tendsto_endpoint`, `perron_endpointWeight_sum`, `perronEndpointWeight`,
+`one_div_two_pi_I_mul_left`, `Tendsto.const_mul`, `Finset.ext`, `Finset.mem_filter`,
+`Finset.mem_Icc`, `Finset.sum_eq_zero`, `one_lt_div`, `div_self`, `div_pos`, `ne_of_gt`,
+`exact_mod_cast`, `field_simp`, `omega`.
+
+Still missing after this stage:
+
+- B.1's **infinite-series** version (absolute convergence on `Re s > 1` letting `N → ∞`) is not
+  proved — only the finite polynomial, which is what `Theorem 18.5`'s application needs (`a_n = 0`
+  beyond `2N`).
+- B.3's explicit error term `O(M^c Σ_n |a_n| n^{-c} min(1, 1/(T|log(n/M)|)))`: the kernel-level
+  truncation bound exists (`perronVert_truncation_unified`, `perronEndpointError_tendsto_zero`), but
+  the paper's `min(1, 1/(T|log(n/M)|})` shape for the **summed** error is not assembled.
+- the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to these integrals (see §2abz "Still
+  missing": the residue/coefficient side, `PerronTypeIReduction.lean:1915`, `:1927`, `:9069`).
+- `Vmin_31_perron_axiom` is **still an axiom** (`Chapter19_ZeroResidual.lean:644`), untouched.
+
+Axiom discipline: the strict tally
+`grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` is **15** (9
+`axiom` + 6 `opaque`) before and after this stage; nothing was deleted, weakened, or
+re-axiomatised.
+
+Verification for this stage:
+
+- probe `/tmp/Check_ca5.lean`: `lake env lean` → `/tmp/ca5_out.txt` holds only `REAL_EXIT=0`
+  (iterations `ca1 → ca5` are the fixes listed above; `ca1` also produced traps 1, 2).
+- merged `Goldbach/PerronContour.lean` alone: `/tmp/pc_2ca_lean.txt` EXIT=0, **0 errors**; only the
+  file's pre-existing warnings (lines 101, 102, 183, 316, 795, 796, 1317) — nothing from `2976–3107`.
+  The insertion is a pure append before the section-closing `end`: file 2976 → 3107 lines,
+  `diff /tmp/PC_before_2ca.lean <(head -2975 …)` empty, exactly one bare `end` remains,
+  `grep -cw sorry` on the new region is 0.  The probe's `namespace T29` wrapper was dropped.
+- full `lake build`: `/tmp/build_2ca.txt` → "Build completed successfully (8801 jobs)", `REAL_EXIT=0`; `grep -c error` finds only the two pre-existing substring hits (`sharp_error_o`, `sharp_error_tendsto` namespace warnings).
+- `Check.lean` (untracked, 398 lines): 9 new bare-name `#print axioms` lines (390–398); run `/tmp/ax_2ca.txt` EXIT=0 with 320 "depends on axioms" lines and **0 `sorryAx`**; all nine §2ca names reduce to `[propext, Classical.choice, Quot.sound]` (as do the pre-existing `perronDirichlet_zero`, `perronDirichlet_negOne`, `differentiable_perronDirichlet`, `continuous_perronDirichlet`, `differentiable_perronDirichletNumerator`).
+- `git status --porcelain` after the commit: only the four long-standing untracked files.
+
+Next:
+
+- **B**: B.3's summed error term in `min(1, 1/(T|log(n/M)|))` shape (the last piece of Appendix B
+  that is still input rather than theorem).
+- **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
+  `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- **D**: the arithmetic bridge (no longer a contour problem).
