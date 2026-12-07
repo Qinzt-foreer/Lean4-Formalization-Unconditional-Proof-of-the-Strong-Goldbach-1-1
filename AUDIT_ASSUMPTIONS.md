@@ -6068,3 +6068,89 @@ B. 待用户批准：把 `prop184b_smoothLayer_paper` / `segmentMellin` 改写�
    并把 §21 的段恒等式按 `t0 → 1⁻` 重述；
 C. 与 `constC0` 无关的主线：`t` 域五类逆换字典的第三/四/五行（`Complex.gamma` 与 reciprocal
    gamma 的整化）、以及 `Vmin_31_perron_axiom` 本体的围道移动。
+
+## §2abt — size of the cut-off tail (`PerronProductDecomposition.lean:1302–1463`)
+
+**Trigger.** §2abs produced, for `1 ≤ N`, `1/N ≤ t0 < 1`,
+`∫_{1/N}^{t0} modelProd = M1U(paramP N)·(1/t0 − N) + ∫_{1/N}^{t0} constC0/(t²·log(1/t))`
+(`integral_segmentModelProd_closed`, :1291) but deliberately left the second term unmeasured.  The
+paper's claims at `Goldbach.txt:2400` and `:2418` are `O(1)` bounds on the **closed** interval
+`1/N ≤ t ≤ 1`, so the question that decides whether §2abs is usable at all is: does that term stay
+bounded as `t0 → 1⁻`, and does the cut-off integral have a limit?
+
+**What is now settled.** The bad term is bounded, not convergent.  Pointwise
+`‖constC0/(t²·log(1/t))‖ ≤ ‖constC0‖/(t²·log(1/t0)) ≤ ‖constC0‖·N²/log(1/t0)` (the minimum of
+`log(1/t)` on the segment is at the right endpoint), and the integral is
+`≤ ‖constC0‖·N²·(t0 − 1/N)/log(1/t0)`.  Since `log(1/t0) ~ 1 − t0` the bound **diverges** like
+`(1 − t0)⁻¹`.  So the cut-off is a bookkeeping device, not a regularisation: whatever the paper means
+by `O(1)` on `[1/N, 1]` must come from the coefficient, not from the limiting procedure.  The only
+limit statement available is conditional: if `(constC0 : ℂ) = 0` the bad integrand is *identically*
+zero (`integral_segmentBad_eq_zero_of_constC0`, no segment hypothesis needed) and then
+`t0 ↦ ∫_{1/N}^{t0} modelProd → M1U(paramP N)·(1 − N)` along `t0 → 1⁻` inside `Ioo (1/N) 1`.
+Combined with §2abr's `intervalIntegrable_segmentModelProd_iff` (integrable on the full segment
+`↔ constC0 = 0`) the two facts agree: `c_0 = 0` is exactly the missing input, and the paper never
+supplies it (`:450`, `:455` treat `c_0` as an unspecified effective constant, and `:2402` keeps
+`+ c_0/t` as a live term).
+
+**Delivered** (`Goldbach/PerronProductDecomposition.lean`, all unconditional, sorry-free):
+
+| name | line | role |
+|---|---|---|
+| `norm_segmentBad_le_of_mem` | 1326 | pointwise `‖bad t‖ ≤ ‖constC0‖/(t²·log(1/t0))` via monotonicity of `log(1/t)` |
+| `norm_segmentBad_le_C` | 1357 | same with `1/t² ≤ N²`, i.e. a constant in `N, t0` only |
+| `norm_integral_segmentBad_le` | 1389 | `‖∫ bad‖ ≤ ‖constC0‖·N²·(t0 − 1/N)/log(1/t0)` — the divergence is explicit |
+| `tendsto_segmentCanc` | 1404 | the pole term alone: `∫_{1/N}^{t0} c/t² → c·(N − 1)` as `t0 → 1⁻` |
+| `integral_segmentBad_eq_zero_of_constC0` | 1421 | `constC0 = 0 ⇒ ∫ bad = 0`, no hypothesis on the segment |
+| `tendsto_segmentModelProd_of_constC0` | 1434 | conditional limit `M1U(paramP N)·(1 − N)` for the whole model product |
+
+**Snapshot traps hit this round** (recorded so they are not rediscovered):
+
+1. `Set.Ioc_subset_Icc_right` does not exist in this Mathlib snapshot — the needed lemma is
+   `Set.Ioc_subset_Icc_self : Set.Ioc a b ⊆ Set.Icc a b`.
+2. `rw [norm_segmentBad_le_of_mem …]`-style norm reduction: root-level `norm_ofReal`/`norm_eq_abs`
+   are not accessible, `RCLike.norm_ofReal` does not fire as a `rw` pattern, but the repository's own
+   `norm_ofReal_abs (r : ℝ) : ‖(↑r : ℂ)‖ = |r|`
+   (`Goldbach/Chapter9_PNTSmoothApproximation.lean:423`) does.  It must be listed **twice** in the
+   `rw` chain: one `rw` pass rewrites only the occurrences matching the first metavariable
+   instantiation, so `‖↑t‖` and `‖↑(log (1/t))‖` need two passes.
+3. `intervalIntegral.norm_integral_le_of_norm_le_const` takes the bound **pointwise on
+   `Set.uIoc a b`** (not a.e.) and concludes `≤ C * |b − a|`; the `abs` then needs
+   `rw [abs_of_nonneg (sub_nonneg.mpr hle)] at h` rather than `rwa`, because the goal is stated
+   without the `abs`.
+4. `integral_congr` cannot prove `∫ f = 0` — its conclusion is `∫ f = ∫ g`, so `0` leaves the
+   codomain/typeclass arguments unterminable ("typeclass instance problem is stuck:
+   `NormedSpace ℝ ?m`").  Prove the integrand equality by `funext` (here `h0 ▸ zero_div`), `rw` it
+   under the binder, then `simp`.
+5. `Filter.Tendsto.congr' : f₁ =ᶠ[l] f₂ → Tendsto f₁ l l₂ → Tendsto f₂ l l₂` — it transports limits
+   **from** `f₁` **to** `f₂`, so a closed-form lemma stated as `∫ = expr` must be fed as
+   `(expr_eq : …).symm` inside `filter_upwards`.
+6. `ContinuousAt` arithmetic for `fun t0 => (M1U (paramP N : ℝ) : ℂ) * (t0 : ℂ)⁻¹ − …` elaborated in
+   one `refine` leaves stuck `NormedSpace` instance problems; splitting into typed `have`s
+   (`hinv1`, `h1`, `h2c`, then `h1.sub h2c`) fixes it.
+7. `simpa using hcont.tendsto` yields the limit in the form `−c + c·↑N` (resp. `M − M·↑N`); the
+   factorised form `c·(↑N − 1)` must be obtained by a separate `ring` equation rewritten into the
+   hypothesis, not by `simp`.
+
+**Not done here.** No upper bound that is uniform in `N` (the `N²` is real, not an artefact).
+`segmentMellin` and the `Prop` `prop184b_smoothLayer_paper`
+(`PerronTypeIReduction.lean:10422`) are still stated on the uncut-off interval and therefore still
+carry the `t = 1` problem diagnosed in §2abs; changing their statements needs the user's approval.
+Nothing here touches the axioms: `Vmin_31_perron_axiom`, `Cmin_o_of_N`,
+`Vmin_11_o_of_NL`/`Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound` are all unchanged, and the `axiom`/`opaque` tally is still 21.
+
+**Verification.** `lake env lean Goldbach/PerronProductDecomposition.lean` exit 0, 0 errors, 0 Lean
+warnings; full `lake build` "Build completed successfully (8801 jobs)" with 0 `error:` lines;
+`Check.lean` (now 327 lines) reports for the six new names
+`depends on axioms: [propext, Classical.choice, Quot.sound]` and 0 `sorryAx` in 260 axiom lines;
+`grep -c sorry` in the modified file is 0 (the only two `sorry` matches in `Goldbach/*.lean` are the
+words inside docstrings at `PerronTypeIReduction.lean:10835, 11081`).  Code commit `3fc6a90`.
+
+**Next.** A (main line, Appendix B.2): the weighted Perron kernel `y^s/(s(s+1))` on a rectangle —
+first real use of `MeasureTheory.Integral.rectangle` / residues in this repository, delivering
+`(1/2πi)∮ = max(0, 1 − y⁻¹)`-type values by summing the residues at `s = 0, −1`; that is the piece
+the paper's Appendix B uses and which no file here constructs.  B: with A in hand, restate
+`prop184b_smoothLayer_paper` with the `t0 < 1` cut-off (needs user approval).  C: route
+`tendsto_segmentModelProd_of_constC0` into the named-gap `Prop`s
+(`contourShift_o_of_trunc_and_model`, `PerronTypeIReduction.lean:2932`) so that `constC0 = 0`
+becomes an explicit, citable hypothesis of the reduction rather than an unstated reading of the paper.
