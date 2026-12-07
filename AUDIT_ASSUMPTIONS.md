@@ -7291,3 +7291,98 @@ Next:
   `D31 N s * centeredResiduePhiExt N s` along `x + I·(±T)`, which needs arithmetic input on `D31`.
 - Route §2abt's `constC0 = 0` observations (`PerronTypeIReduction.lean:2932`, `:2971`, `:10422`).
 - Appendix B.1 in the infinite-series form (`N → ∞`).
+
+
+## §2ee2 — gap B (the paper rectangle's horizontal sides) reduced to a pointwise sup (`Goldbach/PerronTypeIReduction.lean:11263–11387`)
+
+Paper reference: Appendix B.3's "Derivation (explicit)", `Goldbach.txt:3673`, read against §2aba's gap
+split (`PerronTypeIReduction.lean:8245`, `centeredPaperHoriz_o`).
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `norm_horizSeg_le_of_forall_uIoc` | 11283 | sign-free wrapper: sup over `Ι a b` ⟹ `‖horizSeg f h a b‖ ≤ C * |b − a|` — no `a ≤ b` |
+| `norm_horizSeg_le_of_forall_Icc` | 11289 | same with the sup over `Set.uIcc a b`, via `Set.uIoc_subset_uIcc` |
+| `paperHorizHeight` | 11295 | the paper rectangle's height `T = N^{4 + perronEps N}` |
+| `centeredPaperHoriz_side` | 11300 | **gap B′ at one index**: `∀ h ∈ {±T}, ∀ x ∈ uIcc (2 + perronEps N/2) 3, ‖D31 N (x + h i) * centeredResiduePhiExt N (x + h i)‖ ≤ E` |
+| `centeredPaperHoriz_sup` | 11306 | gap B′ as an obligation: one comparison sequence `E N` for all `N` |
+| `paperHoriz_len` | 11310 | `(2 + perronEps N / 2) − 3 = perronEps N / 2 − 1` |
+| `norm_centeredPaperHoriz_expr_le` | 11315 | the whole expression inside `centeredPaperHoriz_o` is `≤ ‖(2πi)⁻¹‖ · 2|E| · |perronEps N/2 − 1|` |
+| `centeredPaperHoriz_den_nonneg` | 11362 | `0 ≤ (N : ℝ) / logN N` at *every* `N` (no filtering), since `logN 0 = logN 1 = 0` and `a / 0 = 0` |
+| `centeredPaperHoriz_o_of_sup` | 11374 | **gap B′ ⟹ gap B**: `centeredPaperHoriz_sup E` plus `‖(2πi)⁻¹‖ · 2|E N| · |perronEps N/2 − 1| = o(N / logN N)` gives `centeredPaperHoriz_o` |
+
+Findings:
+
+1. **The direction of the paper's move forces `|b − a|`.**  §2aba's shift goes from the repository's
+   own line `c = 3` *down* to the paper's `c = 2 + perronEps N / 2`, i.e. `b < a`.  §2dd's
+   `norm_intervalIntegral_le_of_forall_Icc` (which concludes `≤ C * (b − a)`) is therefore useless
+   here, and so is any statement of the rectangle length as `b − a`.  The wrappers in this section are
+   the sign-free versions, which is also how the length should have been stated in the first place.
+2. **`perronEps N` has no sign information against `2`.**  Writing the length as
+   `1 − perronEps N / 2` would need `perronEps N ≤ 2`, i.e. the calculus fact
+   `log t / t^{3/4} ≤ 2`.  With `|perronEps N / 2 − 1|` nothing of the sort is required; the abs cost is
+   zero because the obligation is asymptotic anyway.
+3. **Gap B′ is a sufficient condition, not progress on gap B.**  It says: to finish the Perron side it
+   is enough to bound *one* function, `s ↦ D31 N s * centeredResiduePhiExt N s`, on *two* horizontal
+   segments.  That is arithmetic input about `D31` (a truncated Dirichlet-type polynomial over zeros),
+   not contour machinery — which is consistent with §2bb's conclusion that the remaining content of
+   `Vmin_31_perron_axiom` sits on the arithmetic side (`smoothLayer_o`).  Nothing was discharged:
+   `centeredPaperHoriz_o` is untouched, and `centeredPaperHoriz_o_of_sup` has it as its conclusion.
+
+Traps found this round:
+
+1. `Set.mem_uIoc` rewrites to a **disjunction** (`a < x ∧ x ≤ b ∨ b < x ∧ x ≤ a`), so `hx.1`/`hx.2` are
+   not available; `Set.uIoc_subset_uIcc` is the one-step way across, and `uIcc`/`uIoc` are defeq to
+   `Icc/Ioc (min a b) (max a b)`.
+2. Coercion pushes *inward* through unary negation: a `Prop` written `x + (-(T : ℝ)) * I` elaborates to
+   `↑x + -↑T * I`, while a term `horizSeg f (-T) a b` beta-reduces to `↑(-T) * I`.  These are not
+   defeq-to-each-other for the tactic `exact`, and the mismatch is invisible in the surface syntax.
+   Indexing the hypothesis by the height (`∀ h, h = T ∨ h = -T → …`) removes the whole class of problem
+   — the two spellings then come from the same term.
+3. `Complex.norm_eq_abs` does not exist in this snapshot (and `norm_eq_abs` is the `ℝ`-version from
+   `Analysis/Normed/Group/Real.lean:56`).  Rather than hunt for the ℂ spelling, leave `‖(2πi)⁻¹‖` as an
+   atom in the bound: a fixed positive factor costs nothing in an `o(·)` obligation.
+4. `Filter.eventually_of_forall` is absent here; `Filter.eventually_atTop.mpr ⟨0, fun N _ => …⟩` is the
+   form this snapshot accepts.
+5. `simp only [Nat.cast_zero, logN, Real.log_zero, div_zero]` normalises `0 ≤ (0 : ℝ) / Real.log 0` to
+   `0 ≤ 0` but does not close it; an explicit `exact le_refl 0` is needed.
+6. `tendsto_of_tendsto_of_tendsto_of_le_of_le'` in this snapshot leaves exactly two goals (the eventual
+   lower and upper bounds) when the outer functions are `const 0` and the comparison sequence — its
+   middle function is inferred from the goal.
+
+Label note: `§2ee` is already used in this file (`:2049`–`:2108`, the paired-index reformulation of
+`smoothLayer_o`), so this section is `§2ee2`.
+
+Verification:
+
+- Probe `~/tmp/Check_ee1.lean`: 8 errors → 2 errors → **0 error / 0 warning** (`REAL_EXIT=0`,
+  `~/tmp/ee3_out.txt`).  Merged by script into `Goldbach/PerronTypeIReduction.lean` immediately before
+  its unique `end Goldbach.TypeIReduction` (asserted to be line 11262 of 11263 with nothing after it);
+  the only textual change to the body was promoting `def paperHorizHeight` to `noncomputable def`.
+  File length 11262 → **11387**, `git diff --stat` = **125 insertions, 0 deletions**.
+- Single-file `lake env lean Goldbach/PerronTypeIReduction.lean`: `PTI_EXIT=0`, 0 errors, and every
+  warning sits at lines ≤ 5381 — none inside 11263–11387.
+- Full `lake build`: **"Build completed successfully (8801 jobs)"**, `BUILD_EXIT=0`.
+- `lake env lean Check.lean`: `CHECK_EXIT=0`, and all nine §2ee2 entries print
+  `depends on axioms: [propext, Classical.choice, Quot.sound]` (they print fully qualified, as
+  `Goldbach.TypeIReduction.*`, because they live in that namespace).  `grep -c sorryAx` = **0**.
+
+Axiom discipline:
+
+- `grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` stays at **15**;
+  `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`), `pnt_effective`,
+  `siegel_walfisz`, `vinogradov_korobov_L_bound` all retained, none reworded.
+- The three occurrences of the word "sorry" in this file are docstring prose (lines 8943, 10835, 11081)
+  and predate this section; `grep -cw sorry` on the pre-edit copy gives the same count.
+- `centeredPaperHoriz_o` is unchanged at `:8245` and remains an open obligation.
+
+Next:
+
+- The genuine work on gap B is now a single estimate: a sup bound for
+  `s ↦ D31 N s * centeredResiduePhiExt N s` on `{x ± i N^{4 + perronEps N} : x ∈ uIcc (2 + ε'/2) 3}`.
+  `centeredResiduePhiExt` is the residue-removed kernel (entire with the `D31` factor, by
+  `rectBoundary_D31_centeredPhi_eq_zero`), so this is a size question about `D31` plus the `dslope` of
+  `perronNum` differences — arithmetic/derivative input, not contour machinery.
+- §2abt's `constC0 = 0` still needs routing to `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- Appendix B.1 in the infinite-series form (`N → ∞`).
