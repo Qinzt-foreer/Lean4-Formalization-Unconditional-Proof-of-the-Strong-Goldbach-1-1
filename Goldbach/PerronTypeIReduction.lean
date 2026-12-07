@@ -10633,4 +10633,172 @@ theorem centeredErrorPaperVert_o_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (
   obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b_paper c c₂ hc hc₂ h hz
   exact centeredErrorPaperVert_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
 
+/-! **§2abm: the target chain re-derived with `Vmin_31_perron_axiom` removed.**
+
+§2abk and §2abl each named a Prop 18.4b-shaped gap and stopped at the Perron *statement*
+(`Vmin_31_perron_of_prop184b`, `Vmin_31_perron_of_prop184b_paper`).  This section plugs those
+statements into the already-proved downstream chain: Theorem 19.6 (`Vmin_31_target`,
+`Chapter19_ZeroResidual.lean:656`), Theorem 21.1 (`Vmin_o_bound_proof`,
+`Chapter20b_TypeITargets.lean:2384`), Theorem 21.7's input (`Vmin_div_log_tendsto`, :2600),
+Theorem 21.4 (`constant_fraction_Vmin`, :2527), Proposition 17.10 (`fluctuation_bound`, :1471) and
+Theorem 21.3 (`strong_goldbach_from_Vmin_Cmin`, here at :3154).  Every one of those receives its
+Perron input as a *parameter*, and the critical-strip input `zeta_zeros_critical_strip` is a genuine
+theorem (`Chapter19_ZeroResidual.lean:582`), so the composition adds no new mathematics - it only
+makes the axiom substitution visible as a named theorem, which is what the `#print axioms` entries in
+`Check.lean` measure.
+
+Delivered, unconditionally (14 theorems, every proof closed, no placeholder):
+* `Vmin_31_target_of_prop184b` / `…_paper` - Theorem 19.6 from §2abk's gap / §2abl's gap pair.
+* `Vmin_target_of_prop184b` / `…_paper` - Theorem 21.1.
+* `Vmin_target_of_prop184b_and_TypeI` / `…_paper_and_TypeI` - Theorem 21.1 via
+  `Vmin_o_bound_of_typeI_components` (:3027) with the two Type-I components still parameters.
+* `Vmin_div_log_tendsto_of_prop184b` / `…_paper` - Theorem 21.7's input.
+* `constant_fraction_Vmin_of_prop184b` / `…_paper` - Theorem 21.4.
+* `fluctuation_bound_of_prop184b` / `…_paper` - Proposition 17.10.
+* `strong_goldbach_from_prop184b` / `…_paper` - Theorem 21.3 with the Type-I components and the
+  `C_𝔪` target also left open.
+* `strong_goldbach_main_assembly_of_prop184b` / `…_paper` - Theorem 21.3 where what remains open is
+  only §2abk's single Prop (plus the Type-I axioms `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` and
+  `Cmin_o_of_N`, which stay axioms) and §2abl's gap pair respectively.
+
+Not done here.  Neither `prop184b_smoothLayer`, `prop184b_smoothLayer_paper` nor
+`zeroResidue_paperShape` is proved, so nothing here is a proof of a target bound; each statement is
+a conditional re-derivation.  `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`) is left in
+place, its statement neither deleted nor weakened - what changes is only that the named-gap variants
+of the downstream theorems do not appeal to it.  The two gap families are also *incomparable* as
+stated: neither `prop184b_smoothLayer c → prop184b_smoothLayer_paper c'` nor the converse is proved,
+and the shapes alone would not give it, since `zeroResidue_paperShape` bounds
+`N * exp (-c * δ_fac L)` while the `prop184b_smoothLayer` majorant carries the pointwise
+`M ^ (1 - δ)` term, which for `M` near `2` is far smaller. -/
+
+/-- **Theorem 19.6** from the single §2abk gap. -/
+theorem Vmin_31_target_of_prop184b (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer c) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target zeta_zeros_critical_strip (Vmin_31_perron_of_prop184b c hc h)
+
+/-- **Theorem 19.6** from the §2abl pair of gaps. -/
+theorem Vmin_31_target_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target zeta_zeros_critical_strip
+    (Vmin_31_perron_of_prop184b_paper c c₂ hc hc₂ h hz)
+
+/-- **Theorem 21.1** from the single §2abk gap. -/
+theorem Vmin_target_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_proof zeta_zeros_critical_strip (Vmin_31_perron_of_prop184b c hc h)
+
+/-- **Theorem 21.1** from the §2abl pair of gaps. -/
+theorem Vmin_target_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_proof zeta_zeros_critical_strip
+    (Vmin_31_perron_of_prop184b_paper c c₂ hc hc₂ h hz)
+
+/-- **Theorem 21.1** with the §2abk gap and the two Type-I components as parameters. -/
+theorem Vmin_target_of_prop184b_and_TypeI (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_of_typeI_components h11 h21 (Vmin_31_target_of_prop184b c hc h)
+
+/-- **Theorem 21.1** with the §2abl gap pair and the two Type-I components as parameters. -/
+theorem Vmin_target_of_prop184b_paper_and_TypeI (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_of_typeI_components h11 h21
+    (Vmin_31_target_of_prop184b_paper c c₂ hc hc₂ h hz)
+
+/-- **Theorem 21.7's input** from the single §2abk gap. -/
+theorem Vmin_div_log_tendsto_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
+      / ((N : ℝ) / (logN N) ^ 2)) atTop (nhds 0) :=
+  Vmin_div_log_tendsto zeta_zeros_critical_strip (Vmin_31_perron_of_prop184b c hc h)
+
+/-- **Theorem 21.7's input** from the §2abl pair of gaps. -/
+theorem Vmin_div_log_tendsto_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
+      / ((N : ℝ) / (logN N) ^ 2)) atTop (nhds 0) :=
+  Vmin_div_log_tendsto zeta_zeros_critical_strip
+    (Vmin_31_perron_of_prop184b_paper c c₂ hc hc₂ h hz)
+
+/-- **Theorem 21.4** (`𝔪`-fraction bound) from the single §2abk gap. -/
+theorem constant_fraction_Vmin_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
+  constant_fraction_Vmin (Vmin_target_of_prop184b c hc h)
+
+/-- **Theorem 21.4** from the §2abl pair of gaps. -/
+theorem constant_fraction_Vmin_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
+  constant_fraction_Vmin (Vmin_target_of_prop184b_paper c c₂ hc hc₂ h hz)
+
+/-- **Proposition 17.10** from the single §2abk gap. -/
+theorem fluctuation_bound_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) *
+        ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ /
+      ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
+  fluctuation_bound (Vmin_target_of_prop184b c hc h)
+
+/-- **Proposition 17.10** from the §2abl pair of gaps. -/
+theorem fluctuation_bound_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) *
+        ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ /
+      ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
+  fluctuation_bound (Vmin_target_of_prop184b_paper c c₂ hc hc₂ h hz)
+
+/-- **Theorem 21.3** with the smooth gap, the Type-I components and the `C_𝔪` target as
+hypotheses - no interface axiom anywhere except the literature ones. -/
+theorem strong_goldbach_from_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin (Vmin_target_of_prop184b_and_TypeI c hc h h11 h21) hC
+
+/-- **Theorem 21.3** from the §2abl gap pair, with the same Type-I and `C_𝔪` parameters. -/
+theorem strong_goldbach_from_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin
+    (Vmin_target_of_prop184b_paper_and_TypeI c c₂ hc hc₂ h hz h11 h21) hC
+
+/-- **Theorem 21.3** with only the §2abk gap and the `C_𝔪` target open. -/
+theorem strong_goldbach_main_assembly_of_prop184b (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer c) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin
+    (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
+      (Vmin_31_target_of_prop184b c hc h)) Cmin_target
+
+/-- **Theorem 21.3** with only the §2abl gap pair open. -/
+theorem strong_goldbach_main_assembly_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin
+    (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
+      (Vmin_31_target_of_prop184b_paper c c₂ hc hc₂ h hz)) Cmin_target
+
 end Goldbach.TypeIReduction
