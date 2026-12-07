@@ -8118,3 +8118,80 @@ the tree is byte-identical to commit `c4a8cdb` apart from this file. `perronDiff
 `Vmin_31_perron_axiom` are unchanged. The value of the round is negative-and-positive bookkeeping: the
 `N^4` obstruction recorded in §2gg7 is a bound-selection artefact, and the decaying `\Phi` bound (step 1)
 is the single lemma to write next.
+
+### §2gg8 (committed): the `1/T` was in the kernel all along — gap B now closes from a decay-free discrepancy sup
+
+Region `Goldbach/PerronTypeIReduction.lean:12462-12690` (file `12461 → 12690` lines), 7 declarations,
+following the §2gg7.5 dictionary check above.
+
+| declaration | what it gives |
+|---|---|
+| `centeredResiduePhiExt_norm_mul_norm_le_strip` | `‖Φ N s‖ * ‖s‖ ≤ 2 (4N)^b ∑ |κ N k|` — unconditional, the paper's `M^c/t` |
+| `paperHorizDiff_side_of_D31_le_decay` | crude sup `D` on the two paper heights ⟹ `paperHorizDiff_side N (D · 2(4N)^3 ∑|κ| / T)` |
+| `paperHorizDiffDecayEstimate` / `paperHorizDiff_crude_side` / `perronDiffPaperHoriz_decay_sup_o` | the decay sequence, the decay-free input, its asymptotic |
+| `perronDiffPaperHoriz_o_of_crude_sup` / `centeredPaperHoriz_o_of_diff_crude_sup` | ⟹ `perronDiffPaperHoriz_o` ⟹ `centeredPaperHoriz_o` |
+
+Why the lemma is true in this shape (the mathematical content, not a bookkeeping win):
+`centeredResiduePhiExt N s = ∑ k, κ N k * dslope (fun z => perronNum (N+k+1/2) z - perronNum (N+k-1/2) z) 0 s`,
+`dslope f 0 s = slope f 0 s = (s - 0)⁻¹ • (f s -ᵥ f 0)` for `s ≠ 0` (`dslope_of_ne`), and
+`f 0 = perronNum _ 0 - perronNum _ 0 = 0` (`perronNum_zero` is `@[simp]`).  The numerator is then
+`‖perronNum a s - perronNum b s‖ ≤ a^s.re + b^s.re` by `perronNum_norm_eq_rpow`
+(`Goldbach/PerronContour.lean:1980`) — the imaginary part is norm-free — and for `k ∈ Icc (2-N) N`
+the bases satisfy `1 ≤ N+k±1/2 ≤ 4N`, giving `≤ 2 (4N)^b`.  The `s.re < 0` case is carried by
+`a^s.re ≤ a^0 = 1 ≤ (4N)^b`, so no `s.re ≤ 1` branch is needed (contrast
+`centeredResiduePhiExt_norm_le_strip`, which splits on it).  `s = 0` is the trivial branch, which is why
+the statement has no hypothesis.
+
+Then along the paper heights `‖(x : ℂ) + h * I‖ ≥ |h| = paperHorizHeight N` (`Complex.abs_im_le_norm`),
+so the quotient `K / ‖s‖ ≤ K / T` with `T = N^(4 + perronEps N)`.  Feeding §2gg7's
+`perronDiffPaperHoriz_o_of_sup` gives gap B from the two hypotheses
+`paperHorizDiff_crude_side` (a polynomial bound on `‖D31 - tildeD31‖` alone) and
+`perronDiffPaperHoriz_decay_sup_o`.
+
+Comparison with §2gg7: there the strip bound `4 (4N)^{b-1} ∑|κ|` had to beat `N / logN N` outright, so
+`‖D31 - tildeD31‖` had to be `o(N^{1-…})` — impossible for any polynomial discrepancy, hence the
+recorded `N^4` wall.  Here the same crude `D` is divided by `T`, so any `D N = N^{O(1)}` with
+`D N · N^2 ∑|κ| = o(N^{5 - …})` suffices, which is the shape the arithmetic supplies.  The remaining
+work is now genuinely the two inputs: the pointwise discrepancy bound (needs the `D31` absolute-
+convergence bound `∑ |c_n^{(3,1)}| n^{-c} ≪ N^{1+ε''}` plus the zero-box size of `tildeD31`), and the
+asymptotic of the sequence.  Neither touches `Vmin_31_perron_axiom`.
+
+Gates for this stage: probe `~/tmp/Check_ii1.lean` `PROBE_EXIT=0 err=0` (5 iterations: 13 → 6 → 1 → 1 → 0
+errors); single-file `lake env lean Goldbach/PerronTypeIReduction.lean` `PTI_EXIT=0 err=0 sorry=0`;
+`lake build` `BUILD_EXIT=0`, "Build completed successfully (8801 jobs)", `error:`=0,
+`declaration uses 'sorry'`=0; `Check.lean` `CHECK_EXIT=0 err=0 sorryAx=0`.
+`#print axioms`: `centeredResiduePhiExt_norm_mul_norm_le_strip`,
+`paperHorizDiff_side_of_D31_le_decay`, `perronDiffPaperHoriz_o_of_crude_sup` =
+`[propext, Classical.choice, Quot.sound]`; `centeredPaperHoriz_o_of_diff_crude_sup` adds
+`pnt_effective` (only through §2gg6's `paperHorizModel_o`).
+
+Lean facts learned this round (reusable):
+- `dslope` cannot be unfolded by name (`dslope_eq` does not exist here); use
+  `rw [dslope_of_ne _ hs0]` then `unfold slope`, which introduces `-ᵥ` (vsub) — plain `simp` normalises
+  `a -ᵥ 0` and `s - 0`, while `simp only [sub_zero, smul_eq_mul, ...]` does **not** touch `-ᵥ`, and
+  `abel`/`abel_nf` "made no progress" on `f s -ᵥ 0 = f s`.  Finish with `simp` then
+  `simp only [div_eq_mul_inv, mul_comm]`.
+- `div_mul_cancel₀` exists; `norm_ne_zero_iff.mpr hs0` gives `‖s‖ ≠ 0`.
+- `inv_le_inv₀` is an **iff** in this snapshot (`0 < a → 0 < b → (a⁻¹ ≤ b⁻¹ ↔ b ≤ a)`), so use
+  `(inv_le_inv₀ hspos hHp).mpr hnorm`.  `le_div_iff₀` works as `0 < c → (a ≤ b / c ↔ a * c ≤ b)`.
+- `Complex.abs_im_le_norm` (not `Complex.abs_im_le_abs`) is the `|z.im| ≤ ‖z‖` name here; the goal
+  `|h| ≤ ‖(x : ℂ) + h * I‖` closes with `have := Complex.abs_im_le_norm _; simpa`.
+- `paperHorizHeight_pos` has shape `3 ≤ N → 0 < paperHorizHeight N`, so at `hN : 2 ≤ N` it is
+  unusable; prove positivity directly with `Real.rpow_pos_of_pos` after `unfold paperHorizHeight`.
+- `Finset.mem_Icc.mp` on `Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)` yields `Int.subNatNat 2 N ≤ k`,
+  which `exact_mod_cast` will not cast; go through `omega` on the integers first
+  (`(2 : ℤ) ≤ (N : ℤ) + k`) and cast that.
+- `Real.rpow_le_one_of_nonpos` does not exist; for base `≥ 1` and exponent `≤ 0` use
+  `Real.rpow_le_rpow_of_exponent_le (h : 1 ≤ a) (hyz : t ≤ 0)` plus `Real.rpow_zero a`.
+- `Real.rpow_le_rpow_of_exponent_le` takes the exponent comparison only (`1 ≤ base` is the first
+  explicit argument): passing `(by linarith : 0 ≤ b)` for `s.re ≤ b` fails with a type mismatch.
+- A `have : X = Y := by ring` followed by `.trans this.le` works where the ascription
+  `(by ring : X ≤ Y)` fails (`ring` cannot prove inequalities).
+
+Next: the two remaining inputs.  `D31 N s` on `Set.uIcc 2 3` should be bounded by the absolute-
+convergence sum `∑ n, |c_n^{(3,1)}| n^{-x}` — the repo has the coefficient bound
+`|c_n^{(3,1)}| ≪ N log²N`-type in Chapter 17, and this is a `simp`-level Dirichlet-series estimate — while
+`tildeD31 N s` is a partial-fraction ansatz over the finite box `zetaZeros`
+(`Goldbach/Chapter18_PoleCancellation.lean:68`), so its size on the paper strip is a finite sum of
+`1 / |s - ρ|` terms with `|s - ρ| ≥ 1`.  Both are analytic and would discharge
+`paperHorizDiff_crude_side` outright, at which point only `perronDiffPaperHoriz_decay_sup_o` remains.
