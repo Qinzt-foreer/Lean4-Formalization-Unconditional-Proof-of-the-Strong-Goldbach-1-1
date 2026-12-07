@@ -3096,3 +3096,58 @@ L¹ 界）` 的归约定理。
 
 **未动的东西。** 9 条 `axiom` 声明原样保留（含 `Vmin_31_perron_axiom`，Chapter19_ZeroResidual.lean:644）；
 `lake build` → 8801 jobs；PTIR `sorry` 计数 0；未 push；未跟踪仍为约定的 4 个文件。
+
+## §2aas — `d31ModelDiff_o` 被归约为两条具名缺口（commit `ffb5568`，PTIR 6696–6868）
+
+本轮按 §2aar 末尾写下的计划，把解析半侧的桥接命题 `d31ModelDiff_o` 写成归约定理。
+
+**新增内容**（全部在 `Goldbach/PerronTypeIReduction.lean`，namespace `Goldbach.TypeIReduction`）：
+
+| 名字 | 行 | 性质 |
+| --- | --- | --- |
+| `zero_not_mem_box_perronC_three` | 6697 | `0 ∉ [[perronC N, 3]] ×ℂ [[-N·logN N, N·logN N]]`（因 `perronC N > 2`） |
+| `genuineLine_shift_perronC_three` | 6711 | 真实级数从 `Re = perronC N` 移到 `Re = 3` 的差 = 四条水平线段（§2aar 的特例化） |
+| `genuineHSeg_o` | 6724 | **具名缺口 1**（Prop）：真实级数四条水平线段之和 = `o(N / logN)` |
+| `modelLineReplace_o` | 6735 | **具名缺口 2**（Prop）：在同一 abscissa `Re = perronC N` 上真实竖线项 = 模型竖线项 `+ o(N / logN)` |
+| `vlineGap` / `genuineHSegSum` | 6745 / 6754 | 两条缺口的裸函数形式（便于逐项相加） |
+| `norm_sub_sub_le` / `norm_sub_three_le` / `norm_two_pi_I` | 6763 / 6771 / 6776 | 纯三角不等式与 `‖2πi‖ = 2π` |
+| `d31ModelDiff_o_of_genuineHSeg_and_modelLine` | 6783 | **归约定理**：`genuineHSeg_o → modelLineReplace_o → d31ModelDiff_o` |
+
+证明骨架（无留数、无 Perron 公理）：
+
+```
+perronConvCentered N - perronConvRight N
+  = (centeredPerronVert N N 3 H - vertSegAsym (tildeD31·residuePhi) (perronC N) (-H) H) / (2πi)
+  ‖·‖ ≤ ‖cpv(3) - cpv(perronC N)‖        ← §2aar 的四条水平线段 = genuineHSeg_o
+        + ‖cpv(perronC N) - vsegModel‖    ← modelLineReplace_o
+```
+再除以 `2π`、除以 `N / logN N`、用 `squeeze_zero_norm'` 夹逼。
+
+**外部模块复验**（`Check.lean` 只 import 编译产物，`#print axioms`）：
+
+```
+'...d31ModelDiff_o_of_genuineHSeg_and_modelLine' depends on axioms: [propext, choice, Quot.sound]
+'...genuineLine_shift_perronC_three'             depends on axioms: [propext, choice, Quot.sound]
+'...contourMove_edges_o'                         depends on axioms: [pnt_effective, propext, choice, Quot.sound]
+'...Vmin_31_perron_of_trunc_model_major'         depends on axioms: [pnt_effective, propext, choice, Quot.sound]
+```
+即归约定理本身**不含任何数学公理、不含 `sorryAx`**；主链定理 `Vmin_31_perron_of_trunc_model_major`
+的依赖集里没有 `Vmin_31_perron_axiom`（它是三条具名缺口的条件式归约）。
+
+**更正上一节的表述。** §2aar 末尾说下一步是三因子归约（真实水平线段 + 模型四条边 + 水平线 L¹ 界）。
+实际落地的是**两因子**版本：模型四条边（§2aaq `contourMove_edges_o`）在这条链里并不出现，因为
+`d31ModelDiff_o` 只需要"真实竖线项 → 模型竖线项"的替换；`contourMove_edges_o` 是证明
+`perronConvRight_o`（模型项本身很小）的那一侧，两条链在 `Vmin_31_perron_of_trunc_model_major` 才汇合。
+
+**未证明的东西（如实记录）。** `genuineHSeg_o` 与 `modelLineReplace_o` 都还只是 Prop，没有证明：
+
+- `genuineHSeg_o` 需要真实 `D31` 级数在高度 `± N·logN N`、实部 `∈ [perronC N, 3]` 的水平线段上的
+  `L¹` 衰减；`perronC N ↓ 2` 落在临界带内，故这一步必然要用到 ζ 的函数方程/凸性或多项式增长界——
+  **它不是 Cauchy–Goursat 能免费给的**。旧的 `perronHSegNorm_o`（§2aan 失败记录）是同族的困难。
+- `modelLineReplace_o` 是零点自由区 + Vinogradov–Korobov + 留数计算真正进入的地方。
+
+**未动的东西。** 9 条 `axiom` 声明原样保留（`Vmin_31_perron_axiom` 在 Chapter19_ZeroResidual.lean:644，
+`Cmin_o_of_N`:649，`Vmin_11_o_of_NL`/`Vmin_21_o_of_NL` 在 Chapter20b_TypeITargets.lean:264,268 与
+PerronTypeIReduction.lean:16,17，`pnt_effective` Literature.lean:206，`siegel_walfisz` Literature.lean:228，
+`vinogradov_korobov_L_bound` Chapter9a_VKUniform.lean:47）；`lake build` → 8801 jobs；仓库 `sorry`
+计数 0；未 push；未跟踪仍为约定的 4 个文件。
