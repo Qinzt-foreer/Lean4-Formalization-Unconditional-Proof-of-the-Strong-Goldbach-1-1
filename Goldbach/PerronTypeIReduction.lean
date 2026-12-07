@@ -10647,7 +10647,8 @@ theorem (`Chapter19_ZeroResidual.lean:582`), so the composition adds no new math
 makes the axiom substitution visible as a named theorem, which is what the `#print axioms` entries in
 `Check.lean` measure.
 
-Delivered, unconditionally (14 theorems, every proof closed, no placeholder):
+Delivered, unconditionally (16 theorems, every proof closed, no placeholder;
+the first draft of this header said 14, which undercounted the `_paper` column):
 * `Vmin_31_target_of_prop184b` / `…_paper` - Theorem 19.6 from §2abk's gap / §2abl's gap pair.
 * `Vmin_target_of_prop184b` / `…_paper` - Theorem 21.1.
 * `Vmin_target_of_prop184b_and_TypeI` / `…_paper_and_TypeI` - Theorem 21.1 via

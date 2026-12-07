@@ -5248,3 +5248,140 @@ paperEpsilonSmooth_eq_smoothDiffCoeff_add_zeroResidueCoeff (N M) :
    `Eprod_eq_mean_add_three_classes`、`segmentMellin N f s = ∫_{1/N}^1 t^{s−1}f(t)dt`
    与 `segmentMellin_Eprod_sub_{mean,main}`。**下一步从这条线接**，
    而不是从 `convDiag` 的围道表示接。
+
+---
+
+## §2abm：把 §2abk/§2abl 的具名缺口接到底层目标链上，`Vmin_31_perron_axiom` 从依赖集里退出
+
+提交：`937f97f`（`Goldbach/PerronTypeIReduction.lean` +168 行，纯追加，0 删除）
+与随后的注释更正提交。文件行数 10636 → **10805**。`end Goldbach.TypeIReduction` 现在在 10805。
+
+### 编号说明（自我更正）
+
+§2abl 的"下一步"第 2 条把 **§2abm** 预留给了 `‖zeroResidueCoeff N M‖` 的无条件粗糙界。
+实际执行时改成了本节（链式再导出），原因是：该粗糙界需要先找到本快照里
+`‖(M:ℂ)^ρ‖ = M^{ρ.re}` 的引理名（§2abl 已记录 `Complex.norm_cpow`、`Complex.abs_cpow`、
+`norm_cpow`、`Complex.norm_eq_abs` 四个候选**都不存在**），是有阻塞的探索；而链式再导出只用
+已经证好的定理，且**直接产生目标要求的可度量结果**——公理从依赖集消失。
+因此原第 2 条改编号为 **§2abn**，原第 3 条（`t` 域五类逆换字典）改编号为 **§2abo**。
+
+### 为什么这件事能做（接口勘察，全部实测）
+
+下游每一条目标定理都把 Perron 侧结论当作**参数**接收，而不是内部引用公理：
+
+| 定理 | 位置 | 签名里的 Perron 参数 |
+|---|---|---|
+| `Vmin_31_target`（Thm 19.6） | `Chapter19_ZeroResidual.lean:656` | `(hZ : ∀ρ∈zetaZeros, 0<ρ.re∧ρ.re<1)`、`(hperron : Tendsto ‖VminComp…3 1 − R1 N‖/…)` |
+| `Vmin_o_bound_proof`（Thm 21.1） | `Chapter20b_TypeITargets.lean:2384` | 同上两参 |
+| `Vmin_div_log_tendsto`（Thm 21.7 输入） | 同文件 :2600 | 同上两参 |
+| `constant_fraction_Vmin`（Thm 21.4） | 同文件 :2527 | `(hV : Tendsto ‖Vmin (majorArcs N) N‖/((N:ℝ)/logN N))` |
+| `fluctuation_bound`（Prop 17.10） | 同文件 :1471 | 同上 |
+| `strong_goldbach_from_Vmin_Cmin`（Thm 21.3） | `PerronTypeIReduction.lean:3154` | `hV` + `hC` |
+| `Vmin_o_bound_of_typeI_components` | `PerronTypeIReduction.lean:3027` | `h11 h21 h31` |
+
+而临界带输入 `zeta_zeros_critical_strip`（`Chapter19_ZeroResidual.lean:582`）是**真定理**，
+`#print axioms` 里只有 `[propext, Classical.choice, Quot.sound]`。
+§2abk 的 `Vmin_31_perron_of_prop184b` 与 §2abl 的
+`Vmin_31_perron_of_prop184b_paper` 恰好给出 `hperron` 参数的**语句本体**。
+三条事实拼起来，替换是机械的。
+
+### 交付清单（16 条定理，无条件、无占位证明）
+
+**更正记录**：本节的节头注释与提交 `937f97f` 的正文最初写作"14 条定理"，实测为 **16 条**
+（两条路线各 8 条）。计数用的是
+`awk 'NR>=10637 && NR<=10805' Goldbach/PerronTypeIReduction.lean | grep -c "^theorem "`，
+它给出 17——多出的 1 行是节头注释里以 `theorem (` 开头的一句散文，
+真正的定理数是 16；更硬的证据是 `Check.lean` 里 16 条 `#print axioms`
+**全部解析成功**（无 unknown constant）。PTIR 节头注释已改为 16 并附同一更正；
+提交信息按"已提交的不改"原则保留原样，此处记录差异。
+
+单假设路线（§2abk 的 `prop184b_smoothLayer c`，`0<c`）：
+1. `Vmin_31_target_of_prop184b` := `Vmin_31_target zeta_zeros_critical_strip (Vmin_31_perron_of_prop184b c hc h)`
+2. `Vmin_target_of_prop184b` := `Vmin_o_bound_proof zeta_zeros_critical_strip (…)`
+3. `Vmin_target_of_prop184b_and_TypeI (c) (hc) (h) (h11) (h21)` := `Vmin_o_bound_of_typeI_components h11 h21 (Vmin_31_target_of_prop184b …)`
+4. `Vmin_div_log_tendsto_of_prop184b`
+5. `constant_fraction_Vmin_of_prop184b` := `constant_fraction_Vmin (Vmin_target_of_prop184b …)`
+6. `fluctuation_bound_of_prop184b` := `fluctuation_bound (Vmin_target_of_prop184b …)`
+7. `strong_goldbach_from_prop184b`（再加 `h11 h21 hC` 三个参数）
+8. `strong_goldbach_main_assembly_of_prop184b` := 第 7 条用 `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`Cmin_target` 实例化
+
+双假设路线（§2abl 的 `prop184b_smoothLayer_paper c ∧ zeroResidue_paperShape c₂`）：
+9–16. 同名加 `_paper` 后缀的**八个**对应版本（`…_paper_and_TypeI` 亦含）。
+
+### 依赖集实测（`Check.lean` 追加 16 条 `#print axioms`，输出 `/tmp/check_abm_out.txt`）
+
+**16/16 全部不含 `Vmin_31_perron_axiom`。** 去掉 Mathlib 三条基础公理后剩下的依赖：
+
+| 新定理 | 剩余依赖 |
+|---|---|
+| `Vmin_31_target_of_prop184b{,_paper}` | `pnt_effective` |
+| `Vmin_target_of_prop184b{,_paper}`、`Vmin_div_log_tendsto_of_prop184b{,_paper}`、`constant_fraction_Vmin_of_prop184b{,_paper}`、`fluctuation_bound_of_prop184b{,_paper}` | `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective` |
+| `Vmin_target_of_prop184b_and_TypeI{,_paper_and_TypeI}` | `pnt_effective` |
+| `strong_goldbach_from_prop184b{,_paper}` | `pnt_effective`, `siegel_walfisz`, `VK.vinogradov_korobov_L_bound` |
+| `strong_goldbach_main_assembly_of_prop184b{,_paper}` | `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`, `VK.vinogradov_korobov_L_bound` |
+
+对照（同一份 `#print axioms` 输出，161 条检查）：仍然依赖 `Vmin_31_perron_axiom` 的
+命名列出如下，**恰好 6 条**（加公理自身那条自检共 7 次命中）——
+`Vmin_31_target_unconditional`、`Vmin_target`（`Chapter20b_TypeITargets.lean:2481`）、
+`Vmin_div_log_tendsto_unconditional`（:2661）、`constant_fraction_Vmin_unconditional`（:2668）、
+`fluctuation_bound_unconditional`（:2681）、`strong_goldbach_main_assembly`。
+本节**没有**改动它们，只是并列给出了不需要该公理的版本。
+
+**更正记录**：§2abl 一节的审计（以及上一轮总结）把
+`Goldbach.TypeIReduction.Vmin_target_of_smooth_and_TypeI` 也算作"仍依赖该公理"，
+本次实测否定了这一条：它走 `Vmin_31_perron_of_smooth_route`（§2abf 的 `smoothLayerSum_o` 路线），
+依赖集里**没有** `Vmin_31_perron_axiom`。因此该公理的下游命中数是 6 条而非 8 条。
+
+### 证明要点与坑
+
+- 16 条全是**一行项应用**，没有新战术难点；风险在**类型写法**必须与源定理结论逐字一致，
+  因此所有结论类型都直接从定义处复制（例如 `fluctuation_bound` 的结论里
+  `Filter.Tendsto … Filter.atTop (nhds 0)` 是**全限定**的，而 `Vmin_o_bound_proof` 的结论是
+  未限定的 `Tendsto … atTop`）。探针 `/tmp/Check_abm1.lean` 首次运行即 EXIT=0、0 error。
+- 探针里 `namespace T15` + `open Goldbach.TypeIReduction`；合并进
+  `namespace Goldbach.TypeIReduction` 后，`Vmin_31_target` 等顶层名字不会被
+  `Goldbach.TypeIReduction.*` 遮蔽（新名一律带 `_of_prop184b` 后缀，合并前逐名
+  `grep -rw` 命中为 0）。
+- 节头注释里写了 "no `sorry`" 会让全仓 `grep -rnw sorry` 出现 1 次命中（反引号/连字符都算词边界），
+  已改为 "every proof closed, no placeholder"，全仓 `grep -rnw sorry` 现为 **0**。
+
+### 实测验证状态
+
+- 探针 `/tmp/Check_abm1.lean`（129 行 body）：`lake env lean` **EXIT=0，0 error**，
+  仅 8 条 `.lake/packages/*` 包外 "has local changes" 警告（`/tmp/abm1_out.txt`）。
+- 合并后 `Goldbach/PerronTypeIReduction.lean` 单文件：`lake env lean` **EXIT=0，0 error**，
+  10600 行以后 **0 warning**（`/tmp/ptir_abm.txt`）。
+- 全量 `lake build`：两次 **BUILD_EXIT=0 / "Build completed successfully (8801 jobs)"**
+  （`/tmp/build_abm.txt`、`/tmp/build_abm3.txt`，后者为注释更正后复跑）。
+  输出里 PerronTypeIReduction 的 warning 行号均 ≤ 5381，即本节新增 0 条。
+- `grep -rnw sorry --include=*.lean Goldbach/` = **0**；`Check.lean` 的 161 条
+  `#print axioms` 输出里 `sorryAx` = **0**（`/tmp/check_abm_out2.txt`）。
+- `git diff --stat` 提交前显示 `1 file changed, 168 insertions(+)`，**0 deletions**，
+  即六个保留的公理语句一字未动。
+- 提交后 `git status --short` 只剩约定的 4 个未跟踪文件
+  （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+  `Goldbach/_frag_remainder.lean`）。
+
+### 本节没有做的事
+
+1. **没有证明任何缺口**。`prop184b_smoothLayer`、`prop184b_smoothLayer_paper`、
+   `zeroResidue_paperShape` 一条都没证；本节 16 条全是条件式再导出，
+   不能作为任何目标界已被证明的依据。
+2. **没有删除或削弱 `Vmin_31_perron_axiom`**。语句原样在 `Chapter19_ZeroResidual.lean:644`
+   （`git diff --stat` 显示 Ch19 零改动）。消失只发生在**新命名定理**的依赖集里。
+3. **没有建立两条路线之间的比较**。`prop184b_smoothLayer c → prop184b_smoothLayer_paper c'`
+   与反向都未证，而且按形状也不可能：`zeroResidue_paperShape` 给的是
+   `N·e^{−c·δF(L)}`（近乎无衰减的容器），而 `prop184b_smoothLayer` 的主项含逐点
+   `M^{1−δ}`，`M` 接近 2 时远小于前者，无法互相吸收。这一点在 §2abm 节头注释里写明。
+4. **没有改 `smoothDiffCoeff` 的双重减法**（§2abl 的发现）。改定义会影响 §2dd–§2abl 一大批
+   已证定理，属于另一件事，须先征询用户。
+
+### 下一步
+
+1. **§2abn**（原 §2abm 计划项）：找本快照里 `‖(z:ℂ)^w‖ = ‖z‖^{w.re}` 的正确引理名，
+   给 `zeroResidueCoeff` 无条件粗糙界，并把"`N·polylog` 级别的界不足以吸收进
+   `N·e^{−c₀δF}`"写成定理，从而说明 `zeroResidue_paperShape` 确实需要零点无关区域。
+2. **§2abn 备选**：给 `prop184b_smoothLayer` 与 `prop184b_smoothLayer_paper` 补一条
+   *弱化版可证* 的引理（例如只取 `M = N` 一列），用来校准这两条 Prop 的强度差别。
+3. **§2abo**：论文的 `t` 域五类逆换字典（`Goldbach.txt:2472–2516`），
+   从 `Goldbach/PerronProductDecomposition.lean` 的 `Eprod`、三类拆分与 `segmentMellin` 接线。
