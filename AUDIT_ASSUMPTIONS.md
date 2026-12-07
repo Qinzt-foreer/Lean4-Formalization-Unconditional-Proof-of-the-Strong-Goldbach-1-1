@@ -6676,3 +6676,115 @@ Next:
 - **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
   `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
 - **D**: the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to a Perron integral.
+
+## §2abz — the summed weighted kernel: Appendix B.2 is a theorem, and §2abx's signed block is true only for `N ≤ X`
+(`Goldbach/PerronContour.lean:2833–2976`; commit `465ff20`)
+
+Paper reference: Appendix B.2, `Goldbach.txt:3663–3667` — the paper applies its kernel identity
+"termwise in `n`", i.e. it silently interchanges the finite `a_n`-sum with the contour limit.  §2abx
+had delivered that interchange but left the resulting contour statement as a *named* hypothesis
+(`perronWeightedDirichletFormula`, the `def … : Prop` at `:2532`, never asserted).  This stage closes
+it, in the honest form.
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `perronWeightedDirichletVert_tendsto_max` | 2863 | `(1/2πi) · perronWeightedDirichletVert X N A c T → Σ_{n≤N} a_n · max(0, 1 − n/X)` — Appendix B.2's **summed** kernel limit, unconditional |
+| `perronWeightedSumFormula_paper` | 2901 | the same limit written as the `a_n`-weighted sum of the single-term integrals, i.e. the paper's shape verbatim |
+| `perronWeightedDirichletFormula_of_N_le_X` | 2915 | `N ≤ X ⟹ perronWeightedDirichletFormula X N A c`: in the truncation regime the `max` is inert, so §2abx's named hypothesis is a theorem |
+| `not_perronWeightedDirichletFormula_one_two` | 2937 | `¬ perronWeightedDirichletFormula 1 2 (fun _ => 1) 1`: for `N > X` that same named hypothesis is **false** |
+
+Proof shape (nothing new beyond §2aby + §2abx): per-`n` limit from
+`perronWeightedVert_tendsto_max` with `1/(X/n) = n/X` (`field_simp`) and `Tendsto.const_mul`; the
+finite interchange is `tendsto_finsetSum`; identifying the pointwise sum with the definition uses
+`perronWeightedDirichletVert_eq_sum` (§2abx) plus `Finset.mul_sum`.  No hypothesis on `A`, no
+`L`-function bound, no axiom.
+
+**Correction to §2abx (and to the paper's shorthand).**  §2abx recorded the *signed* block
+`Σ_{n≤N} a_n − X⁻¹ Σ_{n≤N} a_n n` as the contour limit and treated the missing proof as an open gap —
+i.e. as plausible.  It is not: the limit computes the **truncated** weight `max(0, 1 − n/X)`, because
+for `n > X` the contour is closed to the right and picks up nothing, whereas the signed block keeps
+extrapolating `1 − n/X` to negative values.  `not_perronWeightedDirichletFormula_one_two` makes this
+concrete: `X = 1`, `N = 2`, `A ≡ 1` gives signed block `2 − 1⁻¹·(1+2) = −1` but true limit `0`, and
+`tendsto_nhds_unique` turns the alleged gap into `1 = (0 : ℂ)`.  Consequences, checked rather than
+assumed: `perronWeightedFormula_of_gap` (`:2544`) is an implication whose hypothesis is False in
+general, hence vacuous but harmless; `grep -rn perronWeightedDirichletFormula Goldbach/*.lean` hits
+only `PerronContour.lean` (the `def` at `:2532`, the reduction at `:2545`, and these §2abz results) —
+**nothing in the repo asserts the signed statement**, so no downstream result had to be retracted.
+Which regime (`N ≤ X` or `N > X`) is the one `VminComp` needs is the arithmetic bridge (Next D), not
+decided here.
+
+Traps found this round (worth reusing):
+
+1. `Nat.cast_le.mpr (h : (1 : ℕ) ≤ n)` does not syntactically match a goal `1 ≤ (n : ℝ)`, and `omega`
+   will not touch `ℝ`.  Do `have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1` and then
+   `exact_mod_cast (by omega : (0 : ℕ) < n)`.
+2. `rw [lemma]` cannot instantiate a lemma's free variable `T` underneath the goal's own binder
+   `fun T => …`.  Either `funext T` or `refine h.congr (fun T => ?_)` first, then `rw`.
+3. `push_cast` leaves `((1 − (n : ℝ)/X : ℝ) : ℂ) = 1 − (n : ℂ)/X` open — both sides *print* identically
+   but are built through different `Nat.cast` instance paths.  `norm_cast` (as a `have`) closes it;
+   `rw [map_sub, map_div, map_one]` fails with "did not find `?f (?a - ?b)`".
+4. `decide` is unavailable for `ℂ`-valued goals (`ℂ` has no computable `DecidableEq`, inherited from the
+   quotient `ℝ`), and `norm_num` will not evaluate `∑ x ∈ Finset.Icc 1 2, (x : ℂ)`.  Reduce the finite
+   set first: `ext n; simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]` + `omega`
+   to prove `Icc 1 2 = ({1, 2} : Finset ℕ)`, then `Finset.sum_pair (show (1 : ℕ) ≠ 2 by norm_num)` and
+   `norm_num`.  (`Finset.sum_Icc_succ_top` is the alternative.)
+5. `simp only [mul_comm, mul_left_comm, mul_assoc]` trips the unused-arguments lint on
+   `mul_left_comm`; `[mul_comm, mul_assoc]` already closes the goal.
+
+Mathlib facts used, all present in this snapshot (`leanprover/lean4:v4.33.1`): `tendsto_finsetSum`,
+`Finset.mul_sum`, `Finset.sum_congr`, `Finset.sum_eq_zero`, `smul_eq_mul`, `div_pos`, `div_le_one`,
+`max_eq_right`, `Nat.cast_le`, `tendsto_nhds_unique`, `Tendsto.congr`, `Tendsto.const_mul`,
+`zero_lt_one`, `field_simp`, `norm_cast`, `omega`, `norm_num`.
+
+Still missing after this stage:
+
+- the bridge from `VminComp (majorArcs N) N 3 1` to a Dirichlet-polynomial Perron integral.  A targeted
+  read of the other files says the Perron-**representation** half is already a theorem:
+  `PerronTypeIReduction.lean:1890 convD31_sub_major_eq_centeredAlt_o` proves
+  `‖convD31 N − majorInt N − centeredPerronAlt N‖ = o(N/L)`.  What is left of
+  `Vmin_31_perron_axiom` therefore sits on the residue/coefficient side: the `Prop`s
+  `PerronTypeIReduction.lean:1915 centeredPerronPhi_R1_o` and `:1927 smoothLayer_o`, and `:9069` where
+  `smoothDiffCoeff` carries no estimate at all.  **Recorded honestly: no further contour work can
+  discharge `Vmin_31_perron_axiom`; §2aby + §2abz are the whole complex-analysis content of
+  Appendix B.2.**
+- `Prop 18.4b` still needs the truncated `t0 < 1` rewriting of
+  `PerronProductDecomposition.lean`'s `prop184b_smoothLayer_paper` / `segmentMellin`; that is a change
+  to a user-owned statement and awaits sign-off.
+- axioms untouched: `Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
+  `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+  `vinogradov_korobov_L_bound`.
+
+Axiom discipline: the strict tally
+`grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` is **15** (9
+`axiom` + 6 `opaque`) before and after this stage; no statement was deleted, weakened, or
+re-axiomatised; `git show --stat 465ff20` is one file, `143 insertions(+), 0 deletions`.
+
+Verification for this stage:
+
+- probe `/tmp/Check_abz4.lean`: `lake env lean` → `/tmp/abz4_out.txt` holds only `REAL_EXIT=0`
+  (iterations `abz2 → abz4` are the fixes listed above).
+- merged `Goldbach/PerronContour.lean` alone: EXIT=0, 0 errors, 0 warnings added; the insertion is a
+  pure append — the first difference against `/tmp/PC_before_2abz.lean` is the old final `end`
+  (line 2832), file 2833 → 2976 lines; `grep -cw sorry` on the new region is 0.  The probe's
+  `namespace T28` wrapper was dropped (the merged file is in the root namespace).
+- full `lake build`: `/tmp/build_2abz.txt` → "Build completed successfully (8801 jobs)", `REAL_EXIT=0`.
+- `Check.lean` (untracked, 389 lines): 4 new bare-name `#print axioms` lines (386–389); run
+  `/tmp/ax_abz.txt` EXIT=0 with 311 "depends on axioms" lines and **0 `sorryAx`**; all four §2abz names
+  reduce to `[propext, Classical.choice, Quot.sound]` (output lines 671–674).
+- `git status --porcelain` after the commit: only the four long-standing untracked files
+  (`Chapter12n_VminMajor.lean.bak`, `Check.lean`, `Goldbach/_frag2.lean`,
+  `Goldbach/_frag_remainder.lean`).
+
+Next:
+
+- **A (§2ca)**: Appendix B.1 verbatim for Dirichlet polynomials — the *unweighted* kernel with endpoint
+  semantics `1`, `1/2`, `0` (`Goldbach.txt:3655–3672`).  Probe staged in `/tmp/Check_ca5.lean`
+  (`perronDirichletPoly`, `perronDirichletVert`, `perronDirichletVert_eq_sum`, `perron_pos_div`,
+  `perronDirichletVert_tendsto_endpoint`, `perron_filter_lt`, `perron_filter_eq`,
+  `perronDirichletVert_tendsto_paper`, `perronDirichletVert_tendsto_sum_lt`).
+- **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
+  `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- **D**: the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to a Perron integral (no longer
+  a contour problem — see "Still missing").
