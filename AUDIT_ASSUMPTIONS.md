@@ -4116,3 +4116,101 @@ Perron 缺口 `centeredPerronPhi_R1_o` 重写。与 §2aba 的"缺口 A + 缺口
 * 提交：代码 `5f435ec`（imzhou / imzhou@users.noreply.github.com）；
   `git status --porcelain` 仍只有约定的 4 个未跟踪文件；未 push、未建 PR。
 
+
+## §2abd（`PerronTypeIReduction.lean:8690–8822`）：把唯一剩余的 Perron 义务写成**论文自己的单积分**
+
+### 本节做了什么
+
+§2abc 把缺口写成"两个归一化竖线积分之差"。Goldbach.txt 论文 Appendix B 写的是**一个**积分
+`∫_{(c)} (D31 − tildeD31) · Φ`。本节把这两种写法之间的等价性**证明**出来（而不是断言），
+因此 §2abc 审计里"如实说明"第 1 条现在被消除。
+
+新增声明（`Goldbach.TypeIReduction` 命名空间）：
+
+* `continuous_verticalSeg_map (a) : Continuous (fun t : ℝ => (a : ℂ) + t * I)`
+* `vertSeg_neg`：`vertSeg (fun s => −f s) a T = −vertSeg f a T`
+  ——**不需要可积假设**：`intervalIntegral.integral_neg` 本身无条件（不可积时两边 Bochner
+  积分都是 `0`）。
+* `vertSeg_sub`：`vertSeg (fun s => f s − g s) a T = vertSeg f a T − vertSeg g a T`，
+  由 `vertSeg_add`（`PerronD31.lean:4115`）+ `vertSeg_neg` + `sub_eq_add_neg` 得到，
+  需要两侧 `IntervalIntegrable`。
+* `d31_phi_vert_integrable (N) (f) (hf : Continuous f) (a T)`：`f · centeredResiduePhiExt N`
+  沿**任意**竖线可积 —— 输入只有 `differentiable_centeredResiduePhiExt` 与连续性，
+  故 `D31` 侧（`differentiable_D31`）**无条件**成立。
+* `tilde_phi_paperVert_integrable (N) (b T)`：`tildeD31 · Φ` 沿论文竖线可积，
+  取 `centeredTildeD31_phi_edge_integrable`（`PerronCenteredContour.lean:1694`）四个合取里的
+  **第三个**（右边缘 `b`）。
+* `centeredPerronErrorPaperSingle N`：论文形式的单积分
+  `(1/2πi) · vertSeg (fun s => (D31 N s − tildeD31 N s) * Φ N s) (2 + ε') (N^{4+perronEps N})`
+* `centeredErrorPaperVertSingle_o : Prop`：上面那个单积分 `‖·‖ = o(N / logN N)`
+* `centeredPerronErrorPaper_eq_single`（逐 `N`）/ `centeredErrorPaperVert_o_eq_eventually`（`∀ᶠ`，
+  在商掉 `N / logN N` 并取范数之后的 `=ᶠ`）
+* `centeredErrorPaperVert_o_of_single` / `centeredErrorPaperVertSingle_o_of`：两种缺口写法**互相推出**
+* `Vmin_31_perron_of_errorPaperVert_single`：论文形状的单一义务单独推出
+  `Vmin_31_perron_axiom` 的**结论**
+
+### 结构性结论
+
+`centeredPerronErrorPaper_eq_single` 的依赖集实测只有
+`[propext, Classical.choice, Quot.sound]` —— **不含任何文献公理**。也就是说"差写成单积分"
+这一步纯粹是围道记账；`pnt_effective` 只从 §2abc 的 model 侧估计传进来，
+不是从这里的重写传进来的。
+
+至此论文 Appendix B 的围道在仓库里的状态是：
+model 侧 = 定理（§2abc），差与单积分的恒等 = 定理（§2abd），
+唯一未证明的解析内容 = `centeredErrorPaperVertSingle_o`
+（即 `D31 − tildeD31` 在论文竖线上 `o(N / logN N)`）——这正是需要
+`L`-函数 / Vinogradov–Korobov 型输入的那一项。
+
+### 如实说明：本节没有做的事
+
+1. `centeredErrorPaperVertSingle_o` 仍未被证明；`Vmin_31_perron_axiom`、`Cmin_o_of_N`、
+   `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz`、
+   `vinogradov_korobov_L_bound` 语句逐字保留、未使用其中任何一条来"绕过"缺口。
+2. `vertSeg_neg` 去掉可积假设是因为 Mathlib 的 `integral_neg` 无条件；
+   但 `vertSeg_sub` 仍需两条可积性，所以 `tilde` 侧的 side condition 并没有消失——
+   它只是被搬到 `centeredPerronErrorPaper_eq_single` 的假设里。
+3. 与论文的残余差距：论文把这条估计写成沿 `Re s = c` 的**无穷**竖线积分，
+   本仓库目前是截断到 `T = N^{4 + perronEps N}`（`vertSeg`）。截断误差在 §2aa 线里
+   由 `centeredVertical_*_truncation_*` 一类结果处理，但**"截断 → 无穷"这一步本节没做**。
+
+### Lean 陷阱备忘（本节新增）
+
+1. **探针必须 `open MeasureTheory`**：`IntervalIntegrable f volume a b` 里裸写 `volume`
+   而该名字未 open 时，Lean 会把它当作 **auto-bound implicit** 塞进定理签名，于是上下文里出现
+   `volume : Measure ℝ`，与 `MeasureTheory.volume` 不匹配，报错表现为
+   "Application type mismatch: hf has type … volume … but MeasureTheory.volume is expected"，
+   而在 `have (x : …)` 里才暴露成 "Unknown identifier `volume`"。PTIR 第 38 行已 open，
+   独立探针必须自己加。
+2. **`And` 右结合 → 合取索引容易数错**：`A ∧ B ∧ C ∧ D` 的第三项是 `.2.2.1`，
+   第四项才是 `.2.2.2`。`centeredTildeD31_phi_edge_integrable` 四个合取是
+   （下边、上边、**右边缘 `b`**、左边缘 `a`），要论文竖线必须取 `.2.2.1`。
+3. **显式命名的隐式参数**：`centeredTildeD31_phi_edge_integrable (N : ℕ) {a b T : ℝ}` 的
+   `a b T` 是隐式，靠 side condition 反推时会被解成 `b := 0`（因为 `h2` 左侧的 `0` 先进入
+   求解）。传 `(a := (0 : ℝ)) (b := b) (T := T)` 明确给出。
+4. 未使用的假设会被 linter 报 `Variable name \`hf\` is not explicitly referenced`；
+   若该假设确实多余（如本节的 `vertSeg_neg`），**删掉它**比改名 `_hf` 更诚实。
+5. `rw [← vertSeg_sub _ _ _ hd ht]` 少写一个 `_` 会把 `hd` 顶到第 4 个位置 `a T : ℝ` 上，
+   报错信息是 "expected to have type ℝ"——数参数个数比猜错误更快。
+
+### 验证状态（实测）
+
+* `PerronTypeIReduction.lean` 现 **8825** 行，§2abd 区间 **8690–8822**。
+* 探针 `lake env lean /tmp/Check_abd.lean`：exit 0，0 error，0 warning（除仓库本地改动提示）。
+* 单文件 `lake env lean Goldbach/PerronTypeIReduction.lean`：exit 0，0 error，§2abd 区间 0 warning。
+* `lake build`：**Build completed successfully (8801 jobs)**。
+* 外部复验 `lake env lean Check.lean`：exit 0，**50** 条 `#print axioms` 全部产出，
+  本节 7 条依赖集为
+  ```
+  vertSeg_neg                            [propext, Classical.choice, Quot.sound]
+  vertSeg_sub                            [propext, Classical.choice, Quot.sound]
+  centeredPerronErrorPaper_eq_single     [propext, Classical.choice, Quot.sound]
+  centeredErrorPaperVert_o_eq_eventually [propext, Classical.choice, Quot.sound]
+  centeredErrorPaperVert_o_of_single     [propext, Classical.choice, Quot.sound]
+  centeredErrorPaperVertSingle_o_of      [propext, Classical.choice, Quot.sound]
+  Vmin_31_perron_of_errorPaperVert_single [pnt_effective, propext, Classical.choice, Quot.sound]
+  ```
+  无 `sorryAx`、无 `Vmin_31_perron_axiom`。
+* `grep -rn "sorry" Goldbach/*.lean` 仍为 **1** 处（文档字符串里的文件名
+  `NOTE_zero_sorry_interface.md`）；`grep -rn "^axiom"` 仍是 9 条声明 / 7 个唯一名字。
+* 提交：代码 `574da0f`；`git status --porcelain` 仅约定的 4 个未跟踪文件；未 push、未建 PR。
