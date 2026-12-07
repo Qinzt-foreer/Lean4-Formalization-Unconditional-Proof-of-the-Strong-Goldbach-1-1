@@ -7011,3 +7011,164 @@ Next:
   would turn `perronDirichletVert_B3_error_far` into an unconditional B.3 in the paper's `min`-shape.
 - **C**: route §2abt's `constC0 = 0` into `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
 - **D**: the arithmetic bridge (not a contour problem).
+
+## §2cc — the near-endpoint regime: Appendix B.3's `min(1, 1/(T|log y|))` is now unconditional (`Goldbach/PerronContour.lean:3326–3737`; commit `1a5a4bb`)
+
+Paper reference: Appendix B.3, `Goldbach.txt:3669–3673`.  §2cb (`AUDIT_ASSUMPTIONS.md` §2cb, finding 2)
+left one input rather than a theorem: the `min`-shape needed `y = 1 ∨ 1 ≤ T|log y|`, because in
+`0 < T|log y| < 1` the paper's `min` saturates at `1` — i.e. it claims a defect that does **not** blow
+up like `1/|log y|` — while §2cb's only pointwise bound, `perronVert_truncation_endpoint`, is exactly
+`2y^c/(T|log y|)` and does blow up there.  That regime is what this section proves, so B.3 is now a
+theorem in the paper's own shape.
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `norm_exp_sub_one_le_two_mul` | 3348 | `‖exp z − 1‖ ≤ 2‖z‖·exp‖z‖` for **all** `z : ℂ` (Mathlib's `Complex.norm_exp_sub_one_le` only covers `‖z‖ ≤ 1`) |
+| `norm_c_add_tI_le` | 3368 | `‖c + it‖ ≤ |c| + |t|` |
+| `norm_add_three` | 3375 | `‖x + y + z‖ ≤ ‖x‖ + ‖y‖ + ‖z‖` (generic seminormed group) |
+| `norm_pi_I_eq_pi` | 3380 | `‖(π : ℂ)·I‖ = π` |
+| `perronKernel_one` | 3384 | `perronKernel 1 s = 1/s` (`@[simp]`) |
+| `perronKernel_diff_norm_le` | 3391 | **pole cancellation**: `‖perronKernel y (c+it) − perronKernel 1 (c+it)‖ ≤ 2|log y|·exp(|log y|(|c|+|t|))` — no `1/‖s‖` at all |
+| `continuous_perronKernel_vert` | 3423 | `t ↦ perronKernel y (c+it)` is continuous for `c > 0` (so the interval integral exists without an `a.e.` side-condition) |
+| `perronVert_sub_one_norm_le` | 3438 | `‖perronVert y c T − perronVert 1 c T‖ ≤ 4T|log y|·exp(|log y|(c+T))` — the factor `T|log y|` is the whole point |
+| `perronVert_sub_one_norm_le_near` | 3468 | same, `T ≥ 1 ∧ T|log y| ≤ 1` ⟹ `≤ 4·exp(c+1)`: **no `T`, no `|log y|` on the right** |
+| `perronNearConst` | 3494 | `(4·exp(c+1) + 2π)·exp c` |
+| `perronVert_truncation_near` | 3500 | `‖perronVert y c T − 2πi·w(y)‖ ≤ perronNearConst c · y^c` for `y > 0`, `y ≠ 1`, `c > 0`, `T ≥ 1`, `T|log y| ≤ 1` |
+| `perronMinConst` | 3583 | `max 1 (perronNearConst c / 2)` — dominates both regimes |
+| `perronEndpointErrorMinC` | 3588 | B.3's shape with a proved constant: `π` at `y = 1`, else `perronMinConst c · 2(y^c·min(1, 1/(T|log y|)))` |
+| `perronEndpointErrorMinC_nonneg` | 3591 | `≥ 0` (needed to push the `1/2π` across the sum) |
+| `perronVert_truncation_minC` | 3607 | single-term B.3, **unconditional** given `y > 0`, `c > 0`, `T ≥ 1` |
+| `perronVert_sum_truncation_endpoint_le` | 3649 | summation engine for an *arbitrary* term-wise bound `E` |
+| `perronDirichletVert_B3_min` | 3685 | **B.3, `min`-shape, no `hfar`**: defect `≤ Σ_{n≤N} ‖A n‖ · perronEndpointErrorMinC c T (M/n)` |
+| `perronDirichletVert_B3_min_normalized` | 3706 | same with `1/(2πi)` in front and `1/(2π)` in front of the error — the paper's literal form |
+
+What the proof actually uses, and why it closes the gap:
+
+1. **Compare with the endpoint kernel, not with the residue.**  `perronKernel y s − perronKernel 1 s =
+   (y^s − 1)/s`, and `‖exp w − 1‖ ≤ 2‖w‖exp‖w‖` kills the `1/s` against `‖s log y‖`, leaving a bound
+   that is *proportional* to `|log y|`.  Integrating over a window of length `2T` therefore produces
+   `T|log y|`, which is exactly the quantity B.3's `min` saturates on.  (§2cb's `perronEndpointError`
+   came from comparing with the residue `2πi·w(y)`, which is where the `1/|log y|` entered.)
+2. **`T ≥ 1` is load-bearing, and it is not an extra hypothesis relative to the paper.**  It is used
+   twice: `T|log y| ≤ 1` ⟹ `|log y| ≤ 1` (only for `T ≥ 1`), and `|log y| ≤ 1` ⟹ `−c ≤ c·log y` ⟹
+   `exp(−c) ≤ y^c` ⟹ `1 ≤ exp(c)·y^c`, which is what converts the `T`-uniform bound `4exp(c+1) + 2π`
+   into the paper's `y^c`-weighted shape.  The paper fixes `T = N^{1+ε}` (`Goldbach.txt:3671`), so
+   `T ≥ 1` holds in every application; a literal "any `T > 0`" reading is *not* claimed here.
+3. **`y ≠ 1` is needed for `perronVert_truncation_near`** (the gap `‖πi − 2πi·w(y)‖ = π` is only for
+   `w ∈ {0,1}`), and `perronVert_truncation_minC` handles `y = 1` in its own branch via
+   `perronEndpointError_one_le_pi`.  The case split inside that proof is `le_total (T·|log y|) 1`, which
+   is exhaustive, so no regime is quietly dropped.
+4. **Trade-off, stated plainly.**  `perronMinConst c ≥ 1`, so in the *far* regime
+   `perronEndpointErrorMinC` is §2cb's exact `2y^c/(T|log y|)` multiplied by `perronMinConst c`.  What
+   was bought is unconditionality (B.3 in the paper's own shape, `hfar` gone from
+   `perronDirichletVert_B3_min`), not a better constant; `perronDirichletVert_B3_error`/`_normalized`
+   from §2cb remain the sharp statements and are kept.
+5. **Consistency check on the endpoint.**  After normalising by `1/(2πi)`, the `y = 1` entry contributes
+   `π/(2π) = 1/2` — the same number as the paper's separate `½a_M`.  Our `perronDirichletVert_B3_min`
+   keeps `½Σ_{n=M} A n` exactly *and* allows `½‖a_M‖` of defect for that index, which matches B.3's own
+   words "at `n = M` the `min` saturates at `1`, namely the endpoint term `½a_M`".
+6. **Size of the constant, for the later explicit-number stage.**  At the paper's `c = 2 + ε'`
+   (`ε' = ε/2`), `perronMinConst c = max 1 ((4e^{c+1} + 2π)e^c/2) ≈ 320` for `c = 2`; the dependence is
+   `~e^{2c}`, i.e. polynomial in `N` only through `c`'s `ε`-slack.  The paper's `O`/`≲` hides precisely
+   this `c`-dependence — which is why the Lean statement carries an explicit constant and is a theorem
+   rather than an asymptotic claim.
+
+Traps found this round (worth reusing):
+
+1. `add_le_add_right`/`add_le_add_left` in this snapshot (`leanprover/lean4:v4.33.1`) unify the
+   metavariable on the *left* argument, so `add_le_add_right h (c : ℝ)` for a goal `a + c ≤ b + c`
+   errors with "Type mismatch … has type `?m + a ≤ ?m + b`".  Use `add_le_add h1 h2` everywhere.
+2. There is **no** `div_le_div_right`.  The route that works: `div_eq_mul_inv` +
+   `mul_le_mul_of_nonneg_right h (inv_nonneg.mpr hpos.le)`, then produce the `‖s‖⁻¹` form with
+   `rw [← div_eq_mul_inv, norm_div]`, then `field_simp [ne_of_gt hpos]`.
+3. `intervalIntegral.norm_integral_le_of_norm_le` puts its a.e. hypothesis on `Ι a b` = `Set.uIoc`, not
+   `Set.Icc`; `rw [Set.uIcc_of_le]` silently fails there.  `norm_integral_le_of_norm_le_const` is the
+   cheaper lemma (hypothesis `∀ x ∈ Ι a b, ‖f x‖ ≤ C`), and the membership is obtained by
+   `have ht' : t ∈ Set.uIoc (-T) T := ht` followed by `rw [Set.uIoc_of_le hle] at ht'`.  Note `Set` is
+   not opened in `PerronContour.lean`, so the fully-qualified names are required.
+4. That lemma's implicit `b` and `C` are not synthesised under `refine (… ?_).trans ?_` ("don't know how
+   to synthesize implicit argument `b`").  Pass them: `norm_integral_le_of_norm_le_const (a := -T)
+   (b := T) (C := …)`.
+5. A `def` name is an opaque atom for `linarith`, and `le_max_right 1 (perronNearConst c / 2)` does not
+   have the type a `0 ≤ perronMinConst c` position wants.  `rw [perronMinConst]` first, and build the
+   needed inequality as its own fact: `have hone : (1 : ℝ) ≤ perronMinConst c := by rw [perronMinConst];
+   exact le_max_left 1 _`.
+6. `mul_assoc` direction: to turn `(A * exp c) * y^c` into `A * (exp c * y^c)` use `rw [mul_assoc]`;
+   `rw [← mul_assoc]` errors "did not find `?a * (?b * ?c)`".
+7. A parenthesised term-mode `by rw [mul_comm]; exact …` inside a `calc`/`refine` is a *parse* error
+   ("unexpected identifier; expected ')', ',' or ':'").  Lift it to a named `have hm : … := by …`.
+8. `Continuous.div`'s third argument is `∀ x, g x ≠ 0`, not `Ne.symm` of it.  For `c + t·I ≠ 0` with
+   `c > 0`: `congrArg Complex.re h` then `simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re,
+   Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, sub_zero, mul_one, add_zero,
+   Complex.zero_re]`, which leaves `c = 0` for `linarith`.
+9. `push_cast` before `ring` on `(π : ℂ) * I - 2 * π * I = -((π : ℂ) * I)` is redundant and draws the
+   `linter.unusedTactic` warning; plain `by ring` discharges it.
+10. A term-mode `calc` whose first LHS still mentions `perronEndpointWeight y` while the goal was stated
+    with the reduced value needs `rw [hwr]` *before* the `calc`, else "invalid 'calc' step, left-hand
+    side is …".
+11. The last `ring` of a chain involving `rexp` atoms can fail because of how the arguments are
+    associated; `nlinarith [Real.exp_nonneg …]` closes the same goal.
+
+Mathlib facts used, all present in this snapshot: `Complex.norm_exp_sub_one_le`,
+`Complex.norm_exp_le_exp_norm`, `Complex.exp_bound_sq` (consulted, unused), `Real.add_one_le_exp`,
+`Real.exp_le_exp`, `Real.exp_nonneg`, `Real.rpow_nonneg`, `Real.rpow_def_of_pos`, `norm_pos_iff`,
+`abs_pos`, `abs_le`, `Real.log_ne_zero_of_pos_of_ne_one`, `one_le_div`, `div_le_one`, `min_eq_left`,
+`min_eq_right`, `le_min`, `le_total`, `Complex.abs_re_le_norm`, `Complex.norm_real`, `Real.norm_eq_abs`,
+`Complex.norm_I`, `norm_one`, `norm_neg`, `norm_div`, `norm_mul`, `norm_sum_le`, `Finset.mul_sum`,
+`Finset.sum_sub_distrib`, `mul_sub`, `inv_nonneg`, `div_nonneg`, `le_mul_of_one_le_left` / `_right`,
+`mul_le_mul_of_nonneg_left` / `_right`, `Real.arctan_lt_pi_div_two`, `Set.uIoc_of_le`,
+`intervalIntegral.norm_integral_le_of_norm_le_const`, `fun_prop`, `field_simp`, `nlinarith`.
+
+Still missing after this stage:
+
+- **Appendix B is now fully a theorem on the Perron side**: B.1 (`perronDirichletVert_tendsto_endpoint`
+  `:3019`, `perronDirichletVert_tendsto_paper` `:3079`, `perronDirichletVert_tendsto_sum_lt` `:3097`,
+  §2ca), B.2 (§2abz/§2abv/§2abw/§2aby), B.3 (§2cb sharp + §2cc paper-shape).  The only B-item still an
+  input is B.1 for genuinely infinite series (`N → ∞`, absolute convergence on `Re s > 1`).
+- the arithmetic bridge, which is not a contour problem:
+  `PerronTypeIReduction.lean:1889 convD31_sub_major_eq_centeredAlt_o` (theorem, Perron-representation
+  side done) ⟶ `:1915 centeredPerronPhi_R1_o` (`noncomputable def … : Prop`, the single remaining
+  Perron-residue-side gap) ⟶ `:1920 Vmin_31_of_centeredPerronPhi_R1`, `:1927 smoothLayer_o`,
+  `:1935 Vmin_31_perron_stmt_of_smoothLayer`; plus `:9069 smoothDiffCoeff` which carries no estimate.
+- routing §2abt's `constC0 = 0` into `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- `Vmin_31_perron_axiom` is **still an axiom** (`Chapter19_ZeroResidual.lean:644`), untouched; §2cc
+  supplies the truncated-Perron error control the axiom bundles, but not the residue-theorem/contour
+  movement half, so the axiom cannot be discharged yet.
+
+Axiom discipline: the strict tally
+`grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` is **15** (9
+`axiom` + 6 `opaque`) before and after this stage; no statement deleted, weakened, or re-axiomatised;
+`git show --stat 1a5a4bb` is one file, `411 insertions(+)`, 0 deletions.
+
+Verification for this stage:
+
+- probe `/home/zhoujifeng/tmp/Check_cc3.lean` (400 lines, `namespace T31`): `lake env lean` →
+  `/home/zhoujifeng/tmp/cc5_out.txt` = `REAL_EXIT=0` with **0 error and 0 warning** lines.  Iterations:
+  `/tmp/Check_cc1.lean` → 15 errors, `/tmp/Check_cc2.lean` → 13 (`/tmp/cc2_out.txt`), `Check_cc3` → 3
+  (fixed one at a time with the Edit tool after a batch `python` patch failed its own assertion, i.e. I
+  was editing from memory instead of from the file) → 0.
+- name-conflict scan: `grep -rlw` for each of the 18 new bare names across `Goldbach/*.lean` → no
+  hits (the earlier `norm_two_pi_mul_I` collision from §2cb is why this scan is now mandatory).
+- merge: appended before the section-closing bare `end`, script asserted `pc == prefix + 'end\n'`;
+  `grep -c ""` 3326 → 3737; exactly one bare `end`; `grep -cw sorry` on the file is **0**; the probe's
+  `import`/`open`/`namespace T31` wrapper was dropped.  Backup of the pre-merge file:
+  `/home/zhoujifeng/tmp/PC_before_2cc.lean`.
+- merged file alone: `/home/zhoujifeng/tmp/pc_2cc_lean.txt` → `SINGLE_EXIT=0`; every `PerronContour.lean`
+  warning line in that log is at 101/102/183/316/795/796/1317, i.e. all *above* line 3326, so §2cc adds
+  no new warning.
+- full `lake build`: `/home/zhoujifeng/tmp/build_2cc.txt` → "Build completed successfully (8801 jobs)",
+  `BUILD_EXIT=0`.
+- `Check.lean` (untracked, 431 lines): 18 new bare-name `#print axioms` lines after a `/- §2cc -/`
+  marker; run `/home/zhoujifeng/tmp/check_2cc.txt` → `CHECK_EXIT=0`, 352 "depends on axioms" lines,
+  **0 `sorryAx`**, and all eighteen §2cc names reduce to exactly `[propext, Classical.choice, Quot.sound]`.
+- `git status --porcelain` after the commit: only the four long-standing untracked files.
+
+Next:
+
+- **D**: the arithmetic bridge named above — `centeredPerronPhi_R1_o` is now the only Perron-side Prop
+  standing between §2cc/§2cb and `Vmin_31_of_centeredPerronPhi_R1`, and §2cc's
+  `perronVert_sum_truncation_endpoint_le` is the hook it should be routed through.
+- **C**: route §2abt's `constC0 = 0` into `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- B.1 for infinite series (`N → ∞`).
