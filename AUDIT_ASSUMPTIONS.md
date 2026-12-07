@@ -7172,3 +7172,122 @@ Next:
   `perronVert_sum_truncation_endpoint_le` is the hook it should be routed through.
 - **C**: route §2abt's `constC0 = 0` into `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
 - B.1 for infinite series (`N → ∞`).
+
+## §2dd — the horizontal sides of the shift rectangle, summed (and a correction to how B.3's "horizontal segments" must be read) (`Goldbach/PerronContour.lean:3737–3942`)
+
+Paper reference: the "Derivation (explicit)" paragraph of Appendix B.3, `Goldbach.txt:3673`.
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `norm_intervalIntegral_le_of_forall_uIoc` | 3772 | integrand-agnostic wrapper: `∀ x ∈ Ι a b, ‖f x‖ ≤ C` ⟹ `‖∫ x in a..b, f x‖ ≤ C * (b − a)` (no `IntervalIntegrable` argument needed — `norm_integral_le_of_norm_le_const` does not take one) |
+| `norm_intervalIntegral_le_of_forall_Icc` | 3778 | same with the natural `Set.Icc` hypothesis, via `Set.uIoc_of_le` |
+| `perronHoriz_norm_le_max` | 3789 | **pole-free horizontal bound**: `‖perronHoriz y h a b‖ ≤ (b − a)/|h| · max (y^a) (y^b)`, for `y > 0` only — no `y ≠ 1`, no `|log y|` in the denominator |
+| `perronDirichletHoriz` | 3810 | the two horizontal sides of the rectangle, weighted by `A n` |
+| `perronDirichletHoriz_zero` | 3813 | `N = 0` ⟹ `0` |
+| `perronDirichletHoriz_norm_le_max` | 3819 | summed: `≤ (b − a)/|h| · Σ_{n≤N} ‖A n‖ · max ((M/n)^a) ((M/n)^b)` |
+| `perronDirichletVert_shift_horiz_sum` | 3848 | **contour movement, summed**: `perronDirichletVert M N A b T − perronDirichletVert M N A a T = perronDirichletHoriz … T a b − perronDirichletHoriz … (−T) a b` for `0 < a ≤ b` |
+| `perronDirichletVert_shift_norm_le` | 3866 | the movement is bounded: `≤ 2(b − a)/T · Σ ‖A n‖ max((M/n)^a)((M/n)^b)` |
+| `perronDirichletHoriz_norm_le_rpow` | 3897 | when `N ≤ M` every base `M/n ≥ 1`, so the max collapses to the right endpoint: the paper's `M^σ n^{-σ}` weight at `σ = b` |
+| `perronDirichletVert_shift_norm_le_rpow` | 3920 | same for the full movement: `≤ 2(b − a)/T · Σ ‖A n‖ (M/n)^b` |
+
+Findings, in order of consequence:
+
+1. **B.3's derivation names a segment that is not a segment.**  "On the horizontal segments
+   `s = c ± it` (`t ≥ T`) we have `|M^s/s| ≪ M^c/t`" — the set `{c ± it : t ≥ T}` is the pair of
+   *vertical tails* of the line `Re s = c` beyond height `T`, not a horizontal segment, and the
+   displayed bound is not integrable on it: `∫_T^∞ M^c/t dt = ∞`.  For a finite Dirichlet polynomial
+   there is no decay in `t` to rescue the estimate (`|A(c + it)|` does not go to `0`; the value
+   `Σ a_n n^{-c}` recurs along the line by almost-periodicity).  So that sentence cannot be
+   formalised as an absolute-convergence argument.  The route that *is* formalisable — and which is
+   what B.3's `min(1, 1/(T|log(n/M)|))` really comes from — is the finite rectangle: the horizontal
+   sides at fixed height (this section) plus the kernel-difference estimate on the vertical side
+   (§2cc).  Recorded as a reading correction; the divergence claim itself is prose, not a Lean
+   statement.
+2. **The pole-free form is the one that survives `n = M`.**  `perronHoriz_norm_le_explicit` (`:152`)
+   has `y ≠ 1` and divides by `|log y|`, i.e. it degenerates exactly at the endpoint index the
+   `min`-shape must handle.  Bounding `y^x` by the larger endpoint value instead (`rpow_le_max_endpoints`,
+   which already existed at `:1997` from §2abv and is reused here) removes both the hypothesis and the
+   denominator.  This is the same lesson as §2cc's finding 1, on the other side of the rectangle.
+3. **Scope, stated so it is not mistaken for more.**  §2dd bounds the *pole-free* move `0 < a ≤ b`.
+   The pole-crossing move (`a < 0 < c`) is not covered here and remains with
+   `perronVert_shift_across_pole` (`:504`) single-term and §2ca's summed limit
+   `perronDirichletVert_tendsto_paper` (`:3079`).  And §2dd does **not** discharge
+   `centeredPaperHoriz_o` (`PerronTypeIReduction.lean:8245`): that gap is the same rectangle shape but
+   with the integrand `D31 N s * centeredResiduePhiExt N s`, so what transfers is the wrapper
+   `norm_intervalIntegral_le_of_forall_Icc`, not the bound.  No downstream file was modified.
+
+Traps found this round (worth reusing):
+
+1. `intervalIntegral.norm_integral_le_of_norm_le_const` in this snapshot takes **only** the a.e. bound
+   — passing an `IntervalIntegrable` argument errors with "Function expected at …".  Its a.e. set is
+   `Ι a b` = `Set.uIoc a b`, and `Set.uIoc a b ⊆ Set.Icc a b` for `a ≤ b`, so an `Icc` hypothesis is
+   enough, but the conversion needs `rw [Set.uIoc_of_le hab] at hx` first (a bare `⟨hx.1.le, hx.2⟩`
+   fails because `hx.1 : min a b < x`).
+2. `perronDirichletVert_eq_sum (X) (N) (A) {c} (hc : c ≠ 0) (T)` — the abscissa is *implicit*, carried
+   by `hc`.  Writing `perronDirichletVert_eq_sum M N A hb.ne' b T` silently binds `T := b` and then
+   errors "Function expected … has type `perronDirichletVert M N A b b = …`".  The correct call drops
+   the abscissa: `perronDirichletVert_eq_sum M N A hb.ne' T`.
+3. The mandatory name-conflict scan caught a duplicate before it reached the repo:
+   `rpow_le_max_endpoints` already exists (`:1997`), with hypothesis `x ∈ Set.Icc a b` rather than two
+   separate inequalities.  Reusing it deleted the planned duplicate lemma; note that its argument order
+   means a local variable named `h` (the height!) shadows nothing but *is* the wrong term to pass — the
+   error "has type ℝ … expected x ∈ Set.Icc a b" was that.
+4. `Real.rpow_def_of_pos hy x` yields `y ^ x = Real.exp (Real.log y * x)` — the factors are the other
+   way round from `Real.exp (x * Real.log y)`, so `rw [mul_comm, Real.rpow_def_of_pos hy]` is the order
+   that closes `Real.exp (x * Real.log y) = y ^ x`.
+5. `field_simp` often closes such a monomial identity by itself, so a following `ring` errors "No goals
+   to be solved".  Rewriting the divisions as inverses in a `show` and finishing with `ring` is
+   deterministic: `show (max …) * |h|⁻¹ * (b - a) = (b - a) * |h|⁻¹ * max …; ring`.
+6. `Finset.Icc 1 0 = ∅` does not reduce for `simp [def]` here; `rw [Finset.Icc_eq_empty (by omega :
+   ¬(1 : ℕ) ≤ 0), Finset.sum_empty]` does.
+7. Chaining the cast inequalities goes the other way from intuition: `(n : ℝ) ≤ (N : ℝ) ≤ M` is
+   `le_trans (Nat.cast_le.mpr hnN) hN`, not `hN.trans (Nat.cast_le.mpr hnN)`.
+
+Mathlib facts used, all present in this snapshot: `intervalIntegral.norm_integral_le_of_norm_le_const`,
+`Set.uIoc_of_le`, `Real.rpow_def_of_pos`, `Real.rpow_le_rpow_of_exponent_le`,
+`div_le_div_of_nonneg_right`, `abs_of_nonneg`, `abs_neg`, `abs_nonneg`, `one_le_div`, `Nat.cast_le`,
+`Nat.cast_pos`, `Finset.norm_sum_le` (as `norm_sum_le`), `norm_mul`, `norm_sub_le`, `mul_sub`,
+`Finset.sum_sub_distrib`, `Finset.mul_sum`, `Finset.sum_le_sum`, `Finset.sum_congr`, `Finset.Icc_eq_empty`,
+`Finset.sum_empty`, `sub_nonneg`, `nlinarith`, `omega`.
+
+Verification:
+
+- Probe `~/tmp/Check_dd1.lean` (namespace `T31`, imports `Mathlib.Analysis.Complex.CauchyIntegral`,
+  `Mathlib.Analysis.SpecialFunctions.Pow.Real`, `Goldbach.PerronContour`) iterated
+  15 errors + 1 warning → 8 → 1 → 1 → **0 error / 0 warning** (`REAL_EXIT=0`, `~/tmp/dd5_out.txt`).
+- The §2dd body was merged into `Goldbach/PerronContour.lean` by a script that strips the probe's
+  `import`/`open`/`noncomputable`/`namespace T31` wrapper, asserts the file ended in exactly one bare
+  `end` (`pc == prefix + 'end\n'`), and re-emits `prefix + header + body + 'end'`.  File length
+  3737 → **3942** lines (`grep -c ""`), still exactly one bare `end`, `git diff --stat` = **205
+  insertions, 0 deletions** (nothing pre-existing was edited or weakened).
+- Mandatory name-conflict scan before merging; it caught `rpow_le_max_endpoints` (see trap 3).
+- Single-file `lake env lean Goldbach/PerronContour.lean`: 0 errors, and every warning is one of the
+  10 pre-existing ones at lines 101/102/183/316/795/796/1317 — i.e. none inside 3737–3942.
+- Full `lake build`: **"Build completed successfully (8801 jobs)"**, `BUILD_EXIT=0`,
+  `grep -cE ": error"` = 0 (`~/tmp/build_2dd.txt`).
+- `lake env lean Check.lean`: `CHECK_EXIT=0`, 0 errors, `grep -c sorryAx` = **0**, and all ten §2dd
+  entries (`Check.lean:433` marker `/- §2dd -/`, output lines 716–725) read
+  `depends on axioms: [propext, Classical.choice, Quot.sound]`.
+
+Axiom discipline:
+
+- `grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` is **15**
+  before and after this section.  `Vmin_31_perron_axiom` is untouched at
+  `Goldbach/Chapter19_ZeroResidual.lean:644`, `Cmin_o_of_N` at `:649`, and `pnt_effective`,
+  `siegel_walfisz`, `vinogradov_korobov_L_bound`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` all remain.
+- `grep -cw sorry Goldbach/PerronContour.lean` = 0.
+- What this section does *not* claim: it does not reduce `Vmin_31_perron_axiom` by itself.  §2bb
+  already showed the axiom's content is equivalent to the arithmetic-side statement `smoothLayer_o`;
+  the analytic material in §2cb/§2cc/§2dd is the contour machinery that such a proof would use, plus
+  the integrand-agnostic wrapper `norm_intervalIntegral_le_of_forall_Icc` that a downstream
+  `centeredPaperHoriz_o` proof would need.  No axiom was discharged, added, or reworded here.
+
+Next:
+
+- `centeredPaperHoriz_o` (`PerronTypeIReduction.lean:8245`) — the genuine remaining Perron-side gap.
+  §2dd hands it the wrapper and the shape of the estimate; the work left is a sup bound on
+  `D31 N s * centeredResiduePhiExt N s` along `x + I·(±T)`, which needs arithmetic input on `D31`.
+- Route §2abt's `constC0 = 0` observations (`PerronTypeIReduction.lean:2932`, `:2971`, `:10422`).
+- Appendix B.1 in the infinite-series form (`N → ∞`).
