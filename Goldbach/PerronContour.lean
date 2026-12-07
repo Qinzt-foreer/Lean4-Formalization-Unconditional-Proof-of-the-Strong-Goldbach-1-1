@@ -2146,4 +2146,304 @@ theorem norm_perronWeightedVert_shift_le (y : ℝ) (hy0 : 0 < y) {a c : ℝ} (ha
     _ = (2 * T) * y ^ a / ((-a) * (-a - 1)) +
         2 * ((c - a) * max (y ^ a) (y ^ c) / (T * T)) := by ring
 
+/-!
+### §2abw — the summed (Dirichlet-polynomial) Appendix B.1/B.2 kernel
+
+Paper target (`Goldbach.txt:3663–3672`, Appendix B.1 + B.2): for a finitely supported sequence
+`a : ℕ → ℂ`, `X > 0` and `D(s) = Σ_{n ≤ N} a_n n^{−s}`,
+
+    Σ_{n ≤ N} a_n · max(0, 1 − n/X) = 1/(2πi) ∫_{(c)} X^s D(s) / (s(s+1)) ds.
+
+Delivered here:
+* `perronNum_mul_of_pos` / `perronNum_div` / `perronNum_one_of_pos`: the exponential laws
+  `(y z)^s = y^s z^s`, `(y/z)^s = y^s z^{−s}`, `y^1 = y` for `y, z > 0` — the step that replaces
+  `(X/n)^s` by `X^s · n^{−s}`, which is what makes a Dirichlet polynomial appear at all.
+* `perronDirichlet`, its exact values at `s = 0` and `s = −1`, and whole-ness
+  (`differentiable_perronDirichlet`, `continuous_perronDirichlet`).
+* `perronWeightedDirichletKernel` = `X^s D(s)/(s(s+1))`, with partial fractions
+  (`perronWeightedDirichletKernel_eq_sub`) and `perronWeightedDirichletKernel_eq_sum`: the summed
+  kernel is the `a_n`-weighted sum of the §2abu single-term kernels.  The sum is finite, so no
+  convergence hypothesis on `a` is needed — and none is claimed.
+* `intervalIntegrable_rectEdges_div_id` / `intervalIntegrable_rectEdges_div_add_one`: reusable
+  eight-edge integrability bundles for a continuous numerator.
+* `rectBoundary_perronWeightedDirichletKernel_eq`: the two-pole rectangle pickup
+  `∮ X^s D(s)/(s(s+1)) ds = 2πi · (Σ a_n − X^{−1} Σ n a_n) = 2πi · Σ a_n (1 − n/X)`.
+* `perronWeightedDirichletVert` / `perronWeightedDirichletHoriz`, the boundary decomposition
+  `rectBoundary_perronWeightedDirichletKernel_decomp`, and the finite contour shift
+  `perronWeightedDirichletVert_shift_across_poles`.
+
+Not done here: the sum of the four edge *integrals* is not yet identified with the integral of the
+`a_n`-sum (that needs `intervalIntegral.integral_finsetSum` plus per-edge integrability, i.e.
+`Σ A n • perronWeightedVert (X/n) c T = perronWeightedDirichletVert X N A c T`); no `T → ∞` limit
+and no `a → −∞` limit is taken for the summed kernel; no size bound for the summed left vertical is
+proved (it grows like `Σ |a_n| (X/n)^a`).  The paper states no hypothesis on `a_n` anywhere in
+Appendix B, so none is assumed here either — that silence is recorded in
+`AUDIT_ASSUMPTIONS.md` rather than filled in by invention.  `Vmin_31_perron_axiom` and every other
+axiom are untouched.
+-/
+
+/-- `perronNum` turns multiplication into addition of exponents: `(y z) ^ s = y ^ s · z ^ s`. -/
+lemma perronNum_mul_of_pos (y z : ℝ) (hy : 0 < y) (hz : 0 < z) (s : ℂ) :
+    perronNum (y * z) s = perronNum y s * perronNum z s := by
+  unfold perronNum
+  rw [Real.log_mul (ne_of_gt hy) (ne_of_gt hz), Complex.ofReal_add, mul_add,
+    Complex.exp_add]
+
+/-- `(X/n)^s = X^s · n^{−s}`: the step that turns the paper's `A(s) X^s` into a Dirichlet
+polynomial (Appendix B.1). -/
+lemma perronNum_div (y z : ℝ) (hy : 0 < y) (hz : 0 < z) (s : ℂ) :
+    perronNum (y / z) s = perronNum y s * perronNum z (-s) := by
+  unfold perronNum
+  have hneg : (-s) * (Real.log z : ℂ) = -(s * (Real.log z : ℂ)) := by ring
+  rw [Real.log_div (ne_of_gt hy) (ne_of_gt hz), Complex.ofReal_sub, mul_sub, Complex.exp_sub,
+    div_eq_mul_inv, ← Complex.exp_neg, hneg]
+
+/-- `y ^ 1 = y` in the `perronNum` encoding, for `y > 0` — the value the second residue reads off. -/
+lemma perronNum_one_of_pos (y : ℝ) (hy : 0 < y) : perronNum y 1 = (y : ℂ) := by
+  unfold perronNum
+  rw [one_mul, Complex.ofReal_log (le_of_lt hy), Complex.exp_log (by exact_mod_cast hy.ne')]
+
+/-- The Dirichlet polynomial of a finitely supported sequence, in the `perronNum` encoding:
+`D(s) = Σ_{1 ≤ n ≤ N} a_n n^{−s}`. -/
+def perronDirichlet (N : ℕ) (a : ℕ → ℂ) (s : ℂ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N, a n * perronNum (n : ℝ) (-s)
+
+lemma perronDirichlet_zero (N : ℕ) (a : ℕ → ℂ) :
+    perronDirichlet N a 0 = ∑ n ∈ Finset.Icc 1 N, a n := by
+  unfold perronDirichlet
+  refine Finset.sum_congr rfl (fun n _ => ?_)
+  rw [neg_zero, perronNum_zero, mul_one]
+
+lemma perronDirichlet_negOne (N : ℕ) (a : ℕ → ℂ) :
+    perronDirichlet N a (-1) = ∑ n ∈ Finset.Icc 1 N, a n * (n : ℂ) := by
+  unfold perronDirichlet
+  refine Finset.sum_congr rfl (fun n hn => ?_)
+  have hn1 : (0 : ℕ) < n := (Finset.mem_Icc.mp hn).1
+  rw [neg_neg, perronNum_one_of_pos (n : ℝ) (Nat.cast_pos.mpr hn1)]
+  simp
+
+lemma differentiable_perronDirichlet (N : ℕ) (a : ℕ → ℂ) :
+    Differentiable ℂ (perronDirichlet N a) := by
+  classical
+  have h : (∑ n ∈ Finset.Icc 1 N, fun s : ℂ => a n * perronNum (n : ℝ) (-s))
+      = perronDirichlet N a := by
+    funext s
+    simp [perronDirichlet]
+  rw [← h]
+  refine Differentiable.sum (fun n _ => ?_)
+  exact (differentiable_perronNum (n : ℝ)).comp differentiable_neg |>.const_mul _
+
+lemma continuous_perronDirichlet (N : ℕ) (a : ℕ → ℂ) : Continuous (perronDirichlet N a) :=
+  (differentiable_perronDirichlet N a).continuous
+
+/-- The numerator `s ↦ X^s D(s)` of the Appendix B.1 integrand. -/
+def perronDirichletNumerator (X : ℝ) (N : ℕ) (a : ℕ → ℂ) (s : ℂ) : ℂ :=
+  perronNum X s * perronDirichlet N a s
+
+lemma perronDirichletNumerator_apply (X : ℝ) (N : ℕ) (a : ℕ → ℂ) (s : ℂ) :
+    perronDirichletNumerator X N a s = perronNum X s * perronDirichlet N a s := rfl
+
+lemma differentiable_perronDirichletNumerator (X : ℝ) (N : ℕ) (a : ℕ → ℂ) :
+    Differentiable ℂ (perronDirichletNumerator X N a) :=
+  (differentiable_perronNum X).mul (differentiable_perronDirichlet N a)
+
+/-- The Appendix B.1/B.2 integrand for a finitely supported sequence: `X^s D(s) /(s(s+1))`. -/
+def perronWeightedDirichletKernel (X : ℝ) (N : ℕ) (a : ℕ → ℂ) (s : ℂ) : ℂ :=
+  perronDirichletNumerator X N a s / (s * (s + 1))
+
+/-- Partial fractions for the summed kernel. -/
+lemma perronWeightedDirichletKernel_eq_sub (X : ℝ) (N : ℕ) (a : ℕ → ℂ) {s : ℂ}
+    (hs0 : s ≠ 0) (hs1 : s ≠ -1) :
+    perronWeightedDirichletKernel X N a s
+      = perronDirichletNumerator X N a s / s - perronDirichletNumerator X N a s / (s + 1) := by
+  have h1 : s + 1 ≠ 0 := fun h => hs1 (eq_neg_of_add_eq_zero_left h)
+  have h2 : s * (s + 1) ≠ 0 := mul_ne_zero hs0 h1
+  unfold perronWeightedDirichletKernel perronDirichletNumerator
+  field_simp [hs0, h1, h2]
+  ring
+
+/-- **Kernel sum identity.** Summing the single-term weighted kernels of §2abu against `a_n`
+produces the Dirichlet-polynomial kernel, pointwise off the two poles — the algebraic half of
+Appendix B.1, with no convergence hypothesis because the sum is finite. -/
+lemma perronWeightedDirichletKernel_eq_sum (X : ℝ) (hX : 0 < X) (N : ℕ) (a : ℕ → ℂ) (s : ℂ) :
+    ∑ n ∈ Finset.Icc 1 N, a n * perronWeightedKernel (X / (n : ℝ)) s
+      = perronWeightedDirichletKernel X N a s := by
+  have key (n : ℕ) (hn : n ∈ Finset.Icc 1 N) :
+      a n * perronWeightedKernel (X / (n : ℝ)) s
+        = perronNum X s * (a n * perronNum (n : ℝ) (-s)) / (s * (s + 1)) := by
+    have hn0 : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr ((Finset.mem_Icc.mp hn).1)
+    unfold perronWeightedKernel
+    rw [perronNum_div X (n : ℝ) hX hn0]
+    simp only [div_eq_mul_inv, mul_assoc, mul_left_comm]
+  rw [Finset.sum_congr rfl (fun n hn => key n hn)]
+  unfold perronWeightedDirichletKernel perronDirichletNumerator perronDirichlet
+  simp only [div_eq_mul_inv, ← Finset.sum_mul, ← Finset.mul_sum]
+
+/-- **Edge integrability for `s ↦ f s / s`.** -/
+lemma intervalIntegrable_rectEdges_div_id {f : ℂ → ℂ} {a b T : ℝ} (hf : Continuous f)
+    (hb0 : ∀ x : ℝ, ((x : ℂ) + (-T) * I) ≠ 0) (ht0 : ∀ x : ℝ, ((x : ℂ) + T * I) ≠ 0)
+    (hr0 : ∀ t : ℝ, ((b : ℂ) + t * I) ≠ 0) (hl0 : ∀ t : ℝ, ((a : ℂ) + t * I) ≠ 0) :
+    IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (-T) * I) / ((x : ℂ) + (-T) * I)) volume a b ∧
+      IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + T * I) / ((x : ℂ) + T * I)) volume a b ∧
+      IntervalIntegrable (fun t : ℝ => f ((b : ℂ) + t * I) / ((b : ℂ) + t * I)) volume (-T) T ∧
+      IntervalIntegrable (fun t : ℝ => f ((a : ℂ) + t * I) / ((a : ℂ) + t * I)) volume (-T) T := by
+  have e1 : Continuous fun x : ℝ => (x : ℂ) + (-T) * I := by fun_prop
+  have e2 : Continuous fun x : ℝ => (x : ℂ) + T * I := by fun_prop
+  have e3 : Continuous fun t : ℝ => (b : ℂ) + t * I := by fun_prop
+  have e4 : Continuous fun t : ℝ => (a : ℂ) + t * I := by fun_prop
+  exact intervalIntegrable_rectEdges (f := fun s => f s / s) (hf.comp e1 |>.div e1 hb0)
+    (hf.comp e2 |>.div e2 ht0) (hf.comp e3 |>.div e3 hr0) (hf.comp e4 |>.div e4 hl0)
+
+/-- **Edge integrability for `s ↦ f s / (s + 1)`.** -/
+lemma intervalIntegrable_rectEdges_div_add_one {f : ℂ → ℂ} {a b T : ℝ} (hf : Continuous f)
+    (hb1 : ∀ x : ℝ, ((x : ℂ) + (-T) * I) + 1 ≠ 0) (ht1 : ∀ x : ℝ, ((x : ℂ) + T * I) + 1 ≠ 0)
+    (hr1 : ∀ t : ℝ, ((b : ℂ) + t * I) + 1 ≠ 0) (hl1 : ∀ t : ℝ, ((a : ℂ) + t * I) + 1 ≠ 0) :
+    IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (-T) * I) / ((x : ℂ) + (-T) * I + 1)) volume a b ∧
+      IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + T * I) / ((x : ℂ) + T * I + 1)) volume a b ∧
+      IntervalIntegrable (fun t : ℝ => f ((b : ℂ) + t * I) / ((b : ℂ) + t * I + 1)) volume (-T) T ∧
+      IntervalIntegrable (fun t : ℝ => f ((a : ℂ) + t * I) / ((a : ℂ) + t * I + 1)) volume (-T) T := by
+  have e1 : Continuous fun x : ℝ => (x : ℂ) + (-T) * I := by fun_prop
+  have e2 : Continuous fun x : ℝ => (x : ℂ) + T * I := by fun_prop
+  have e3 : Continuous fun t : ℝ => (b : ℂ) + t * I := by fun_prop
+  have e4 : Continuous fun t : ℝ => (a : ℂ) + t * I := by fun_prop
+  have d1 : Continuous fun x : ℝ => (x : ℂ) + (-T) * I + 1 := by fun_prop
+  have d2 : Continuous fun x : ℝ => (x : ℂ) + T * I + 1 := by fun_prop
+  have d3 : Continuous fun t : ℝ => (b : ℂ) + t * I + 1 := by fun_prop
+  have d4 : Continuous fun t : ℝ => (a : ℂ) + t * I + 1 := by fun_prop
+  exact intervalIntegrable_rectEdges (f := fun s => f s / (s + 1)) (hf.comp e1 |>.div d1 hb1)
+    (hf.comp e2 |>.div d2 ht1) (hf.comp e3 |>.div d3 hr1) (hf.comp e4 |>.div d4 hl1)
+
+/-- **Rectangle residue pickup for the summed Appendix B.1/B.2 kernel.** With both poles inside the
+rectangle (`a < −1`, `0 < b`, `T > 0`),
+`∮ X^s D(s)/(s(s+1)) ds = 2πi · (Σ_{n≤N} a_n − X^{−1} Σ_{n≤N} n a_n)`, i.e.
+`2πi · Σ_n a_n (1 − n/X)` — the residue side of the central identity of
+`Goldbach.txt:3663–3672`, for a finitely supported sequence. -/
+theorem rectBoundary_perronWeightedDirichletKernel_eq (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {a b T : ℝ} (ha : a < -1) (hb : 0 < b) (hT : 0 < T) :
+    rectBoundary (perronWeightedDirichletKernel X N A) a b T
+      = (2 * π * I : ℂ) * ((∑ n ∈ Finset.Icc 1 N, A n)
+          - (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ)) := by
+  have hcont : Continuous (perronDirichletNumerator X N A) :=
+    (differentiable_perronDirichletNumerator X N A).continuous
+  have hF : Differentiable ℂ (perronDirichletNumerator X N A) :=
+    differentiable_perronDirichletNumerator X N A
+  -- the four edges avoid both poles
+  have hn_bot : ∀ x : ℝ, ((x : ℂ) + (-T) * I) ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hn_top : ∀ x : ℝ, ((x : ℂ) + T * I) ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hn_right : ∀ t : ℝ, ((b : ℂ) + t * I) ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hn_left : ∀ t : ℝ, ((a : ℂ) + t * I) ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hs_bot : ∀ x : ℝ, ((x : ℂ) + (-T) * I) ≠ -1 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hs_top : ∀ x : ℝ, ((x : ℂ) + T * I) ≠ -1 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hs_right : ∀ t : ℝ, ((b : ℂ) + t * I) ≠ -1 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hs_left : ∀ t : ℝ, ((a : ℂ) + t * I) ≠ -1 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hd_bot : ∀ x : ℝ, ((x : ℂ) + (-T) * I) + 1 ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hd_top : ∀ x : ℝ, ((x : ℂ) + T * I) + 1 ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hd_right : ∀ t : ℝ, ((b : ℂ) + t * I) + 1 ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hd_left : ∀ t : ℝ, ((a : ℂ) + t * I) + 1 ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  -- partial fractions on the boundary
+  have hcong : rectBoundary (perronWeightedDirichletKernel X N A) a b T
+      = rectBoundary (fun s => perronDirichletNumerator X N A s / s
+          - perronDirichletNumerator X N A s / (s + 1)) a b T :=
+    rectBoundary_congr (perronWeightedDirichletKernel X N A)
+      (fun s => perronDirichletNumerator X N A s / s
+        - perronDirichletNumerator X N A s / (s + 1)) a b T
+      (fun x _ => perronWeightedDirichletKernel_eq_sub X N A (hn_bot x) (hs_bot x))
+      (fun x _ => perronWeightedDirichletKernel_eq_sub X N A (hn_top x) (hs_top x))
+      (fun t _ => perronWeightedDirichletKernel_eq_sub X N A (hn_right t) (hs_right t))
+      (fun t _ => perronWeightedDirichletKernel_eq_sub X N A (hn_left t) (hs_left t))
+  -- the eight edge integrals
+  have i1 := intervalIntegrable_rectEdges_div_id hcont hn_bot hn_top hn_right hn_left
+  have i2 := intervalIntegrable_rectEdges_div_add_one hcont hd_bot hd_top hd_right hd_left
+  -- the two residues, from the rectangle Cauchy integral formula
+  have ha0 : a < (0 : ℂ).re := by simp; linarith
+  have hb0 : (0 : ℂ).re < b := by simp; linarith
+  have hT1 : -T < (0 : ℂ).im := by simp; linarith
+  have hT2 : (0 : ℂ).im < T := by simp; linarith
+  have ha_1 : a < (-1 : ℂ).re := by simp; linarith
+  have hb_1 : (-1 : ℂ).re < b := by simp; linarith
+  have hT1' : -T < (-1 : ℂ).im := by simp; linarith
+  have hT2' : (-1 : ℂ).im < T := by simp; linarith
+  have hA : rectBoundary (fun s : ℂ => perronDirichletNumerator X N A s / s) a b T
+      = (2 * π * I : ℂ) * perronDirichletNumerator X N A 0 := by
+    have hf : (fun s : ℂ => perronDirichletNumerator X N A s / (s - 0))
+        = (fun s : ℂ => perronDirichletNumerator X N A s / s) := by
+      funext s; rw [sub_zero]
+    rw [← hf]
+    exact rectBoundary_div_sub_eq_two_pi_I_mul (perronDirichletNumerator X N A) (0 : ℂ)
+      ha0 hb0 hT1 hT2 hF
+  have hB : rectBoundary (fun s : ℂ => perronDirichletNumerator X N A s / (s + 1)) a b T
+      = (2 * π * I : ℂ) * perronDirichletNumerator X N A (-1) := by
+    have hf : (fun s : ℂ => perronDirichletNumerator X N A s / (s - (-1)))
+        = (fun s : ℂ => perronDirichletNumerator X N A s / (s + 1)) := by
+      funext s; rw [sub_neg_eq_add]
+    rw [← hf]
+    exact rectBoundary_div_sub_eq_two_pi_I_mul (perronDirichletNumerator X N A) (-1 : ℂ)
+      ha_1 hb_1 hT1' hT2' hF
+  have hF0 : perronDirichletNumerator X N A 0 = ∑ n ∈ Finset.Icc 1 N, A n := by
+    rw [perronDirichletNumerator_apply, perronNum_zero, one_mul, perronDirichlet_zero]
+  have hFm1 : perronDirichletNumerator X N A (-1)
+      = (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ) := by
+    rw [perronDirichletNumerator_apply, perronNum_negOne hX, perronDirichlet_negOne]
+  have hsub : (fun s : ℂ => perronDirichletNumerator X N A s / s
+      - perronDirichletNumerator X N A s / (s + 1))
+      = (fun s : ℂ => perronDirichletNumerator X N A s / s)
+        - (fun s : ℂ => perronDirichletNumerator X N A s / (s + 1)) := rfl
+  rw [hcong, hsub,
+    rectBoundary_sub (fun s : ℂ => perronDirichletNumerator X N A s / s)
+      (fun s : ℂ => perronDirichletNumerator X N A s / (s + 1)) a b T
+      i1.1 i1.2.1 i1.2.2.1 i1.2.2.2 i2.1 i2.2.1 i2.2.2.1 i2.2.2.2, hA, hB, hF0, hFm1]
+  rw [mul_sub]
+
+/-- Vertical and horizontal pieces of the summed kernel. -/
+def perronWeightedDirichletVert (X : ℝ) (N : ℕ) (a : ℕ → ℂ) (c T : ℝ) : ℂ :=
+  I • ∫ t : ℝ in (-T)..T, perronWeightedDirichletKernel X N a (c + t * I)
+
+def perronWeightedDirichletHoriz (X : ℝ) (N : ℕ) (a : ℕ → ℂ) (h A B : ℝ) : ℂ :=
+  ∫ x : ℝ in A..B, perronWeightedDirichletKernel X N a (x + h * I)
+
+/-- The rectangle boundary integral of the summed kernel as bottom − top + right − left. -/
+theorem rectBoundary_perronWeightedDirichletKernel_decomp (X : ℝ) (N : ℕ) (a : ℕ → ℂ)
+    {A B T : ℝ} :
+    rectBoundary (perronWeightedDirichletKernel X N a) A B T
+      = perronWeightedDirichletHoriz X N a (-T) A B - perronWeightedDirichletHoriz X N a T A B
+        + perronWeightedDirichletVert X N a B T - perronWeightedDirichletVert X N a A T := by
+  simp only [rectBoundary, perronWeightedDirichletVert, perronWeightedDirichletHoriz,
+    Complex.ofReal_neg, smul_eq_mul]
+
+/-- **Contour shift for the summed weighted Perron integral** (Appendix B.1 + B.2 combined).  For
+`a < −1 < 0 < c` and `T > 0`, the vertical integral of `X^s D(s)/(s(s+1))` at abscissa `c` equals the
+residue block `2πi · (Σ a_n − X^{−1} Σ n a_n)` plus the left vertical integral at `a` and the two
+horizontal segments.  This is the finite form of the paper's weighted Perron formula; the passage
+`T → ∞`, `a → −∞` is the remaining step. -/
+theorem perronWeightedDirichletVert_shift_across_poles (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {a c : ℝ} (ha : a < -1) (hc : 0 < c) (T : ℝ) (hT : 0 < T) :
+    perronWeightedDirichletVert X N A c T
+      - (2 * π * I : ℂ) * ((∑ n ∈ Finset.Icc 1 N, A n)
+          - (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ))
+      = perronWeightedDirichletVert X N A a T + perronWeightedDirichletHoriz X N A T a c
+        - perronWeightedDirichletHoriz X N A (-T) a c := by
+  have h : rectBoundary (perronWeightedDirichletKernel X N A) a c T
+      = (2 * π * I : ℂ) * ((∑ n ∈ Finset.Icc 1 N, A n)
+          - (X : ℂ)⁻¹ * ∑ n ∈ Finset.Icc 1 N, A n * (n : ℂ)) :=
+    rectBoundary_perronWeightedDirichletKernel_eq X hX N A ha hc hT
+  have hrect : rectBoundary (perronWeightedDirichletKernel X N A) a c T =
+      perronWeightedDirichletHoriz X N A (-T) a c - perronWeightedDirichletHoriz X N A T a c
+        + perronWeightedDirichletVert X N A c T - perronWeightedDirichletVert X N A a T := by
+    simp only [rectBoundary, perronWeightedDirichletVert, perronWeightedDirichletHoriz,
+      Complex.ofReal_neg, smul_eq_mul]
+  rw [hrect] at h
+  linear_combination h
+
 end
