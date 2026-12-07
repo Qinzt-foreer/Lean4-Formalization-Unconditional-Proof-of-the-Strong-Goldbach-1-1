@@ -9063,4 +9063,197 @@ theorem strong_goldbach_from_smoothLayer
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
   strong_goldbach_from_Vmin_Cmin (Vmin_target_of_smooth_and_TypeI hS h11 h21) hC
 
+/-! **§2abh** - the smooth layer in cumulative (Abel) form, which is the mechanism the paper's
+Prop 18.4b actually uses.  The gap so far (§2abf `smoothLayer_o`) is a `kappa`-weighted sum of the
+*pointwise* smooth layer `smoothDiffCoeff`, and that object has no bound anywhere: the paper never
+estimates it either.  Instead the paper sums by parts first.  Here we build that rewriting:
+`smoothCum N M` is the cumulative smooth layer, and because it is `convCum` minus the cumulative
+zero-residue and pole layers it is the form to which a PNT-type input can attach
+(`convCum_eq_perronVert_add_error`).  `smoothLayer_sum_eq_abel` is the discrete Abel summation
+(the generic identity `sum_Icc_abel` applied to `kappa` and `smoothCum`), which moves the `kappa`
+oscillation onto the differences `Δkappa` and leaves `smoothCum` as the only arithmetic content.
+Two named gaps result: `smoothCumAbel_o` (the Abel image of the contour gap, equivalent to
+`smoothLayerSum_o`) and `smoothCumSaving_o` (the paper's triangle-majorant version, which is stronger:
+it asks for a bound on the sum of norms rather than of the norm of the sum).  Neither is proved:
+`smoothCumSaving_o` would still need a pointwise saving on `smoothCum`, and no such bound exists in
+the repository yet, so `Vmin_31_perron_axiom` is *not* discharged by this section. -/
+/-- **Cumulative smooth layer**: `SC(N, M) = Σ_{L < M} smoothDiffCoeff N L`, written as `convCum` minus
+the cumulative zero-residue and pole layers, i.e. as the object that already has a Perron
+representation (`convCum_eq_perronVert_add_error`). -/
+noncomputable def smoothCum (N M : ℕ) : ℂ :=
+    convCum N M
+  - ∑ L ∈ Finset.range M, zeroResidueCoeff N L
+  - ∑ L ∈ Finset.range M, epsilonMPole N L
+
+theorem smoothCum_eq_sum_smoothDiff (N M : ℕ) :
+    smoothCum N M = ∑ L ∈ Finset.range M, smoothDiffCoeff N L := by
+  unfold smoothCum smoothDiffCoeff
+  rw [convCum_eq_sum_convDiag, Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+
+/-- The smooth layer is a difference of consecutive cumulative smooth layers. -/
+lemma smoothDiffCoeff_eq_smoothCum_sub (N M : ℕ) :
+    smoothDiffCoeff N M = smoothCum N (M + 1) - smoothCum N M := by
+  rw [smoothCum_eq_sum_smoothDiff, smoothCum_eq_sum_smoothDiff, Finset.sum_range_succ]
+  ring
+
+/-- **Index shift for a `kappa`-weighted sum**:
+`Σ_{j ∈ Icc (2−N) N} κ(N,j)·f(N+j) = Σ_{M ∈ Icc 2 (2N)} κ(N, M−N)·f(M)`. -/
+lemma sum_kappa_mul_shift (N : ℕ) (f : ℕ → ℂ) :
+    (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * f (((N : ℤ) + j).toNat))
+      = ∑ M ∈ Finset.Icc 2 (2 * N), (kappa N ((M : ℤ) - (N : ℤ)) : ℂ) * f M := by
+  refine Finset.sum_bij (fun j _ => ((N : ℤ) + j).toNat) ?_ ?_ ?_ ?_
+  · intro j hj
+    rw [Finset.mem_Icc] at hj ⊢
+    omega
+  · intro j1 hj1 j2 hj2 h
+    rw [Finset.mem_Icc] at hj1 hj2
+    omega
+  · intro M hM
+    rw [Finset.mem_Icc] at hM
+    refine ⟨(M : ℤ) - (N : ℤ), ?_, ?_⟩
+    · rw [Finset.mem_Icc]
+      omega
+    · omega
+  · intro j hj
+    rw [Finset.mem_Icc] at hj
+    have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+    have hcast : (((N : ℤ) + j).toNat : ℤ) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+    have harg : (((N : ℤ) + j).toNat : ℤ) - (N : ℤ) = j := by omega
+    rw [harg]
+
+/-- **Abel right-hand side** of the smooth layer. -/
+noncomputable def smoothAbelRHS (N : ℕ) : ℂ :=
+    (∑ M ∈ Finset.Icc 2 (2 * N),
+        ((kappa N (((M - 1 : ℕ) : ℤ) - (N : ℤ)) : ℂ)
+          - (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) * smoothCum N M)
+  + (kappa N (N : ℤ) : ℂ) * smoothCum N (2 * N + 1)
+  - (kappa N ((1 : ℤ) - (N : ℤ)) : ℂ) * smoothCum N 2
+
+/-- **Absolute-value (triangle) bound** on the Abel right-hand side. -/
+noncomputable def smoothSavingRHS (N : ℕ) : ℝ :=
+    (∑ M ∈ Finset.Icc 2 (2 * N),
+        ‖((kappa N (((M - 1 : ℕ) : ℤ) - (N : ℤ)) : ℂ)
+          - (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) * smoothCum N M‖)
+  + ‖(kappa N (N : ℤ) : ℂ) * smoothCum N (2 * N + 1)‖
+  + ‖(kappa N ((1 : ℤ) - (N : ℤ)) : ℂ) * smoothCum N 2‖
+
+/-- **Abel representation of the smooth layer** (paper Prop 18.4b's mechanism, coefficient side): the
+`kappa`-weighted smooth-layer sum equals `Σ_M Δκ(M)·SC(N,M)` plus two endpoint terms, so the
+`κ`-oscillation moves onto `Δκ` and the PNT-sensitive object is `smoothCum`. -/
+theorem smoothLayer_sum_eq_abel (N : ℕ) (hN : 2 ≤ N) :
+    (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)) = smoothAbelRHS N := by
+  unfold smoothAbelRHS
+  rw [sum_kappa_mul_shift N (smoothDiffCoeff N)]
+  have hsd : ∀ M ∈ Finset.Icc 2 (2 * N),
+      (kappa N ((M : ℤ) - (N : ℤ)) : ℂ) * smoothDiffCoeff N M
+        = (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)
+          * (smoothCum N (M + 1) - smoothCum N M) := by
+    intro M _
+    rw [smoothDiffCoeff_eq_smoothCum_sub N M]
+  rw [Finset.sum_congr rfl hsd]
+  have h := sum_Icc_abel 2 (2 * N) (by norm_num : (1 : ℕ) ≤ 2) (by omega : 2 ≤ 2 * N)
+    (fun M => (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) (fun M => smoothCum N M)
+  rw [h]
+  have heq1 : (kappa N (((2 * N : ℕ) : ℤ) - (N : ℤ)) : ℂ) = (kappa N (N : ℤ) : ℂ) :=
+    congrArg (fun z : ℤ => (kappa N z : ℂ)) (by push_cast; ring)
+  have heq2 : (kappa N (((2 - 1 : ℕ) : ℤ) - (N : ℤ)) : ℂ) =
+      (kappa N ((1 : ℤ) - (N : ℤ)) : ℂ) :=
+    congrArg (fun z : ℤ => (kappa N z : ℂ)) (by push_cast; omega)
+  rw [heq1]
+  rw [heq2]
+
+/-- **The smooth-layer gap in Abel shape**. -/
+noncomputable def smoothCumAbel_o : Prop :=
+  Tendsto (fun N : ℕ => ‖smoothAbelRHS N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **The paper's absolute-value route on the cumulative object**: summation by parts costs `Δκ`, so
+`Σ_M ‖Δκ·SC‖ + endpoints = o(N / logN N)` is the shape Prop 18.4b needs. -/
+noncomputable def smoothCumSaving_o : Prop :=
+  Tendsto (fun N : ℕ => smoothSavingRHS N / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+lemma smoothSavingRHS_nonneg (N : ℕ) : 0 ≤ smoothSavingRHS N := by
+  unfold smoothSavingRHS
+  refine add_nonneg (add_nonneg ?_ (norm_nonneg _)) (norm_nonneg _)
+  exact Finset.sum_nonneg (fun _ _ => norm_nonneg _)
+
+theorem smoothLayerSum_o_iff_smoothCumAbel_o : smoothLayerSum_o ↔ smoothCumAbel_o := by
+  classical
+  unfold smoothLayerSum_o smoothCumAbel_o
+  have hEq : (fun N : ℕ => ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+      =ᶠ[atTop] fun N : ℕ => ‖smoothAbelRHS N‖ / ((N : ℝ) / logN N) := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    exact congrArg (fun z : ℂ => ‖z‖ / ((N : ℝ) / logN N)) (smoothLayer_sum_eq_abel N hN)
+  exact ⟨fun h => h.congr' hEq, fun h => h.congr' hEq.symm⟩
+
+/-- No cancellation needed: the Abel norm is bounded by its triangle-majorant. -/
+theorem smoothCumAbel_norm_le_saving (N : ℕ) : ‖smoothAbelRHS N‖ ≤ smoothSavingRHS N := by
+  unfold smoothAbelRHS smoothSavingRHS
+  set S : ℂ := ∑ M ∈ Finset.Icc 2 (2 * N),
+      ((kappa N (((M - 1 : ℕ) : ℤ) - (N : ℤ)) : ℂ)
+        - (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) * smoothCum N M with hSdef
+  set T : ℝ := ∑ M ∈ Finset.Icc 2 (2 * N),
+      ‖((kappa N (((M - 1 : ℕ) : ℤ) - (N : ℤ)) : ℂ)
+        - (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) * smoothCum N M‖ with hTdef
+  set B : ℂ := (kappa N (N : ℤ) : ℂ) * smoothCum N (2 * N + 1) with hBdef
+  set C : ℂ := (kappa N ((1 : ℤ) - (N : ℤ)) : ℂ) * smoothCum N 2 with hCdef
+  have e0 : ‖S + B - C‖ ≤ ‖S + B‖ + ‖C‖ := norm_sub_le _ _
+  have e1 : ‖S + B‖ ≤ ‖S‖ + ‖B‖ := norm_add_le _ _
+  have e2 : ‖S‖ ≤ T := by
+    show ‖∑ M ∈ Finset.Icc 2 (2 * N), _‖ ≤ _
+    exact norm_sum_le _ _
+  linarith
+
+theorem smoothCumAbel_o_of_smoothCumSaving (h : smoothCumSaving_o) : smoothCumAbel_o := by
+  classical
+  unfold smoothCumAbel_o
+  have hs : Tendsto (fun N : ℕ => smoothSavingRHS N / ((N : ℝ) / logN N)) atTop (nhds 0) := h
+  refine squeeze_zero' (f := fun N : ℕ => ‖smoothAbelRHS N‖ / ((N : ℝ) / logN N))
+    (g := fun N : ℕ => smoothSavingRHS N / ((N : ℝ) / logN N))
+    (Filter.Eventually.of_forall (fun N =>
+      div_nonneg (norm_nonneg _) (div_N_logN_nonneg N)))
+    (Filter.Eventually.of_forall (fun N =>
+      div_le_div_of_nonneg_right (smoothCumAbel_norm_le_saving N) (div_N_logN_nonneg N)))
+    hs
+
+/-- **§2abh main**: the cumulative saving implies the smooth layer. -/
+theorem smoothLayerSum_o_of_smoothCumSaving (h : smoothCumSaving_o) : smoothLayerSum_o :=
+  smoothLayerSum_o_iff_smoothCumAbel_o.2 (smoothCumAbel_o_of_smoothCumSaving h)
+
+/-- ... hence the conclusion of `Vmin_31_perron_axiom`, with no use of the axiom. -/
+theorem Vmin_31_perron_of_smoothCumSaving (h : smoothCumSaving_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_smooth_route (smoothLayerSum_o_of_smoothCumSaving h)
+
+/-- ... and the paper-vertical contour gap of §2abc–§2abf. -/
+theorem centeredErrorPaperVert_o_of_smoothCumSaving (h : smoothCumSaving_o) :
+    centeredErrorPaperVert_o :=
+  centeredErrorPaperVert_o_of_smooth (smoothLayerSum_o_of_smoothCumSaving h)
+
+/-- The other half of the equivalence: the smooth-layer gap implies the Abel shape.  Note that no
+direction here touches `smoothCumSaving_o`, which is the strictly stronger statement (triangle
+majorant instead of the norm of the sum) and is what a pointwise saving on `smoothCum` would give. -/
+theorem smoothCumAbel_o_of_smoothLayerSum (h : smoothLayerSum_o) : smoothCumAbel_o :=
+  smoothLayerSum_o_iff_smoothCumAbel_o.1 h
+
+/-- The `Vmin (3,1)` target under the cumulative saving alone. -/
+theorem Vmin_target_of_smoothCumSaving (h : smoothCumSaving_o) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_target_of_smooth (smoothLayerSum_o_of_smoothCumSaving h)
+
+/-- **Final assembly with the cumulative-saving gap in place of the Perron axiom**: its four
+hypotheses are exactly `smoothCumSaving_o`, the two Type-II component gaps and the `Cmin` gap, so no
+interface axiom is referenced. -/
+theorem strong_goldbach_from_smoothCumSaving (h : smoothCumSaving_o)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_smoothLayer (smoothLayerSum_o_of_smoothCumSaving h) h11 h21 hC
+
 end Goldbach.TypeIReduction
