@@ -6792,7 +6792,7 @@ Next:
 ## §2ca — Appendix B.1 verbatim for Dirichlet polynomials: the endpoint half-value is a theorem
 (`Goldbach/PerronContour.lean:2976–3107`; commit `a822c7e`)
 
-Paper reference: Appendix B.1, `Goldbach.txt:3653–3657`.  The paper writes
+Paper reference: Appendix B.1, `Goldbach.txt:3657–3661`.  The paper writes
 
 > for `A(s) = Σ_{n≥1} a_n n^{-s}` absolutely convergent on `Re s > 1` and `A(x) = Σ_{n ≤ x} a_n`:
 > `A(x) = (1/2πi) ∫_{(c)} A(s) x^s/s ds` for `x ∉ ℤ`, `c > 1`, "because" the single kernel
@@ -6896,3 +6896,118 @@ Next:
 - **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
   `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
 - **D**: the arithmetic bridge (no longer a contour problem).
+
+## §2cb — Appendix B.3's explicit truncated error, for Dirichlet polynomials (and a correction to how its `min` must be read)
+(`Goldbach/PerronContour.lean:3107–3326`; commit `1da8839`)
+
+Paper reference: Appendix B.3, `Goldbach.txt:3669–3673`, quoted verbatim:
+
+> `Σ_{n≤M} a_n = (1/2πi) ∫_{c-iT}^{c+iT} A(s) M^s/s ds + ½ a_M + O(M^c Σ_n |a_n| n^{-c} min(1, 1/(T|log(n/M)|)))`,
+> "at `n = M` the `min` saturates at `1`, namely the endpoint term `½a_M`; for `n ≠ M` it is split
+> according to `|n − M| ≤ M/2` and the remaining range".
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `norm_two_pi_mul_I` | 3140 | `‖2πi‖ = 2π` (restated: `PerronContour.lean` imports only Mathlib, and `PerronTypeIReduction.lean:6778` already has this as `norm_two_pi_I`) |
+| `norm_one_div_two_pi_I_le` | 3149 | `‖1/(2πi)‖ ≤ 1/(2π)` — the normalisation factor of every B.1–B.3 statement |
+| `perronEndpointError_ne_one` | 3152 | `y ≠ 1`, `y > 0` ⟹ `perronEndpointError c T y = 2(y^c/(|log y|·T))` (rewrites `exp (c log y)` as `rpow`) |
+| `perronEndpointError_one_le_pi` | 3159 | the endpoint error `2·arctan(c/T) ≤ π`, for **all** `c, T` (no sign hypothesis needed) |
+| `perronEndpointErrorMin` | 3169 | B.3's shape: `π` at `y = 1`, else `2·y^c·min(1, 1/(T|log y|))` |
+| `perronEndpointError_le_min` | 3172 | `perronEndpointError ≤ perronEndpointErrorMin` under `y = 1 ∨ 1 ≤ T|log y|` |
+| `perron_rpow_div` | 3194 | `(M/n)^c = M^c · n^{-c}` (`Real.div_rpow` + `Real.rpow_neg`) — the paper's weight |
+| `perronEndpointErrorMin_eq_rpow` | 3198 | `perronEndpointErrorMin c T (M/n) = 2 M^c n^{-c} min(1, 1/(T|log(M/n)|))` for `n ≠ M` |
+| `perronDirichletVert_B3_error` | 3211 | **B.3, unconditional**: `‖perronDirichletVert M N A c T − 2πi(Σ_{n<M} a_n + ½Σ_{n=M} a_n)‖ ≤ Σ_{n≤N} ‖a_n‖ · perronEndpointError c T (M/n)` |
+| `perronDirichletVert_B3_error_far` | 3234 | the same with the `min`-shape error, hypothesis `∀ n, n = M ∨ 1 ≤ T|log(M/n)|` |
+| `perronDirichletVert_B3_error_rpow` | 3258 | the same with the paper's `M^c n^{-c}` weight, when no index equals `M` |
+| `perronEndpointError_nonneg` | 3288 | each error term is `≥ 0` (needed to move the `1/2π` factor across the sum) |
+| `perronDirichletVert_B3_normalized` | 3300 | **B.3 exactly as written**: `(1/2πi)` times the integral, defect `≤ (1/2π) Σ ‖a_n‖ · perronEndpointError c T (M/n)` |
+
+Two substantive findings, not just packaging:
+
+1. **B.3's `min(1, 1/(T|log(n/M)|))` is ill-typed as real arithmetic at `n = M`.**  In `ℝ`,
+   `1 / (T * |Real.log 1|) = 1 / 0 = 0`, so the literal expression gives `min(1, 0) = 0` — the opposite
+   of the saturation the text describes ("the `min` saturates at 1").  The paper reasons in the
+   convention `1/0 = +∞`.  `perronEndpointErrorMin` therefore carves the endpoint out with an `if` and
+   assigns it the constant `π` (justified by `perronEndpointError_one_le_pi`, which is exactly the
+   `½a_M` term of §2ca/§2abv).  This is a reading correction to Appendix B.3, recorded here rather than
+   silently patched.
+2. **The `min`-shape is *not* a consequence of the `1/(T|log|)` bound in the near-endpoint regime.**
+   For `0 < T|log y| < 1` one has `min(1, 1/(T|log y|)) = 1 < 1/(T|log y|)`, so B.3's term is *smaller*
+   than what `perronVert_truncation_endpoint` gives; the missing ingredient is a single-term estimate
+   that compares `∫_{-T}^{T} y^{it}/(c+it) dt` with the `y = 1` value rather than with the residue
+   (`‖perronVert y c T − 2πi·w(y)‖ ≲ y^c` uniformly for `|log y| ≤ 1/T`, which is true — the defect
+   stays near the endpoint value `π i` — but needs its own proof).  §2cb does **not** paper over this:
+   `perronDirichletVert_B3_error_far`/`_rpow` carry `hfar : ∀ n, (n : ℝ) = M ∨ 1 ≤ T * |Real.log (M/n)|`
+   explicitly, and `perronDirichletVert_B3_error`/`_normalized` are unconditional in the exact
+   `perronEndpointError` shape.
+
+Traps found this round (worth reusing):
+
+1. This snapshot has **no** `Complex.abs`, hence no `Complex.abs_mul` / `Complex.abs_ofReal` /
+   `Complex.abs_I` / `Complex.norm_eq_abs`; `‖(r : ℂ)‖` is handled by `Complex.norm_real` followed by
+   `Real.norm_eq_abs` (`perronVert_one_error` at `:1211` uses exactly that pair).
+2. `‖(2 : ℂ)‖` and `‖(π : ℂ)‖` are *not* matched by `Complex.norm_real` after `rw [norm_mul]`, because
+   the term is `↑2 * ↑π`, i.e. two separate coercions.  The `show (2 * π * I : ℂ) = ((2 : ℝ) : ℂ) *
+   ((π : ℝ) : ℂ) * I from rfl` trick makes all three coercions explicit so `norm_mul`/`norm_real` fire;
+   afterwards `mul_one` is superfluous and errors with "did not find `?a * 1`" — end with `ring`.
+3. `div_le_one` here takes the denominator-positivity proof as an argument and returns an `iff` whose
+   numerator is still a metavariable; `(div_le_one h).mpr x` fails with "Function expected".  Bind the
+   expected type first: `have hle : 1 / (T * |Real.log y|) ≤ 1 := by
+     refine (div_le_one _).mpr hfar`.
+4. `field_simp` already closes `y^c / (|log y| * T) = y^c * (1 / (T * |log y|))`; appending `ring`
+   errors with "No goals to be solved".
+5. `rw [hEq]` alone left the `min` unreduced — the fix is to rewrite *both* normalisations in one go:
+   `rw [hEq, hmin]`.
+6. `omega` inside `exact_mod_cast (by omega : (0 : ℕ) < n)` needs the `Finset.mem_Icc` bound in scope:
+   add `have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1` first (same trap as §2abz).
+7. `abs_nonneg` must be applied to its argument (`abs_nonneg _`), not passed bare, when it is used to
+   instantiate `div_nonneg` for `|Real.log y|`.
+8. `perronEndpointError_le_min` expects `y = 1 ∨ 1 ≤ T|log y|` with `y = M/n`, while the natural
+   arithmetic hypothesis is `(n : ℝ) = M`; convert with `div_eq_one_iff_eq` (present in this snapshot)
+   rather than restating the lemma.
+
+Mathlib facts used, all present in this snapshot (`leanprover/lean4:v4.33.1`): `norm_div`, `norm_one`,
+`norm_mul`, `norm_mul_le`, `Complex.norm_real`, `Complex.norm_I`, `Real.norm_eq_abs`,
+`abs_of_nonneg`, `Real.arctan_lt_pi_div_two`, `Real.arctan_nonneg`, `Real.exp_pos`, `Real.rpow_def_of_pos`,
+`Real.div_rpow`, `Real.rpow_neg`, `Real.log_ne_zero_of_pos_of_ne_one`, `div_eq_one_iff_eq`, `div_le_one`,
+`min_eq_right`, `abs_ne_zero`, `abs_pos`, `div_nonneg`, `mul_le_mul_of_nonneg_left` / `_right`,
+`Finset.sum_nonneg`, `Finset.sum_le_sum`, `Finset.sum_eq_zero`, `Finset.mem_filter`, `field_simp`,
+`positivity`, `omega`, `exact_mod_cast`, `set`.
+
+Still missing after this stage:
+
+- the near-endpoint single-term estimate described in finding 2 (candidate §2cc) — the only remaining
+  piece of Appendix B that is an input rather than a theorem;
+- B.1 for genuinely infinite series (absolute convergence on `Re s > 1`, `N → ∞`);
+- the arithmetic bridge to `VminComp (majorArcs N) N 3 1` (§2abz "Still missing":
+  `PerronTypeIReduction.lean:1915 centeredPerronPhi_R1_o`, `:1927 smoothLayer_o`, `:9069` where
+  `smoothDiffCoeff` has no estimate);
+- `Vmin_31_perron_axiom` is **still an axiom** (`Chapter19_ZeroResidual.lean:644`), untouched.
+
+Axiom discipline: the strict tally
+`grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` is **15** (9
+`axiom` + 6 `opaque`) before and after this stage; no statement deleted, weakened, or re-axiomatised;
+`git show --stat 1da8839` is one file, `220 insertions(+), 1 deletion(-)` — the single deletion is the §2ca header citation fix `3653–3657 → 3657–3661`, not a proof change..
+
+Verification for this stage:
+
+- probe `/tmp/Check_cb1.lean`: `lake env lean` → `/tmp/cb7_out.txt` holds only `REAL_EXIT=0`
+  (iterations `cb1 → cb6` produced traps 1–8; `/tmp/probe_norm2pi.lean` was the side-probe that
+  established which `‖·‖`/`Complex.abs` names exist in this snapshot).
+- merge: pure append before the section-closing `end`, file 3107 → 3326 lines; `diff` against
+  `/tmp/PC_before_2cb.lean` shows only the intentional B.1 citation fix at line 2978
+  (`3653–3657 → 3657–3661`, B.1 actually starts at `Goldbach.txt:3657`); exactly one bare `end`;
+  `grep -cw sorry` on the new region is 0; the probe's `namespace T30` wrapper was dropped.
+- merged `Goldbach/PerronContour.lean` alone: `/tmp/pc_2cb_lean.txt` EXIT=0, 0 errors, no new warnings.
+- full `lake build`: `/tmp/build_2cb.txt` → "Build completed successfully (8801 jobs)", `REAL_EXIT=0`; `grep -cE "^error|: error"` on the log is 0.
+- `Check.lean` (untracked, 411 lines): 13 new bare-name `#print axioms` lines (399–411); run `/tmp/ax_2cb.txt` EXIT=0, 334 "depends on axioms" lines, **0 `sorryAx`**; all thirteen §2cb names reduce to `[propext, Classical.choice, Quot.sound]`.  The same output also lists `Goldbach.TypeIReduction.norm_two_pi_mul_I` and `Goldbach.TypeIReduction.norm_one_div_two_pi_I_le_one` — those names already exist in that namespace, which is why the initial name `norm_two_pi_I` (taken) was renamed to `norm_two_pi_mul_I` before merging.
+- `git status --porcelain` after the commit: only the four long-standing untracked files.
+
+Next:
+
+- **§2cc**: the near-endpoint bound `‖perronVert y c T − 2πi·w(y)‖ ≤ C·y^c` for `|log y| ≤ 1/T`, which
+  would turn `perronDirichletVert_B3_error_far` into an unconditional B.3 in the paper's `min`-shape.
+- **C**: route §2abt's `constC0 = 0` into `PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- **D**: the arithmetic bridge (not a contour problem).
