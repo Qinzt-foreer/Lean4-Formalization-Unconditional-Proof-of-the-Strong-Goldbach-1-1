@@ -2830,4 +2830,147 @@ theorem perronWeightedVert_tendsto_max (y : ℝ) (hy0 : 0 < y) {c : ℝ} (hc : 0
     rw [h2]
     exact perronWeightedVert_tendsto_residue_of_gt_one y hy hc
 
+/-! ### §2abz — Appendix B.2 proved for the summed kernel, and §2abx's signed block corrected
+
+`Goldbach.txt:3663–3667` states the weighted (Perron) formula
+`Σ_{n≤X} a_n (1 − n/X) = (1/2πi) ∫ A(s) X^s /(s(s+1)) ds`, justified by the single-term kernel
+identity `(1/2πi) ∫ (X/n)^s /(s(s+1)) ds = max(0, 1 − n/X)`.  §2aby proved that kernel identity
+unconditionally and §2abx proved the finite sum/integral interchange, so the two together turn
+Appendix B.2 itself into a theorem — for a Dirichlet polynomial, with no growth hypothesis on `a_n`,
+no `L`-function bound and no axiom.
+
+Delivered:
+* `perronWeightedDirichletVert_tendsto_max` — `(1/2πi) · perronWeightedDirichletVert X N A c T →
+  Σ_{n≤N} A n · max(0, 1 − n/X)`: the **truncated** block, i.e. B.2's right-hand side.
+* `perronWeightedSumFormula_paper` — the same limit in the paper's shape, as the `a_n`-weighted sum of
+  the single-term truncated Perron integrals `perronWeightedVert (X/n) c T`.
+* `perronWeightedDirichletFormula_of_N_le_X` — when `N ≤ X` the truncation is inert, so the §2abx
+  named hypothesis `perronWeightedDirichletFormula` is a theorem (this is the gap of §2abx, discharged
+  in the regime where its signed statement is true).
+* `not_perronWeightedDirichletFormula_one_two` — for `N > X` that named hypothesis is **false**
+  (`X = 1`, `N = 2`, `A = 1`: the signed block is `−1` while the true contour limit is `0`).
+  This is a correction to §2abx, which recorded `perronWeightedDirichletFormula` as an open gap of the
+  paper; the paper's own claim is the truncated one, and the signed one is simply wrong.
+
+Not done here: the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to a Dirichlet-polynomial
+Perron integral, and every `L`-function input — `Vmin_31_perron_axiom`
+(`Chapter19_ZeroResidual.lean:644`) is untouched and still an axiom. -/
+/-- **Appendix B.2, proved for the summed kernel.**  The `c`-vertical integral of the summed
+weighted kernel `X^s D(s)/(s(s+1))`, normalised by `1/(2πi)`, tends to the **truncated** weight
+`Σ_{n ≤ N} a_n · max(0, 1 − n/X)`.  This is the fact that §2abx had to leave as a named gap; it now
+follows from §2aby's unconditional single-term limit plus the finite interchange of §2abx.  No
+hypothesis on `A`, no `L`-function bound and no axiom is used. -/
+theorem perronWeightedDirichletVert_tendsto_max (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) :
+    Filter.Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronWeightedDirichletVert X N A c T)
+      Filter.atTop
+      (nhds (∑ n ∈ Finset.Icc 1 N, A n * ((max 0 (1 - (n : ℝ) / X) : ℝ) : ℂ))) := by
+  have hmand : ∀ n ∈ Finset.Icc (1 : ℕ) N,
+      Filter.Tendsto
+        (fun T : ℝ => A n * ((1 / (2 * π * I : ℂ)) * perronWeightedVert (X / (n : ℝ)) c T))
+        Filter.atTop (nhds (A n * ((max 0 (1 - (n : ℝ) / X) : ℝ) : ℂ))) := by
+    intro n hn
+    have hn0 : (0 : ℝ) < (n : ℝ) := by
+      have hnn : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+      exact_mod_cast (by omega : (0 : ℕ) < n)
+    have hy0 : (0 : ℝ) < X / (n : ℝ) := div_pos hX hn0
+    have hrecip : (1 : ℝ) / (X / (n : ℝ)) = (n : ℝ) / X := by field_simp [hX.ne', hn0.ne']
+    have h := perronWeightedVert_tendsto_max (X / (n : ℝ)) hy0 hc
+    rw [hrecip] at h
+    exact h.const_mul (A n)
+  have hsum : Filter.Tendsto
+      (fun T : ℝ => ∑ n ∈ Finset.Icc (1 : ℕ) N,
+        A n * ((1 / (2 * π * I : ℂ)) * perronWeightedVert (X / (n : ℝ)) c T))
+      Filter.atTop (nhds (∑ n ∈ Finset.Icc (1 : ℕ) N,
+        A n * ((max 0 (1 - (n : ℝ) / X) : ℝ) : ℂ))) :=
+    tendsto_finsetSum (Finset.Icc 1 N) hmand
+  have heq : (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronWeightedDirichletVert X N A c T)
+      = fun T : ℝ => ∑ n ∈ Finset.Icc (1 : ℕ) N,
+        A n * ((1 / (2 * π * I : ℂ)) * perronWeightedVert (X / (n : ℝ)) c T) := by
+    funext T
+    rw [← perronWeightedDirichletVert_eq_sum X hX N A hc, Finset.mul_sum]
+    refine Finset.sum_congr rfl (fun n hn => ?_)
+    rw [smul_eq_mul]
+    simp only [mul_comm, mul_assoc]
+  rw [← heq] at hsum
+  exact hsum
+
+/-- **Paper shape (Appendix B.2 verbatim).**  The same limit written as the `a_n`-weighted sum of the
+single-term truncated Perron integrals, i.e. exactly what `Goldbach.txt` asks for — with the honest
+`max(0, 1 − n/X)` truncation. -/
+theorem perronWeightedSumFormula_paper (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) :
+    Filter.Tendsto
+      (fun T : ℝ => (1 / (2 * π * I : ℂ)) *
+        ∑ n ∈ Finset.Icc 1 N, A n • perronWeightedVert (X / (n : ℝ)) c T)
+      Filter.atTop
+      (nhds (∑ n ∈ Finset.Icc 1 N, A n * ((max 0 (1 - (n : ℝ) / X) : ℝ) : ℂ))) := by
+  have h := perronWeightedDirichletVert_tendsto_max X hX N A hc
+  refine h.congr (fun T => ?_)
+  rw [perronWeightedDirichletVert_eq_sum X hX N A hc]
+
+/-- **The §2abx gap, discharged in the truncation regime.**  If `N ≤ X` then every `n ≤ N` satisfies
+`max(0, 1 − n/X) = 1 − n/X`, so the signed residue block of §2abx *is* the limit: the named
+hypothesis `perronWeightedDirichletFormula` becomes a theorem there. -/
+theorem perronWeightedDirichletFormula_of_N_le_X (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) (hN : (N : ℝ) ≤ X) : perronWeightedDirichletFormula X N A c := by
+  have h := perronWeightedDirichletVert_tendsto_max X hX N A hc
+  unfold perronWeightedDirichletFormula
+  have hmax : (∑ n ∈ Finset.Icc (1 : ℕ) N, A n * ((max 0 (1 - (n : ℝ) / X) : ℝ) : ℂ))
+      = ∑ n ∈ Finset.Icc (1 : ℕ) N, A n * (1 - (n : ℂ) / X) := by
+    refine Finset.sum_congr rfl (fun n hn => ?_)
+    have hnX : (n : ℝ) ≤ X :=
+      le_trans (Nat.cast_le.mpr (Finset.mem_Icc.mp hn).2) hN
+    have hnonneg : (0 : ℝ) ≤ 1 - (n : ℝ) / X := by
+      have hle : (n : ℝ) / X ≤ (1 : ℝ) := (div_le_one hX).mpr hnX
+      linarith
+    have hcz : ((1 - (n : ℝ) / X : ℝ) : ℂ) = (1 : ℂ) - (n : ℂ) / (X : ℂ) := by norm_cast
+    show A n * ((max 0 (1 - (n : ℝ) / X) : ℝ) : ℂ) = A n * (1 - (n : ℂ) / X)
+    rw [max_eq_right hnonneg, hcz]
+  rw [hmax, ← residueBlock_eq_sum_one_sub X N A] at h
+  exact h
+
+/-- **Honest correction of §2abx.**  For `N > X` the statement `perronWeightedDirichletFormula X N A c`
+— the contour limit equal to the *signed* block `Σ a_n − X⁻¹ Σ a_n n` — is **false**: the true limit is
+the truncated block with `max(0, 1 − n/X)`.  Concrete counterexample `X = 1`, `N = 2`, `A = 1`:
+signed block `= 2 − 3 = −1`, true limit `= 0`. -/
+theorem not_perronWeightedDirichletFormula_one_two :
+    ¬ perronWeightedDirichletFormula (1 : ℝ) 2 (fun _ => (1 : ℂ)) 1 := by
+  intro hgap
+  unfold perronWeightedDirichletFormula at hgap
+  have hmax1 : ∀ n ∈ Finset.Icc (1 : ℕ) 2, (max 0 ((1 : ℝ) - (n : ℝ) / 1) : ℝ) = 0 := by
+    intro n hn
+    have hn2 : n ≤ 2 := (Finset.mem_Icc.mp hn).2
+    have hc1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+    have hcase : n = 1 ∨ n = 2 := by omega
+    rcases hcase with rfl | rfl <;> norm_num
+  have hsum0 : (∑ n ∈ Finset.Icc (1 : ℕ) 2,
+      ((1 : ℂ)) * ((max 0 (1 - (n : ℝ) / 1) : ℝ) : ℂ)) = (0 : ℂ) := by
+    refine Finset.sum_eq_zero (fun n hn => ?_)
+    rw [hmax1 n hn]
+    simp
+  have h := perronWeightedDirichletVert_tendsto_max (1 : ℝ) zero_lt_one 2 (fun _ => (1 : ℂ))
+    zero_lt_one
+  rw [hsum0] at h
+  have hset : Finset.Icc (1 : ℕ) 2 = ({1, 2} : Finset ℕ) := by
+    ext n
+    simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
+    constructor
+    · intro h
+      omega
+    · intro h
+      rcases h with rfl | rfl <;> norm_num
+  have h1 : (∑ n ∈ Finset.Icc (1 : ℕ) 2, (fun _ => (1 : ℂ)) n) = (2 : ℂ) := by
+    rw [hset, Finset.sum_pair (show (1 : ℕ) ≠ 2 by norm_num)]
+    norm_num
+  have h2 : (∑ n ∈ Finset.Icc (1 : ℕ) 2, (fun _ => (1 : ℂ)) n * (n : ℂ)) = (3 : ℂ) := by
+    rw [hset, Finset.sum_pair (show (1 : ℕ) ≠ 2 by norm_num)]
+    norm_num
+  have hsigned : ((∑ n ∈ Finset.Icc (1 : ℕ) 2, (fun _ => (1 : ℂ)) n) - ((1 : ℝ) : ℂ)⁻¹ *
+      ∑ n ∈ Finset.Icc (1 : ℕ) 2, (fun _ => (1 : ℂ)) n * (n : ℂ)) = (-1 : ℂ) := by
+    rw [h1, h2]
+    norm_num
+  rw [hsigned] at hgap
+  have hu := tendsto_nhds_unique hgap h
+  exact absurd hu (by norm_num)
 end
