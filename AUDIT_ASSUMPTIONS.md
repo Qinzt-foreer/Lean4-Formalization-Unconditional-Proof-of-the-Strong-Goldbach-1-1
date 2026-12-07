@@ -4214,3 +4214,103 @@ model 侧 = 定理（§2abc），差与单积分的恒等 = 定理（§2abd）�
 * `grep -rn "sorry" Goldbach/*.lean` 仍为 **1** 处（文档字符串里的文件名
   `NOTE_zero_sorry_interface.md`）；`grep -rn "^axiom"` 仍是 9 条声明 / 7 个唯一名字。
 * 提交：代码 `574da0f`；`git status --porcelain` 仅约定的 4 个未跟踪文件；未 push、未建 PR。
+
+## §2abe（`PerronTypeIReduction.lean:8825–8920`）：Appendix B 的 Perron 路线**不引入新假设**——smooth 层推出 Perron 缺口
+
+### 本节做了什么
+
+§2abc/§2abd 把整条围道压成一条具名义务 `centeredErrorPaperVertSingle_o`。同时
+`Goldbach/Chapter19c_V31Difference.lean` 早已在 **k-系数域**里压过同一个目标：
+
+* `V31_sub_R1_eq_pole_add_smooth`（:47，论文 (18.4b) 记账）：
+  `V31 − R1 = Σ_k κ(k)·ε^{pole}_{N+k} + Σ_k κ(k)·smoothDiffCoeff_{N+k}`
+* `hpole`（:839）：**pole 层无条件是 `o(N/L)`**（论文 L2452–L2468 表格，六个 `poleEi` 相加）
+* `Vmin_31_of_smooth`（:881）：只剩 smooth 层
+
+本节把两条路线**接上**：
+
+* `norm_add_three_le : ‖a + b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖`
+* `centeredPerronErrorPaper_eq_paperPhi_sub_tilde`：论文竖线上的误差恰为
+  `centeredPerronPhi N (2 + ε') T − centeredPerronTildePaper N`
+  （用 `centeredPerronPhi_eq_normalized_vertSeg` 反向重写）
+* `smoothLayerSum_o : Prop`：`κ`-加权的 smooth 层和 `= o(N / logN N)`（照抄
+  `Vmin_31_of_smooth` 的假设形状，给它一个名字）
+* `centeredErrorPaperVert_o_of_smooth`：**smooth 层 ⟹ §2abc 的 Perron 义务**。
+  三条三角不等式：`centeredPerronPhi = V31 + o`
+  （`centeredPerronPhi_truncation_endpoint_paper_tendsto`，`PerronCenteredTruncation.lean:430`，
+  即 Appendix B.3 的端点/截断误差）、`V31 − R1 = o`（由 `Vmin_31_of_smooth`）、
+  `R1 − centeredPerronTildePaper = o`（§2abc 的 `centeredPerronTildePaper_R1_o`）。
+* `centeredErrorPaperVertSingle_o_of_smooth`：同上但用 §2abd 的单积分形状
+* `Vmin_31_perron_of_smooth_route`：smooth 层 ⟹ `Vmin_31_perron_axiom` **逐字结论**
+
+两个"免费"细节值得记录：`logN N` 按定义就是 `Real.log (N : ℝ)`（`Definitions.lean:25`），
+所以 B.3 定理的分母与公理的分母**无需搬运**；`V31 N` 按定义就是
+`VminComp (majorArcs N) N 3 1`（`Chapter16_LaplaceMellin.lean:26`），所以 `simpa [V31]` 即可。
+
+### 结构性结论（本节真正的收获）
+
+**Appendix B 的围道部分被证明是"冗余"的**：它不是第二个待证事实，
+而是 k-域缺口的另一种写法。仓库里 `Vmin_31_perron_axiom` 的结论现在有三条独立入口，
+全部只依赖 `[pnt_effective, propext, Classical.choice, Quot.sound]`：
+
+| 入口 | 剩余具名义务 |
+| --- | --- |
+| §2aba `Vmin_31_perron_of_paper_shift` | 缺口 A + 缺口 B（围道侧，2 条） |
+| §2abc/§2abd `Vmin_31_perron_of_errorPaperVert(_single)` | `centeredErrorPaperVertSingle_o`（围道侧，1 条） |
+| §2abe `Vmin_31_perron_of_smooth_route` | `smoothLayerSum_o`（k-域，1 条，且已被上面第一条蕴含其成立） |
+
+### 如实说明：本节没有做的事 / 仓库现状调查（负面结果同样重要）
+
+为写本节做了一次全仓库调查，结论如下：
+
+1. **不存在任何 `‖D31 N s − tildeD31 N s‖` 的点式 / sup 估计**。差函数只出现在围道恒等式里
+   （`D31_sub_tildeD31_phi_residue` `PerronD31.lean:1279`、
+   `D31_sub_tildeD31_phi_full_residue` :3228、`centeredD31_sub_tildeD31_residue`
+   `PerronCenteredContour.lean:1798`、`centeredTildeD31_sub_D31_phi_vertSeg_shift` :1832）。
+2. **所有 `*_tendsto_div_NL` 型竖直/水平估计都是对 `tildeD31` 而非 `D31`**；
+   差的水平段有界（`PerronCoefficientWeightedResidue.lean:1120,1158`）但那是各自极限的三角不等式，
+   不含抵消。`D31` 在 `vertSeg` 下只出现在等式或 `T → ∞` 极限里。
+3. `vinogradov_korobov_L_bound` 只被 `Chapter9b_CharAbel.lean:122` 与
+   `Chapter9g_CleanVK.lean:200` 引用，下游到 `psi_chi_pointwise` / `Tchi_clean` /
+   `Chapter12n_VminMajor.lean:2785`；**没有任何一条流向 `D31 − tildeD31`**，
+   仓库里也没有 `ζ'/ζ` 的界。所以围道侧缺口并不是"缺 VK"，而是缺 Prop 18.4b 的
+   strict-remainder 字典（`smoothDiffCoeff`，`Chapter19c_V31Difference.lean:31` 无任何上界）。
+4. 现成的同类具名缺口（都是未证 Prop）：`modelLineReplace_o`（PTIR:6736）、
+   `genuineHSeg_o`（:6725）、`vlineL1Gap_o`（:6978，唯一真正"点式差的 L¹"对象）、
+   `d31ModelDiff_o`（:2488）。
+5. 有用的既有资产（未来若走真估计）：`D31_norm_le_of_two_le_re`
+   （`PerronCenteredContour.lean:1625`：`2 ≤ re s → ‖D31 N s‖ ≤ 64 (log N)^4`，覆盖论文实轴）
+   与 `D31_norm_le_of_zero_le_re`（`PerronCoefficientWeightedResidue.lean:548`，覆盖 `Re s = 0`）。
+   注意 `perronC N = 2 + log(logN N)/logN N` 与本文的 `2 + perronEps N / 2` 是两个不同实轴。
+6. `smoothLayerSum_o` 仍未被证明；`Vmin_31_perron_axiom` 与其余 6 条公理语句逐字保留，
+   本节的 `#print axioms` 依赖集里没有它们任何一条（除继承来的 `pnt_effective`）。
+
+### Lean 陷阱备忘（本节新增）
+
+1. `add_le_add_right (norm_add_le a b) ‖c‖` 依旧被规范化成 `‖c‖ + ‖a + b‖ ≤ …`
+   （§2abc 记录过，本节再次命中）；`norm_add_three_le` 用两条事实 + `linarith`。
+2. `centeredPerronPhi_eq_normalized_vertSeg` 反向重写后目标已闭合，多写 `ring` 报
+   `No goals to be solved`。
+3. `squeeze_zero_norm'` 的第二个参数若来自 `(h1.add h2).add h3`，其类型是
+   `Tendsto … (nhds (0 + 0 + 0))`，与期望的 `nhds 0` 不统一 → 包一层
+   `(by simpa using …)`。
+4. 具名 Prop（如 `smoothLayerSum_o`）传给形状相同但书写不同的假设时，
+   `by simpa using h` 在 `Prop` 别名处会失败；先 `unfold smoothLayerSum_o at h` 再直接传。
+
+### 验证状态（实测）
+
+* `PerronTypeIReduction.lean` 现 **8922** 行，§2abe 区间 **8825–8920**。
+* 探针 `lake env lean /tmp/Check_abe.lean`：exit 0，0 error，0 warning。
+* `lake build`：**Build completed successfully (8801 jobs)**。
+* 外部复验 `lake env lean Check.lean`：exit 0，**55** 条 `#print axioms` 全部产出；
+  整份日志里 `sorryAx` 出现 **0** 次、`Vmin_31_perron_axiom` 出现 **0** 次。
+  本节 5 条：
+  ```
+  norm_add_three_le                          [propext, Classical.choice, Quot.sound]
+  centeredPerronErrorPaper_eq_paperPhi_sub_tilde [propext, Classical.choice, Quot.sound]
+  centeredErrorPaperVert_o_of_smooth         [pnt_effective, propext, Classical.choice, Quot.sound]
+  centeredErrorPaperVertSingle_o_of_smooth   [pnt_effective, propext, Classical.choice, Quot.sound]
+  Vmin_31_perron_of_smooth_route             [pnt_effective, propext, Classical.choice, Quot.sound]
+  ```
+* `grep -rn "sorry" Goldbach/*.lean` 仍 1 处（文档字符串文件名）。
+* 提交：代码 `7a9b722`；未 push、未建 PR；`git status --porcelain` 仅约定 4 个未跟踪文件。
