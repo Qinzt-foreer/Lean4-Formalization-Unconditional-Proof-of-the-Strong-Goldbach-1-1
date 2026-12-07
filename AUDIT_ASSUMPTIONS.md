@@ -5958,3 +5958,113 @@ A. **处理 `constC0` 本身**：查 `Goldbach.txt` 里 `C_0` 的定义，看它
    带截断（避开 `t = 1`）的形式。
 B. **回到 `Vmin_31_perron_axiom` 本体的围道移动**：与 `constC0` 无关的那部分（截断 Perron 公式 +
    留数定理 + `t` 域五类逆换字典的第三/四/五行）仍可独立构造。
+
+## §2abs — 截断段 `t0 < 1`：**对 §2abq/§2abr 框定的更正**，并交付无 `constC0` 假设的可积性与闭式（`Goldbach/PerronProductDecomposition.lean:1099–1300`）
+
+### 触发原因：论文取证，发现我先前的框定不准确
+
+§2abr 结尾我写的是"`hM` 已被完全翻译成代数等式 `constC0 = 0`，剩下两条路（A 查 `c_0` 定义 / B 围道移动）"。
+这次按 A 去查 `Goldbach.txt`，取到的原文事实是：
+
+* `Goldbach.txt:450`（Conventions）：`c,c',c'',c_0,c_1,c_2,c_3$ are all effective absolute constants,
+  and their values may differ from place to place (standard convention)`；
+* `Goldbach.txt:455`：`c_0`: … "in (18.1) of §18.1 the absolute constant of the asymptotic formula for
+  `$\mathcal L_3(t)$`" —— 只是"某个绝对常数"，**没有任何一处说 `c_0 = 0`**；
+* `Goldbach.txt:2400`：Prop 18.1 前言 `For $1/N\le t\le1$, $J\ge1$`；
+* `Goldbach.txt:2402`：(18.1) 的显示式含独立项 `$+\dfrac{c_0}{t}$`；
+* `Goldbach.txt:2418`/`:2420`：Prop 18.2 同样声明闭区间 `1/N ≤ t ≤ 1`，其显示式含 `$+\dfrac{1}{t\log(1/t)}$`；
+* `Goldbach.txt:2432`：Remark **(not applicable as $t\to0$)** —— 论文自己只处理了**左**端点问题
+  （右端 `$1/(t\log(1/t))$` 在 `t→0` 发散而左端 `$\mathcal E_1(0)$` 有限），并由此声明 "(18.2) is used
+  only on `$t\in[1/N,1]$`"。
+
+把 (18.1) 的首项 `$-M_1(U)\log(1/t)/t + c_0/t$`（即仓库的 `L3mean`）与 (18.2) 的首项 `$1/(t\log(1/t))$`
+相乘，正是仓库里那个"模型乘积"
+`(1/(t·log(1/t)))·L3mean N t = -(M1U (paramP N))/t² + constC0/(t²·log(1/t))`。
+第二项在 **`t = 1`** 处像 `$1/(1-t)$` 一样不可积。于是：
+
+* **更正**：§2abr 的 `iff` 不应表述为"论文的 `hM` 等价于 `constC0 = 0`"，而应表述为
+  "**论文的字面段表示（区间取到闭端点 `t=1`）在其自身模型下就不收敛**"。也就是说 `hM` 的
+  正确读法只能是**截断**（`t0 < 1`，再取 `t0 → 1⁻`），而不是 "`c_0` 恰好为 0"。
+  §2abr 的 `iff` 本身仍然成立、仍然有用（它精确指出障碍就是 `constC0`），但它的前提区间是闭段。
+* 这同时说明 `constC0` 无法由"论文只保证量级"这条路判为 0 —— 论文根本没给 `c_0` 任何量级或取值。
+
+### 交付（13 条，全部**无条件**，不需要 `constC0 = 0`，不需要 `hM`）
+
+| 声明 | 行号 | 作用 |
+|---|---|---|
+| `segmentMemSub` | 1146 | `1 ≤ N`, `1/N ≤ t0 < 1` 时 `[[1/N, t0]]` 的每一点满足 `0 < t < 1`（后续全部靠它把"集合成员"换成"点条件"） |
+| `continuousAt_segmentComplexModel` | 1155 | 纯模型因子 `t ↦ 1/(t·log(1/t))` 在 `0 < t ≠ 1` 连续（用 §2abr 的 `complexLog_inv_ne_zero`） |
+| `continuousAt_segmentModelProd` | 1163 | 模型乘积在 `0 < t ≠ 1` 连续 |
+| `continuousOn_segmentModelProd_sub` | 1167 | 截断闭段上的连续性 |
+| `intervalIntegrable_segmentModelProd_sub` | 1176 | **截断段可积，无 `constC0` 假设**（`ContinuousOn.intervalIntegrable`） |
+| `modelProd_decomp` | 1184 | 逐点分解，把 `constC0` **精确隔离**成单独一项 |
+| `continuousAt_segmentModelProdBad` | 1196 | 坏项在 `0 < t ≠ 1` 连续 |
+| `continuousOn_segmentModelProdBad_sub` | 1207 | 坏项在截断段连续 |
+| `intervalIntegrable_segmentModelProdBad_sub` | 1216 | 坏项在截断段可积 |
+| `intervalIntegrable_segmentCanc_sub` | 1224 | `t ↦ c/t²` 在正段上可积 |
+| `integral_segmentModelProd_eq_sub` | 1241 | 截断积分 = 好项积分 + 坏项积分（`integral_congr` + `integral_add`） |
+| `integral_segmentCanc_eq` | 1259 | 好项闭式 `∫_{1/N}^{t0} c/t² = -c/t0 + c·N`（`integral_eq_sub_of_hasDerivAt`，原函数 `y ↦ -(c/y)`） |
+| `integral_segmentModelProd_closed` | 1291 | 合并：**`∫_{1/N}^{t0} 模型乘积 = M1U(paramP N)·(1/t0 − N) + ∫_{1/N}^{t0} constC0/(t²·log(1/t))`** |
+
+意义：论文 §18/§21 里凡是在 `t` 段上做的积分，其" poles 部分"现在有了一条**无条件**的闭式，
+`constC0` 的不确定性被完整地推到了最后一个积分项里，而不再污染可积性本身。
+
+### 本快照新踩/复用的坑
+
+- 截断之后走的是**拓扑路线**（`ContinuousOn → intervalIntegrable`），不再需要 §2abr 那套
+  `ae_restrict_iff'`/`restrict_congr_set` 测度论机器；集合成员假设一律先经
+  `segmentMemSub` 转成 `0 < t ∧ t < 1`。
+- `Set.uIcc_of_le hab` 是**等式** `uIcc a b = Icc a b`，不是成员蕴含 ⟹ 必须
+  `rw [← Set.uIcc_of_le hle]; exact ht`。
+- `HasDerivAt.inv` 作用在 `fun y => (y : ℂ)` 上会得到 `(fun y => ↑y)⁻¹`（`Pi.inv` 在 lambda **外**），
+  与目标 `(fun y => (↑y)⁻¹)` 报 type mismatch ⟹ 改用 ℂ 上的 `hasDerivAt_inv`（导数为 `-((x:ℂ)²)⁻¹`）
+  再 `HasDerivAt.comp x Complex.ofRealCLM.hasDerivAt`，最后 `rw [mul_one]`。
+- `integral_eq_sub_of_hasDerivAt` 的结论端点形态是 `(↑(1 / ↑N))⁻¹`；先去证一条
+  `((1:ℝ)/(N:ℝ) : ℂ)⁻¹ = (N:ℂ)` 再 `rw` **匹配不上**（coercion 范式不同）⟹ 就地
+  `field_simp [hN0]; simp`（`simp` 内的 `map_inv₀` + `inv_inv` 才把它化简掉），不要 `ring`
+  （`ring` 处理不了 `⁻¹`）。
+- 两条定理首尾相接时，`rw` 后目标出现 `- -↑(M1U …) * (↑t0)⁻¹` 这种双重否定与 `sub`/`neg_mul`
+  形态差 ⟹ 结尾 `simp only [neg_neg, neg_mul, sub_eq_add_neg]`。
+- `simpa using` 会触发 "try 'simp' instead of 'simpa'" 的 lint；改成 `field_simp; simp` 后消失。
+
+### 未做（边界）
+
+* 坏项 `∫_{1/N}^{t0} constC0/(t²·log(1/t))` 的**量级**没有界。逐点界是
+  `≤ ‖constC0‖/(t²·log(1/t0))`（`t ≤ t0` 时 `log(1/t) ≥ log(1/t0)`），积分后随 `t0 → 1⁻`
+  以 `~ log(1/(1-t0))` 发散；也就是说**截断不是收敛装置，而是必须与论文里 `E_1`、`L_3` 的真实
+  乘积结构一起看**：若下游真正需要的是 `E_1mean·L3mean` 在 `t → 1` 的极限，这条极限不存在（`constC0 ≠ 0` 时）。
+  这正是 §2abq 用 `not_intervalIntegrable_of_sub_inv_isBigO_punctured` 证过的现象的定量化后续。
+* 没有改动 `segmentMellin`（仍是 `… ..(1 : ℝ)` 的闭段定义），也没有把
+  `prop184b_smoothLayer_paper`（`Goldbach/PerronTypeIReduction.lean:10422` 的 `def … : Prop`）
+  改写成带 `t0 < 1` 截断的形式 —— 这需要用户批准，因为它改变论文对齐口径。
+* `Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）、`Cmin_o_of_N`(:649)、
+  `Vmin_11_o_of_NL`/`Vmin_21_o_of_NL`（`Chapter20b_TypeITargets.lean:264,268`；
+  `PerronTypeIReduction.lean:17,18`）、`pnt_effective`、`siegel_walfisz`、
+  `vinogradov_korobov_L_bound` 全部原样保留。
+
+### 验证
+
+* 探针 `/tmp/Check_abs1.lean`（`namespace T21`）：`lake env lean` EXIT=0，0 error、0 Lean warning、
+  0 `sorry`（迭代 6 轮：abs4→abs11，记录见上"坑"）。
+* 13 个新名（含未交付的候选名）在仓库 + `Check.lean` 冲突扫描全部 0 命中。
+* 合并 1099 → 1301 行；插入前显式 `assert` 了 `lines[1096..1098]` 的锚点内容，插入后用
+  python 逐行比较确认"§2abq+§2abr 区域（前 1098 行）逐字不变"、"末尾 `end` 仍是最后一行"。
+* 合并后单文件 `lake env lean Goldbach/PerronProductDecomposition.lean` EXIT=0、0 error、0 Lean warning。
+* 全量 `lake build`（两次，注释修订后重跑）：**Build completed successfully (8801 jobs)**，
+  `grep -c "error:"` = 0，日志含 `Built Goldbach.PerronProductDecomposition`。
+* `Check.lean` 追加 13 条 `#print axioms`（共 254 条），本节点名输出全部
+  `[propext, Classical.choice, Quot.sound]`；无 `sorryAx`。
+* `Goldbach/PerronProductDecomposition.lean` 内 `sorry` 计数 0；`^axiom `/`^opaque ` 全仓库仍 **21**，
+  分布未变（Chapter18 5、Chapter19 2、Chapter20b 2、Chapter20 1、Chapter9a 1、Literature 2、
+  PerronTypeIReduction 8）。
+* 代码提交 `55d8e8a`（imzhou，未 push、未建 PR；4 个未跟踪文件保持未跟踪）。
+
+### 下一步
+
+A. 坏项的显式上界与发散速率（把"截断不是收敛装置"写成定理，例如
+   `∫_{1/N}^{t0} 1/(t² log(1/t)) ≥ c·log(1/(1-t0))`），从而**明确**论文 §18.4b 的段乘积表示
+   必须在 `t=1` 端点之外另作处理；
+B. 待用户批准：把 `prop184b_smoothLayer_paper` / `segmentMellin` 改写成截断（`t0 < 1`）形式，
+   并把 §21 的段恒等式按 `t0 → 1⁻` 重述；
+C. 与 `constC0` 无关的主线：`t` 域五类逆换字典的第三/四/五行（`Complex.gamma` 与 reciprocal
+   gamma 的整化）、以及 `Vmin_31_perron_axiom` 本体的围道移动。
