@@ -9768,4 +9768,568 @@ theorem centeredErrorPaperVert_o_of_paperShape (s c C₁ : ℝ) (hc : 0 < c) (hC
         centeredErrorPaperVert_o :=
   centeredErrorPaperVert_o_of_smoothCoeff_o (smoothCoeff_o_of_paperShape s c C₁ hc hC₁ hpt)
 
+/-! **§2abk: Proposition 18.4b's exponent bookkeeping, and the named gap it leaves.**
+
+This section turns the *displayed* bound of `Goldbach.txt:2472` (Proposition 18.4b) into the `hpt`
+hypothesis of §2abj, so that the pointwise shape of the paper's majorant — not an abstract envelope
+— is what implies `smoothCoeff_o`, `smoothLayerSum_o`, `Vmin_31_perron_of_paperShape` and
+`centeredErrorPaperVert_o_of_paperShape`.
+
+Delivered, unconditionally:
+* `log_two_ge_half`, `sqrt_N_eq_exp_half_logN`, `deltaFac_le_self`, `deltaFac_nonneg`, and
+  `half_deltaFac_le_deltaFac_of_between` (`deltaFac` is comparable on a dyadic window);
+* `vkDelta c x = c·(max 1 (log x))^{−2/3}·(max 1 (log log x))^{−1/3}`, the paper's `δ` truncated so
+  that it is nonnegative for every real `x`; `vkDelta_nonneg`, and `vkDelta_mul_log` proving the
+  paper's identity `δ_c(M)·log M = c·deltaFac (log M)` for `M ≥ exp(exp 1)`;
+* `eventually_four_log_le_sqrt`, `eventually_two_logN_le_sqrt`,
+  `eventually_two_mul_logN_le_paperDecay` (`2·L + 2 ≤ N·exp(−c₀·deltaFac L)` for `c₀ ≤ 1/2`);
+* `eventually_rpow_one_sub_vkDelta_le_paperShape`: `M^{1−δ_c(M)} ≤ 2N·exp(−c₀·deltaFac L)` for
+  `2 ≤ M ≤ 2N`, by the `M ≤ √N` / `M > √N` split;
+* `prop184b_smoothLayer c` — the paper's display, verbatim, as a *named* Prop;
+* `eventually_abs_M1U_paramP_lt_one`, `eventually_log_one_add_div_le_logN`,
+  `eventually_second_term_le` (the second term is `≤ 4·L²`);
+* `hpt_of_prop184b`, which feeds §2abj, and the four downstream `…_of_prop184b` theorems.
+
+Not done here.  `prop184b_smoothLayer` is *assumed*, never proved: `smoothDiffCoeff` is
+`convDiag − zeroResidueCoeff − epsilonMPole` (`Chapter19c_V31Difference.lean:31`) and the repository
+knows only its support, never its size.  Proving it needs the Perron/contour representation of
+`convDiag`, a contour shift, and the Vinogradov–Korobov zero-free-region bound
+(`vinogradov_korobov_L_bound`, `Chapter9a_VKUniform.lean:47`); an earlier section of this file
+records that the truncation `c = 3, T = N·logN` is too short for that shift.  Hence
+`Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`) is still in place, untouched. -/
+
+/-- `(1/2) ≤ log 2`. -/
+lemma log_two_ge_half : (1 / 2 : ℝ) ≤ Real.log 2 := by
+  have h := Real.log_two_gt_d9
+  norm_num at h ⊢
+  linarith
+
+/-- `√N = exp(logN N / 2)`. -/
+lemma sqrt_N_eq_exp_half_logN (N : ℕ) (hN : 0 < N) :
+    Real.sqrt (N : ℝ) = Real.exp (logN N / 2) := by
+  have hpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
+  rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hpos]
+  unfold logN
+  ring
+
+/-- `deltaFac t ≤ t` for `Real.exp 1 ≤ t`: the crude form of the paper's `δ log M = o(L)`. -/
+lemma deltaFac_le_self (t : ℝ) (ht : Real.exp 1 ≤ t) : deltaFac t ≤ t := by
+  have hpos : (0 : ℝ) < t := lt_of_lt_of_le (Real.exp_pos 1) ht
+  have hlog : (1 : ℝ) ≤ Real.log t := by
+    have h := Real.log_le_log (Real.exp_pos 1) ht
+    rwa [Real.log_exp] at h
+  have ht1 : (1 : ℝ) ≤ t := le_trans (Real.one_le_exp zero_le_one) ht
+  have hlogp : (0 : ℝ) < Real.log t := lt_of_lt_of_le zero_lt_one hlog
+  unfold deltaFac
+  have hpow : t ^ ((1 : ℝ) / 3) ≤ t :=
+    (Real.rpow_le_rpow_of_exponent_le ht1 (by norm_num : ((1 : ℝ) / 3) ≤ 1)).trans_eq
+      (Real.rpow_one t)
+  refine (div_le_iff₀ (Real.rpow_pos_of_pos hlogp _)).mpr ?_
+  refine le_trans hpow ?_
+  have hge : (1 : ℝ) ≤ Real.log t ^ ((1 : ℝ) / 3) := by
+    have h : Real.log t ^ (0 : ℝ) ≤ Real.log t ^ ((1 : ℝ) / 3) :=
+      Real.rpow_le_rpow_of_exponent_le hlog (by norm_num : (0 : ℝ) ≤ (1 : ℝ) / 3)
+    rwa [Real.rpow_zero] at h
+  exact le_mul_of_one_le_right (le_of_lt hpos) hge
+
+/-- **`deltaFac` on a dyadic window.** If `4 ≤ t` and `t/2 ≤ u ≤ 2t`, then
+`(1/2)·deltaFac t ≤ deltaFac u`.  This is the only monotonicity fact the paper's `δ log M` needs. -/
+lemma half_deltaFac_le_deltaFac_of_between (t u : ℝ) (ht : 4 ≤ t) (hu : t / 2 ≤ u)
+    (hu2 : u ≤ 2 * t) : (1 / 2) * deltaFac t ≤ deltaFac u := by
+  have ht0 : (0 : ℝ) < t := by linarith [Real.exp_pos 1]
+  have hu0 : (0 : ℝ) < u := by linarith [Real.exp_pos 1]
+  have ht1 : (1 : ℝ) < t := by linarith [Real.exp_pos 1]
+  have hu1 : (1 : ℝ) < u := by linarith [Real.exp_pos 1]
+  have hlogt : (0 : ℝ) < Real.log t := Real.log_pos ht1
+  have hlogu : (0 : ℝ) < Real.log u := Real.log_pos hu1
+  have hloge1 : (1 : ℝ) ≤ Real.log t := by
+    have hlog4 : Real.log 4 = 2 * Real.log 2 := by
+      have h := Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (by norm_num : (2 : ℝ) ≠ 0)
+      norm_num at h ⊢
+      linarith
+    have h4 : Real.log 4 ≤ Real.log t := Real.log_le_log (by norm_num) ht
+    linarith [log_two_ge_half]
+  have hlogu2 : Real.log u ≤ 2 * Real.log t := by
+    have h : Real.log (2 * t) = Real.log 2 + Real.log t :=
+      Real.log_mul (by norm_num) (ne_of_gt ht0)
+    refine le_trans (Real.log_le_log hu0 hu2) ?_
+    linarith [log_two_le_one, hloge1, h]
+  have hp : (0 : ℝ) < (2 : ℝ) ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos (by norm_num) _
+  have hA0 : (0 : ℝ) < t ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos ht0 _
+  have hB0 : (0 : ℝ) < Real.log t ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos hlogt _
+  have hC0 : (0 : ℝ) < u ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos hu0 _
+  have hD0 : (0 : ℝ) < Real.log u ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos hlogu _
+  have hp2 : (2 : ℝ) ^ ((1 : ℝ) / 3) * (2 : ℝ) ^ ((1 : ℝ) / 3) ≤ 2 := by
+    calc (2 : ℝ) ^ ((1 : ℝ) / 3) * (2 : ℝ) ^ ((1 : ℝ) / 3)
+        = (2 : ℝ) ^ (((1 : ℝ) / 3) + ((1 : ℝ) / 3)) :=
+          (Real.rpow_add (by norm_num : (0 : ℝ) < (2 : ℝ)) _ _).symm
+      _ ≤ (2 : ℝ) ^ (1 : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) (by norm_num)
+      _ = 2 := Real.rpow_one 2
+  -- u^{1/3} ≥ t^{1/3}/2^{1/3}
+  have hn : t ^ ((1 : ℝ) / 3) ≤ (2 : ℝ) ^ ((1 : ℝ) / 3) * u ^ ((1 : ℝ) / 3) := by
+    rw [← Real.mul_rpow (by norm_num) hu0.le]
+    exact Real.rpow_le_rpow (le_of_lt ht0) (by linarith)
+      (by norm_num : (0 : ℝ) ≤ (1 : ℝ) / 3)
+  -- (log u)^{1/3} ≤ 2^{1/3}(log t)^{1/3}
+  have hd : Real.log u ^ ((1 : ℝ) / 3) ≤
+      (2 : ℝ) ^ ((1 : ℝ) / 3) * Real.log t ^ ((1 : ℝ) / 3) := by
+    refine le_trans (Real.rpow_le_rpow hlogu.le hlogu2
+      (by norm_num : (0 : ℝ) ≤ (1 : ℝ) / 3)) ?_
+    rw [Real.mul_rpow (by norm_num) hlogt.le]
+  unfold deltaFac
+  have hstep1 : (1 / 2) * (t ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3))
+      ≤ (2 : ℝ) ^ ((1 : ℝ) / 3) / 2 * (u ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3)) := by
+    have h1 : (1 / 2) * (t ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3))
+        = (1 / (2 * Real.log t ^ ((1 : ℝ) / 3))) * t ^ ((1 : ℝ) / 3) := by ring
+    have h2 : (2 : ℝ) ^ ((1 : ℝ) / 3) / 2 * (u ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3))
+        = (1 / (2 * Real.log t ^ ((1 : ℝ) / 3))) *
+          ((2 : ℝ) ^ ((1 : ℝ) / 3) * u ^ ((1 : ℝ) / 3)) := by ring
+    rw [h1, h2]
+    refine mul_le_mul_of_nonneg_left hn ?_
+    positivity
+  have hstep2 : (2 : ℝ) ^ ((1 : ℝ) / 3) / 2 * (u ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3))
+      ≤ 1 / (2 : ℝ) ^ ((1 : ℝ) / 3) * (u ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3)) := by
+    refine mul_le_mul_of_nonneg_right ?_ (div_nonneg hC0.le hB0.le)
+    refine (le_div_iff₀ hp).mpr ?_
+    have h : (2 : ℝ) ^ ((1 : ℝ) / 3) / 2 * (2 : ℝ) ^ ((1 : ℝ) / 3)
+        = (2 : ℝ) ^ ((1 : ℝ) / 3) * (2 : ℝ) ^ ((1 : ℝ) / 3) / 2 := by ring
+    rw [h]
+    refine (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr ?_
+    rw [one_mul]
+    exact hp2
+  have hstep3 : 1 / (2 : ℝ) ^ ((1 : ℝ) / 3) * (u ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3))
+      ≤ u ^ ((1 : ℝ) / 3) / Real.log u ^ ((1 : ℝ) / 3) := by
+    have h1 : 1 / (2 : ℝ) ^ ((1 : ℝ) / 3) * (u ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3))
+        = u ^ ((1 : ℝ) / 3) * (1 / ((2 : ℝ) ^ ((1 : ℝ) / 3) * Real.log t ^ ((1 : ℝ) / 3))) := by
+      field_simp [hp.ne', hB0.ne']
+    have h2 : u ^ ((1 : ℝ) / 3) / Real.log u ^ ((1 : ℝ) / 3)
+        = u ^ ((1 : ℝ) / 3) * (1 / Real.log u ^ ((1 : ℝ) / 3)) := by field_simp [hD0.ne']
+    rw [h1, h2]
+    refine mul_le_mul_of_nonneg_left (one_div_le_one_div_of_le hD0 hd) hC0.le
+  exact le_trans hstep1 (le_trans hstep2 hstep3)
+
+/-- **The paper's Vinogradov–Korobov exponent** `δ_c(x) = c·(log x)^{-2/3}·(log log x)^{-1/3}`,
+truncated by `max 1` so the expression is nonnegative for every real `x`.  For
+`Real.exp (Real.exp 1) ≤ x` the truncation is inactive, so there `vkDelta` *is* the paper's `δ`. -/
+noncomputable def vkDelta (c x : ℝ) : ℝ :=
+  c / (max 1 (Real.log x)) ^ ((2 : ℝ) / 3) /
+    (max 1 (Real.log (Real.log x))) ^ ((1 : ℝ) / 3)
+
+/-- `0 ≤ vkDelta c x` for `0 ≤ c`, every `x`. -/
+lemma vkDelta_nonneg (c x : ℝ) (hc : 0 ≤ c) : 0 ≤ vkDelta c x := by
+  unfold vkDelta
+  refine div_nonneg (div_nonneg hc (Real.rpow_nonneg ?_ _))
+    (Real.rpow_nonneg ?_ _)
+  · exact le_trans zero_le_one (le_max_left 1 (Real.log x))
+  · exact le_trans zero_le_one (le_max_left 1 (Real.log (Real.log x)))
+
+/-- **The paper's identity `δ_c(M)·log M = c·L^{1/3}(log L)^{-1/3}`** with `L := log M`: the
+`δ log M` factor of Prop 18.4b *is* `deltaFac` of §2abj. -/
+lemma vkDelta_mul_log (c x : ℝ) (hx : Real.exp (Real.exp 1) ≤ x) :
+    vkDelta c x * Real.log x = c * deltaFac (Real.log x) := by
+  have hloge1 : (Real.exp 1 : ℝ) ≤ Real.log x := by
+    have h := Real.log_le_log (Real.exp_pos (Real.exp 1)) hx
+    rwa [Real.log_exp] at h
+  have hlog1 : (1 : ℝ) ≤ Real.log x := le_trans (Real.one_le_exp zero_le_one) hloge1
+  have hup : (0 : ℝ) < Real.log x := lt_of_lt_of_le zero_lt_one hlog1
+  have hloglog1 : (1 : ℝ) ≤ Real.log (Real.log x) := by
+    have h := Real.log_le_log (Real.exp_pos 1) hloge1
+    rwa [Real.log_exp] at h
+  have hvp : (0 : ℝ) < Real.log (Real.log x) := lt_of_lt_of_le zero_lt_one hloglog1
+  have hu : (max 1 (Real.log x) : ℝ) = Real.log x := max_eq_right hlog1
+  have hv : (max 1 (Real.log (Real.log x)) : ℝ) = Real.log (Real.log x) := max_eq_right hloglog1
+  have hA : (Real.log x ^ ((2 : ℝ) / 3) : ℝ) ≠ 0 := ne_of_gt (Real.rpow_pos_of_pos hup _)
+  have hB : (Real.log (Real.log x) ^ ((1 : ℝ) / 3) : ℝ) ≠ 0 :=
+    ne_of_gt (Real.rpow_pos_of_pos hvp _)
+  have hpow : Real.log x ^ ((1 : ℝ) / 3) * Real.log x ^ ((2 : ℝ) / 3) = Real.log x := by
+    rw [← Real.rpow_add hup, show ((1 : ℝ) / 3 + (2 : ℝ) / 3 = (1 : ℝ)) by norm_num,
+      Real.rpow_one]
+  -- A pure field identity, so that no `rpow` atom ever has to be manipulated.
+  have aux : ∀ (a b d C U : ℝ), d ≠ 0 → a * b = U → b ≠ 0 → C / b / d * U = C * (a / d) := by
+    intro a b d C U hd hU hab
+    subst hU
+    field_simp [hab, hd]
+    try ring
+  unfold vkDelta deltaFac
+  rw [hu, hv]
+  exact aux _ _ _ _ _ hB hpow hA
+
+/-- `0 ≤ deltaFac t` for `1 ≤ t`. -/
+lemma deltaFac_nonneg (t : ℝ) (ht : 1 ≤ t) : 0 ≤ deltaFac t := by
+  show 0 ≤ t ^ ((1 : ℝ) / 3) / Real.log t ^ ((1 : ℝ) / 3)
+  refine div_nonneg (Real.rpow_nonneg (le_trans (by norm_num) ht) _) ?_
+  exact Real.rpow_nonneg (Real.log_nonneg ht) _
+
+/-- `4·log t ≤ √t` eventually. -/
+theorem eventually_four_log_le_sqrt : ∀ᶠ t : ℝ in atTop, (4 : ℝ) * Real.log t ≤ Real.sqrt t := by
+  have hlog : ∀ᶠ t : ℝ in atTop, Real.log t ≤ t ^ ((1 : ℝ) / 4) := by
+    refine (eventually_log_rpow_le_rpow 1 (1 / 4) (by norm_num)).mono ?_
+    intro t ht
+    rwa [Real.rpow_one] at ht
+  have hrpow : ∀ᶠ t : ℝ in atTop, (4 : ℝ) ≤ t ^ ((1 : ℝ) / 4) :=
+    (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (1 : ℝ) / 4)).eventually
+      (eventually_ge_atTop (4 : ℝ))
+  have hadd : ∀ᶠ t : ℝ in atTop, t ^ ((1 : ℝ) / 4) * t ^ ((1 : ℝ) / 4) ≤ Real.sqrt t := by
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add ht _ _,
+      show ((1 : ℝ) / 4 + (1 : ℝ) / 4 = (1 : ℝ) / 2) by norm_num]
+  filter_upwards [hlog, hrpow, hadd] with t ht1 ht2 ht3
+  have hna : (0 : ℝ) ≤ t ^ ((1 : ℝ) / 4) := le_trans (show (0 : ℝ) ≤ 4 by norm_num) ht2
+  refine le_trans (mul_le_mul_of_nonneg_left ht1 (show (0 : ℝ) ≤ 4 by norm_num)) ?_
+  nlinarith
+
+/-- `2·logN N ≤ √N` eventually. -/
+theorem eventually_two_logN_le_sqrt : ∀ᶠ N : ℕ in atTop, (2 : ℝ) * logN N ≤ Real.sqrt (N : ℝ) := by
+  obtain ⟨b, hb⟩ := eventually_atTop (α := ℝ).mp eventually_four_log_le_sqrt
+  filter_upwards [eventually_ge_atTop (max ⌈b⌉₊ 2)] with N hN
+  have hNb : (b : ℝ) ≤ (N : ℝ) := by
+    have h : (⌈b⌉₊ : ℝ) ≤ (N : ℝ) := by exact_mod_cast le_trans (le_max_left ⌈b⌉₊ 2) hN
+    exact (Nat.le_ceil b).trans h
+  have hstep : (2 : ℝ) * logN N ≤ 4 * Real.log (N : ℝ) := by
+    have h : Real.log (N : ℝ) = logN N := rfl
+    rw [← h]
+    linarith [logN_nonneg N]
+  exact le_trans hstep (hb (N : ℝ) hNb)
+
+/-- `2·logN N + 2 ≤ N · exp(−(c₀·deltaFac (logN N)))` eventually, for `0 ≤ c₀ ≤ 1/2`: the
+sub-polynomial decay swallows the whole `L^{O(1)}` part of the majorant. -/
+theorem eventually_two_mul_logN_le_paperDecay (c₀ : ℝ) (_hc₀ : 0 ≤ c₀) (hc₀' : c₀ ≤ 1 / 2) :
+    ∀ᶠ N : ℕ in atTop,
+      2 * logN N + 2 ≤ (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := by
+  obtain ⟨b, hb⟩ := eventually_atTop (α := ℝ).mp eventually_four_log_le_sqrt
+  filter_upwards [eventually_ge_atTop ⌈max b (Real.exp (Real.exp 1))⌉₊] with N hN
+  have hge : (Real.exp (Real.exp 1) : ℝ) ≤ (N : ℝ) :=
+    (le_trans (le_max_right b (Real.exp (Real.exp 1))) (Nat.le_ceil _)).trans
+      (by exact_mod_cast hN)
+  have hN0 : (0 : ℝ) < (N : ℝ) := lt_of_lt_of_le (Real.exp_pos (Real.exp 1)) hge
+  have hNb : (b : ℝ) ≤ (N : ℝ) :=
+    (le_trans (le_max_left b (Real.exp (Real.exp 1))) (Nat.le_ceil _)).trans
+      (by exact_mod_cast hN)
+  have hL : (Real.exp 1 : ℝ) ≤ logN N := by
+    have h := Real.log_le_log (Real.exp_pos (Real.exp 1)) hge
+    rwa [Real.log_exp] at h
+  have hL1 : (1 : ℝ) ≤ logN N := le_trans (Real.one_le_exp zero_le_one) hL
+  have hsqrt : (4 : ℝ) * logN N ≤ Real.sqrt (N : ℝ) := hb (N : ℝ) hNb
+  have hleft : 2 * logN N + 2 ≤ 4 * logN N := by linarith [hL1]
+  have hle : c₀ * deltaFac (logN N) ≤ logN N / 2 :=
+    calc c₀ * deltaFac (logN N) ≤ (1 / 2) * deltaFac (logN N) :=
+        mul_le_mul_of_nonneg_right hc₀' (deltaFac_nonneg (logN N) hL1)
+      _ ≤ (1 / 2) * logN N :=
+        mul_le_mul_of_nonneg_left (deltaFac_le_self (logN N) hL)
+          (show (0 : ℝ) ≤ 1 / 2 by norm_num)
+      _ = logN N / 2 := by ring
+  have hmul : (N : ℝ) * Real.exp (-(logN N / 2)) = Real.sqrt (N : ℝ) := by
+    have hN : Real.exp (logN N) = (N : ℝ) := Real.exp_log hN0
+    have h1 : (N : ℝ) * Real.exp (-(logN N / 2)) =
+        Real.exp (logN N) * Real.exp (-(logN N / 2)) :=
+      congrArg (fun z => z * Real.exp (-(logN N / 2))) hN.symm
+    have h2 : Real.exp (logN N) * Real.exp (-(logN N / 2)) = Real.exp (logN N / 2) := by
+      rw [← Real.exp_add]
+      refine congrArg Real.exp ?_
+      ring
+    rw [h1, h2]
+    exact (sqrt_N_eq_exp_half_logN N (by exact_mod_cast hN0)).symm
+  exact le_trans (le_trans hleft hsqrt)
+    (le_trans hmul.symm.le
+      (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg hle)) hN0.le))
+
+/-- **Prop 18.4b's first term in §2abj's shape.**  For every `c > 0` there is `c₀ > 0` such that,
+eventually in `N`, `M^{1 − δ_c(M)} ≤ 2·N·exp(−c₀·deltaFac (logN N))` for every `2 ≤ M ≤ 2N`. -/
+theorem eventually_rpow_one_sub_vkDelta_le_paperShape (c : ℝ) (hc : 0 < c) :
+    ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ 1 / 2 ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
+      (M : ℝ) ^ (1 - vkDelta c (M : ℝ)) ≤
+        2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := by
+  refine ⟨min (c / 2) (1 / 2), lt_min (by linarith) (by norm_num),
+    min_le_right (c / 2) (1 / 2), ?_⟩
+  filter_upwards [eventually_ge_atTop ⌈Real.exp (2 * Real.exp 1)⌉₊] with N hN
+  have hNreal : (Real.exp (2 * Real.exp 1) : ℝ) ≤ (N : ℝ) :=
+    (Nat.le_ceil _).trans (by exact_mod_cast hN)
+  have hL : (2 * Real.exp 1 : ℝ) ≤ logN N := by
+    have h := Real.log_le_log (Real.exp_pos (2 * Real.exp 1)) hNreal
+    rwa [Real.log_exp] at h
+  have h2 : (2 : ℝ) ≤ Real.exp 1 := by
+    have h := Real.add_one_lt_exp (show (1 : ℝ) ≠ 0 by norm_num)
+    linarith
+  have hL1 : (1 : ℝ) ≤ logN N := by linarith [h2, hL]
+  have hLexp : (Real.exp 1 : ℝ) ≤ logN N := by linarith [hL]
+  have hL4 : (4 : ℝ) ≤ logN N := by linarith [h2, hL]
+  intro M hM2 hM
+  have hMpos : (0 : ℝ) < (M : ℝ) := by
+    have : (2 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM2
+    linarith
+  have hM1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast (by omega : (1 : ℕ) ≤ M)
+  have hN0 : (0 : ℝ) < (N : ℝ) := by
+    have : (2 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM2
+    linarith
+  have hNpos : (0 : ℕ) < N := by exact_mod_cast hN0
+  have hδ0 : 0 ≤ vkDelta c (M : ℝ) := vkDelta_nonneg c _ (le_of_lt hc)
+  have hsqrt : Real.sqrt (N : ℝ) = Real.exp (logN N / 2) := sqrt_N_eq_exp_half_logN N hNpos
+  have hdec : min (c / 2) (1 / 2) * deltaFac (logN N) ≤ logN N / 2 :=
+    calc min (c / 2) (1 / 2) * deltaFac (logN N) ≤ (1 / 2) * deltaFac (logN N) :=
+        mul_le_mul_of_nonneg_right (min_le_right (c / 2) (1 / 2)) (deltaFac_nonneg (logN N) hL1)
+      _ ≤ (1 / 2) * logN N :=
+        mul_le_mul_of_nonneg_left (deltaFac_le_self (logN N) hLexp)
+          (show (0 : ℝ) ≤ 1 / 2 by norm_num)
+      _ = logN N / 2 := by ring
+  by_cases hsmall : (M : ℝ) ≤ Real.sqrt (N : ℝ)
+  · -- M ≤ √N: no decay is needed beyond √N = N·exp(−L/2).
+    have hp1 : (M : ℝ) ^ (1 - vkDelta c (M : ℝ)) ≤ (M : ℝ) :=
+      (Real.rpow_le_rpow_of_exponent_le hM1 (by linarith [hδ0])).trans_eq (Real.rpow_one (M : ℝ))
+    have hmul : (N : ℝ) * Real.exp (-(logN N / 2)) = Real.sqrt (N : ℝ) := by
+      have hN : Real.exp (logN N) = (N : ℝ) := Real.exp_log hN0
+      have h1 : (N : ℝ) * Real.exp (-(logN N / 2)) =
+          Real.exp (logN N) * Real.exp (-(logN N / 2)) :=
+        congrArg (fun z => z * Real.exp (-(logN N / 2))) hN.symm
+      have h2 : Real.exp (logN N) * Real.exp (-(logN N / 2)) = Real.exp (logN N / 2) := by
+        rw [← Real.exp_add]
+        refine congrArg Real.exp ?_
+        ring
+      rw [h1, h2]
+      exact hsqrt.symm
+    have hE : Real.sqrt (N : ℝ) ≤ (N : ℝ) * Real.exp (-(min (c / 2) (1 / 2) * deltaFac (logN N))) := by
+      rw [← hmul]
+      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg hdec)) hN0.le
+    refine le_trans hp1 ?_
+    calc (M : ℝ) ≤ 2 * Real.sqrt (N : ℝ) :=
+        le_trans hsmall (le_mul_of_one_le_left (Real.sqrt_nonneg (N : ℝ))
+          (show (1 : ℝ) ≤ 2 by norm_num))
+      _ ≤ 2 * ((N : ℝ) * Real.exp (-(min (c / 2) (1 / 2) * deltaFac (logN N)))) :=
+          mul_le_mul_of_nonneg_left hE (show (0 : ℝ) ≤ 2 by norm_num)
+      _ = 2 * (N : ℝ) * Real.exp (-(min (c / 2) (1 / 2) * deltaFac (logN N))) :=
+          (mul_assoc 2 _ _).symm
+  · -- M > √N: the dyadic window keeps deltaFac(log M) comparable to deltaFac(L).
+    have hgt : Real.sqrt (N : ℝ) < (M : ℝ) := lt_of_not_ge hsmall
+    have hexp : Real.exp (Real.exp 1) ≤ (M : ℝ) := by
+      have h1 : Real.exp (Real.exp 1) ≤ Real.exp (logN N / 2) :=
+        Real.exp_le_exp.mpr (by linarith [hL, Real.exp_pos 1] : Real.exp 1 ≤ logN N / 2)
+      refine le_trans h1 ?_
+      rw [← hsqrt]
+      exact le_of_lt hgt
+    have hlo : logN N / 2 ≤ Real.log (M : ℝ) := by
+      rw [show logN N = Real.log (N : ℝ) from rfl, ← Real.log_sqrt hN0.le]
+      exact Real.log_le_log (Real.sqrt_pos.mpr hN0) (le_of_lt hgt)
+    have hhi : Real.log (M : ℝ) ≤ 2 * logN N := by
+      refine le_trans (Real.log_le_log hMpos hM) ?_
+      have h : Real.log (2 * (N : ℝ)) = Real.log 2 + logN N := by
+        rw [Real.log_mul (show (2 : ℝ) ≠ 0 by norm_num) (ne_of_gt hN0)]
+        rfl
+      have : (1 : ℝ) ≤ logN N := hL1
+      linarith [log_two_le_one, h, this]
+    have hdF : (1 / 2) * deltaFac (logN N) ≤ deltaFac (Real.log (M : ℝ)) :=
+      half_deltaFac_le_deltaFac_of_between (logN N) (Real.log (M : ℝ)) hL4 hlo hhi
+    have hcd : min (c / 2) (1 / 2) * deltaFac (logN N) ≤ c * deltaFac (Real.log (M : ℝ)) :=
+      calc min (c / 2) (1 / 2) * deltaFac (logN N) ≤ (c / 2) * deltaFac (logN N) :=
+          mul_le_mul_of_nonneg_right (min_le_left (c / 2) (1 / 2))
+            (deltaFac_nonneg (logN N) hL1)
+        _ = c * ((1 / 2) * deltaFac (logN N)) := by ring
+        _ ≤ c * deltaFac (Real.log (M : ℝ)) := mul_le_mul_of_nonneg_left hdF (le_of_lt hc)
+    have hpow : (M : ℝ) ^ (1 - vkDelta c (M : ℝ)) =
+        (M : ℝ) * Real.exp (-(vkDelta c (M : ℝ) * Real.log (M : ℝ))) := by
+      have h1 : (1 - vkDelta c (M : ℝ) : ℝ) = 1 + -(vkDelta c (M : ℝ)) := by ring
+      rw [h1, Real.rpow_add hMpos, Real.rpow_one,
+        Real.rpow_def_of_pos hMpos (-(vkDelta c (M : ℝ)))]
+      refine congrArg (fun z => (M : ℝ) * z) ?_
+      ring
+    have hmain : (M : ℝ) ^ (1 - vkDelta c (M : ℝ)) =
+        (M : ℝ) * Real.exp (-(c * deltaFac (Real.log (M : ℝ)))) := by
+      rw [hpow, vkDelta_mul_log c _ hexp]
+    refine hmain.trans_le ?_
+    refine le_trans (mul_le_mul_of_nonneg_right hM (Real.exp_nonneg _)) ?_
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg hcd)) ?_
+    have : (0 : ℝ) ≤ (N : ℝ) := hN0.le
+    positivity
+
+/-- **Proposition 18.4b, verbatim, restricted to the smooth layer** (`Goldbach.txt:2472`):
+
+    |ε_M| ≪ L^{O(1)} ( M^{1−δ} + |M₁(U)|·L·log(1+N/M)/log²M ),   δ = c(log M)^{-2/3}(log log M)^{-1/3}
+
+with `U = paramP N`, `L = logN N`; `vkDelta c (M : ℝ)` is exactly the displayed `δ`.  This is the
+*only* analytic input §2abk needs, and the repository has no proof of it (`convDiag` is available
+only through its support lemmas), so it is *named* here as a gap and *reduced* below. -/
+def prop184b_smoothLayer (c : ℝ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
+    ‖smoothDiffCoeff N M‖ ≤
+      C * (logN N) ^ C * ((M : ℝ) ^ (1 - vkDelta c (M : ℝ))
+        + |M1U (paramP N)| * logN N * Real.log (1 + (N : ℝ) / (M : ℝ))
+          / Real.log (M : ℝ) ^ 2)
+
+/-- `|M₁(paramP N)| < 1` eventually — the strict form of `eventually_abs_M1U_paramP_le_one`. -/
+theorem eventually_abs_M1U_paramP_lt_one : ∀ᶠ N : ℕ in atTop, |M1U (paramP N)| < 1 := by
+  have h := M1U_tendsto_zero_real.comp tendsto_paramP_atTop
+  filter_upwards [h.eventually (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)] with N hN
+  rwa [Real.dist_eq, sub_zero] at hN
+
+/-- `log(1 + N/M) ≤ logN N` eventually, uniformly in `2 ≤ M`. -/
+theorem eventually_log_one_add_div_le_logN :
+    ∀ᶠ N : ℕ in atTop, (1 : ℕ) ≤ N ∧ ∀ M : ℕ, 2 ≤ M →
+      Real.log (1 + (N : ℝ) / (M : ℝ)) ≤ logN N := by
+  filter_upwards [eventually_ge_atTop (2 : ℕ)] with N hN
+  refine ⟨by omega, fun M hM2 => ?_⟩
+  have hM0 : (0 : ℝ) < (M : ℝ) := by
+    have : (0 : ℕ) < M := by omega
+    exact_mod_cast this
+  have h2N : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hdiv : (N : ℝ) / (M : ℝ) ≤ (N : ℝ) / 2 := by
+    refine (div_le_div_iff₀ (by positivity) (show (0 : ℝ) < 2 by norm_num)).mpr ?_
+    have h2M : (2 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM2
+    nlinarith
+  have h12 : (1 : ℝ) ≤ (N : ℝ) / 2 :=
+    (le_div_iff₀ (show (0 : ℝ) < 2 by norm_num)).mpr (by linarith)
+  have hle : (1 : ℝ) + (N : ℝ) / (M : ℝ) ≤ (N : ℝ) :=
+    (add_le_add h12 hdiv).trans_eq (by ring)
+  refine le_trans (Real.log_le_log (by positivity) hle) ?_
+  exact le_of_eq rfl
+
+/-- **Prop 18.4b's second term is `O(L²)`:** the Mertens factor is `o(1)`, the logarithmic factor is
+`≤ L`, and `log²M ≥ 1/4` on `M ≥ 2`. -/
+theorem eventually_second_term_le :
+    ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M →
+      |M1U (paramP N)| * logN N * Real.log (1 + (N : ℝ) / (M : ℝ))
+        / Real.log (M : ℝ) ^ 2 ≤ 4 * (logN N) ^ 2 := by
+  have h1 := eventually_abs_M1U_paramP_lt_one
+  have h2 := eventually_log_one_add_div_le_logN
+  filter_upwards [h1, h2] with N hM1 hN
+  obtain ⟨hN1, hlog⟩ := hN
+  intro M hM2
+  have hL : (0 : ℝ) ≤ logN N := logN_nonneg N
+  have hM0 : (0 : ℝ) < (M : ℝ) := by
+    have : (0 : ℕ) < M := by omega
+    exact_mod_cast this
+  have hltwo : (1 / 2 : ℝ) ≤ Real.log (M : ℝ) :=
+    le_trans log_two_ge_half (Real.log_le_log (show (0 : ℝ) < 2 by norm_num)
+      (by exact_mod_cast hM2))
+  have hdpos : (0 : ℝ) < Real.log (M : ℝ) ^ 2 := pow_pos (by linarith) 2
+  have hsq : (1 / 4 : ℝ) ≤ Real.log (M : ℝ) ^ 2 := by
+    have h : ((1 : ℝ) / 2) ^ 2 ≤ Real.log (M : ℝ) ^ 2 :=
+      pow_le_pow_left₀ (by linarith) hltwo 2
+    norm_num at h ⊢
+    exact h
+  have hlogp : (0 : ℝ) ≤ Real.log (1 + (N : ℝ) / (M : ℝ)) :=
+    Real.log_nonneg (by
+      have : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN1
+      have : (0 : ℝ) ≤ (N : ℝ) / (M : ℝ) := div_nonneg (Nat.cast_nonneg N) (Nat.cast_nonneg M)
+      linarith)
+  have hnum : |M1U (paramP N)| * logN N * Real.log (1 + (N : ℝ) / (M : ℝ)) ≤ logN N * logN N := by
+    have ha : |M1U (paramP N)| * logN N ≤ 1 * logN N :=
+      mul_le_mul_of_nonneg_right hM1.le hL
+    refine le_trans (mul_le_mul ha (hlog M hM2) hlogp (by positivity)) ?_
+    simp only [one_mul]
+    exact le_rfl
+  refine (div_le_iff₀ hdpos).mpr ?_
+  calc |M1U (paramP N)| * logN N * Real.log (1 + (N : ℝ) / (M : ℝ))
+      ≤ logN N * logN N := hnum
+    _ = (logN N) ^ 2 := (pow_two _).symm
+    _ ≤ 4 * (logN N) ^ 2 * (1 / 4) := by nlinarith [pow_nonneg hL 2]
+    _ ≤ 4 * (logN N) ^ 2 * Real.log (M : ℝ) ^ 2 :=
+        mul_le_mul_of_nonneg_left hsq (by positivity)
+
+/-- **§2abk main.**  Proposition 18.4b's pointwise bound implies §2abj's `hpt`, hence the whole
+Appendix-B envelope chain.  The exponent `s` of §2abi is `C + 2`. -/
+theorem hpt_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    ∃ s c₀ C₁ : ℝ, 0 < c₀ ∧ 0 < C₁ ∧ ∀ᶠ N : ℕ in atTop,
+      ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := by
+  classical
+  obtain ⟨C, hC, hC'⟩ := h
+  obtain ⟨c₀, hc₀, hc₀', hmain⟩ := eventually_rpow_one_sub_vkDelta_le_paperShape c hc
+  have hsecond := eventually_second_term_le
+  have hdecay := eventually_two_mul_logN_le_paperDecay c₀ (le_of_lt hc₀) hc₀'
+  have hL1ev : ∀ᶠ N : ℕ in atTop, (1 : ℝ) ≤ logN N := by
+    filter_upwards [eventually_ge_atTop ⌈Real.exp 1⌉₊] with N hN
+    have hge : (Real.exp 1 : ℝ) ≤ (N : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hN)
+    have h := Real.log_le_log (Real.exp_pos 1) hge
+    rwa [Real.log_exp] at h
+  refine ⟨C + 2, c₀, 6 * C, hc₀, by positivity, ?_⟩
+  filter_upwards [hmain, hC', hsecond, hdecay, hL1ev] with N h1 h2 h3 h4 hL1
+  have hL0 : (0 : ℝ) < logN N := lt_of_lt_of_le zero_lt_one hL1
+  have hNE : (1 : ℝ) ≤ (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) :=
+    (show (1 : ℝ) ≤ 2 * logN N + 2 by linarith [logN_nonneg N]).trans h4
+  have hL2 : (1 : ℝ) ≤ (logN N) ^ 2 := by
+    have h : (logN N) ^ 2 = logN N * logN N := pow_two _
+    rw [h]
+    nlinarith
+  have hcp : (logN N) ^ (C + 2) = (logN N) ^ C * (logN N) ^ 2 := by
+    rw [show ((logN N) ^ 2 : ℝ) = (logN N) ^ ((2 : ℝ)) from
+      (Real.rpow_natCast (logN N) 2).symm, ← Real.rpow_add hL0 C ((2 : ℝ))]
+  intro j hj
+  obtain ⟨hj2, hjN⟩ := Finset.mem_Icc.mp hj
+  have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by linarith
+  have hM2 : (2 : ℕ) ≤ ((N : ℤ) + j).toNat := by
+    have h : (2 : ℤ) ≤ ((N : ℤ) + j).toNat := by
+      rw [Int.toNat_of_nonneg hnonneg]
+      linarith
+    exact_mod_cast h
+  have hM : (((N : ℤ) + j).toNat : ℝ) ≤ 2 * (N : ℝ) := by
+    have h : (((N : ℤ) + j).toNat : ℤ) ≤ 2 * (N : ℤ) := by
+      rw [Int.toNat_of_nonneg hnonneg]
+      linarith
+    exact_mod_cast h
+  have hX : (((N : ℤ) + j).toNat : ℝ) ^ (1 - vkDelta c (((N : ℤ) + j).toNat : ℝ))
+      ≤ 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := h1 _ hM2 hM
+  have hY : |M1U (paramP N)| * logN N
+      * Real.log (1 + (N : ℝ) / (((N : ℤ) + j).toNat : ℝ))
+      / Real.log (((N : ℤ) + j).toNat : ℝ) ^ 2 ≤ 4 * (logN N) ^ 2 := h3 _ hM2
+  have hsum : (((N : ℤ) + j).toNat : ℝ) ^ (1 - vkDelta c (((N : ℤ) + j).toNat : ℝ))
+      + |M1U (paramP N)| * logN N
+        * Real.log (1 + (N : ℝ) / (((N : ℤ) + j).toNat : ℝ))
+        / Real.log (((N : ℤ) + j).toNat : ℝ) ^ 2
+      ≤ 6 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by
+    refine le_trans (add_le_add hX hY) ?_
+    have hX' : 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+        ≤ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by
+      calc 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+          = 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * 1 := by ring
+        _ ≤ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 :=
+            mul_le_mul_of_nonneg_left hL2 (by positivity)
+    have hY' : 4 * (logN N) ^ 2
+        ≤ 4 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by
+      calc 4 * (logN N) ^ 2
+          ≤ 4 * (logN N) ^ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) :=
+            le_mul_of_one_le_right (by positivity) hNE
+        _ = 4 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by ring
+    calc 2 * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) + 4 * (logN N) ^ 2
+        ≤ 2 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2
+          + 4 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 :=
+          add_le_add hX' hY'
+      _ = 6 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) * (logN N) ^ 2 := by ring
+  refine le_trans (h2 _ hM2 hM) ?_
+  rw [mul_assoc]
+  refine le_trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left hsum (Real.rpow_nonneg (logN_nonneg N) C)) (le_of_lt hC)) ?_
+  have hrew : C * ((logN N) ^ C * (6 * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))
+      * (logN N) ^ 2))
+      = C * (6 * ((logN N) ^ C * (logN N) ^ 2)
+      * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))) := by ring
+  refine le_of_eq ?_
+  rw [hrew, hcp]
+  ring
+
+/-- Proposition 18.4b gives §2abi's envelope gap `smoothCoeff_o`. -/
+theorem smoothCoeff_o_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    smoothCoeff_o := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b c hc h
+  exact smoothCoeff_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+/-- ... hence §2abf's `smoothLayerSum_o`. -/
+theorem smoothLayerSum_o_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    smoothLayerSum_o := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b c hc h
+  exact smoothLayerSum_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+/-- ... hence the statement of `Vmin_31_perron_axiom`, with no trace of the axiom. -/
+theorem Vmin_31_perron_of_prop184b (c : ℝ) (hc : 0 < c) (h : prop184b_smoothLayer c) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b c hc h
+  exact Vmin_31_perron_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+/-- ... and the Appendix-B contour defect. -/
+theorem centeredErrorPaperVert_o_of_prop184b (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer c) : centeredErrorPaperVert_o := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_of_prop184b c hc h
+  exact centeredErrorPaperVert_o_of_paperShape s c₀ C₁ hc₀ hC₁ hpt
+
+
 end Goldbach.TypeIReduction
