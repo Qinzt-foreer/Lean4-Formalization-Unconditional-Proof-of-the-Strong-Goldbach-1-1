@@ -6154,3 +6154,113 @@ the paper's Appendix B uses and which no file here constructs.  B: with A in han
 `tendsto_segmentModelProd_of_constC0` into the named-gap `Prop`s
 (`contourShift_o_of_trunc_and_model`, `PerronTypeIReduction.lean:2932`) so that `constC0 = 0`
 becomes an explicit, citable hypothesis of the reduction rather than an unstated reading of the paper.
+
+## §2abu — Appendix B.2 weighted kernel `y^s /(s(s+1))`: the two-pole residue pickup (`Goldbach/PerronContour.lean:1727–1941`)
+
+**Trigger.** §2abt listed "A (main line, Appendix B.2)" as the next step: the paper derives its
+smooth cut-off from the *weighted* Perron kernel
+(`Goldbach.txt:3663–3672`, `Σ_{n≤X} a_n(1 − n/X) = (1/2πi)∫_{(c)} A(s) X^s/(s(s+1)) ds`).
+`PerronContour.lean` had only built the *unweighted* kernel `y^s/s` of B.1 (`perronKernel`,
+`perronKernel_residue`, `rectBoundary_perronKernel_eq_two_pi_I`, `perronVert_shift_across_pole`).
+The weighted kernel — the object that makes the triangular weight `1 − n/X` appear at all, and hence
+the object that any honest "sharp cut ⟹ smooth layer" step must go through — existed nowhere in the
+repository.  This section constructs it.
+
+**Correction to the §2abt plan, recorded honestly.** The plan said this would be the "first real use
+of `MeasureTheory.Integral.rectangle` / residues in this repository".  That is *not* what happened,
+and the reason is a property of this toolchain snapshot, not a choice:
+* newly imported Mathlib modules fail to build at all — `import
+  Mathlib.MeasureTheory.Integral.IntervalIntegral` and `import Mathlib.Analysis.Analytic.Cauchy`
+  both error with `object file '.../.lake/build/lib/lean/…olean' of module … does not exist`,
+  because that module was never compiled into the cached `mathlib` olean tree; only modules already
+  reachable from the repo's own imports can be used;
+* and even through the module that *is* built
+  (`Mathlib.Analysis.Complex.CauchyIntegral`), the residue API is absent in this snapshot:
+  `residue`, `isolatedSingularity`, `MeasureTheory.Integral.circle`,
+  `MeasureTheory.Integral.rectangle`-with-residues lemmas (`HasSumResidues`,
+  `cauchy_integral_formula_circle`, `Complex.sum_residue_eq_integral_circle`,
+  `AnalyticOn.eventuallyEq_integral_circle`) are all *unknown identifiers*.
+
+So the residue computation is carried out on the repository's own hand-made contour framework
+(`rectBoundary`, §2ab-series), which is *more* faithful to how every other contour identity in this
+project is proved — and, importantly, it is a real proof, not a restatement as an axiom.
+
+**Delivered (all unconditional; 0 `sorry`; 0 new axioms).**
+
+| name | line | what it gives |
+|---|---|---|
+| `perronWeightedKernel` | 1761 | `y^s / (s(s+1))`, the B.2 kernel as a ℂ-valued function of `s` |
+| `perronWeightedKernel_eq_sub` | 1764 | partial fractions `= y^s/s − y^s/(s+1)` off `{0, −1}` — the bridge to the unweighted machinery |
+| `perronNum_negOne` | 1773 | `perronNum y (−1) = y⁻¹` for `y > 0` (the *second* residue value; `Complex.exp_log`) |
+| `intervalIntegrable_rectEdges` | 1782 | the 4-fold edge `IntervalIntegrable` package `rectBoundary_sub` demands |
+| `rectBoundary_perronWeightedKernel_eq` | 1800 | **main theorem**: `∮_{∂R} y^s/(s(s+1)) ds = 2πi·(1 − 1/y)` for `a < −1`, `0 < b`, `0 < T` |
+| `perronWeightedVert`, `perronWeightedHoriz` | 1883, 1886 | the weighted vertical/horizontal pieces, mirroring `perronVert`/`perronHoriz` |
+| `rectBoundary_perronWeightedKernel_decomp` | 1890 | `∮ = H(−T) − H(T) + V(b) − V(a)` by `simp` unfolding of `rectBoundary` |
+| `perronWeightedVert_shift_across_poles` | 1900 | **the contour shift**: `V_y(c) − 2πi(1 − 1/y) = V_y(a) + H(T) − H(−T)`, `a < −1 < 0 < c`, finite `T` |
+| `one_sub_inv_eq_max`, `kernelValue_eq_max` | 1918, 1933 | `1 − 1/y` (resp. `1 − n/X`) in the `if`-form *is* `max 0 (·)` — the paper's weight, identified |
+
+The proof of `rectBoundary_perronWeightedKernel_eq` is: unfold the kernel into the difference with
+`rectBoundary_congr` (12 edge non-vanishing facts, each `intro x h; have := congrArg Complex.im h;
+simp at this; linarith` — no edge of the rectangle `a + Iℝ`, `b + Iℝ`, `x − iT`, `x + iT` meets `0`
+or `−1`), then apply the rectangle Cauchy integral formula
+`rectBoundary_div_sub_eq_two_pi_I_mul` (line 1065) twice, at `w = 0` and at `w = −1`, to
+`perronNum y` (differentiable on all of ℂ by `differentiable_perronNum`), and recombine with
+`rectBoundary_sub`.  `w = 0` gives `2πi · perronNum y 0 = 2πi` (`perronNum_zero`), `w = −1` gives
+`2πi · perronNum y (−1) = 2πi y⁻¹`, so the difference is `2πi (1 − y⁻¹)` — precisely the two residues
+the paper writes down without proof.  `perronWeightedVert_shift_across_poles` then discharges the
+"move the line of integration across both poles" step as a `linear_combination` of the decomposition.
+
+**What is *not* claimed.** No `T → ∞` limit is taken, so no decay in `T` is used (`perronHoriz` does
+not vanish here by fiat — it is present as a term, which is the honest finite-`T` statement); no
+Dirichlet series `A(s) = Σ a_n n^{−s}` is introduced, hence no summation over `n` and no interchange
+of sum and integral.  So §2abu is the *kernel-level* input to Appendix B.2, not B.2 itself.  What
+remains to reach the paper's display is (i) the bound `‖y^{a+it}/((a+it)(a+1+it))‖ ≤ y^a/((-a)(-a-1))`
+making the shifted vertical line `a → −∞` negligible, and (ii) summing against `a_n` at `y = X/n`.
+Neither is available from what is here yet, and nothing in this section should be cited as if it were.
+
+**Pitfalls found in this snapshot** (each cost an iteration):
+1. `import` of an unbuilt Mathlib module is fatal (`olean … does not exist`) — see above.
+2. `(2 * π * I : ℂ)` in a *bare* `have` without a type annotation makes Lean fail with
+   "don't know how to synthesize implicit argument `π`"; annotate the `have` fully (or `open scoped
+   Real`, which `PerronContour.lean` already does).
+3. Passing `(𝕜 := ℝ)` explicitly to a Mathlib lemma here is rejected as *invalid argument name* — the
+   field belongs to a different typeclass; do not guess named instance arguments.
+4. `have ha : a < (0 : ℂ).re := by simpa using ha'` fails (linarith emits a ring-normalised proof
+   term that `simpa`'s shape check rejects); `by simp; linarith` works.
+5. `Complex.log` vs `Real.log` at `−1`: `perronNum` is written with `Complex.log`, so
+   `perronNum_negOne` needs `Complex.log (y : ℂ) = (Real.log y : ℂ)`, proved by `Complex.ext_iff` from
+   `Complex.log_re` (`abs` → `abs_of_nonneg`) and `Complex.arg_ofReal_of_nonneg`.  There is no
+   `complexLog_ofReal`-style coercion simp-lemma that closes it in one step for the *negative* exponent
+   branch (`exp_neg`, then `Complex.exp_log`).
+6. `Continuous.intervalIntegrable` leaves the measure slot as a metavariable in this snapshot; use
+   `h.continuousOn.intervalIntegrable`.
+7. Nested `And` has only two fields: the 4-tuple returned by `intervalIntegrable_rectEdges` must be
+   read as `i.1, i.2.1, i.2.2.1, i.2.2.2` — `i.3`/`i.4` do not exist.
+8. A `funext`-proved function equality `hsub : (fun s => f s - g s) = f - g` must be rewritten
+   *forward* (`rw [hsub]`) to expose the Pi-form that `rectBoundary_sub` expects; `rw [← hsub]` finds
+   no pattern.
+9. `le_or_lt` is not an identifier here — use `by_cases h : (1 : ℝ) ≤ y`.
+10. To get `1 ≤ 1/y` the argument order is `one_div_le_one_div zero_lt_one hy0`, not
+    `one_div_le_one_div hy0 zero_lt_one`.
+
+**Axiom discipline.** `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`,
+`pnt_effective`, `siegel_walfisz`, `vinogradov_korobov_L_bound` and the rest are untouched; the
+`axiom`/`opaque` tally is still 21 and `Vmin_31_perron_axiom` is still declared at
+`Chapter19_ZeroResidual.lean:644`.
+
+**Verification.** `lake env lean Goldbach/PerronContour.lean` exit 0, 0 errors, and 0 warnings inside
+the new region (the pre-existing `unusedSimpArgs` warnings at lines 101/102/183 are untouched); full
+`lake build` → "Build completed successfully (8801 jobs)", 0 `error:` lines.  `Check.lean` (now 336
+lines) reports `depends on axioms: [propext, Classical.choice, Quot.sound]` for all eight new
+propositions (268 axiom lines in total, 0 `sorryAx`).  `grep -n sorry Goldbach/PerronContour.lean`
+is empty.  Code commit `fa139ff`.
+
+**Next.** A: the left-line estimate `‖perronWeightedKernel y (a + it)‖ ≤ y^a/((-a)(-a-1))` for
+`a < −1`, which is what turns `perronWeightedVert_shift_across_poles` into an asymptotic statement
+and is the only place where `y = X/n` decay can enter.  B: assemble
+`Σ_{n ∈ Finset.Icc 1 N} a_n · perronWeightedVert (X/n) c T` into the paper's (B.1)/(B.2) identity —
+needs the sum/integral interchange, i.e. `integral_finset_sum`-style machinery on
+`perronWeightedKernel`, and is the natural home for a *named-gap* `Prop` rather than an axiom.
+C: route `constC0 = 0` (from §2abt/§2abr) into `contourShift_o_of_trunc_and_model`
+(`PerronTypeIReduction.lean:2932`) so the reduction's hypotheses become explicit; `B`/`C` do not
+remove `Vmin_31_perron_axiom` by themselves.
