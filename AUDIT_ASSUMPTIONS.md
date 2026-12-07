@@ -4821,3 +4821,130 @@ smoothCoeff_o (§2abi, 逐点包络)
    只有 Perron 表示（其误差本身是缺口），故这条界必然要求 §2abd–§2abf 的围道移动或
    Type-I 输入进来——这是本目标里最难的一块，且与 AUDIT 早前记录的 `c = 3, T = N·logN`
    截断不足问题直接相关。
+
+## §2abj — 论文 Prop 18.4b 的"指数比较"核算：纸面形状的包络 ⟹ §2abi 缺口
+
+### 动机（逐字核对论文）
+
+- `Goldbach.txt:2476`（Prop 18.4b 末尾 display）：
+  **"Σ_{|k|≤N}|κ(k)||ε_{N+k}| ≪ L^{O(1)}(N^{1−δ}PL² + |M₁(U)|PL)
+  = N·e^{L^{1/4} − cL^{1/3}(log L)^{−1/3}}L^{O(1)} = o(N/L)"**。
+- `Goldbach.txt:2380`（§19.3 末尾）：
+  **"L(log N)^{O(1)}/P + L^{O(1)}·exp(L^{1/4} − cL^{1/3}(log L)^{−1/3}) → 0"**
+  ——这本身就是形式化的 `Tendsto ... = 0`，与 §2abj 主定理逐字对应。
+- `Goldbach.txt:607` / `1104`：`P = e^{L^{1/4}}`（`η = 1/4`）与主体指数
+  `L^{1/3}(log L)^{−1/3}` 的比较，允许区间 `0 < η < 1/3`——本节的取数
+  （`deltaFac t ≥ t^{7/24}`，即 `1/4 = 7/24 − (−1/24)` 与 `1/3 − 1/24 = 7/24`）
+  就是这一步的严格化，且只用 `η = 1/4 < 1/3` 的事实。
+- §2abi 把光滑层缺口写成了 `smoothCoeff_o`（逐点包络 `E` + `kappaL1Major·E = o(N/L)`）。
+  本节把该缺口右侧那条"衰减核算"独立落地：**任何**论文形状的逐点界
+  `‖smoothDiffCoeff N M‖ ≤ C₁·L^s·N·e^{−c·deltaFac L}` 都能机械地喂进 `smoothCoeff_o`，
+  从而不需要再动 §2abc–§2abh 的任何一条等价链。
+
+### 交付（PTIR 9456–9771，声明位于 9484–9764，19 个全部已证；新增 `import Mathlib…Pow.Asymptotics` 于第 9 行）
+
+| 名字 | 行号 | 内容 |
+| --- | --- | --- |
+| `logN_nonneg` | 9484 | `0 ≤ logN N`（`log 0 = 0`，`x ≥ 1` 时 `log x ≥ 0`） |
+| `deltaFac` | 9492 | `t^{1/3}/(log t)^{1/3}` — 论文的 `δ log M` |
+| `eventually_log_rpow_le_rpow` | 9495 | `(log t)^r ≤ t^s` 最终成立（任意 `r`，`s > 0`） |
+| `eventually_rpow_neg_le` | 9504 | `t^{−s} ≤ C` 最终成立 |
+| `eventually_rpow_le_deltaFac` | 9510 | **`deltaFac t ≥ t^{7/24}` 最终成立** |
+| `eventually_paper_exponent_le` | 9529 | **`t^{1/4} − c·deltaFac t ≤ −(c/2)·t^{7/24}` 最终成立** |
+| `paperShape_tendsto` | 9550 | **核心衰减：`t^s·exp(t^{1/4} − c·deltaFac t) → 0`（任意 `s`，`c>0`）** |
+| `paperShape_logN_tendsto` | 9570 | 同一条沿 `t = logN N`（`tendsto_logN_atTop` 复合） |
+| `paramP_eq_exp_rpow` | 9577 | `paramP N = exp((logN N)^{1/4})`（`rfl`：仓库定义就是论文的 `P`） |
+| `exp_one_le_three` | 9580 | `e ≤ 3` |
+| `one_le_log_three` | 9586 | `1 ≤ log 3` |
+| `log_two_le_one` | 9592 | `log 2 ≤ 1` |
+| `log_cast_add_one_le_two_logN` | 9598 | `N ≥ 3 ⟹ log(N+1) ≤ 2·logN N` |
+| `kappaL1Major_le_exp_mul_log_sq` | 9615 | **`kappaL1Major N ≤ C·e^{L^{1/4}}·L²`，显式 `C = 1 + 2/π·9`**（论文 `≪ P·L²`） |
+| `paperShape_envelope_tendsto` | 9667 | `kappaL1Major N·E N/(N/logN N) → 0`（纸面形状 `E`） |
+| `smoothCoeff_o_of_paperShape` | 9717 | **§2abj 主定理：纸面逐点界 ⟹ §2abi 的 `smoothCoeff_o`** |
+| `smoothLayerSum_o_of_paperShape` | 9747 | ⟹ §2abf `smoothLayerSum_o` |
+| `Vmin_31_perron_of_paperShape` | 9755 | ⟹ 公理 `Vmin_31_perron_axiom` 的语句（不使用该公理） |
+| `centeredErrorPaperVert_o_of_paperShape` | 9764 | ⟹ §2abc–§2abf 的论文竖线围道缺口 |
+
+### 证明要点（不借助任何未证事实）
+
+1. `deltaFac t ≥ t^{7/24}` 来自 `(log t)^{1/3} ≤ t^{1/24}`（`isLittleO_log_rpow_rpow_atTop`）：
+   `t^{1/3}/(log t)^{1/3} ≥ t^{1/3}/t^{1/24} = t^{7/24}`。
+2. `t^{1/4} = t^{7/24}·t^{−1/24}` 且 `t^{−1/24} ≤ c/2` 最终成立，故
+   `t^{1/4} ≤ (c/2)t^{7/24} ≤ c·deltaFac t`，移项得指数被负幂支配。
+3. `t^s·exp(−(c/2)t^{7/24}) → 0` 由 Mathlib 的
+   `tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero` 与 `tendsto_rpow_atTop` 复合得到
+   （指数配平 `s = (7/24)·(24s/7)`），再 `squeeze_zero'`。
+4. `Σ_{j∈Icc(2−N)N}|κ(N,j)| ≤ kappaL1Major N`（§2abi）+
+   `kappaL1Major N ≤ C·P·L²`（本节）⟹ 三角形不等式后整个光滑层和 `≤ C·P·L²·E N`；
+   除以 `N/L` 后 `P = e^{L^{1/4}}` 与 `e^{−c·deltaFac L}` 合并成同一指数，由第 3 步消失。
+5. `∀ C₀` 那一条：先证 `C₀ = 1` 的基准极限，再 `Tendsto.const_mul` + `mul_div_assoc` 转移，
+   避免对每个 `C₀` 重复夹逼（负 `C₀` 也自动成立）。
+
+### 踩坑记录（本轮 7 次编译，全部是本地命名/instance 问题，无一处涉及数学取舍）
+
+- `Complex.norm_eq_abs` 在本快照不存在（沿用 §2abi 的 `RCLike.norm_ofReal` 经验，本节不需要）。
+- `le_div_iff` → 本快照名 `le_div_iff₀`（`LinearOrderedField` 版）；`div_le_one` 仍在。
+- `pow_le_pow_left` → 本快照名 `pow_le_pow_left₀ (ha : 0 ≤ a) (hab : a ≤ b) (n : ℕ)`。
+- `mul_le_mul` 的后两条侧条件是 `0 ≤ c`、`0 ≤ a`（**不是** `0 ≤ b`、`0 ≤ d`），
+  且当结论由目标反向统一时 `a/b/c/d` 会换位置——改用 `mul_le_mul_of_nonneg_left/right` 更稳。
+- `Real.exp_sub` 是 `exp(x−y) = exp x / exp y`（带除法），要 `exp x * exp(−y)` 形式须用
+  `(Real.exp_sub/…).symm` 即 `(Real.exp_add _ _).symm`。
+- `ℝ` 上裸 `^ 2` 是 **幺幂** `Monoid.npow`，而 `x ^ ((2 : ℝ))` 是 `Real.rpow`；两者靠
+  `Real.rpow_natCast` 桥接，且 `rw [← Real.rpow_add hL0]` 必须是**反向**（`x^y*x^z → x^(y+z)`），
+  否则模式匹配 `x^(y+z)` 找不到。
+- `Tendsto.const_mul` 的结论是 `𝓝 (b * a)`，`b * (0 : ℝ) = 0` 不是 `rfl` 能关的，
+  需显式 `rw [mul_zero] at h`；`simp` 会把 `C₀ * x / y` 归一成 `C₀ * (x / y)`（`mul_div_assoc`
+  的方向是 `a * b / c = a * (b / c)`），故 `simpa using` 会失败，改用
+  `Tendsto.congr' … (mul_div_assoc … ).symm`。
+- `Tendsto.congr'` 复合时目标里留 `(f ∘ g) t` 未 β 归约，需先 `simp only [Function.comp_apply]`。
+- `Real.log_two_gt_d9` 给的是 `0.6931… < log 2`（**不是** `1 < log 2`）；要 `1 ≤ log 3`
+  须用 `Real.exp_one_lt_d9` 得 `e ≤ 3` 再 `log_exp`。要 `log 2 ≤ 1` 用 `Real.log_two_lt_d9`。
+- `ht.le` 只对 `LT.lt` 假设合法；`eventually_ge_atTop` 给的是 `LE.le`，不能再 `.le`。
+
+### 验证状态（实测）
+
+- 探针 `/tmp/Check_abj_b.lean`（含 §2abj 全部 19 条）：`lake env lean` **exit 0，0 error，0 warning**，
+  `grep -c sorry` = 0。
+- 合并后 `wc -l Goldbach/PerronTypeIReduction.lean` = **9771**（合并前 9455，+316 行）。
+- 合并后单文件 `lake env lean Goldbach/PerronTypeIReduction.lean`：**exit 0，0 error**；
+  16 处 warning 全在既有区段（2528/2536/2537/2641/4064/4693/5378/5381，因新增 import 行号 +1），
+  `awk '$2>=9450'` 过滤 §2abj 区段 → **0 warning**。
+- 全量 `lake build`：**exit 0，"Build completed successfully (8801 jobs)"**；
+  `grep -n error /tmp/build_abj.log` 仅命中 2 条既有 `warning: … namespaces … duplicated`
+  （`Chapter12m_FejerGcd.lean:3856/4628` 的 `sharp_error_o`/`sharp_error_tendsto` 命名警告），非错误。
+- 全仓库 `grep -rnw sorry --include=*.lean Goldbach/ | wc -l` = **0**。
+- `Check.lean`（未跟踪）追加 13 条 §2abj 复验，158 → **172 行 / 111 → 124 条 `#print axioms`**；
+  `lake env lean Check.lean` **exit 0**，`grep -c sorryAx` = **0**。逐条依赖集实测：
+  - 11 条为 `[propext, Classical.choice, Quot.sound]`（含 `paperShape_tendsto`、
+    `kappaL1Major_le_exp_mul_log_sq`、`paperShape_envelope_tendsto`、
+    `smoothCoeff_o_of_paperShape`、`smoothLayerSum_o_of_paperShape`）；
+  - `Vmin_31_perron_of_paperShape`、`centeredErrorPaperVert_o_of_paperShape` 额外只带
+    `pnt_effective`（复用 §2abi/§2abf 已有桥接），
+  - **没有任何一条命中 `Vmin_31_perron_axiom / Cmin_o_of_N / Vmin_11_o_of_NL / Vmin_21_o_of_NL`**
+    ——命中这 4 个名字的 9 条声明全是既有入口（`Vmin_target_of_smooth`、
+    `strong_goldbach_main_assembly_of_smooth` 等）。
+- 7 条公理语句逐字在位（`grep -rn "^axiom"` 实测）：`Chapter19_ZeroResidual.lean:644`
+  `Vmin_31_perron_axiom`、`:649` `Cmin_o_of_N`、`Chapter20b_TypeITargets.lean:264/268`、
+  `PerronTypeIReduction.lean:17/18`、`Literature.lean:206` `pnt_effective`、`:228` `siegel_walfisz`、
+  `Chapter9a_VKUniform.lean:47` `vinogradov_korobov_L_bound`。
+- 代码 commit `214b04a`；`git status --short` 只剩约定的 4 个未跟踪文件。
+
+### 如实说明：本节没有做的事
+
+1. **`smoothCoeff_o` 仍未被证明**。本节只证明了"纸面形状 ⟹ `smoothCoeff_o`"；
+   前提 `hpt`（对 `smoothDiffCoeff` 的逐点界）一条都没有实例化。
+2. 真正的解析输入仍是 §2abk：从 Perron 表示 + Vinogradov–Korobov 零点无关区域
+   （仓库里以公理 `vinogradov_korobov_L_bound` 形式存在）导出 `‖smoothDiffCoeff N M‖`
+   的上界。仓库现状：`convDiag` 只有两条支撑引理，**无任何上界**。
+3. `deltaFac` 里 `log t ≤ 0` 的部分（`t ≤ 1`）未作任何声明——所有引理都是 `∀ᶠ`/`atTop` 形式，
+   与 `t = logN N → ∞` 复合后不涉及小值域，故无需处理。
+4. 本节的常数（`7/24`、`1/24`、`c/2`、`C = 1 + 2/π·9`）只是"存在性 witnesses"，
+   不与论文的显式常数挂钩；论文同样只写 `c, C, O(·)`。
+
+### 下一步
+
+1. **§2abk（真正的解析输入，最难）**：证 `‖smoothDiffCoeff N M‖ ≤ C₁·L^s·N·e^{−c·deltaFac L}`。
+   需要 (a) `convDiag`/`epsilonMPole` 的围道表示 + (b) `vinogradov_korobov_L_bound` 提供的
+   `L`-函数零点无关区域；若受 `c = 3, T = N·logN` 截断（§2abg 记录的障碍）阻塞，
+   须先探针验证并如实记录，不得擅自改 §2abd–§2abh 的等价链。
+2. 在此之前，`Vmin_31_perron_axiom` **仍未消除**，目标未完成。
