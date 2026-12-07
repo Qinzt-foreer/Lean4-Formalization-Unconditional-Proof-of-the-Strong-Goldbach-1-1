@@ -2559,4 +2559,275 @@ theorem perronWeightedFormula_of_gap (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ �
   rw [← heq, hres] at hgap
   exact hgap
 
+/-! ### §2aby — the pole-free right rectangle and the unconditional single-term weighted Perron limit
+
+`Goldbach.txt` Appendix B.2 asserts, without proof, that the truncated weighted Perron integral of a
+single term tends to `max(0, 1 − 1/y)`.  This section proves that statement outright: nothing about
+`a_n`, no `L`-function bound, no PNT input and no axiom is used.
+
+Delivered:
+* `differentiableAt_perronWeightedKernel` — `y^s /(s(s+1))` is holomorphic off its two poles
+  `s = 0` and `s = −1`.
+* `norm_perronWeightedKernel_right_le`, `norm_perronWeightedVert_right_le` — the mirror image of
+  §2abv's left-edge estimates: on `Re s = b > 0` the poles sit at horizontal distance `b`, `b + 1`,
+  so `‖perronWeightedVert y b T‖ ≤ 2T·y^b/(b(b+1))`.
+* `continuousOn_perronWeightedKernel_rightRect`, `rectBoundary_perronWeightedKernel_eq_zero` — for
+  `0 < a ≤ b` both poles lie strictly to the left of `[a,b] × [-T,T]`, so Cauchy–Goursat
+  (`rectBoundary_eq_zero_off_countable` with `s = ∅`) kills the boundary integral.
+* `perronWeightedVert_poleFree_shift` — the line of integration may be moved to the **right** for free.
+* `perronWeightedVert_tendsto_zero_of_le_one` (`y ≤ 1`: close right with `b := T`, cost `O(1/T)`) and
+  `perronWeightedVert_tendsto_residue_of_gt_one` (`y > 1`: close left with `a := −T` through the pole at
+  `0`, picking up `2πi(1 − 1/y)` with error `O(1/T)`), combined in
+  `perronWeightedVert_tendsto_max : (1/2πi)·perronWeightedVert y c T → max(0, 1 − 1/y)`.
+
+Not done here: no summation over `n` (that is §2abz), and no arithmetic bridge from
+`VminComp (majorArcs N) N 3 1` to a Perron integral — `Vmin_31_perron_axiom` is untouched. -/
+lemma ne_zero_two_pi_I : (2 * (π : ℂ) * I) ≠ 0 := by
+  have h2 : (2 : ℂ) ≠ 0 := by norm_num
+  have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  exact mul_ne_zero (mul_ne_zero h2 hpi) Complex.I_ne_zero
+
+lemma one_div_two_pi_I_mul_left (z : ℂ) : (1 / (2 * (π : ℂ) * I)) * (2 * π * I * z) = z :=
+  ((mul_assoc _ _ _).symm.trans
+    (congrArg (fun w => w * z) (div_mul_cancel₀ (1 : ℂ) ne_zero_two_pi_I))).trans (one_mul z)
+
+/-- Holomorphy of the weighted kernel off its two poles `0`, `-1`. -/
+lemma differentiableAt_perronWeightedKernel (y : ℝ) {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ -1) :
+    DifferentiableAt ℂ (perronWeightedKernel y) s := by
+  unfold perronWeightedKernel
+  exact (differentiableAt_perronNum y s).div
+    (differentiableAt_id.mul (differentiableAt_id.add (differentiableAt_const (1 : ℂ))))
+    (mul_ne_zero hs0 (fun h => hs1 (eq_neg_of_add_eq_zero_left h)))
+
+/-- The weight decays exponentially along the **right** edge, exactly as along the left edge
+(§2abv): on `Re s = b > 0` the poles `0`, `-1` sit at horizontal distance `b`, `b + 1`. -/
+lemma norm_perronWeightedKernel_right_le (y : ℝ) (hy0 : 0 < y) {b : ℝ} (hb : 0 < b) (t : ℝ) :
+    ‖perronWeightedKernel y (b + t * I)‖ ≤ y ^ b / (b * (b + 1)) := by
+  have hn0 : (b : ℂ) + t * I ≠ 0 := by
+    intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hn1 : (b : ℂ) + t * I ≠ -1 := by
+    intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hr : ((b : ℂ) + t * I).re = b := by
+    simp [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re]
+  have hre : ((b : ℂ) + t * I + 1).re = b + 1 := by
+    simp [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re]
+  have h1 : (b : ℝ) ≤ ‖(b : ℂ) + t * I‖ := by
+    have := Complex.abs_re_le_norm ((b : ℂ) + t * I)
+    rwa [hr, abs_of_nonneg hb.le] at this
+  have h2 : (b + 1 : ℝ) ≤ ‖(b : ℂ) + t * I + 1‖ := by
+    have := Complex.abs_re_le_norm ((b : ℂ) + t * I + 1)
+    rwa [hre, abs_of_nonneg (by linarith : (0 : ℝ) ≤ b + 1)] at this
+  have hden : (0 : ℝ) < b * (b + 1) := mul_pos hb (by linarith)
+  rw [norm_perronWeightedKernel_eq y hy0 hn0 hn1, hr]
+  refine div_le_div_of_nonneg_left (Real.rpow_nonneg (le_of_lt hy0) b) hden ?_
+  exact mul_le_mul h1 h2 (by linarith) (norm_nonneg _)
+
+theorem norm_perronWeightedVert_right_le (y : ℝ) (hy0 : 0 < y) {b : ℝ} (hb : 0 < b) (T : ℝ)
+    (hT : 0 ≤ T) :
+    ‖perronWeightedVert y b T‖ ≤ (2 * T) * y ^ b / (b * (b + 1)) := by
+  have hle : -T ≤ T := by linarith
+  have hg : IntervalIntegrable (fun _ : ℝ => y ^ b / (b * (b + 1))) volume (-T) T :=
+    (continuous_const : Continuous (fun _ : ℝ => y ^ b / (b * (b + 1)))).intervalIntegrable (-T) T
+  simp only [perronWeightedVert, smul_eq_mul]
+  calc _ = ‖∫ t : ℝ in (-T)..T, perronWeightedKernel y (↑b + t * I)‖ := by
+        rw [norm_mul, Complex.norm_I, one_mul]
+    _ ≤ ∫ t : ℝ in (-T)..T, y ^ b / (b * (b + 1)) :=
+        intervalIntegral.norm_integral_le_of_norm_le hle
+          (Eventually.of_forall (fun t _ => norm_perronWeightedKernel_right_le y hy0 hb t)) hg
+    _ = ((T : ℝ) - -T) * (y ^ b / (b * (b + 1))) := by
+        rw [intervalIntegral.integral_const, smul_eq_mul]
+    _ = (2 * T) * y ^ b / (b * (b + 1)) := by ring
+
+/-- On the closed right half-rectangle `{a ≤ Re s ≤ b} × {|Im s| ≤ T}` with `0 < a` the weighted
+kernel has no pole, so it is continuous there. -/
+lemma continuousOn_perronWeightedKernel_rightRect (y : ℝ) {a b : ℝ} (ha : 0 < a)
+    (hab : a ≤ b) (T : ℝ) :
+    ContinuousOn (perronWeightedKernel y) ([[a, b]] ×ℂ [[-T, T]]) := by
+  refine (((continuous_perronNum y).comp continuous_id).continuousOn).div
+    (continuousOn_id.mul (continuousOn_id.add continuousOn_const)) ?_
+  intro z hz
+  have har : (0 : ℝ) < z.re := by
+    rcases Set.mem_uIcc.mp hz.1 with ⟨h, _⟩ | ⟨h, _⟩
+    · exact lt_of_lt_of_le ha h
+    · exact lt_of_lt_of_le (lt_of_lt_of_le ha hab) h
+  refine mul_ne_zero (by intro h; have := congrArg Complex.re h; simp at this; linarith) ?_
+  intro h; have := congrArg Complex.re h; simp at this; linarith
+
+/-- **Pole-free rectangle.** For `0 < a ≤ b` the weighted kernel `y^s/(s(s+1))` is holomorphic on a
+neighbourhood of `[a, b] × [-T, T]` (both poles `0`, `-1` lie strictly to its left), so its boundary
+integral vanishes.  This is the fact that makes the paper's `n > X` terms disappear. -/
+theorem rectBoundary_perronWeightedKernel_eq_zero (y : ℝ) {a b : ℝ} (ha : 0 < a)
+    (hab : a ≤ b) (T : ℝ) :
+    rectBoundary (perronWeightedKernel y) a b T = 0 := by
+  refine rectBoundary_eq_zero_off_countable (perronWeightedKernel y) a b T ∅ Set.countable_empty
+    (continuousOn_perronWeightedKernel_rightRect y ha hab T) ?_
+  intro x hx
+  have hre := hx.1.1
+  rw [min_eq_left hab, max_eq_right hab] at hre
+  have har : (0 : ℝ) < x.re := lt_trans ha hre.1
+  refine differentiableAt_perronWeightedKernel y ?_ ?_
+  · intro h
+    have h0 : x.re = (0 : ℝ) := by rw [h]; simp
+    linarith
+  · intro h
+    have hm1 : x.re = (-1 : ℝ) := by rw [h]; simp
+    linarith
+
+/-- Shifting the weighted line of integration to the **right**, across no poles. -/
+theorem perronWeightedVert_poleFree_shift (y : ℝ) {c b : ℝ} (hc : 0 < c)
+    (hcb : c ≤ b) (T : ℝ) :
+    perronWeightedVert y c T = perronWeightedVert y b T
+      + perronWeightedHoriz y (-T) c b - perronWeightedHoriz y T c b := by
+  have h := rectBoundary_perronWeightedKernel_eq_zero y hc hcb T
+  rw [rectBoundary_perronWeightedKernel_decomp y] at h
+  linear_combination -h
+
+/-- **Weighted Perron truncation, `y ≤ 1`.** Closing the contour to the right with the right edge at
+`b = T` gives `perronWeightedVert y c T → 0`: `y^T ≤ 1` costs `O(1/T)` and the two horizontal segments
+cost `O((T - c)/T²)`.  This is the mechanism behind the paper's `max(0, 1 − n/X) = 0` for `n > X`, and
+it is unconditional — no `L`-function input, no axiom. -/
+theorem perronWeightedVert_tendsto_zero_of_le_one (y : ℝ) (hy0 : 0 < y) (hy1 : y ≤ 1)
+    {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => perronWeightedVert y c T) Filter.atTop (nhds 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have hbound : ∀ᶠ T : ℝ in Filter.atTop,
+      ‖perronWeightedVert y c T‖ ≤ ((2 : ℝ) + 2 * y ^ c) / T := by
+    refine eventually_atTop.mpr ⟨max 1 c, fun T hT => ?_⟩
+    have h1 : (1 : ℝ) ≤ T := le_trans (le_max_left 1 c) hT
+    have h2 : c ≤ T := le_trans (le_max_right 1 c) hT
+    have hT0 : (0 : ℝ) < T := by linarith
+    have hyT : y ^ T ≤ 1 := Real.rpow_le_one hy0.le hy1 (by linarith)
+    have hmax : max (y ^ c) (y ^ T) = y ^ c :=
+      max_eq_left (Real.rpow_le_rpow_of_exponent_ge hy0 hy1 h2)
+    have hshift := perronWeightedVert_poleFree_shift y hc h2 T
+    have hA : (2 * T) * y ^ T / (T * (T + 1)) ≤ (2 : ℝ) / T := by
+      calc (2 * T) * y ^ T / (T * (T + 1)) ≤ (2 * T) * 1 / (T * (T + 1)) :=
+            div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hyT (by linarith))
+              (by positivity)
+        _ = (2 : ℝ) / (T + 1) := by field_simp [hT0.ne']
+        _ ≤ (2 : ℝ) / T := div_le_div_of_nonneg_left (by positivity) (by linarith) (by linarith)
+    have hB : (T - c) * y ^ c / (T * T) ≤ y ^ c / T := by
+      calc (T - c) * y ^ c / (T * T) ≤ T * y ^ c / (T * T) :=
+            div_le_div_of_nonneg_right
+              (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) (by positivity)
+        _ = y ^ c / T := by field_simp [hT0.ne']
+    have hneg : ((-T) * -T : ℝ) = T * T := by ring
+    calc ‖perronWeightedVert y c T‖
+        ≤ ‖perronWeightedVert y T T‖ + ‖perronWeightedHoriz y T c T‖
+            + ‖perronWeightedHoriz y (-T) c T‖ := by
+          rw [hshift]
+          have A := norm_add_le (perronWeightedVert y T T + perronWeightedHoriz y (-T) c T)
+            (-perronWeightedHoriz y T c T)
+          have B := norm_add_le (perronWeightedVert y T T) (perronWeightedHoriz y (-T) c T)
+          have C := norm_neg (perronWeightedHoriz y T c T)
+          show ‖(perronWeightedVert y T T + perronWeightedHoriz y (-T) c T) +
+            -perronWeightedHoriz y T c T‖ ≤ _
+          linarith
+    _ ≤ (2 * T) * y ^ T / (T * (T + 1)) + (T - c) * max (y ^ c) (y ^ T) / (T * T)
+            + (T - c) * max (y ^ c) (y ^ T) / ((-T) * -T) := by
+          refine add_le_add
+            (add_le_add (norm_perronWeightedVert_right_le y hy0 hT0 T (by linarith))
+              (norm_perronWeightedHoriz_le y hy0 hT0.ne' h2))
+            (norm_perronWeightedHoriz_le y hy0 (neg_ne_zero.mpr hT0.ne') h2)
+    _ ≤ (2 : ℝ) / T + y ^ c / T + y ^ c / T := by
+          rw [hneg, hmax]
+          exact add_le_add (add_le_add hA hB) hB
+    _ = ((2 : ℝ) + 2 * y ^ c) / T := by
+          rw [add_assoc, ← add_div, ← add_div, ← two_mul]
+  have hto : Tendsto (fun T : ℝ => ((2 : ℝ) + 2 * y ^ c) / T) Filter.atTop (nhds 0) := by
+    have hid : Tendsto (fun T : ℝ => T) Filter.atTop Filter.atTop :=
+      tendsto_atTop_atTop.mpr fun b => ⟨b + 1, fun x hx => by linarith⟩
+    exact hid.const_div_atTop _
+  exact squeeze_zero' (eventually_atTop.mpr ⟨0, fun T _ => norm_nonneg _⟩) hbound hto
+
+/-- **Weighted Perron truncation, `y > 1`.** Closing to the left with the left edge at `a = -T`
+(§2abv's shift) gives `(1/(2πi)) · perronWeightedVert y c T → 1 − 1/y`: the residue pickup is
+`T`-independent, the left vertical costs `O(y^{-T}/T)` which vanishes exponentially, and the
+horizontal segments cost `O((c + T)/T²)`.  Also unconditional. -/
+theorem perronWeightedVert_tendsto_residue_of_gt_one (y : ℝ) (hy : 1 < y) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronWeightedVert y c T) Filter.atTop
+      (nhds ((1 : ℂ) - (y : ℂ)⁻¹)) := by
+  have hy0 : (0 : ℝ) < y := by linarith
+  have hbound : ∀ᶠ T : ℝ in Filter.atTop,
+      ‖perronWeightedVert y c T - (2 * π * I : ℂ) * ((1 : ℂ) - (y : ℂ)⁻¹)‖
+        ≤ ((4 : ℝ) + 4 * y ^ c) / T := by
+    refine eventually_atTop.mpr ⟨max 2 c, fun T hT => ?_⟩
+    have h2 : (2 : ℝ) ≤ T := le_trans (le_max_left 2 c) hT
+    have hcT : c ≤ T := le_trans (le_max_right 2 c) hT
+    have hT0 : (0 : ℝ) < T := by linarith
+    have hT1 : (0 : ℝ) < T - 1 := by linarith
+    have hyT : y ^ (-T) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (by linarith)
+    have hmax : max (y ^ (-T)) (y ^ c) = y ^ c :=
+      max_eq_right (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith))
+    have h5 : (2 : ℝ) / (T - 1) ≤ (4 : ℝ) / T := by
+      have h51 : (1 : ℝ) / (T - 1) ≤ 1 / (T / 2) :=
+        one_div_le_one_div (by linarith) (by linarith) |>.mpr (by linarith)
+      calc (2 : ℝ) / (T - 1) = 2 * (1 / (T - 1)) := by field_simp
+        _ ≤ 2 * (1 / (T / 2)) := mul_le_mul_of_nonneg_left h51 (by linarith)
+        _ = (4 : ℝ) / T := by field_simp; norm_num
+    have hA : (2 * T) * y ^ (-T) / (T * (T - 1)) ≤ (4 : ℝ) / T := by
+      calc (2 * T) * y ^ (-T) / (T * (T - 1)) ≤ (2 * T) * 1 / (T * (T - 1)) :=
+            div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hyT (by linarith))
+              (by nlinarith)
+        _ = (2 : ℝ) / (T - 1) := by field_simp [hT0.ne', hT1.ne']
+        _ ≤ (4 : ℝ) / T := h5
+    have hB : (2 : ℝ) * ((c + T) * y ^ c / (T * T)) ≤ (4 : ℝ) * y ^ c / T := by
+      calc (2 : ℝ) * ((c + T) * y ^ c / (T * T)) ≤ 2 * ((2 * T) * y ^ c / (T * T)) :=
+            mul_le_mul_of_nonneg_left
+              (div_le_div_of_nonneg_right
+                (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) (by positivity))
+              (by linarith)
+        _ = (4 : ℝ) * y ^ c / T := by field_simp [hT0.ne']; ring
+    have hshift := norm_perronWeightedVert_shift_le y hy0 (a := -T) (by linarith) hc T (by linarith)
+    calc ‖perronWeightedVert y c T - (2 * π * I : ℂ) * ((1 : ℂ) - (y : ℂ)⁻¹)‖
+        ≤ (2 * T) * y ^ (-T) / ((- -T) * (- -T - 1))
+            + 2 * ((c - -T) * max (y ^ (-T)) (y ^ c) / (T * T)) := hshift
+    _ = (2 * T) * y ^ (-T) / (T * (T - 1)) + 2 * ((c + T) * max (y ^ (-T)) (y ^ c) / (T * T)) := by
+        ring_nf
+    _ ≤ (4 : ℝ) / T + (4 : ℝ) * y ^ c / T := by
+        rw [hmax]
+        exact add_le_add hA hB
+    _ = ((4 : ℝ) + 4 * y ^ c) / T := by rw [← add_div]
+  have hto : Tendsto (fun T : ℝ => ((4 : ℝ) + 4 * y ^ c) / T) Filter.atTop (nhds 0) := by
+    have hid : Tendsto (fun T : ℝ => T) Filter.atTop Filter.atTop :=
+      tendsto_atTop_atTop.mpr fun b => ⟨b + 1, fun x hx => by linarith⟩
+    exact hid.const_div_atTop _
+  have h0 : Tendsto (fun T : ℝ =>
+      perronWeightedVert y c T - (2 * π * I : ℂ) * ((1 : ℂ) - (y : ℂ)⁻¹)) Filter.atTop (nhds 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    exact squeeze_zero' (eventually_atTop.mpr ⟨0, fun T _ => norm_nonneg _⟩) hbound hto
+  have h1 := (h0.add tendsto_const_nhds).congr (fun T => sub_add_cancel _ _)
+  rw [zero_add] at h1
+  rw [← one_div_two_pi_I_mul_left ((1 : ℂ) - (y : ℂ)⁻¹)]
+  exact h1.const_mul (1 / (2 * (π : ℂ) * I))
+
+/-- **The Appendix B.2 / §19.8 kernel limit, proved.** For every `y > 0` and every `c > 0`,
+`(1/(2πi)) ∫_{(c)} y^s /(s(s+1)) ds` over the truncated line tends to `max(0, 1 − 1/y)`.  No
+hypothesis on `a_n`, no `L`-function bound and no axiom enters here. -/
+theorem perronWeightedVert_tendsto_max (y : ℝ) (hy0 : 0 < y) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronWeightedVert y c T) Filter.atTop
+      (nhds ((max 0 (1 - 1 / y) : ℝ) : ℂ)) := by
+  have hz : (1 / (2 * (π : ℂ) * I)) * (0 : ℂ) = (0 : ℂ) := mul_zero _
+  rcases lt_trichotomy y 1 with hy | rfl | hy
+  · have hm : max 0 ((1 : ℝ) - 1 / y) = 0 := by
+      refine max_eq_left ?_
+      have h : (1 : ℝ) / 1 ≤ 1 / y := (one_div_le_one_div zero_lt_one hy0).mpr (by linarith)
+      rw [div_one] at h; linarith
+    have h2 : ((max 0 (1 - 1 / y) : ℝ) : ℂ) = (0 : ℂ) := by rw [hm]; simp
+    rw [h2, ← hz]
+    exact (perronWeightedVert_tendsto_zero_of_le_one y hy0 (by linarith) hc).const_mul _
+  · have h2 : ((max 0 (1 - 1 / (1 : ℝ)) : ℝ) : ℂ) = (0 : ℂ) := by norm_num
+    rw [h2, ← hz]
+    exact (perronWeightedVert_tendsto_zero_of_le_one (1 : ℝ) zero_lt_one (by linarith) hc).const_mul _
+  · have hm : max 0 ((1 : ℝ) - 1 / y) = 1 - 1 / y := by
+      refine max_eq_right ?_
+      have h : (1 : ℝ) / y ≤ 1 / 1 := (one_div_le_one_div hy0 zero_lt_one).mpr (by linarith)
+      rw [div_one] at h; linarith
+    have h2 : ((max 0 (1 - 1 / y) : ℝ) : ℂ) = (1 : ℂ) - (y : ℂ)⁻¹ := by
+      rw [hm]
+      norm_cast
+      rw [one_div]
+    rw [h2]
+    exact perronWeightedVert_tendsto_residue_of_gt_one y hy hc
+
 end
