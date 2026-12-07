@@ -3,6 +3,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 open scoped BigOperators
 open Complex MeasureTheory
@@ -968,4 +969,131 @@ theorem not_intervalIntegrable_segmentModelProd {N : ℕ} (hN2 : 2 ≤ N)
         rw [hF]
         exact mul_le_mul_of_nonneg_left hE (by norm_num : (0 : ℝ) ≤ 2))
   exact not_intervalIntegrable_of_sub_inv_isBigO_punctured hbig hne Set.right_mem_uIcc h
+
+/-!
+### §2abr — the `constC0` dichotomy closes (⟸ direction)
+
+§2abq proved, for `N ≥ 2`,
+`¬ IntervalIntegrable (fun t => 1 / (t * log (1/t)) * L3mean N t) volume (1/N) 1` under the
+hypothesis `(constC0 : ℂ) ≠ 0` (the "⟹" half of the paper's discriminant test `hM`).  This section
+delivers the missing "⟸" half and hence the full dichotomy.
+
+Delivered, unconditionally:
+* `complexLog_inv_ne_zero` : `0 < t → t ≠ 1 → Complex.log (1/t) ≠ 0`.  The branch value `π·I` never
+  occurs because `1/t` is a positive real, so the log vanishes only at `t = 1`.
+* `modelProd_cancel` : if `(constC0 : ℂ) = 0` then for `0 < t`, `t ≠ 1` the two `log(1/t)` factors
+  cancel and the model product is exactly `-(M1U (paramP N)) / t²`.
+* `intervalIntegrable_segmentCanc` : `t ↦ c / t²` is continuous (hence interval-integrable) on the
+  whole segment `[[1/N, 1]]`.
+* `intervalIntegrable_segmentModelProd_of_constC0` : `constC0 = 0 →` integrability.  The cancellation
+  is only pointwise-on-`t ≠ 1`, i.e. it fails at the single endpoint `t = 1` (where the product is `0`
+  but the cancelled form is `-(M1U (paramP N))`), so the upgrade goes through measure theory:
+  `Integrable.congr` on `volume.restrict (Ioc (1/N) 1 \ {1})`, where the identity holds everywhere,
+  then `Measure.restrict_congr_set` with `Real.volume_singleton` to put the endpoint back.
+* `intervalIntegrable_segmentModelProd_iff` : for `N ≥ 2` the model product is interval-integrable on
+  the segment **iff** `constC0 = 0`.  This is the paper's `hM`-hypothesis rewritten as an algebraic
+  condition on the constant term.
+
+Not done here: nothing about `constC0` itself is proved.  Whether `constC0 = 0` is the content of the
+`Chapter18` `opaque constC0 : ℝ`, i.e. of the constant-term bookkeeping in the pole-cancellation
+argument; the dichotomy above is exactly the reduction of that question to integrability.  The
+integral *value* (not just integrability) of the model product is also not computed here.
+-/
+
+/-- The complex log factor `Complex.log (1/(t:ℂ))` vanishes only at `t = 1`. -/
+lemma complexLog_inv_ne_zero {t : ℝ} (ht : 0 < t) (ht1 : t ≠ 1) :
+    Complex.log (1 / (t : ℂ)) ≠ 0 := by
+  have hinv1 : (1 : ℝ) / t ≠ 1 := by
+    intro he
+    have h2 : (1 : ℝ) = t := by
+      have h3 : (1 / t : ℝ) * t = 1 * t := congr_arg (fun x : ℝ => x * t) he
+      field_simp at h3
+      exact h3
+    exact ht1 h2.symm
+  rw [coe_one_div_coe, complexLog_ofReal ((one_div_pos).mpr ht)]
+  exact_mod_cast (Real.log_ne_zero_of_pos_of_ne_one ((one_div_pos).mpr ht) hinv1)
+
+/-- **Cancellation.** When `constC0 = 0` the model product collapses to `c / t²` off `t = 1`. -/
+lemma modelProd_cancel {N : ℕ} (h0 : (constC0 : ℂ) = 0) {t : ℝ} (ht : 0 < t) (ht1 : t ≠ 1) :
+    (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t =
+      (-(M1U (paramP N : ℝ) : ℂ)) / ((t : ℂ) * (t : ℂ)) := by
+  have hℓ : Complex.log (1 / (t : ℂ)) ≠ 0 := complexLog_inv_ne_zero ht ht1
+  have ht0 : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
+  unfold L3mean
+  rw [h0, add_zero]
+  field_simp [hℓ, ht0]
+
+/-- The cancelled model `t ↦ c / t²` is integrable on the whole segment. -/
+lemma intervalIntegrable_segmentCanc (N : ℕ) (hN : 1 ≤ N) (c : ℂ) :
+    IntervalIntegrable (fun t : ℝ => c / ((t : ℂ) * (t : ℂ))) volume (1 / (N : ℝ)) (1 : ℝ) := by
+  have hd : ContinuousOn (fun t : ℝ => (t : ℂ) * (t : ℂ))
+      (Set.uIcc (1 / (N : ℝ)) (1 : ℝ)) :=
+    Complex.continuous_ofReal.continuousOn.mul Complex.continuous_ofReal.continuousOn
+  have hn : ∀ t ∈ Set.uIcc (1 / (N : ℝ)) (1 : ℝ), (t : ℂ) * (t : ℂ) ≠ 0 := fun t ht =>
+    mul_ne_zero (by exact_mod_cast (segmentMemPos hN ht).ne')
+      (by exact_mod_cast (segmentMemPos hN ht).ne')
+  exact ((continuousOn_const (s := Set.uIcc (1 / (N : ℝ)) (1 : ℝ))).div hd hn).intervalIntegrable
+
+/-- **§2abr main (⟸).** `constC0 = 0` makes the model product integrable: the only bad point
+`t = 1` is a null set, so the pointwise cancellation upgrades to an a.e. identity. -/
+theorem intervalIntegrable_segmentModelProd_of_constC0 {N : ℕ} (hN : 1 ≤ N)
+    (h0 : (constC0 : ℂ) = 0) :
+    IntervalIntegrable (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+      volume (1 / (N : ℝ)) (1 : ℝ) := by
+  have hle : (1 : ℝ) / (N : ℝ) ≤ (1 : ℝ) := by
+    rw [div_le_one (Nat.cast_pos.mpr (by omega : 0 < N))]
+    exact_mod_cast (by omega : 1 ≤ N)
+  have h0N : (0 : ℝ) < 1 / (N : ℝ) := one_div_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < N))
+  set c := (-(M1U (paramP N : ℝ) : ℂ)) with hc
+  set s := Set.Ioc (1 / (N : ℝ)) (1 : ℝ) \ ({1} : Set ℝ) with hs
+  have hbase : Integrable (fun t : ℝ => c / ((t : ℂ) * (t : ℂ)))
+      (volume.restrict (Set.Ioc (1 / (N : ℝ)) (1 : ℝ))) := by
+    show IntegrableOn (fun t : ℝ => c / ((t : ℂ) * (t : ℂ))) (Set.Ioc (1 / (N : ℝ)) (1 : ℝ)) volume
+    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hle).mp
+      (intervalIntegrable_segmentCanc N hN c)
+  have hsub : s ⊆ Set.Ioc (1 / (N : ℝ)) (1 : ℝ) := by
+    intro x hx
+    exact ((Set.mem_sdiff x).mp hx).1
+  have hmono : Integrable (fun t : ℝ => c / ((t : ℂ) * (t : ℂ))) (volume.restrict s) :=
+    hbase.mono_measure (Measure.restrict_mono_set volume hsub)
+  have hsMeas : MeasurableSet s := by
+    rw [hs]
+    exact measurableSet_Ioc.diff (measurableSet_singleton (1 : ℝ))
+  have hae : ∀ᵐ (t : ℝ) ∂volume.restrict s,
+      (fun x : ℝ => c / ((x : ℂ) * (x : ℂ))) t =
+        (fun x : ℝ => (1 / ((x : ℂ) * Complex.log (1 / (x : ℂ)))) * L3mean N x) t := by
+    rw [ae_restrict_iff' hsMeas]
+    refine ae_of_all volume fun t ht => ?_
+    rw [hs] at ht
+    rcases (Set.mem_sdiff t).mp ht with ⟨h1o, hnot⟩
+    rw [Set.mem_Ioc] at h1o
+    have hpos : (0 : ℝ) < t := lt_trans h0N h1o.1
+    have ht1 : t ≠ (1 : ℝ) := by simpa using hnot
+    show c / ((t : ℂ) * (t : ℂ)) =
+      (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t
+    rw [hc]
+    exact (modelProd_cancel h0 hpos ht1).symm
+  have hcan : Integrable
+      (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t) (volume.restrict s) :=
+    Integrable.congr hmono hae
+  have hmeas : volume.restrict (Set.Ioc (1 / (N : ℝ)) (1 : ℝ)) = volume.restrict s := by
+    rw [hs]
+    exact Measure.restrict_congr_set (sdiff_null_ae_eq_self Real.volume_singleton).symm
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hle]
+  show Integrable
+    (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+    (volume.restrict (Set.Ioc (1 / (N : ℝ)) (1 : ℝ)))
+  rw [hmeas]
+  exact hcan
+
+/-- **§2abr dichotomy.** For `N ≥ 2` the model product is integrable exactly when `constC0 = 0`. -/
+theorem intervalIntegrable_segmentModelProd_iff {N : ℕ} (hN2 : 2 ≤ N) :
+    IntervalIntegrable (fun t : ℝ => (1 / ((t : ℂ) * Complex.log (1 / (t : ℂ)))) * L3mean N t)
+      volume (1 / (N : ℝ)) (1 : ℝ) ↔ (constC0 : ℂ) = 0 := by
+  constructor
+  · intro h
+    by_contra hn
+    exact not_intervalIntegrable_segmentModelProd hN2 hn h
+  · intro h0
+    exact intervalIntegrable_segmentModelProd_of_constC0 (by omega : 1 ≤ N) h0
 end
