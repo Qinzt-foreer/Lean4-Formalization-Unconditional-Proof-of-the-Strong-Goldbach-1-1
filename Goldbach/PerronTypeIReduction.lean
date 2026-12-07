@@ -9065,21 +9065,26 @@ theorem strong_goldbach_from_smoothLayer
 
 /-! **§2abh** - the smooth layer in cumulative (Abel) form, which is the mechanism the paper's
 Prop 18.4b actually uses.  The gap so far (§2abf `smoothLayer_o`) is a `kappa`-weighted sum of the
-*pointwise* smooth layer `smoothDiffCoeff`, and that object has no bound anywhere: the paper never
-estimates it either.  Instead the paper sums by parts first.  Here we build that rewriting:
-`smoothCum N M` is the cumulative smooth layer, and because it is `convCum` minus the cumulative
-zero-residue and pole layers it is the form to which a PNT-type input can attach
-(`convCum_eq_perronVert_add_error`).  `smoothLayer_sum_eq_abel` is the discrete Abel summation
-(the generic identity `sum_Icc_abel` applied to `kappa` and `smoothCum`), which moves the `kappa`
-oscillation onto the differences `Δkappa` and leaves `smoothCum` as the only arithmetic content.
+*pointwise* smooth layer `smoothDiffCoeff`, and no bound for that object exists anywhere in this
+repository.  The paper does not bound it directly either: it bounds the total error coefficient
+`ε_M` pointwise, `|ε_M| ≪ L^{O(1)}(M^{1-δ} + |M_1(U)|L log(1+N/M)/log² M)` with
+`δ = c (log M)^{-2/3} (log log M)^{-1/3}` (Goldbach.txt, Prop 18.4b), and then feeds that bound to
+`Σ_k |κ(k)| · |ε_{N+k}|` — the "absolute-value dictionary" the paper names explicitly.  Here we
+build the rewriting that makes that route available in the repository: `smoothCum N M` is the
+cumulative smooth layer, and since it differs from `convCum` only by two explicitly summable layers,
+it inherits the only Perron representation we have for this object
+(`convCum_eq_perronVert_add_error`), which is where a PNT-type input could attach.
+`smoothLayer_sum_eq_abel` is the discrete Abel summation (the generic identity `sum_Icc_abel` applied
+to `kappa` and `smoothCum`), which moves the `kappa` oscillation onto the differences `Δkappa` and
+leaves `smoothCum` as the only arithmetic content.
 Two named gaps result: `smoothCumAbel_o` (the Abel image of the contour gap, equivalent to
 `smoothLayerSum_o`) and `smoothCumSaving_o` (the paper's triangle-majorant version, which is stronger:
 it asks for a bound on the sum of norms rather than of the norm of the sum).  Neither is proved:
 `smoothCumSaving_o` would still need a pointwise saving on `smoothCum`, and no such bound exists in
 the repository yet, so `Vmin_31_perron_axiom` is *not* discharged by this section. -/
 /-- **Cumulative smooth layer**: `SC(N, M) = Σ_{L < M} smoothDiffCoeff N L`, written as `convCum` minus
-the cumulative zero-residue and pole layers, i.e. as the object that already has a Perron
-representation (`convCum_eq_perronVert_add_error`). -/
+the cumulative zero-residue and pole layers, so that it inherits the Perron representation of
+`convCum` (`convCum_eq_perronVert_add_error`). -/
 noncomputable def smoothCum (N M : ℕ) : ℂ :=
     convCum N M
   - ∑ L ∈ Finset.range M, zeroResidueCoeff N L
