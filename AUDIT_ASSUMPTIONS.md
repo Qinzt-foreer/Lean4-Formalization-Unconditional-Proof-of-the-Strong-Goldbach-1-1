@@ -6454,3 +6454,116 @@ C: `T → ∞` for the summed horizontal pieces, `a → −∞` for the summed l
 D: route §2abt's `constC0 = 0` into `contourShift_o_of_trunc_and_model`
 (`PerronTypeIReduction.lean:2932`) as an explicit hypothesis.  None of A–D removes
 `Vmin_31_perron_axiom`.
+
+## §2abx — pulling the finite `a_n`-sum through the vertical integral, and naming the contour gap
+(`Goldbach/PerronContour.lean:2449–2562`; commit `0d6c95f`)
+
+Paper reference: Appendix B.1 + B.2, `Goldbach.txt:2472–2516`.  §2abu built the single-term weighted
+kernel `perronWeightedKernel y s = y^s /(s(s+1))` and its truncated vertical integral
+`perronWeightedVert y c T`; §2abw built the summed Dirichlet-polynomial kernel
+`perronWeightedDirichletKernel X N a s = X^s D(s) /(s(s+1))`, proved it equal to
+`Σ_{n≤N} a_n · perronWeightedKernel (X/n) s` pointwise, read off the two-pole residue
+`2πi (Σ a_n − X⁻¹ Σ n a_n)` and shifted a finite rectangle across the poles.  What Appendix B.2 then
+needs, and what this repository does **not** have, is the limit `T → ∞`.  This stage closes the only
+remaining *algebraic* step — the interchange of the finite sum with the integral — and then names the
+analytic remainder as a hypothesis-shaped `Prop`.
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `perronWeightedDirichletVert_eq_sum` | 2468 | `Σ_{n≤N} A n • perronWeightedVert (X/n) c T = perronWeightedDirichletVert X N A c T` for `0 < X`, `0 < c`, any `T` |
+| `residueBlock_eq_sum_one_sub` | 2515 | the §2abw residue block `Σ A n − X⁻¹ Σ n A n` equals `Σ_{n≤N} A n (1 − n/X)` |
+| `perronWeightedDirichletFormula` | 2532 | **the gap itself**, as `def … : Prop`: `(1/(2πi)) · perronWeightedDirichletVert X N A c T →` residue block as `T → ∞` |
+| `perronWeightedFormula_of_gap` | 2544 | reduction: that gap implies the paper-shaped `a_n`-weighted limit `→ Σ_{n≤N} A n (1 − n/X)` |
+
+Nothing in the table asserts the gap.  `perronWeightedFormula_of_gap` is an implication whose
+hypothesis is `perronWeightedDirichletFormula`; the `def` is used as a local `have`-shaped assumption
+in that one theorem and is never `exact`-ed, never turned into an `axiom`, and never `sorry`-filled.
+
+Mathlib facts used, all in this snapshot (`leanprover/lean4:v4.33.1`):
+`intervalIntegral.integral_finsetSum` (its integrability slot is `∀ i ∈ s, IntervalIntegrable (f i) μ a b`),
+`intervalIntegral.integral_smul`, `intervalIntegral.integral_congr`, `Continuous.intervalIntegrable`,
+`Finset.smul_sum`, `smul_smul`, `div_eq_mul_inv`.  The proof is a `rw` chain, not an
+estimation argument: `hswap` (move `A n •` past `I •`), `← Finset.smul_sum`, `hsmul` (`A n • ∫ = ∫ A n •`),
+`hsum` (`Σ ∫ = ∫ Σ`), then `integral_congr` against the §2abw pointwise identity `heg`.
+
+Traps found this round (worth reusing):
+
+1. `rw [← intervalIntegral.integral_finsetSum …]` does **not** fire when the summand is
+   `A n • ∫ t, f n t` — `rw` will not abstract `?f n t` out of a term where `n` and `t` are separated
+   by a `smul`.  The shape that unifies is a `have` whose *stated type* pins both sides and whose
+   proof is `(integral_finsetSum (fun n _ => integ_k n)).symm`; pattern unification then solves
+   `?f n t =?= A n • perronWeightedKernel (X/n) (c + t·I)` because both variables occur directly.
+2. `integral_smul` is genuinely ambiguous (`intervalIntegral.integral_smul` vs
+   `MeasureTheory.integral_smul`) even though `open intervalIntegral` is in scope — "Ambiguous term"
+   error.  Qualify it.
+3. `intervalIntegral.integral_congr` takes `∀ x ∈ Set.uIcc a b, f x = g x`, so the argument is
+   `fun t _ => (heg t).symm`, not `fun t => …`.
+4. Re-confirmed §2abw lesson: `rw [← heq] at hgap` where `hgap : perronWeightedDirichletFormula X N A c`
+   fails with "Did not find an occurrence of the pattern" — a `def … : Prop` is not reducible to `rw`.
+   `unfold perronWeightedDirichletFormula at hgap` first.
+5. `residueBlock_eq_sum_one_sub` needs **no** `0 < X`: at `X = 0` both sides collapse to `Σ A n`
+   because `(0 : ℂ)⁻¹ = 0` and `x / 0 = 0`.  Keeping `hX` in that lemma only produced an
+   unused-variable lint warning, so it was dropped; `perronWeightedDirichletVert_eq_sum` genuinely
+   needs `hX` (via `perronWeightedDirichletKernel_eq_sum`, which uses `Nat.cast_pos` for `n ≥ 1` and
+   `0 < X` for the exponent law).
+
+Still missing after this stage — the genuinely analytic half of Appendix B.2, unchanged from §2abw:
+
+- the horizontal segments of the rectangle do **not** go to `0` as `T → ∞` for free; they need the
+  `1/(s(s+1))` decay plus a bound on `|D(σ+it)|` and on `X^{σ+it}` along `Re s ∈ [a, b]`.  No such
+  bound is proved in this repository for the summed kernel.
+- the left vertical segment at `Re s = a < −1` must be shown `o(1)`; for the single-term kernel that
+  is what §2abu/`Vmin_31_perron_axiom` had to assume.  Nothing here discharges it.
+- the truncation `1 − n/X → max(0, 1 − n/X)` still needs a **right-edge** shift `b → +∞`; the pickup
+  proved in §2abw/§2abx is over all `n ≤ N` with the signed factor.  Repeating the §2abw warning:
+  any later stage that equates `Σ_{n≤N} a_n (1 − n/X)` with the paper's `Σ_{n≤X} a_n (1 − n/X)`
+  without doing that shift is an error, and this file says so.
+- `Vmin_31_perron_axiom` is still an axiom; §2abx does not touch it, does not `exact` it, and does not
+  claim to imply it.
+
+Axiom discipline — and a correction to my own earlier bookkeeping.  The retained-unproven count
+reported in the §2abv/§2abw entries as "21 (or 22 with a naive grep)" was produced by a
+prose-contaminated pattern.  The reproducible strict count is
+
+```
+grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l   # → 15
+```
+
+namely **9 `axiom` declarations** (`Vmin_31_perron_axiom` `Chapter19_ZeroResidual.lean:644`,
+`Cmin_o_of_N` `:649`, `Vmin_11_o_of_NL`/`Vmin_21_o_of_NL` at
+`Chapter20b_TypeITargets.lean:264,268` and again at `PerronTypeIReduction.lean:17,18`,
+`vinogradov_korobov_L_bound` `Chapter9a_VKUniform.lean:47`, `pnt_effective` `Literature.lean:206`,
+`siegel_walfisz` `Literature.lean:228`) plus **6 `opaque`** (`constC0`, `constC3`, `g0`, `g0_33`,
+`L3reg`, `zetaZeroMult`).  All 15 are unchanged by §2abx: `git diff 4bccf4c..0d6c95f --stat` touches
+only `Goldbach/PerronContour.lean`, and no statement was deleted, weakened, or re-axiomatised.
+
+Verification for this stage:
+
+- probe `/tmp/Check_abx3.lean`: `lake env lean` EXIT=0, 0 errors, 0 warnings, 0 `sorry`.
+- `lake env lean Goldbach/PerronContour.lean`: EXIT=0, 0 errors, 0 warnings; file is 2562 lines
+  (`§2abw` body 2150–2448, `§2abx` body 2449–2562); insertion was a pure append —
+  `diff` of the first 2448 lines against `/tmp/PC_before_2abx.lean` is empty.
+- full `lake build`: "Build completed successfully (8801 jobs)"; the only diagnostics in the log are
+  pre-existing namespace-duplication warnings in `Chapter12m_FejerGcd.lean` and an
+  `unnecessarySimpa` note.
+- `Check.lean` (untracked, 370 lines): 4 new `#print axioms` lines appended; EXIT=0; 296
+  "depends on axioms" lines, **0 `sorryAx`**; all four new names reduce to
+  `[propext, Classical.choice, Quot.sound]`.  Note the merged §2abx names live in the **root**
+  namespace (the file has no `namespace`), so `Check.lean` must not use the `T26.` probe prefix.
+- `git status --porcelain` after the commit: only the four long-standing untracked files
+  (`Chapter12n_VminMajor.lean.bak`, `Check.lean`, `Goldbach/_frag2.lean`,
+  `Goldbach/_frag_remainder.lean`).
+
+Next:
+
+- **A**: bound the horizontal pieces of `rectBoundary (perronWeightedDirichletKernel X N A) a b T`
+  uniformly in `T` (needs `|D(σ+it)|^{-1}`-free polynomial growth in `t`, i.e. a genuine estimate on
+  the Dirichlet polynomial on the strip), then take `T → ∞` to turn
+  `perronWeightedDirichletVert_shift_across_poles` into the `T = ∞` identity that
+  `perronWeightedDirichletFormula` asks for.
+- **B**: the right-edge `b → +∞` shift for `0 < y < 1` (`perronWeightedKernel`), converting the signed
+  `1 − n/X` into `max(0, 1 − n/X)` — the truncation the paper writes.
+- **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
+  `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
