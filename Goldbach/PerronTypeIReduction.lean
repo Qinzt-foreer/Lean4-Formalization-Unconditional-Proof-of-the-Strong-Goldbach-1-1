@@ -8822,4 +8822,101 @@ theorem Vmin_31_perron_of_errorPaperVert_single (hS : centeredErrorPaperVertSing
       atTop (nhds 0) :=
   Vmin_31_perron_of_errorPaperVert (centeredErrorPaperVert_o_of_single hS)
 
+/-! **§2abe: Appendix B's Perron representation adds no hypothesis of its own.**
+
+§2abc/§2abd reduced the whole contour to one named obligation, `centeredErrorPaperVertSingle_o` (the paper's
+single integral of `(D31 − tildeD31) · Φ` along `Re s = 2 + ε'`).  `Goldbach/Chapter19c_V31Difference.lean`
+already reduced the same target in the **k-domain**: `V31_sub_R1_eq_pole_add_smooth` (`:47`, paper (18.4b)
+bookkeeping) splits `V31 − R1` into a pole layer and a smooth layer, `hpole` (`:839`) discharges the pole layer
+unconditionally, and `Vmin_31_of_smooth` (`:881`) leaves only the `kappa`-weighted smooth-layer sum.
+
+This section connects the two routes.  `centeredPerronErrorPaper_eq_paperPhi_sub_tilde` rewrites the paper
+vertical error as `centeredPerronPhi − centeredPerronTildePaper` at the paper abscissa; the two summands are
+then controlled by existing theorems - `centeredPerronPhi_truncation_endpoint_paper_tendsto`
+(`PerronCenteredTruncation.lean:430`, the Appendix B.3 endpoint/truncation error, which is `o(N / logN N)`
+against `V31 N`) and §2abc's `centeredPerronTildePaper_R1_o` (against `R1 N`).  A triangle inequality gives
+`centeredErrorPaperVert_o_of_smooth`: **the smooth-layer obligation implies the Perron obligation**.  Note that
+`logN N` is *definitionally* `Real.log (N : ℝ)` (`Definitions.lean:25`), so the two denominators match with no
+transport, and `V31 N` is *definitionally* `VminComp (majorArcs N) N 3 1` (`Chapter16_LaplaceMellin.lean:26`),
+so `Vmin_31_perron_of_smooth_route` states the conclusion of `Vmin_31_perron_axiom` verbatim.
+
+What this does **not** do: it does not discharge `smoothLayerSum_o` - `smoothDiffCoeff`
+(`Chapter19c_V31Difference.lean:31`) has no bound anywhere in the repo, which is the strict-remainder
+dictionary of Prop 18.4b and the genuine remaining analytic content (surveyed: no pointwise estimate of
+`D31 − tildeD31` exists on any line).  So the Perron route is proved *redundant*, not *resolved*: one gap
+becomes the k-domain gap, whose axiom set already carries `pnt_effective`.  `Vmin_31_perron_axiom` and the
+other six axioms remain untouched. -/
+/-- Triangle inequality for three summands. -/
+lemma norm_add_three_le (a b c : ℂ) : ‖a + b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ := by
+  have e1 : ‖(a + b) + c‖ ≤ ‖a + b‖ + ‖c‖ := norm_add_le _ _
+  have e2 : ‖a + b‖ ≤ ‖a‖ + ‖b‖ := norm_add_le _ _
+  linarith
+
+/-- **§2abe**: the paper-vertical Perron error is `centeredPerronPhi − centeredPerronTildePaper`. -/
+theorem centeredPerronErrorPaper_eq_paperPhi_sub_tilde (N : ℕ)
+    (hb0 : (2 + perronEps N / 2 : ℝ) ≠ 0) :
+    centeredPerronErrorPaper N
+      = centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))
+          - centeredPerronTildePaper N := by
+  unfold centeredPerronErrorPaper centeredPerronTildePaper
+  rw [← centeredPerronPhi_eq_normalized_vertSeg N hb0 ((N : ℝ) ^ (4 + perronEps N))]
+
+/-- **The paper's remaining analytic obligation**, in the shape Chapter19c already isolates it:
+the `kappa`-weighted smooth-layer sum is `o(N / logN N)`. -/
+noncomputable def smoothLayerSum_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)
+
+/-- **§2abe main**: the smooth layer alone bounds the paper-vertical Perron error.
+The `D31` side is `V31 + o` (`centeredPerronPhi_truncation_endpoint_paper_tendsto`), the
+`tildeD31` side is `R1 + o` (§2abc), and `V31 − R1` is the pole layer (already `o`, `hpole`)
+plus the smooth layer (`Vmin_31_of_smooth`). -/
+theorem centeredErrorPaperVert_o_of_smooth (hS : smoothLayerSum_o) : centeredErrorPaperVert_o := by
+  classical
+  unfold centeredErrorPaperVert_o smoothLayerSum_o at *
+  have hV : Tendsto (fun N : ℕ => ‖V31 N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+    Vmin_31_of_smooth hS
+  have htr : Tendsto (fun N : ℕ =>
+      ‖centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) - V31 N‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+    centeredPerronPhi_truncation_endpoint_paper_tendsto
+  have htild : Tendsto (fun N : ℕ => ‖centeredPerronTildePaper N - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := centeredPerronTildePaper_R1_o
+  have htild' : Tendsto (fun N : ℕ => ‖R1 N - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    convert htild using 1
+    funext N
+    rw [norm_sub_rev]
+  refine squeeze_zero_norm' (f := fun N : ℕ =>
+      ‖centeredPerronErrorPaper N‖ / ((N : ℝ) / logN N)) ?_
+      (by simpa using ((htr.add hV).add htild'))
+  filter_upwards [eventually_perronEps_pos] with N heps
+  have hb0 : (2 + perronEps N / 2 : ℝ) ≠ 0 := by linarith
+  have hd := div_N_logN_nonneg N
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd), ← add_div, ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hd
+  have hsplit : centeredPerronErrorPaper N
+      = (centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) - V31 N)
+        + (V31 N - R1 N) + (R1 N - centeredPerronTildePaper N) := by
+    rw [centeredPerronErrorPaper_eq_paperPhi_sub_tilde N hb0]
+    ring
+  rw [hsplit]
+  exact norm_add_three_le _ _ _
+
+/-- **§2abe, paper-shaped**: the same for the single-integral form of the obligation. -/
+theorem centeredErrorPaperVertSingle_o_of_smooth (hS : smoothLayerSum_o) :
+    centeredErrorPaperVertSingle_o :=
+  centeredErrorPaperVertSingle_o_of (centeredErrorPaperVert_o_of_smooth hS)
+
+/-- **§2abe**: the conclusion of `Vmin_31_perron_axiom` from the smooth layer, spelled with
+`VminComp (majorArcs N) N 3 1` as the axiom states it.  Appendix B's Perron representation is
+*not* an extra hypothesis here - it is discharged by §2abc/§2abd plus the truncation theorem. -/
+theorem Vmin_31_perron_of_smooth_route (hS : smoothLayerSum_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  unfold smoothLayerSum_o at hS
+  simpa [V31] using Vmin_31_of_smooth hS
+
 end Goldbach.TypeIReduction
