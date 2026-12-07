@@ -7539,4 +7539,302 @@ theorem Vmin_31_perron_stmt_of_rhoSqLambda3Sq_and_major (h : rhoSqLambda3Sq_o)
       atTop (nhds 0) :=
   Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_rhoSqLambda3Sq_o h) hmajor
 
+
+/-! **§2aax: the *shifted* (prime-restricted) `ℓ²` gap.**
+
+`norm_convDiag_sq_le` (§2aaw) bounds `‖convDiag N N‖²` by `rhoSq N * lambda3Sq N`, where `lambda3Sq N`
+is the *full* second moment `Σ_{m ≤ N} Λ₃ N m ²`.  But the diagonal only ever evaluates `Λ₃` at the
+shifted arguments `N - p`, `p` prime, so Cauchy–Schwarz on `convDiag_N_eq_shift_sum` only needs the
+restricted moment `lambda3SqShift N = Σ_{p ≤ N-1, p prime} Λ₃ N (N - p)²`
+(`norm_convDiag_sq_le_shift`), and that is a genuinely smaller quantity
+(`lambda3SqShift_le_lambda3Sq`, by `Finset.sum_image` over the injective shift `p ↦ N - p` together with
+the fact that every shifted index lies in `Finset.range (N+1)`).
+
+Numerically (§2aax ledger in `AUDIT_ASSUMPTIONS.md`) the restricted moment sits at `≈ 0.45·N·L` while
+the full moment is `≈ 2.3·N·L·log log N`, so `rhoSqLambda3SqShift_o` is short of the `o(N/L)` target by
+`≈ 1/log log N` instead of by `≈ log log N`: the `log log` factor moves from the denominator to the
+numerator.  It is still *not* a Cauchy–Schwarz consequence - it asks for a genuine `o(1)` saving on the
+shifted prime second moment, which in the paper is exactly the zero-residual content of §17–§20.  What
+§2aax buys is the implication chain
+`rhoSqLambda3Sq_o ⟶ rhoSqLambda3SqShift_o ⟶ convDiag_o ⟶ Vmin_31_perron_stmt`. -/
+
+/-- Restricted (shifted-prime) second moment of `Λ₃`: only the
+values `Λ₃ N (N - p)` that the diagonal actually sees. -/
+noncomputable def lambda3SqShift (N : ℕ) : ℝ :=
+  ∑ n ∈ ((Finset.Icc 1 (N - 1)).filter Nat.Prime), (vaughanLambda3 N (N - n)) ^ 2
+
+/-- Cauchy–Schwarz for `convDiag N N` with the *restricted* second
+moment: `‖convDiag N N‖² ≤ rhoSq N * lambda3SqShift N`. -/
+theorem norm_convDiag_sq_le_shift (N : ℕ) (hN : 1 < N) :
+    ‖convDiag N N‖ ^ 2 ≤ rhoSq N * lambda3SqShift N := by
+  classical
+  set S := (Finset.Icc 1 (N - 1)).filter Nat.Prime with hSd
+  have hshift : ‖convDiag N N‖ ≤
+      ∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n := by
+    rw [convDiag_N_eq_shift_sum]
+    refine le_trans (norm_sum_le _ _) (Finset.sum_le_sum (fun n hn => ?_))
+    have hn' : n ∈ Finset.Icc 1 N := by
+      have h := Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+      exact Finset.mem_Icc.mpr ⟨h.1, by omega⟩
+    rw [norm_mul]
+    have hwa : ‖(weight N n : ℂ)‖ = weight N n := by
+      rw [show ‖(weight N n : ℂ)‖ = |weight N n| by simp,
+        abs_of_nonneg (weight_nonneg_of_mem N n hN hn')]
+    rw [hwa, show ‖(vaughanLambda3 N (N - n) : ℂ)‖ = |vaughanLambda3 N (N - n)| by simp,
+      mul_comm]
+  have h2 : (∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n) ^ 2
+      ≤ (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) * (∑ n ∈ S, (weight N n) ^ 2) :=
+    sq_sum_mul_le S (fun n => |vaughanLambda3 N (N - n)|) (fun n => weight N n)
+  have h3 : (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) = lambda3SqShift N := by
+    unfold lambda3SqShift
+    exact Finset.sum_congr rfl (fun _ _ => sq_abs _)
+  have hsub : S ⊆ (Finset.Icc 1 N).filter Nat.Prime := by
+    intro n hn
+    have h1 := Finset.mem_filter.mp hn
+    have h2' := Finset.mem_Icc.mp h1.1
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h2'.1, by omega⟩, h1.2⟩
+  have h4 : (∑ n ∈ S, (weight N n) ^ 2) ≤ rhoSq N :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => sq_nonneg _)
+  have hsumB : 0 ≤ ∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n :=
+    Finset.sum_nonneg (fun n hn => mul_nonneg (abs_nonneg _)
+      (weight_nonneg_of_mem N n hN (by
+        have h := Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+        exact Finset.mem_Icc.mpr ⟨h.1, by omega⟩)))
+  have hsumS : 0 ≤ lambda3SqShift N :=
+    Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+  calc ‖convDiag N N‖ ^ 2 ≤ (∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n) ^ 2 := by
+        rw [pow_two, pow_two]
+        refine le_trans (mul_le_mul_of_nonneg_right hshift (norm_nonneg _)) ?_
+        exact mul_le_mul_of_nonneg_left hshift hsumB
+    _ ≤ (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) * (∑ n ∈ S, (weight N n) ^ 2) := h2
+    _ = lambda3SqShift N * (∑ n ∈ S, (weight N n) ^ 2) := by rw [h3]
+    _ = (∑ n ∈ S, (weight N n) ^ 2) * lambda3SqShift N := mul_comm _ _
+    _ ≤ rhoSq N * lambda3SqShift N := mul_le_mul_of_nonneg_right h4 hsumS
+
+/-- **Gap (§2aax).** the restricted `ℓ²` bound `√(rhoSq·lambda3SqShift) = o(N/L)`. -/
+noncomputable def rhoSqLambda3SqShift_o : Prop :=
+  Tendsto (fun N : ℕ => Real.sqrt (rhoSq N * lambda3SqShift N) / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- `rhoSqLambda3SqShift_o ⟹ convDiag_o`. -/
+theorem convDiag_o_of_rhoSqLambda3SqShift_o (h : rhoSqLambda3SqShift_o) : convDiag_o := by
+  classical
+  unfold convDiag_o
+  refine squeeze_zero_norm' ?_ h
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hle := Real.sqrt_le_sqrt (norm_convDiag_sq_le_shift N hN)
+  rwa [Real.sqrt_sq (norm_nonneg _)] at hle
+
+/-- The restricted moment is smaller: injectivity of `p ↦ N - p` and
+`N - p ≤ N`. -/
+theorem lambda3SqShift_le_lambda3Sq (N : ℕ) : lambda3SqShift N ≤ lambda3Sq N := by
+  classical
+  set S := (Finset.Icc 1 (N - 1)).filter Nat.Prime with hSd
+  have hlinj : Set.InjOn (fun n : ℕ => N - n) (↑S) := by
+    intro a ha b hb h
+    have h1 := Finset.mem_Icc.mp (Finset.mem_filter.mp ha).1
+    have h2 := Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1
+    have hab : N - a = N - b := by simpa using h
+    omega
+  have hIm : S.image (fun n => N - n) ⊆ Finset.range (N + 1) := by
+    intro m hm
+    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hm
+    rw [Finset.mem_range]
+    have h1 := Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+    omega
+  calc lambda3SqShift N = ∑ n ∈ S, (vaughanLambda3 N (N - n)) ^ 2 := rfl
+    _ = ∑ m ∈ S.image (fun n => N - n), (vaughanLambda3 N m) ^ 2 :=
+        (Finset.sum_image (f := fun m : ℕ => (vaughanLambda3 N m) ^ 2)
+          (g := fun n : ℕ => N - n) hlinj).symm
+    _ ≤ ∑ m ∈ Finset.range (N + 1), (vaughanLambda3 N m) ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg hIm (fun _ _ _ => sq_nonneg _)
+    _ = lambda3Sq N := rfl
+
+/-- `rhoSqLambda3Sq_o ⟹ rhoSqLambda3SqShift_o` (§2aax is a strict weakening). -/
+theorem rhoSqLambda3SqShift_o_of_rhoSqLambda3Sq_o (h : rhoSqLambda3Sq_o) :
+    rhoSqLambda3SqShift_o := by
+  classical
+  have hrho : ∀ (N : ℕ), 0 ≤ rhoSq N := fun N => Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1] with N hN
+    exact div_nonneg (Real.sqrt_nonneg _) (div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))))
+  · filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_le_div_of_nonneg_right
+      (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (lambda3SqShift_le_lambda3Sq N)
+        (hrho N))) (div_nonneg (Nat.cast_nonneg N)
+        (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))))
+
+/-- **§2aax chain.** -/
+theorem Vmin_31_perron_stmt_of_rhoSqLambda3SqShift_and_major (h : rhoSqLambda3SqShift_o)
+    (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_rhoSqLambda3SqShift_o h) hmajor
+
+/-! **§2aay: the exponential comparison `P · L^{O(1)} = o(N / L)` and the coefficient-shape gap.**
+
+`Goldbach.txt:1949` closes a major-arc remainder with a one-line comparison of exponents,
+`2^{-δ} P L^{O(1)} (log T)^{O(1)} = e^{L^{1/4}} L^{O(1)} = o(N/L)`.  Since this repository defines
+`arcCutoff N = exp ((log N)^{1/4})` (`Definitions.lean:223`), the paper's `P` is `arcCutoff`, and the
+claim to formalize is that `arcCutoff N * (logN N)^k = o(N / logN N)` for *every* fixed `k`.
+`subexp_log_pow_div_N_logN_tendsto` is that machine, built from scratch:
+`real_log_le_two_sqrt` (`log x ≤ 2√x`, the `ℝ`-form of `Chapter9e_TchiFullBound.lean:27`) gives
+`(k+1) log L ≤ L/2` once `√L ≥ 4(k+1)`, while `L^{1/4} ≤ √L ≤ L/4` collapses
+`e^{L^{1/4}} · e^{L/2} / e^{L} ≤ e^{-L/4}`, and `tendsto_exp_neg_logN_div` finishes.
+
+`diagCoeff_PL_o` then names the *third* sufficient shape for `convDiag_o`: instead of an `ℓ¹` gap
+(`diagConvL1_o`, §2rr) or an `ℓ²` gap (§2aaw/§2aax), the individual diagonal coefficients obey the
+paper's own shape `|c_M^{(3,1)}| ≪ P · L^{O(1)}` (`Goldbach.txt:3677`).  That is the hypothesis the
+paper actually writes down at that line, so §2aay is the formal home for the estimate
+`|c_n^{(3,1)}| ≤ Σ_{p+m=n} ρ_p |Λ₃(m)| ≪ N log² N` (`Goldbach.txt:3675`) has to be pushed to.  The
+chain is `diagCoeff_PL_o ⟶ convDiag_o ⟶ Vmin_31_perron_stmt`, again with no contour move, no Perron
+representation and no truncation gap among the hypotheses. -/
+
+/-- `log x ≤ 2√x` for `x ≥ 1` (the `ℝ`-form of `Chapter9e:27`). -/
+lemma real_log_le_two_sqrt (x : ℝ) (hx : 1 ≤ x) : Real.log x ≤ 2 * Real.sqrt x := by
+  have h0 : (0 : ℝ) < x := by linarith
+  have hs : (0 : ℝ) < Real.sqrt x := Real.sqrt_pos.mpr h0
+  have h1 : Real.log (Real.sqrt x) = Real.log x / 2 := Real.log_sqrt (le_of_lt h0)
+  have h2 : Real.log (Real.sqrt x) ≤ Real.sqrt x - 1 := Real.log_le_sub_one_of_pos hs
+  linarith
+
+/-- `logN` dominates every fixed real number eventually. -/
+lemma eventually_logN_ge (A : ℝ) : ∀ᶠ N : ℕ in atTop, (A : ℝ) ≤ logN N := by
+  refine eventually_atTop.mpr ⟨⌈Real.exp A⌉₊ + 1, fun N hN => ?_⟩
+  have h1 : (⌈(Real.exp A : ℝ)⌉₊ : ℝ) < (N : ℝ) := by
+    refine mod_cast ?_
+    omega
+  have h2 : (Real.exp A : ℝ) ≤ ⌈(Real.exp A : ℝ)⌉₊ := Nat.le_ceil _
+  have hc0 : (0 : ℝ) ≤ (⌈(Real.exp A : ℝ)⌉₊ : ℝ) := Nat.cast_nonneg _
+  have hNpos : (0 : ℝ) < (N : ℝ) := by linarith
+  show (A : ℝ) ≤ Real.log (N : ℝ)
+  rw [← Real.log_exp A, Real.log_le_log_iff (Real.exp_pos A) hNpos]
+  linarith
+
+/-- `exp(-(logN N)/c) → 0` for every `c > 0`. -/
+theorem tendsto_exp_neg_logN_div (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun N : ℕ => Real.exp (-(logN N) / c)) atTop (nhds 0) := by
+  have h1 : Tendsto (fun N : ℕ => (logN N : ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have h2 : Tendsto (fun N : ℕ => logN N / c) atTop atTop := by
+    simpa [div_eq_mul_inv] using h1.atTop_mul_const (inv_pos.mpr hc)
+  refine Real.tendsto_exp_atBot.comp ?_
+  show Tendsto (fun N : ℕ => -(logN N) / c) atTop atBot
+  have h3 : (fun N : ℕ => -(logN N) / c) = (fun N : ℕ => -(logN N / c)) :=
+    funext (fun _ => neg_div _ _)
+  rw [h3]
+  exact Filter.tendsto_neg_atTop_atBot.comp h2
+
+/-- **The exponential comparison** (`Goldbach.txt:1949`): for every fixed `k`,
+`arcCutoff N * (logN N)^k = o(N / logN N)`. -/
+theorem subexp_log_pow_div_N_logN_tendsto (k : ℕ) :
+    Tendsto (fun N : ℕ => arcCutoff N * (logN N) ^ k / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have hB : Tendsto (fun N : ℕ => Real.exp (-(logN N) / 4)) atTop (nhds 0) :=
+    tendsto_exp_neg_logN_div 4 (by norm_num)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hB ?_ ?_
+  · filter_upwards [eventually_logN_ge 1] with N hN
+    have hL : (0 : ℝ) ≤ logN N := by linarith
+    refine div_nonneg
+      (mul_nonneg (by unfold arcCutoff; exact (Real.exp_pos _).le) (pow_nonneg hL k))
+      (div_nonneg (Nat.cast_nonneg N) hL)
+  · filter_upwards [eventually_logN_ge 16, eventually_logN_ge (16 * ((k : ℝ) + 1) ^ 2)]
+      with N hL hkb
+    have hL1 : (1 : ℝ) ≤ logN N := by linarith
+    have hL0 : (0 : ℝ) < logN N := by linarith
+    have hlog : logN N = Real.log (N : ℝ) := by simp [logN]
+    have hN0 : (1 : ℕ) ≤ N := by
+      rcases Nat.eq_zero_or_pos N with hz | hpos
+      · rw [hz] at hL
+        simp [logN] at hL
+        linarith
+      · omega
+    have hx : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : 0 < N)
+    have hexpN : Real.exp (logN N) = (N : ℝ) := by
+      rw [hlog, Real.exp_log hx]
+    have hc : arcCutoff N = Real.exp ((logN N) ^ (1 / 4 : ℝ)) := by
+      unfold arcCutoff
+      rw [← hlog]
+    have hsqL : Real.sqrt (logN N) ≤ logN N / 4 :=
+      (Real.sqrt_le_iff).mpr ⟨by linarith, by nlinarith⟩
+    have hq4 : (logN N) ^ (1 / 4 : ℝ) ≤ Real.sqrt (logN N) := by
+      rw [Real.sqrt_eq_rpow]
+      exact Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num : (1 / 4 : ℝ) ≤ (1 / 2 : ℝ))
+    have h4 : (4 : ℝ) * ((k : ℝ) + 1) ≤ Real.sqrt (logN N) := by
+      have hx0 : (0 : ℝ) ≤ (4 : ℝ) * ((k : ℝ) + 1) := by nlinarith
+      have hsq : Real.sqrt (((4 : ℝ) * ((k : ℝ) + 1)) ^ 2) = (4 : ℝ) * ((k : ℝ) + 1) :=
+        Real.sqrt_sq hx0
+      rw [← hsq]
+      exact Real.sqrt_le_sqrt (by nlinarith)
+    have hsq2 : Real.sqrt (logN N) * Real.sqrt (logN N) = logN N :=
+      Real.mul_self_sqrt (by linarith)
+    have hpow : (logN N : ℝ) ^ (k + 1) ≤ Real.exp (logN N / 2) := by
+      have hp0 : (0 : ℝ) < (logN N) ^ (k + 1) := pow_pos hL0 (k + 1)
+      rw [← Real.exp_log hp0]
+      refine Real.exp_le_exp.mpr ?_
+      rw [Real.log_pow]
+      have hco : (((k + 1 : ℕ) : ℝ)) = (k : ℝ) + 1 := by push_cast; ring
+      rw [hco]
+      have hlg : Real.log (logN N) ≤ 2 * Real.sqrt (logN N) := real_log_le_two_sqrt _ hL1
+      nlinarith [hlg, h4, hsq2, show (0 : ℝ) ≤ (k : ℝ) + 1 by nlinarith]
+    have hsum : Real.exp (Real.sqrt (logN N)) * Real.exp (logN N / 2) / Real.exp (logN N)
+        = Real.exp (Real.sqrt (logN N) + logN N / 2 - logN N) := by
+      rw [← Real.exp_add, ← Real.exp_sub]
+    calc arcCutoff N * (logN N) ^ k / ((N : ℝ) / logN N)
+        = Real.exp ((logN N) ^ (1 / 4 : ℝ)) * (logN N) ^ (k + 1) / Real.exp (logN N) := by
+          rw [hc, div_div_eq_mul_div, hexpN.symm,
+            mul_assoc (Real.exp (logN N ^ (1 / 4 : ℝ))) _ _, ← pow_succ]
+      _ ≤ Real.exp (Real.sqrt (logN N)) * Real.exp (logN N / 2) / Real.exp (logN N) := by
+          refine div_le_div_of_nonneg_right ?_ (Real.exp_pos _).le
+          refine le_trans
+            (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hq4) (pow_nonneg hL0.le (k + 1)))
+            (mul_le_mul_of_nonneg_left hpow (le_of_lt (Real.exp_pos _)))
+      _ = Real.exp (Real.sqrt (logN N) + logN N / 2 - logN N) := hsum
+      _ ≤ Real.exp (-(logN N) / 4) := by
+          refine Real.exp_le_exp.mpr ?_
+          rw [neg_div]
+          linarith [hsqL]
+
+/-- **Gap (§2aay).** the diagonal coefficient is bounded by a subexponential
+factor times a power of `logN` (`≪ P·L^{O(1)}`, `Goldbach.txt:3677`). -/
+noncomputable def diagCoeff_PL_o : Prop :=
+  ∃ (k : ℕ) (C : ℝ),
+    ∀ᶠ N : ℕ in atTop, ‖convDiag N N‖ ≤ C * (arcCutoff N * (logN N) ^ k)
+
+/-- `diagCoeff_PL_o ⟹ convDiag_o` via §2aay's exponential comparison. -/
+theorem convDiag_o_of_diagCoeff_PL_o (h : diagCoeff_PL_o) : convDiag_o := by
+  classical
+  obtain ⟨k, C, hC⟩ := h
+  have hl : Tendsto (fun N : ℕ =>
+      |C| * arcCutoff N * (logN N) ^ k / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    convert (subexp_log_pow_div_N_logN_tendsto k).const_mul |C| using 1
+    · funext N
+      ring
+    · rw [mul_zero]
+  unfold convDiag_o
+  refine squeeze_zero_norm' ?_ hl
+  filter_upwards [eventually_logN_ge 1, hC] with N hN hle
+  have hL : (0 : ℝ) ≤ logN N := by linarith
+  have hX : (0 : ℝ) ≤ arcCutoff N * (logN N) ^ k :=
+    mul_nonneg (by unfold arcCutoff; exact (Real.exp_pos _).le) (pow_nonneg hL k)
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := div_nonneg (Nat.cast_nonneg N) hL
+  have hC0 : ‖convDiag N N‖ ≤ |C| * arcCutoff N * (logN N) ^ k := by
+    rw [mul_assoc]
+    exact le_trans hle (mul_le_mul_of_nonneg_right (le_abs_self C) hX)
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  exact div_le_div_of_nonneg_right hC0 hden
+
+/-- **§2aay chain.** -/
+theorem Vmin_31_perron_stmt_of_diagCoeff_PL_and_major (h : diagCoeff_PL_o)
+    (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_diagCoeff_PL_o h) hmajor
+
 end Goldbach.TypeIReduction
