@@ -3753,3 +3753,136 @@ N^c P L² / T  ≪  N^{ε'−ε} P L²  =  N e^{L^{1/4} − (1/2) L^{1/4} log L}
 `centeredPerronPhi_R1_o`（`PerronTypeIReduction.lean:1914`）拆成
 "左侧竖线 + 两条水平段 + `tildeD31 − D31` 修正 + 留数多余项"四项，
 再逐项判定哪些已是定理、哪些需要命名成 Prop。
+
+---
+
+## §2aba（`Goldbach/PerronTypeIReduction.lean:8141–8292`，commit `6825671`）：
+## 中心核的围道移动引理，与 `centeredPerronPhi_R1_o` 沿论文矩形的二分
+
+### 本节新增的声明
+
+| 行号 | 声明 | 类型 |
+| --- | --- | --- |
+| 8172 | `set_option maxHeartbeats 800000` | 选项（仅作用于文件尾部本节） |
+| 8178 | `centeredD31Phi_vertSeg_shift` | 定理，**零 side condition** |
+| 8187 | `centeredPerronPhi_sub_eq_horiz` | 定理，仅需 `a ≠ 0`、`b ≠ 0` |
+| 8199 | `perronEps_eq_logN` | 引理 |
+| 8205 | `one_lt_logN_of_three_le` | 引理 |
+| 8212 | `perronEps_pos_of_logN_gt_one` | 引理 |
+| 8220 | `centeredPerronAlt_sub_c3_eq_horiz` | 定理，仅需 `3 ≤ N` |
+| 8237 | `centeredPerronPhi_c3_R1_o` | **命名缺口 A**（Prop） |
+| 8244 | `centeredPaperHoriz_o` | **命名缺口 B**（Prop） |
+| 8256 | `centeredPerronPhi_R1_o_of_c3_and_horiz` | 归约定理 |
+| 8287 | `Vmin_31_perron_of_paper_shift` | 归约定理 ⟹ 公理语句 |
+
+> **与上一节末尾预告的拆法的差别（如实记录）**：§2aaza 预告的是四分项
+> "`tildeD31 − D31` 修正 + 竖线 + 水平段 + 留数多余项"（走
+> `centeredTildeD31_perron_error_identity`）。实际构造时选了更短的一步：
+> 中心核 `s ↦ D31 N s * centeredResiduePhiExt N s` 本身就是整函数，
+> 所以先做**不含 `tilde` 修正**的纯移动 `3 → 2+ε'`，把 `D31` 与 `tildeD31` 的差异推到 §2abb。
+> 两种拆法都成立；本节只记录实际实现的那一条，并明确它产生的缺口 B
+> （`D31`、`3 → 2+ε'`）**不等于**仓库已有水平段定理覆盖的对象
+> （`tildeD31`、`0 → 2+ε'`）——见下文"关于缺口 B 的如实说明"。
+
+### 为什么这是"缺失的围道移动引理"
+
+§2aa 之后，`Vmin_31_perron_axiom` 的 Perron 侧只剩一条解析义务
+`centeredPerronPhi_R1_o`（`:1914`）：
+
+```
+centeredPerronAlt N = R1 N + o(N / logN N),
+centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (N^{4 + perronEps N})
+```
+
+而本文件此前**完全没有**关于 `centeredPerronPhi` 随实轴点移动的陈述：
+`PerronCenteredContour.lean:1858 centeredTildeD31_perron_error_identity` 移动的是差
+`tildeD31 − D31`，其在 `:1945` 的实例用的是 `b = 3` 而不是论文实轴 `2 + ε'`。
+
+`centeredD31Phi_vertSeg_shift` 补上这块，且是最干净的形状：因为
+`centeredResiduePhiExt` 是**已去留数**的核，被积函数
+`s ↦ D31 N s * centeredResiduePhiExt N s` 是整函数
+（`rectBoundary_D31_centeredPhi_eq_zero`），所以配合一般化的
+`vertSeg_shift`（`PerronD31.lean:3282`）得到的移动恒等式**没有任何 side condition**——
+不限制高度、不限制实轴点，也不需要零点分布/无零点区域假设。
+`centeredPerronPhi_sub_eq_horiz` 除以 `2πi`，说出实质结论：
+**中心 Perron 积分与实轴点无关，只差矩形上下两条水平段**；
+`centeredPerronAlt_sub_c3_eq_horiz` 在仓库自己的 `c = 3` 与论文的 `c = 2 + ε'`
+（`paperAbscissa_eq_repo` 已证明这就是论文的 `c = 2 + ε'`）之间完成实例化。
+
+由此 §2aa 的缺口被严格二分为两条具名义务：
+
+* **缺口 A** `centeredPerronPhi_c3_R1_o`：
+  `centeredPerronPhi N 3 (N^{4+ε}) = R1 N + o(N / logN N)`——**留在仓库 `c = 3` 线上**的留数侧缺口；
+* **缺口 B** `centeredPaperHoriz_o`：论文矩形
+  `3 → 2 + perronEps N / 2`、高度 `±N^{4+perronEps N}` 的上下水平段之和是 `o(N / logN N)`。
+
+`centeredPerronPhi_R1_o_of_c3_and_horiz` 是三角不等式的装配（`squeeze_zero_norm'` +
+`norm_add_le`），再复合 §2aa 的 `Vmin_31_of_centeredPerronPhi_R1`（其第二个输入
+`convD31_sub_major_eq_centeredAlt_o` 已是**无条件定理**，来自
+`PerronCenteredTruncation.lean:430`）得到
+`Vmin_31_perron_of_paper_shift`：**两条论文路线上的复分析义务 ⟹ `Vmin_31_perron_axiom` 的语句**。
+
+### 与 §2aaw–§2aay 路线的重要差别（实测）
+
+`Vmin_31_perron_of_paper_shift` 的 `#print axioms` 是
+`[propext, Classical.choice, Quot.sound]`——**连 `pnt_effective` 都不用**。
+对比 §2aax/§2aay 的两条路线
+（`Vmin_31_perron_stmt_of_rhoSqLambda3SqShift_and_major`、
+`Vmin_31_perron_stmt_of_diagCoeff_PL_and_major`）都带 `[pnt_effective, …]`，
+因为它们的卷积侧识别要走 `convDiag` 的素数定理链。本节这条走的是
+§2z/§2aa 的中心 Perron 链，其截断误差端是无条件定理。
+也就是说：**沿论文 Appendix B 的中心 Perron 路线，公理的替代命题比 `convDiag` 路线更弱、更"纯复分析"。**
+
+### 外部复验（未跟踪 `Check.lean` 现 32 条，全绿）
+
+```
+'…centeredD31Phi_vertSeg_shift'          depends on axioms: [propext, Classical.choice, Quot.sound]
+'…centeredPerronPhi_sub_eq_horiz'        depends on axioms: [propext, Classical.choice, Quot.sound]
+'…perronEps_eq_logN'                     depends on axioms: [propext, Classical.choice, Quot.sound]
+'…one_lt_logN_of_three_le'               depends on axioms: [propext, Classical.choice, Quot.sound]
+'…perronEps_pos_of_logN_gt_one'          depends on axioms: [propext, Classical.choice, Quot.sound]
+'…centeredPerronAlt_sub_c3_eq_horiz'     depends on axioms: [propext, Classical.choice, Quot.sound]
+'…centeredPerronPhi_R1_o_of_c3_and_horiz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'…Vmin_31_perron_of_paper_shift'         depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+### 关于缺口 B 的**如实**说明（不要误读）
+
+`PerronCenteredHorizontal.lean` 里确实已经有无条件定理
+`centeredHorizontal_general_positive_tendsto_div_NL`（:1709）与
+`centeredHorizontal_general_negative_tendsto_div_NL`（:1727），
+即 `‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (±N^{4+ε}) 0 (2+ε')‖ / (N/logN N) → 0`。
+但它们**不覆盖**本节的缺口 B：被积函数是 `tildeD31`（不是 `D31`），实轴区间是 `0 → 2+ε'`
+（不是 `3 → 2+ε'`）。本节没有声称缺口 B 已由这两条定理推出；缺口 B 仍是 Prop。
+这个差别正是 §2abb 的入口：把 `D31`/`3 → 2+ε'` 的水平段用
+`centeredTildeD31_perron_error_identity`（对 `a b T` 一般）拆成
+`tildeD31`/`0 → 2+ε'` 的水平段（已被 :1709/:1727 控制）
+＋ `D31 − tildeD31` 修正 ＋ 留数项，再判定后两项是否已是定理
+（候选：`centeredRhoResidue_o_of_NL`、`centeredNonR1_residue_o_of_NL`、
+`centeredR1_sub_R1_o_of_NL`）。
+
+### Lean 陷阱备忘（本节新增）
+
+1. **多行 `rw [show X = Y from by tac]` 在 `PerronTypeIReduction.lean` 里解析失败**
+   （`unexpected token ']]'; expected ']'`），同一文本在探针文件里通过。
+   本节把这一处改成先
+   `have hc3 : centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (↑N^(4+perronEps N)) := by simp only [centeredPerronAlt]`
+   再 `rw [hc3]`，构建即通过。这与 §2aaz 合并时遇到的现象同类，
+   **根因仍未隔离**（本节同时确认 `rw [show (1:ℝ)+… by norm_num]` 这种**单行**形式在同一文件里是正常的）。
+2. `unfold centeredPerronAlt`（嵌套 sum/integral 定义）会触发
+   `(deterministic) timeout at whnf … (200000 heartbeats)`；
+   用 `simp only [centeredPerronAlt]` 代替，并加 `set_option maxHeartbeats 800000`。
+3. 带隐式 `{a b T}` 的引理不能用尾随实参传 `T`，必须具名
+   `(a := …) (b := …) (T := …)`。
+4. `hB.add hA` 得到 `nhds (0 + 0)`，用 `by simpa using hB.add hA` 收尾。
+
+### 验证状态（本轮结束时）
+
+`lake build` → `Build completed successfully (8801 jobs)`；
+`PerronTypeIReduction.lean` 共 8293 行，§2aba 区间（8141–8292）零 error 零 warning；
+`Goldbach/*.lean` 中 `sorry` 仍只有 1 次命中（`Chapter19_ZeroResidual.lean:577` 文档字符串里的文件名）；
+`Vmin_31_perron_axiom`（:644）、`Cmin_o_of_N`（:649）、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`
+（`Chapter20b_TypeITargets.lean:264,268` 与 `PerronTypeIReduction.lean:16,17`）、
+`pnt_effective`（:206）、`siegel_walfisz`（:228）、`vinogradov_korobov_L_bound`（:47）全部原样在位；
+`git status --porcelain` 仍只有约定的 4 个未跟踪文件；提交链
+`… → 3004410 → 6825671`，未 push、未建 PR。
