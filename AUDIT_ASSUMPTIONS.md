@@ -5863,3 +5863,98 @@ B. **回到 `Vmin_31_perron_axiom` 本体**：§2abq 说明论文的段表示在
    继续堆引理而不处理 `constC0` 的 `opaque` 状态，收益递减。若要继续推进围道移动，
    需要先确认：`constC0` 在论文里究竟是不是 0（`Goldbach.txt` 的 `C_0` 定义），
    以及是否允许把 `prop184b_smoothLayer_paper` 改写成带 `ε` 截断（避开 `t = 1`）的形式。
+
+## §2abr — `constC0` 判别式补充 ⟸ 方向（§2abq 计划中的路线 A，已完成）
+
+文件：`Goldbach/PerronProductDecomposition.lean`（971 → **1099 行**），节头在 **973**，
+新增 import `Mathlib.MeasureTheory.Measure.Lebesgue.Basic`（第 6 行，为 `Real.volume_singleton`）。
+
+### 交付（全部无条件，无新公理、无新假设、无 `sorry`）
+
+| 行号 | 声明 | 作用 |
+|---|---|---|
+| 1004 | `complexLog_inv_ne_zero` | `0 < t → t ≠ 1 → Complex.log (1/(t:ℂ)) ≠ 0`；分支值 `π i` 不出现（`1/t` 是正实数），故零点只有 `t = 1` |
+| 1017 | `modelProd_cancel` | **相消恒等式**：`(constC0 : ℂ) = 0` 且 `0 < t`、`t ≠ 1` 时 `(1/(t·log(1/t)))·L3mean N t = -(M1U (paramP N))/(t·t)` |
+| 1027 | `intervalIntegrable_segmentCanc` | 相消后的 `t ↦ c/t²` 在整个段 `[[1/N,1]]` 上连续 ⟹ 区间可积（`hN : 1 ≤ N` 即可，不需要 `N ≥ 2`） |
+| 1039 | `intervalIntegrable_segmentModelProd_of_constC0` | **主结果（⟸）**：`constC0 = 0 ⟹` 模型乘积区间可积 |
+| 1090 | `intervalIntegrable_segmentModelProd_iff` | **完整判别式**：`N ≥ 2` 时 `IntervalIntegrable (模型乘积) volume (1/N) 1 ↔ (constC0 : ℂ) = 0` |
+
+### 为什么必须走 a.e. 路线（而不是 `IntervalIntegrable.congr`）
+
+`modelProd_cancel` 只在 `t ≠ 1` 成立；在 `t = 1` 处两侧取值不同
+（左边原乘积 `= (1/(1·log 1))·L3mean N 1` 中 `log 1 = 0`，`0⁻¹ = 0` 使左式为 `0`；
+右边相消式给 `-(M1U (paramP N))`）。所以逐点 `congr` 在 `uIoc` 上直接失败——这正是
+§2abq 审计里预告的"唯一障碍是 `t = 1` 这一个点"。绕法：
+
+1. `intervalIntegrable_iff_integrableOn_Ioc_of_le` 把区间可积换成
+   `Integrable … (volume.restrict (Ioc (1/N) 1))`（`rw` 不展开 `IntegrableOn`，故用 `show`）；
+2. `Measure.restrict_mono_set` 限制到 `s := Ioc (1/N) 1 \ {1}`；
+3. `ae_restrict_iff' (hsMeas : MeasurableSet s)` + `ae_of_all volume`：在 `s` 上**处处**有相消恒等式，
+   于是得到 `∀ᵐ ∂volume.restrict s` 的函数等式；
+4. `Integrable.congr` 把可积性搬到模型乘积；
+5. `Measure.restrict_congr_set (sdiff_null_ae_eq_self Real.volume_singleton)`：因为
+   `volume {1} = 0`，`volume.restrict (Ioc (1/N) 1) = volume.restrict s`，把端点放回。
+
+### 对 §2abq 六步计划的交代
+
+§2abq 的 1–4 步已完成、第 5 步当时只有 ⟹。**本节把第 5 步补成完整 iff（第 1090 行）**，
+第 6 步（`constC0` 本身的取值）依旧未做：`constC0` 仍是 `Chapter18_PoleCancellation.lean:56`
+的 `opaque`，本节把"论文 `hM` 正则性假设"完全等价改写成了"`constC0 = 0`"这一代数问题，
+但没有、也不能在本节内判定它。
+
+### 快照坑（复用，避免重复试错）
+
+- 本快照**没有** `Set.diff_mem_iff`/`Set.mem_diff`；集合差的成员刻画叫
+  `Set.mem_sdiff (x : α) : x ∈ s \ t ↔ x ∈ s ∧ x ∉ t`（`x` 是显式参数）。
+- `MeasurableSet.Ioc` 不存在，叫 `measurableSet_Ioc [ClosedIicTopology α]`（root）。
+  `measurableSet_singleton` 是 `∀ x, MeasurableSet {x}`，位置参数会 elaborate 成 `∀` 形态，
+  必须写 `(measurableSet_singleton (1 : ℝ))`。
+- `volume_singleton` 在 `namespace Real` 里（`Mathlib/MeasureTheory/Measure/Lebesgue/Basic.lean:123`），
+  且**不是** `PerronProductDecomposition.lean` 的传递 import ⟹ 必须显式 import 该文件并写
+  `Real.volume_singleton`；它的 `{a : ℝ}` 是隐式，`Real.volume_singleton (1 : ℝ)` 反而报
+  "Function expected"。
+- `ae_of_all μ` 只能证"全域处处成立"的 a.e. 命题（`∀ x, p x`），拿不到集合成员假设；
+  带限制集时先 `rw [MeasureTheory.ae_restrict_iff' hsMeas]` 再 `ae_of_all volume fun t ht => …`。
+- `IntegrableOn` / `IntervalIntegrable` 都是 plain `def`：`exact`/`show` 会做 delta 展开，
+  但 `rw` **不会** ⟹ `rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le hle]` 在
+  `Integrable f (μ.restrict s)` 目标上失败，得先 `show IntegrableOn …`。
+- `intervalIntegrable_iff_integrableOn_Ioc_of_le` 方向：`.mp : IntervalIntegrable → IntegrableOn`
+  （本节从这里出发，`.mpr` 是反方向；§2abq 里 `rw` 用法不同，别照抄）。
+- `rw` 匹配不做 beta 归约 ⟹ 目标是 `(fun x => …) t = (fun x => …) t` 时先
+  `show c / ((t : ℂ) * (t : ℂ)) = …`，再 `rw [hc]; exact (modelProd_cancel …).symm`。
+
+### 合并事故（如实记录）
+
+第一次用 python 插入时按"末行是第 971 行的 `end`"计算下标，误把 §2abq 证明的收尾行
+`exact not_intervalIntegrable_of_sub_inv_isBigO_punctured …` 挤到了新块之后（该文件实际有 971 个
+换行、`end` 在 971 而收尾 `exact` 在 970）；随后又用 `l.strip()=='/-!'` 定位插入点，命中了文件中
+**最早**的 `/-!`（第 203 行，属于另一个定理），把文件搞坏。两步都用
+`/tmp/PPD_before_2abr.lean` 备份回滚，第三次改成"断言 `lines[969]` 是那句 `exact`、
+`lines[970] == "end"`，在 970 处插入"并 `diff` 校验 §2abq 区域逐字未变。**教训：
+向大文件插入前必须 `assert` 锚点行内容，且不能假设 `wc -l` 与 split 索引一致。**
+
+### 验证
+
+- 探针 `/tmp/Check_abr1.lean`：`lake env lean` EXIT=0，0 error、0 Lean warning（只有 8 条
+  lake 的 "repository has local changes"）、0 `sorry`。
+- 5 个新名在 `Goldbach/` + `Check.lean` 冲突扫描全部 0 命中。
+- 合并后单文件 `lake env lean Goldbach/PerronProductDecomposition.lean` EXIT=0、0 error。
+- 全量 `lake build`：**Build completed successfully (8801 jobs)**，`grep -c "error:"` = 0。
+- `Check.lean` 追加 5 条 `#print axioms`，输出全部 `[propext, Classical.choice, Quot.sound]`。
+- 仓库 `sorry` 字样只出现在 4 处注释文本中（`grep -rn "sorry" Goldbach/*.lean` = 4，均为散文），
+  无 `sorryAx`；`^axiom `/`^opaque ` 计数仍为 **21**，分布未变
+  （Chapter18 5、Chapter19 2、Chapter20b 2、Chapter20 1、Chapter9a 1、Literature 2、
+  PerronTypeIReduction 8）；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 原样保留。
+- 代码提交 `35b41bb`（imzhou，未 push，未建 PR；4 个未跟踪文件保持未跟踪）。
+
+### 现在的状态与下一步
+
+`hM`（论文 §21 的正则性假设）在本快照里已被完全翻译成一个代数等式：
+**`N ≥ 2` 时模型乘积可积 ⟺ `constC0 = 0`**。因此剩下的只有两条路，都需要用户拍板：
+
+A. **处理 `constC0` 本身**：查 `Goldbach.txt` 里 `C_0` 的定义，看它是否被定义为某个抵消后的
+   常数（若是，可以把它从 `opaque` 改成 `def` 并证 `= 0`，从而真正解开 §2abq/§2abr 的障碍）；
+   若论文只保证 `constC0 = O(L^{-A})` 之类的量级，则 `prop184b_smoothLayer_paper` 必须改写成
+   带截断（避开 `t = 1`）的形式。
+B. **回到 `Vmin_31_perron_axiom` 本体的围道移动**：与 `constC0` 无关的那部分（截断 Perron 公式 +
+   留数定理 + `t` 域五类逆换字典的第三/四/五行）仍可独立构造。
