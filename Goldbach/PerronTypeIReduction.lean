@@ -12031,4 +12031,238 @@ theorem eventually_paperHorizSplitIntegrable : ∀ᶠ N : ℕ in atTop,
 theorem centeredPaperHoriz_o_of_model_and_diff_o (hm : perronModelPaperHoriz_o)
     (hd : perronDiffPaperHoriz_o) : centeredPaperHoriz_o :=
   centeredPaperHoriz_o_of_model_and_diffSeg eventually_paperHorizSplitIntegrable hm hd
+
+/-! **§2gg6: the model half of gap B is unconditional.**
+
+§2gg5 left gap B (`centeredPaperHoriz_o`) with exactly two named asymptotics and no other
+hypothesis.  The first one, `perronModelPaperHoriz_o`, is discharged here.  The paper's own estimate
+for the model product `tildeD31 · Φ` along a horizontal line (the derivation of Theorem 18.5 in
+Appendix B.1, reproduced in
+`PerronCenteredHorizontal.centeredHorizontal_bound_of_height_general`) gives
+`‖horizSeg (tildeD31 · Φ) h 0 b‖ ≤ 12288 · C · paramP N · N ^ (b - 1) · (logN N) ^ 2 / |h|` uniformly
+for `2 ≤ b ≤ 3`; the short side `3 ↔ 2 + perronEps N / 2` of the paper rectangle is the difference of
+the two initial segments `0 ↔ 3` and `0 ↔ 2 + perronEps N / 2`, so one bound covers both.  Since
+`paperHorizHeight N = N ^ (4 + perronEps N)` absorbs `N ^ (2 : ℝ)` while
+`paramP N · (logN N) ^ 4 / N → 0` (`tendsto_paramP_log4_div_N`), both model sides — and hence their
+difference — are `o (N / logN N)`.  What remains of gap B is `perronDiffPaperHoriz_o` alone. -/
+
+/-- **§2gg6: the one sequence that bounds both model sides.**  Twice the height-`b` bound
+`centeredHorizontal_bound_of_height_general` (with `b = 3`, which also covers the short side
+`2 + perronEps N / 2 ≤ 3`), evaluated at `|h| = paperHorizHeight N`. -/
+noncomputable def paperHorizModelEstimate (N : ℕ) : ℝ :=
+  2 * (12288 * centeredHorizontalAsymConst) * paramP N * (N : ℝ) ^ (2 : ℝ) * logN N ^ 2 /
+    paperHorizHeight N
+
+lemma paperHorizModelEstimate_nonneg (N : ℕ) : 0 ≤ paperHorizModelEstimate N := by
+  have ht : 0 ≤ paperHorizHeight N := by
+    show 0 ≤ (N : ℝ) ^ (4 + perronEps N)
+    exact Real.rpow_nonneg (by positivity) _
+  unfold paperHorizModelEstimate
+  refine div_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg ?_ ?_) (paramP_pos N).le) ?_)
+    (pow_two_nonneg _)) ht
+  · norm_num
+  · exact mul_nonneg (by norm_num : (0 : ℝ) ≤ 12288) centeredHorizontalAsymConst_nonneg
+  · exact Real.rpow_nonneg (by positivity) (2 : ℝ)
+
+/-- The model segment along a pole-avoiding horizontal line at height `|h| = paperHorizHeight N` is
+bounded by `paperHorizModelEstimate`: the side `3 ↔ 2 + perronEps N / 2` is the difference of the two
+initial segments `0 ↔ 3` and `0 ↔ 2 + perronEps N / 2`, both controlled by
+`centeredHorizontal_bound_of_height_general`. -/
+lemma paperHorizModelSeg_bound (N : ℕ) (h : ℝ)
+    (hh : |h| = paperHorizHeight N) (hh0 : h ≠ 0)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ.im ≠ h)
+    (hN : 3 ≤ N) (heps : 0 < perronEps N) (heps1 : perronEps N < 1)
+    (hL1 : (1 : ℝ) ≤ logN N)
+    (hhge : (N : ℝ) * logN N ≤ |h|) (hhN : 2 * (N : ℝ) ≤ |h|)
+    (hzero : ∀ ρ ∈ zetaZeros, |ρ.im| ≤ (N : ℝ) ∧ |(1 + ρ).im| ≤ (N : ℝ))
+    (hc1 : ‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ ≤ 1 + |constC0|)
+    (hc2 : ‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖ ≤ 1)
+    (hc4 : ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ))‖ ≤ |constC3|)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) h 3 (2 + perronEps N / 2)‖
+      ≤ paperHorizModelEstimate N := by
+  set f : ℂ → ℂ := fun s => tildeD31 N s * centeredResiduePhiExt N s with hf
+  have habspos : 0 < |h| := abs_pos.mpr hh0
+  have hK0 : (0 : ℝ) ≤ 12288 * centeredHorizontalAsymConst * paramP N := by
+    refine mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 12288)
+      centeredHorizontalAsymConst_nonneg) (paramP_pos N).le
+  have hL2 : (0 : ℝ) ≤ logN N ^ 2 := pow_two_nonneg _
+  -- monotone transport of the height exponent through the bound
+  have hcore : ∀ u v : ℝ, u ≤ v →
+      12288 * centeredHorizontalAsymConst * paramP N * u * logN N ^ 2 / |h|
+        ≤ 12288 * centeredHorizontalAsymConst * paramP N * v * logN N ^ 2 / |h| := by
+    intro u v huv
+    have h1 : u * logN N ^ 2 ≤ v * logN N ^ 2 := mul_le_mul_of_nonneg_right huv hL2
+    have h2 : (12288 * centeredHorizontalAsymConst * paramP N) * (u * logN N ^ 2)
+        ≤ (12288 * centeredHorizontalAsymConst * paramP N) * (v * logN N ^ 2) :=
+      mul_le_mul_of_nonneg_left h1 hK0
+    have h3 : ((12288 * centeredHorizontalAsymConst * paramP N) * (u * logN N ^ 2)) / |h|
+        ≤ ((12288 * centeredHorizontalAsymConst * paramP N) * (v * logN N ^ 2)) / |h| :=
+      div_le_div_of_nonneg_right h2 habspos.le
+    have hl : 12288 * centeredHorizontalAsymConst * paramP N * u * logN N ^ 2 / |h|
+        = (12288 * centeredHorizontalAsymConst * paramP N) * (u * logN N ^ 2) / |h| := by ring
+    have hr : 12288 * centeredHorizontalAsymConst * paramP N * v * logN N ^ 2 / |h|
+        = (12288 * centeredHorizontalAsymConst * paramP N) * (v * logN N ^ 2) / |h| := by ring
+    rw [hl, hr]
+    exact h3
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (show (1 : ℕ) ≤ N by omega)
+  have hrpow3 : (N : ℝ) ^ ((3 : ℝ) - 1) ≤ (N : ℝ) ^ (2 : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le hN1 (by norm_num)
+  have hrpow2 : (N : ℝ) ^ (2 + perronEps N / 2 - 1) ≤ (N : ℝ) ^ (2 : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
+  set E : ℝ := 12288 * centeredHorizontalAsymConst * paramP N * (N : ℝ) ^ (2 : ℝ) * logN N ^ 2 / |h|
+    with hE
+  have hb3 : ‖horizSeg f h 0 3‖ ≤ E := by
+    have hb3a : ‖horizSeg f h 0 3‖
+        ≤ 12288 * centeredHorizontalAsymConst * paramP N * (N : ℝ) ^ ((3 : ℝ) - 1) *
+          logN N ^ 2 / |h| :=
+      centeredHorizontal_bound_of_height_general N (b := (3 : ℝ)) hN hL1 hh0 hhge hhN
+        (by linarith) (by linarith) hzero hρ hc1 hc2 hc4 hP
+    exact hb3a.trans (hcore _ _ hrpow3)
+  have hb2 : ‖horizSeg f h 0 (2 + perronEps N / 2)‖ ≤ E := by
+    have hb2a : ‖horizSeg f h 0 (2 + perronEps N / 2)‖
+        ≤ 12288 * centeredHorizontalAsymConst * paramP N *
+          (N : ℝ) ^ (2 + perronEps N / 2 - 1) * logN N ^ 2 / |h| :=
+      centeredHorizontal_bound_of_height_general N (b := 2 + perronEps N / 2) hN hL1 hh0 hhge hhN
+        (by linarith) (by linarith) hzero hρ hc1 hc2 hc4 hP
+    exact hb2a.trans (hcore _ _ hrpow2)
+  have hI : ∀ a b : ℝ, IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + h * I)) volume a b :=
+    fun a b => (paperHorizModelContinuous N h hh0 hρ).intervalIntegrable a b
+  have hsplit : horizSeg f h (2 + perronEps N / 2) 3
+      = horizSeg f h 0 3 - horizSeg f h 0 (2 + perronEps N / 2) := by
+    have hadd : horizSeg f h 0 (2 + perronEps N / 2) + horizSeg f h (2 + perronEps N / 2) 3
+        = horizSeg f h 0 3 := by
+      unfold horizSeg
+      simpa using intervalIntegral.integral_add_adjacent_intervals (hI _ _) (hI _ _)
+    have hadd2 : horizSeg f h (2 + perronEps N / 2) 3 + horizSeg f h 0 (2 + perronEps N / 2)
+        = horizSeg f h 0 3 := by rw [add_comm, hadd]
+    exact eq_sub_of_add_eq hadd2
+  have hsymm : horizSeg f h 3 (2 + perronEps N / 2) = -(horizSeg f h (2 + perronEps N / 2) 3) := by
+    unfold horizSeg
+    rw [intervalIntegral.integral_symm]
+  have hnorm : ‖horizSeg f h 3 (2 + perronEps N / 2)‖
+      ≤ ‖horizSeg f h 0 3‖ + ‖horizSeg f h 0 (2 + perronEps N / 2)‖ := by
+    rw [hsymm, norm_neg, hsplit]
+    exact norm_sub_le _ _
+  have hsum : ‖horizSeg f h 0 3‖ + ‖horizSeg f h 0 (2 + perronEps N / 2)‖ ≤ 2 * E :=
+    (add_le_add hb3 hb2).trans (two_mul E).symm.le
+  have hfinal : 2 * E = paperHorizModelEstimate N := by
+    rw [hE]
+    unfold paperHorizModelEstimate
+    rw [hh]
+    ring
+  simpa only [hf] using hnorm.trans (hsum.trans (le_of_eq hfinal))
+
+/-- Both sides of the paper rectangle satisfy the model bound, unconditionally for large `N`: the
+heights `± paperHorizHeight N` exceed `zetaTruncRadius`, so they avoid every pole of `tildeD31`. -/
+lemma paperHorizModelBounds_eventually : ∀ᶠ N : ℕ in atTop,
+    ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (paperHorizHeight N)
+      3 (2 + perronEps N / 2)‖ ≤ paperHorizModelEstimate N ∧
+    ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (-(paperHorizHeight N))
+      3 (2 + perronEps N / 2)‖ ≤ paperHorizModelEstimate N := by
+  filter_upwards [horizontal_height_eventually, horizontal_coeff_bound_eventually,
+    eventually_ge_atTop 3, eventually_two_mul_paramP_sq_lt,
+    eventually_perronEps_pos, eventually_perronEps_lt_one]
+    with N hheight hcoeff hN hP heps hepslt
+  rcases hheight with ⟨hL2, hhN0, hzero⟩
+  rcases hcoeff with ⟨hc1, hc2, hc4, hg⟩
+  have hL1 : (1 : ℝ) ≤ logN N := by linarith
+  have hTpos : 0 < paperHorizHeight N := paperHorizHeight_pos N hN
+  have hx : paperHorizHeight N = (N : ℝ) ^ (4 + perronEps N) := rfl
+  have hT := centeredPerronHeight_ge_Nlog N (by omega) heps.le
+  have hhge : (N : ℝ) * logN N ≤ paperHorizHeight N := by rw [hx]; exact hT
+  have hhNle : 2 * (N : ℝ) ≤ paperHorizHeight N := by rw [hx]; linarith
+  have hbig : zetaTruncRadius < paperHorizHeight N := paperHorizHeight_gt_trunc N hN heps
+  have hpoleP : ∀ ρ ∈ zetaZeros, ρ.im ≠ paperHorizHeight N := by
+    intro ρ hρ
+    have hρb := paperHorizZeroIm_le_trunc ρ hρ
+    exact ne_of_lt (lt_of_le_of_lt (le_abs_self ρ.im) (lt_of_le_of_lt hρb hbig))
+  have hpoleN : ∀ ρ ∈ zetaZeros, ρ.im ≠ -(paperHorizHeight N) := by
+    intro ρ hρ
+    have hρb := paperHorizZeroIm_le_trunc ρ hρ
+    refine ne_of_gt (lt_of_lt_of_le (neg_lt_neg hbig) ?_)
+    exact (abs_le.mp hρb).1
+  have habsP : |paperHorizHeight N| = paperHorizHeight N := abs_of_pos hTpos
+  have habsN : |-(paperHorizHeight N)| = paperHorizHeight N := (abs_neg _).trans habsP
+  refine ⟨paperHorizModelSeg_bound N (paperHorizHeight N) habsP hTpos.ne' hpoleP hN heps hepslt hL1
+      (hhge.trans habsP.symm.le) (hhNle.trans habsP.symm.le) hzero hc1 hc2 hc4 hP.le,
+    paperHorizModelSeg_bound N (-(paperHorizHeight N)) habsN (neg_ne_zero.mpr hTpos.ne')
+      hpoleN hN heps hepslt hL1
+      (hhge.trans habsN.symm.le) (hhNle.trans habsN.symm.le) hzero hc1 hc2 hc4 hP.le⟩
+
+/-- **The model half of gap B is unconditional.**  `tildeD31 · Φ` decays like `1 / |h|` along the
+paper heights, and `paperHorizHeight N = N ^ (4 + perronEps N)` absorbs the polynomial growth
+`(N : ℝ) ^ (2 : ℝ) * (logN N) ^ 2 * paramP N` of the integrand, so the pair is `o (N / logN N)`. -/
+theorem paperHorizModelEstimate_tendsto :
+    Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+      (2 * |paperHorizModelEstimate N|) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  set c : ℝ := ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (4 * 12288 * centeredHorizontalAsymConst)
+    with hc
+  have hupper : Tendsto (fun N : ℕ => c * (paramP N * logN N ^ 4 / (N : ℝ))) atTop (nhds 0) := by
+    convert tendsto_paramP_log4_div_N.const_mul c using 1
+    · exact funext fun _ => rfl
+    · rw [mul_zero]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper ?_ ?_
+  · filter_upwards [eventually_ge_atTop 3, horizontal_height_eventually] with N hN hheight
+    rcases hheight with ⟨hL2, _, _⟩
+    refine div_nonneg (mul_nonneg (norm_nonneg _)
+      (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (abs_nonneg _)))
+      (div_nonneg (by exact_mod_cast (by omega : (0 : ℕ) ≤ N)) (by linarith))
+  · filter_upwards [eventually_ge_atTop 3, eventually_perronEps_pos, horizontal_height_eventually]
+      with N hN heps hheight
+    rcases hheight with ⟨hL2, _, _⟩
+    set KK : ℝ := ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ with hKK
+    set Y : ℝ := logN N with hY
+    set X : ℝ := (N : ℝ) ^ (2 : ℝ) / paperHorizHeight N with hX
+    set Q : ℝ := (4 : ℝ) * 12288 * centeredHorizontalAsymConst * paramP N with hQ
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < N)
+    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (show (1 : ℕ) ≤ N by omega)
+    have hTpos : 0 < paperHorizHeight N := paperHorizHeight_pos N hN
+    have hY1 : (1 : ℝ) ≤ Y := by rw [hY]; linarith
+    have hY0 : (0 : ℝ) ≤ Y := by linarith
+    have hKK0 : (0 : ℝ) ≤ KK := by rw [hKK]; exact norm_nonneg _
+    have hQ0 : (0 : ℝ) ≤ Q := by
+      rw [hQ]
+      refine mul_nonneg (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ (4 : ℝ))
+        (by norm_num : (0 : ℝ) ≤ 12288)) centeredHorizontalAsymConst_nonneg) (paramP_pos N).le
+    have hX1 : X ≤ 1 := by
+      rw [hX, div_le_one hTpos]
+      have hx : paperHorizHeight N = (N : ℝ) ^ (4 + perronEps N) := rfl
+      rw [hx]
+      exact Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
+    have hY34 : Y ^ 3 ≤ Y ^ 4 := by
+      have h4 : Y ^ 4 = Y ^ 3 * Y := by ring
+      rw [h4]
+      exact le_mul_of_one_le_right (pow_nonneg hY0 3) hY1
+    have hX1Y3 : X * Y ^ 3 ≤ Y ^ 4 := by
+      have h := mul_le_mul_of_nonneg_right hX1 (pow_nonneg hY0 3)
+      rw [one_mul] at h
+      exact h.trans hY34
+    have hE2 : 2 * |paperHorizModelEstimate N| = Q * X * Y ^ 2 := by
+      rw [abs_of_nonneg (paperHorizModelEstimate_nonneg N)]
+      unfold paperHorizModelEstimate
+      rw [hQ, hX, hY]
+      ring
+    have hstep : KK * (2 * |paperHorizModelEstimate N|) / ((N : ℝ) / Y)
+        ≤ KK * (Q * Y ^ 4) * (N : ℝ)⁻¹ := by
+      rw [div_div_eq_mul_div, hE2]
+      refine mul_le_mul_of_nonneg_right ?_ (by positivity : (0 : ℝ) ≤ (N : ℝ)⁻¹)
+      have hl : KK * (Q * X * Y ^ 2) * Y = (KK * Q) * (X * Y ^ 3) := by ring
+      have hr : KK * (Q * Y ^ 4) = (KK * Q) * Y ^ 4 := by ring
+      rw [hl, hr]
+      exact mul_le_mul_of_nonneg_left hX1Y3 (mul_nonneg hKK0 hQ0)
+    have hR : KK * (Q * Y ^ 4) * (N : ℝ)⁻¹
+        = KK * (4 * 12288 * centeredHorizontalAsymConst) * (paramP N * Y ^ 4 / (N : ℝ)) := by
+      rw [hQ]
+      ring
+    exact hstep.trans hR.le
+
+/-- **The model part of §2gg4's split is proved** (unconditionally): `perronModelPaperHoriz_o`. -/
+theorem paperHorizModel_o : perronModelPaperHoriz_o :=
+  perronModelPaperHoriz_o_of_bound paperHorizModelEstimate_tendsto
+    paperHorizModelBounds_eventually
+
+/-- **Gap B now hangs on the difference half alone.** -/
+theorem centeredPaperHoriz_o_of_diff_o (hd : perronDiffPaperHoriz_o) : centeredPaperHoriz_o :=
+  centeredPaperHoriz_o_of_model_and_diff_o paperHorizModel_o hd
 end Goldbach.TypeIReduction
