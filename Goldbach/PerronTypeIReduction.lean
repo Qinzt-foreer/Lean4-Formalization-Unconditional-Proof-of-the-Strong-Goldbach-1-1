@@ -7855,13 +7855,19 @@ and `L² ≤ exp(S/4)` hold, so `exp(L - S)·P·L⁴/exp(L) ≤ exp(-(1/8) u log
 (`tendsto_exp_neg_c_rpow_quarter_log`).  **This is a theorem, not a gap**: it validates the paper's
 parameter choice inside the repository's definitions.
 
-`repoTrunc_size_not_o` is the complementary, equally important fact.  This repository's Perron
-representation is pinned at `c = 3` and `T = N logN` (`perronConvCentered`, `PerronTypeIReduction.lean:2459`,
-used throughout §2g–§2aay), and with *those* parameters the very same expression `(B.1)` becomes
-`N³ P L² / (N L) = N² P L`, which does not tend to `0` - so no amount of estimating can make the
-repo's fixed truncation reproduce (B.1).  Any genuine closure of a truncation gap must therefore first
-re-parameterize the Perron integral to a variable abscissa `c = 2 + ε'` and height `T = N^{1+ε}`; this is
-recorded as an open route in `AUDIT_ASSUMPTIONS.md` rather than papered over. -/
+`repoTrunc_size_not_o` is the complementary fact, and its scope has to be read narrowly: it is a
+statement about the `perronConvCentered` chain of §2g–§2kk, which is pinned at `c = 3` and
+`T = N logN` (`PerronTypeIReduction.lean:2459`).  With *those* parameters the expression `(B.1)`
+becomes `N³ P L² / (N L) = N² P L`, which does not tend to `0`, so no estimate can turn that fixed
+truncation into the paper's error term.  It is **not** a claim about the repository as a whole:
+§2z/§2aa already run at a variable abscissa (`centeredPerronAlt`, line 1852, takes
+`c = 2 + perronEps N / 2` and `T = N^{4 + perronEps N}`), and there the truncation error is an
+unconditional theorem (`convD31_sub_major_eq_centeredAlt_o`, line 1889, from
+`PerronCenteredTruncation.lean:430`).  §2aaza below identifies `perronEps` with the paper's
+`L^{-3/4} log L`, so `2 + perronEps N / 2` really is the paper's `c = 2 + ε'` - with a larger,
+hence harmless, height.  What §2aaz therefore localizes is this: on the `c = 3` chain the `(B.1)`
+budget is provably unavailable, and on the paper's own chain the only live Perron gap is the
+residue side `centeredPerronPhi_R1_o` (line 1914). -/
 
 
 /-- Paper's `ε = L^{-3/4} log L` (`Goldbach.txt:3669`), written as `L^{1/4} log L / L` so that
@@ -8054,9 +8060,10 @@ theorem paperTrunc_o_div_N_logNSq :
           / Real.exp (logN N) := div_le_div_of_nonneg_right hnum hexpPos.le
       _ = Real.exp (-((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))) := hsum
 
-/-- With the repository's fixed abscissa `c = 3` and height `T = N logN`
-(`perronConvCentered`, `PerronTypeIReduction.lean:2459`), the (B.1)-shaped error term
-`N^c P L² / T = N² P L` does not even tend to `0`. -/
+/-- With the **fixed** abscissa `c = 3` and height `T = N logN` of `perronConvCentered`
+(`PerronTypeIReduction.lean:2459`), the (B.1)-shaped error term `N^c P L² / T = N² P L` does not
+even tend to `0`.  This rules out the `c = 3` chain as a route to (B.1); the variable-abscissa chain
+of §2z/§2aa is unaffected (see the section header and `convD31_sub_major_eq_centeredAlt_o`). -/
 theorem repoTrunc_size_not_o :
     ¬ Tendsto (fun N : ℕ => (N : ℝ) ^ 3 * arcCutoff N * (logN N) ^ 2
         / ((N : ℝ) * logN N)) atTop (nhds 0) := by
@@ -8085,5 +8092,48 @@ theorem repoTrunc_size_not_o :
     h.congr' hmul.symm
   have h1 : (1 : ℝ) ≤ 0 := le_of_tendsto_of_tendsto tendsto_const_nhds h7 h6
   linarith
+
+
+/-! **§2aaza: §2aaz's `paperEps` is the repository's own `perronEps`.**
+
+`PerronD31.lean:7401` defines `perronEps N = log (log N) / (log N)^{3/4}`, i.e. the paper's
+`ε = L^{-3/4} log L` of `Goldbach.txt:3669`, and §2z/§2aa feed it into
+`centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (N^{4 + perronEps N})`.
+§2aaz spelled the same quantity as `L^{1/4} log L / L` only because the product `ε · L` is what
+appears in the saving `N^{ε'−ε} = exp(−(1/2) ε L)`.  `paperEps_eq_perronEps` proves the two spellings
+agree, so the (B.1) arithmetic of §2aaz is arithmetic about the parameter the repository actually
+uses - `paperAbscissa_eq_repo` identifies `2 + paperEps N / 2` with the abscissa of
+`centeredPerronAlt`, and `paperSaving_eq_perronEps` rewrites the saving exponent through `perronEps`. -/
+
+/-- `paperEps N = perronEps N` (`PerronD31.lean:7401`): the §2aaz spelling `L^{1/4} log L / L` of the
+paper's `ε = L^{-3/4} log L` is the repository's own `ε`. -/
+theorem paperEps_eq_perronEps (N : ℕ) (hN : 1 < N) : paperEps N = perronEps N := by
+  have hlog : logN N = Real.log (N : ℝ) := by simp [logN]
+  have hL : (0 : ℝ) < logN N := by
+    rw [hlog]
+    exact Real.log_pos (by exact_mod_cast hN)
+  have heq : (logN N) ^ (1 / 4 : ℝ) / logN N = (logN N) ^ (-(3 / 4 : ℝ)) := by
+    rw [div_eq_mul_inv, ← Real.rpow_neg_one (logN N), ← Real.rpow_add hL]
+    rw [show (1 / 4 : ℝ) + -1 = (-(3 / 4) : ℝ) by norm_num]
+  have hA : (logN N) ^ (1 / 4 : ℝ) * Real.log (logN N) / logN N
+      = ((logN N) ^ (1 / 4 : ℝ) / logN N) * Real.log (logN N) := by
+    simp only [div_eq_mul_inv]
+    ring
+  have hB : perronEps N = Real.log (logN N) / (logN N) ^ (3 / 4 : ℝ) := by
+    unfold perronEps
+    rw [← hlog]
+  unfold paperEps
+  rw [hA, heq, mul_comm, Real.rpow_neg (le_of_lt hL), ← div_eq_mul_inv, hB]
+
+/-- The (B.1) saving exponent `(1/2) ε L` written with the repository's own `ε`. -/
+theorem paperSaving_eq_perronEps (N : ℕ) (hN : 1 < N) :
+    paperSaving N = perronEps N * logN N / 2 := by
+  unfold paperSaving
+  rw [paperEps_eq_perronEps N hN]
+
+/-- The abscissa of §2z's `centeredPerronAlt` is literally the paper's `c = 2 + ε'`. -/
+theorem paperAbscissa_eq_repo (N : ℕ) (hN : 1 < N) :
+    (2 : ℝ) + paperEps N / 2 = 2 + perronEps N / 2 := by
+  rw [paperEps_eq_perronEps N hN]
 
 end Goldbach.TypeIReduction
