@@ -5668,3 +5668,100 @@ term-by-term expansion"）。上一节把缺口收缩到唯一的具名 Prop
    `prop184b_smoothLayer_paper` 的真实难度。
 3. 第三/四/五类字典行（第三类需要 `1/Γ` 的整化，Mathlib 有
    `Complex.gamma` 的 `ReciprocalGamma`/`continuous_reciprocalGamma` 可用）。
+
+---
+
+## §2abp：段 Mellin 的五条可积性假设——哪些是定理、哪些是真问题（`Goldbach/PerronProductDecomposition.lean:462–694`）
+
+§2abo 末尾把"端点可积性"列为最高优先，并设想做一个 `constC0 = 0 ↔ 可积` 的判别式。
+本节按这个方向做了，但结果与预想**不完全一样**：判别式没做完，取而代之的是两条
+更硬的事实——(A) 真实对象（有限 Laplace 和）的假设是可以直接删掉的；
+(B) 模型权重 `1/(t·log(1/t))` 的发散是**定理**。
+
+### 本节交付（16 条，全部无条件）
+
+| 声明（行号） | 作用 / 对应论文处 |
+|---|---|
+| `continuousOn_segmentCpow` (497) | 幂 `t ↦ (t:ℂ)^p` 在 `[[1/N,1]]` 上连续；用的是 §2abo 的 `segmentZeroNotMem` |
+| `intervalIntegrable_segmentMellinWeight` (503), `intervalIntegrable_mellinWeightCpow` (509) | Mellin 权重、权重×模型幂都可积 ⟹ §2abo 每条字典行的被积函数确实存在 |
+| `continuous_E1t_segment` (517), `continuous_L3t_segment` (525), `continuous_Eprod_segment` (535) | **被逼近的真实对象是有限和**（Definition 16.4）⟹ 处处连续；奇点属于渐近模型，不属于 `Eprod` |
+| `continuous_EprodThirdClass` (548) | 第三类 `E1momentPartial·L3momentPartial` 是多项式 |
+| `intervalIntegrable_mellinWeight_Eprod` (540), `intervalIntegrable_mellinWeight_EprodThirdClass` (558) | ★ 原来的 `hE`、`h3` 两条假设升级为定理 |
+| `segmentMellin_Eprod_sub_mean_threeHyps` (569) | ★★ `segmentMellin_Eprod_sub_mean`（5 条假设）降为 **3 条** |
+| `segmentMellin_Eprod_sub_main_oneHyp` (588) | ★★ `segmentMellin_Eprod_sub_main`（2 条假设）降为 **1 条** |
+| `segmentLog_le_div` (601) | `log(1/t) ≤ (1-t)/t`，即 `Real.log_le_sub_one_of_pos` 取 `x = 1/t` |
+| `one_div_one_sub_le_segmentInvLog` (609) | 端点比较 `1/(1-t) ≤ 1/(t·log(1/t))`（`t<1` 侧） |
+| `norm_sub_inv_le_two_norm_segmentInvLog` (623) | 双侧 `‖(t-1)⁻¹‖ ≤ 2‖1/(t·log(1/t))‖`（`t>1` 侧用 `t·log t ≤ 2(t-1)`） |
+| `not_intervalIntegrable_segmentInvLog` (667) | ★★ `t ↦ 1/(t·log(1/t))` 在 `[1/2,1]` 上**不可积** |
+| `not_intervalIntegrable_segmentInvLog_of_le` (681) | ★★ 同一发散在每个 `2 ≤ N` 的段 `[[1/N,1]]` 上成立（子区间限制） |
+
+引擎：`not_intervalIntegrable_of_sub_inv_isBigO_punctured`
+（`Mathlib/Analysis/SpecialFunctions/NonIntegrable.lean:173`）、
+`Asymptotics.IsBigO.of_bound`（`Mathlib/Analysis/Asymptotics/Defs.lean:151`）、
+`intervalIntegrable_iff_integrableOn_Ioc_of_le` + `IntegrableOn.mono_set`。
+
+### 三条实质性结论
+
+1. **论文 `Goldbach.txt:2497` 的 `F_j(s)` 不存在** —— 现在是定理而不是批注。
+   `∫_0^L e^{-(s+j-1)u}du/u` 发散，因为 `1/log(1/t)` 在 `t→1` 处比 `1/(1-t)` 还大，
+   而后者在任意段上不可积。⟹ §2abo 只形式化 `dF_j/ds` 的右端
+   （`segmentMellin_secondClass_deriv`）不是保守，而是**唯一正确**的做法。
+2. **`hE`、`h3` 从来不是障碍**。`Eprod N = E1t N · L3t N` 是有限和的乘积，第三类是多项式，
+   两者连续，所以那两条假设本来就写晚了。本节把它们从两个关键结构引理里删掉。
+3. **剩下的三条假设恰好是含模型因子的三条**（`hM`：`E1mean·L3mean`；
+   `h1`：`EprodFirstClass`；`h2`：`EprodSecondClass`）。而障碍的源头已经定位到
+   `E1mean` 自己的那一项 `1/((t:ℂ)·Complex.log(1/(t:ℂ)))`：
+   展开 `E1mean·L3mean` 的六个乘积项，只有
+   `constC0/((t:ℂ)²·Complex.log(1/(t:ℂ)))` 是发散的
+   （`-M1U/t²`、`M1U·log(1/t)/(L t²)`、`constC0/(L t²)`、`constC3·…/t` 在 `t→1` 都有界），
+   而 `constC0` 是 `opaque`（`Chapter18_PoleCancellation.lean:56`）。
+
+### 没有做到的（诚实记录）
+
+1. **判别式 `IntervalIntegrable (E1mean N · L3mean N) volume (1/N) 1 ↔ constC0 = 0` 未证**。
+   本节只把模型函数 `1/(t·Real.log(1/t))` 的发散钉死，缺两步：
+   (a) 复对数桥接 `Complex.log (1/(t:ℂ)) = (Real.log (1/t) : ℂ)`（`E1mean` 用的是复对数）；
+   (b) 从"模型函数不可积"到"整个乘积不可积/可积"的转移（需要把有界部分与
+   `constC0` 项分离，再用 `IntervalIntegrable` 的加法封闭性）。
+2. 因此 `segmentMellin_Eprod_sub_mean_threeHyps` 的 `hM` 仍是假设；
+   `segmentMellin_Eprod_sub_main_oneHyp` 的 `hM` 也是。
+3. 没做第一类上界形（`‖·‖ ≤ C/(ℜ s - a)` 的完整形状、`ε_M^{(1)} ≪ L^{O(1)}M^{1-δ}`），
+   也没做第三/四/五类字典行。
+4. 没有动任何公理或 `opaque`；`Vmin_31_perron_axiom` 原样保留；没有 push、没有建 PR；
+   `Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+   `Goldbach/_frag_remainder.lean` 仍保持未跟踪。
+
+### 验证记录
+
+- `lake env lean Goldbach/PerronProductDecomposition.lean`：EXIT=0，本节相关 0 error 0 warning。
+- 全量 `lake build`：**Build completed successfully (8801 jobs)**，EXIT=0，`grep -c "error:"` = 0。
+- `Check.lean` 追加 16 条 `#print axioms`：逐条为
+  `[propext, Classical.choice, Quot.sound]`，**无 `sorryAx`**。
+- `_paper_only` 依赖链不变（仍只带 `pnt_effective` 等六个旧名字），**仍不含
+  `Vmin_31_perron_axiom`**。
+- 全库 `^axiom`/`^opaque` 计数仍为 21；真正的 `sorry` 仍为 0（4 处 grep 命中都在注释里）。
+- 代码提交 `b5c246f`。
+
+### 下一步（§2abq，具体到引理链）
+
+1. **复对数桥**：`Complex.log (x : ℂ) = (Real.log x : ℂ)`（`0 < x`）由
+   `Complex.ext` + `Complex.log_re` + `Complex.log_im` + `Complex.arg_ofReal_of_nonneg`
+   三条即可完成；随后
+   `1/((t:ℂ)·Complex.log(1/(t:ℂ))) = ((1/(t·Real.log(1/t))):ℂ)`。
+2. **ℝ↔ℂ 可积性转移**：`IntervalIntegrable`（ℂ 值）⟺ re/im 都可积
+   （`MeasureTheory.IntervalIntegrable.re_im_iff` 一类），模型函数的虚部恒 0、
+   实部即 §2abp 的发散函数 ⟹
+   `¬ IntervalIntegrable (fun t => 1/((t:ℂ)·Complex.log(1/(t:ℂ)))) volume (1/N) 1`。
+3. **由 (2) 得 `¬ IntervalIntegrable (E1mean N) volume (1/N) 1`（`2 ≤ N`）**：
+   因为 `1/((logN N)·t)` 与 `constC3` 在段上连续（`logN N ≠ 0` 由 `N ≥ 2`），
+   而 `IntervalIntegrable` 对加减封闭。这一步不需要 `constC0`。
+4. **`L3mean` 相反是可积的**（它在 `t=1` 取值 `constC0`，只是 `1/t` 与 `log(1/t)` 的
+   有界组合）——把它证成 `intervalIntegrable_L3mean`，就能说明障碍**只在 `E1mean`**。
+5. **判别式**：用夹逼
+   `1 - t ≤ Real.log (1/t) ≤ (1-t)/t`（下界 `Real.one_sub_inv_le_log_of_pos` 取 `x=1/t`，
+   上界即本节的 `segmentLog_le_div`）得到 `(1-t)/log(1/t)` 有界，
+   于是 `1/(t²log(1/t)) − 1/(t·log(1/t))` 有界 ⟹ 可积，
+   再配合 `intervalIntegrable_of_bound`（`AEMeasurable` + 有限测度 + 有界）
+   即可得到 `constC0 = 0 ↔ hM` 的完整判别式。
+6. 若 (5) 成立而论文坚持 `constC0 ≠ 0`，则 §2abo/§2abp 的段表示必须改成带 `ε` 截断的形式，
+   这会影响 `prop184b_smoothLayer_paper` 的陈述方式——这一点必须先于继续堆引理解决。
