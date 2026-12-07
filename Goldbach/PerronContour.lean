@@ -1940,4 +1940,210 @@ lemma kernelValue_eq_max (X n : ℝ) (hX : 0 < X) :
     have h1 : (1 : ℝ) ≤ n / X := (one_le_div hX).mpr (by linarith)
     linarith
 
+/-!
+### §2abv — the size of the two ends of the Appendix B.2 shifted contour
+
+§2abu produced the *identity*
+`perronWeightedVert y c T − 2πi(1 − 1/y) = perronWeightedVert y a T + perronWeightedHoriz y T a c −
+perronWeightedHoriz y (−T) a c`, i.e. the weighted Perron integral on the line `Re s = c` equals the
+two-pole residue plus what is left over.  The paper (Appendix B.2/B.3) then declares the leftovers
+"small" and lets `a → −∞`, `T → ∞`.  No file here bounded them for the weighted kernel, so the
+identity could not be turned into an estimate.  This section supplies the estimates, at finite `T`,
+as norms.
+
+Delivered here, unconditionally and without any new axiom:
+
+* `perronNum_norm_eq_rpow` — `‖perronNum y s‖ = y ^ (s.re)` for `y > 0`: the oscillation in `Im s`
+  is norm-free (the same computation as `norm_perronNum_eq_rpow` in `PerronTypeIReduction`, restated
+  here because that file cannot be imported from this one);
+* `norm_perronWeightedKernel_eq` — exact modulus off the two poles;
+* `norm_perronWeightedKernel_left_le` / `norm_perronWeightedVert_left_le` — on `Re s = a < −1` the
+  kernel is `≤ y^a/((-a)(-a-1))`, so the whole left segment is `≤ 2T·y^a/((-a)(-a-1))`: **quadratic**
+  decay in `|a|`, this is the `a → −∞` closing-to-the-left cost the paper only asserts;
+* `norm_perronWeightedKernel_horiz_le` / `norm_perronWeightedHoriz_le` — on `Im s = T ≠ 0` the kernel
+  is `≤ y^x/T²`, so a horizontal segment is `≤ (b − a)·max(y^a, y^b)/T²`;
+* `perronWeightedHoriz_tendsto_zero` — hence the horizontal segments really do tend to `0` as
+  `T → ∞`: the first genuine limit theorem of the Perron-contour chain here that does not rest on a
+  truncation axiom;
+* `rpow_le_max_endpoints` — the endpoint-maximum bookkeeping for `y^x` (increasing if `1 ≤ y`,
+  decreasing otherwise), needed because `y = X/n` straddles `1` as `n` crosses `X`;
+* `norm_perronWeightedVert_shift_le` — the single displayed error bound
+  `‖perronWeightedVert y c T − 2πi(1 − 1/y)‖ ≤ 2T·y^a/((-a)(-a-1)) + 2(c−a)·max(y^a,y^c)/T²`.
+
+Not done here: the left segment bound still carries a factor `T`, so it vanishes as `a → −∞` but not
+as `T → ∞`, and the two limits are therefore not packaged into one statement; and no Dirichlet series
+`Σ a_n n^{−s}` is summed against these bounds — that interchange is where a real hypothesis (absolute
+convergence on the line, or a finite sum) has to enter.  The axioms are untouched. -/
+
+/-- The imaginary part of `s` contributes nothing to the modulus of the Perron numerator: for
+`y > 0`, `‖perronNum y s‖ = y ^ (s.re)` (a real power). -/
+lemma perronNum_norm_eq_rpow (y : ℝ) (hy0 : 0 < y) (s : ℂ) : ‖perronNum y s‖ = y ^ s.re := by
+  unfold perronNum
+  rw [Complex.norm_exp]
+  have he : (s * (Real.log y : ℂ)).re = s.re * Real.log y := by
+    simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+  rw [he, mul_comm, ← Real.rpow_def_of_pos hy0]
+
+/-- Exact modulus of the weighted kernel off its two poles. -/
+lemma norm_perronWeightedKernel_eq (y : ℝ) (hy0 : 0 < y) {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ -1) :
+    ‖perronWeightedKernel y s‖ = y ^ s.re / (‖s‖ * ‖s + 1‖) := by
+  have h1 : (s : ℂ) + 1 ≠ 0 := fun h => hs1 (eq_neg_of_add_eq_zero_left h)
+  have h2 : (s : ℂ) * (s + 1) ≠ 0 := mul_ne_zero hs0 h1
+  unfold perronWeightedKernel
+  rw [norm_div, norm_mul, perronNum_norm_eq_rpow y hy0 s]
+
+/-- `y^x` on a segment is at most the larger of its endpoint values (increasing if `1 ≤ y`,
+decreasing otherwise). -/
+lemma rpow_le_max_endpoints {y a b x : ℝ} (hy0 : 0 < y) (hx : x ∈ Set.Icc a b) :
+    y ^ x ≤ max (y ^ a) (y ^ b) := by
+  rcases le_total 1 y with h1 | h1
+  · exact (Real.rpow_le_rpow_of_exponent_le h1 hx.2).trans (le_max_right _ _)
+  · exact (Real.rpow_le_rpow_of_exponent_ge hy0 h1 hx.1).trans (le_max_left _ _)
+
+/-- **Left-line decay, the `a → -∞` cost of Appendix B.2.** On `Re s = a < -1` the two poles `0` and
+`-1` sit at horizontal distance `-a` and `-a - 1`, so the weighted kernel is bounded by
+`y ^ a / ((-a)·(-a-1))`: quadratic decay in `|a|`, times the factor `y^a` which itself decays when
+`y > 1`. -/
+lemma norm_perronWeightedKernel_left_le (y : ℝ) (hy0 : 0 < y) {a : ℝ} (ha : a < -1) (t : ℝ) :
+    ‖perronWeightedKernel y (a + t * I)‖ ≤ y ^ a / ((-a) * (-a - 1)) := by
+  have ha0 : a < 0 := by linarith
+  have ha1 : a + 1 < 0 := by linarith
+  have hn0 : (a : ℂ) + t * I ≠ 0 := by
+    intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hn1 : (a : ℂ) + t * I ≠ -1 := by
+    intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hs1 : ((a : ℂ) + t * I) + 1 ≠ 0 := fun h => hn1 (eq_neg_of_add_eq_zero_left h)
+  have hr : ((a : ℂ) + t * I).re = a := by
+    simp [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re]
+  have hre : ((a : ℂ) + t * I + 1).re = a + 1 := by
+    simp [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re]
+  have h1 : (-a : ℝ) ≤ ‖(a : ℂ) + t * I‖ := by
+    have := Complex.abs_re_le_norm ((a : ℂ) + t * I)
+    rw [hr, abs_of_neg ha0] at this
+    exact this
+  have h2 : (-a - 1 : ℝ) ≤ ‖(a : ℂ) + t * I + 1‖ := by
+    have := Complex.abs_re_le_norm ((a : ℂ) + t * I + 1)
+    rw [hre, abs_of_neg ha1] at this
+    linarith
+  have hden : (0 : ℝ) < (-a) * (-a - 1) := mul_pos (by linarith) (by linarith)
+  rw [norm_perronWeightedKernel_eq y hy0 hn0 hn1, hr]
+  refine div_le_div_of_nonneg_left (Real.rpow_nonneg (le_of_lt hy0) a) hden ?_
+  exact mul_le_mul h1 h2 (by linarith) (norm_nonneg _)
+
+/-- **Horizontal-line decay.** On `Im s = T ≠ 0` both poles are at distance at least `|T|`, so
+`‖perronWeightedKernel y (x + iT)‖ ≤ y ^ x / T²` — the `O(1/T²)` decay that makes the two joining
+horizontal segments of the shifted contour vanish as `T → ∞`. -/
+lemma norm_perronWeightedKernel_horiz_le (y : ℝ) (hy0 : 0 < y) {T : ℝ} (hT : T ≠ 0) (x : ℝ) :
+    ‖perronWeightedKernel y (x + T * I)‖ ≤ y ^ x / (T * T) := by
+  have hn0 : (x : ℂ) + T * I ≠ 0 := by
+    intro h; have := congrArg Complex.im h; simp at this; exact hT this
+  have hn1 : (x : ℂ) + T * I ≠ -1 := by
+    intro h; have := congrArg Complex.im h; simp at this; exact hT this
+  have he : ((x : ℂ) + T * I).im = T := by
+    simp [Complex.add_im, Complex.mul_im, Complex.I_im, Complex.I_re, Complex.ofReal_im]
+  have he1 : ((x : ℂ) + T * I + 1).im = T := by
+    rw [add_comm ((x : ℂ) + T * I) 1]
+    simp [Complex.add_im, Complex.mul_im, Complex.I_im, Complex.I_re, Complex.ofReal_im]
+  have him : |(T : ℝ)| ≤ ‖(x : ℂ) + T * I‖ := by
+    have h := Complex.abs_im_le_norm ((x : ℂ) + T * I)
+    rwa [he] at h
+  have him1 : |(T : ℝ)| ≤ ‖(x : ℂ) + T * I + 1‖ := by
+    have h := Complex.abs_im_le_norm ((x : ℂ) + T * I + 1)
+    rwa [he1] at h
+  have hr : ((x : ℂ) + T * I).re = x := by
+    simp [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re]
+  have hT2 : (0 : ℝ) < T * T := mul_self_pos.mpr hT
+  rw [norm_perronWeightedKernel_eq y hy0 hn0 hn1, hr]
+  refine div_le_div_of_nonneg_left (Real.rpow_nonneg (le_of_lt hy0) x) hT2 ?_
+  calc (T : ℝ) * T = |T| * |T| := by rw [abs_mul_abs_self]
+    _ ≤ ‖(x : ℂ) + T * I‖ * ‖(x : ℂ) + T * I + 1‖ :=
+      mul_le_mul him him1 (abs_nonneg T) (norm_nonneg _)
+
+/-- **Horizontal segment bound for the weighted kernel**: `‖∫_a^b y^{x+iT}/((x+iT)(x+1+iT)) dx‖ ≤
+(b - a) · max (y^a) (y^b) / T²`. -/
+theorem norm_perronWeightedHoriz_le (y : ℝ) (hy0 : 0 < y) {T a b : ℝ} (hT : T ≠ 0)
+    (hab : a ≤ b) :
+    ‖perronWeightedHoriz y T a b‖ ≤ (b - a) * max (y ^ a) (y ^ b) / (T * T) := by
+  have hT2 : (0 : ℝ) < T * T := mul_self_pos.mpr hT
+  have hg : IntervalIntegrable (fun _ : ℝ => max (y ^ a) (y ^ b) / (T * T)) volume a b :=
+    (continuous_const : Continuous (fun _ : ℝ => max (y ^ a) (y ^ b) / (T * T))).intervalIntegrable a b
+  simp only [perronWeightedHoriz]
+  calc _ ≤ ∫ x : ℝ in a..b, max (y ^ a) (y ^ b) / (T * T) :=
+      intervalIntegral.norm_integral_le_of_norm_le hab
+        (Eventually.of_forall (fun x hx => by
+          refine (norm_perronWeightedKernel_horiz_le y hy0 hT x).trans ?_
+          gcongr
+          exact rpow_le_max_endpoints hy0 (Set.Ioc_subset_Icc_self hx))) hg
+    _ = (b - a) * max (y ^ a) (y ^ b) / (T * T) := by
+        rw [intervalIntegral.integral_const, smul_eq_mul]
+        ring
+
+/-- **The weighted horizontal segments vanish as `T → ∞`** (Appendix B.3 truncation, weighted case):
+the `1/T²` decay of the double pole gives a genuine limit, with no hypothesis on `y` beyond `y > 0`
+and no hypothesis relating `y` to the segment. -/
+theorem perronWeightedHoriz_tendsto_zero (y : ℝ) (hy0 : 0 < y) {a b : ℝ} (hab : a ≤ b) :
+    Filter.Tendsto (fun T : ℝ => perronWeightedHoriz y T a b) Filter.atTop (nhds 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have hsq : Filter.Tendsto (fun T : ℝ => T * T) Filter.atTop Filter.atTop := by
+    refine tendsto_atTop_atTop.mpr (fun b => ⟨max 1 (b + 1), fun x hx => ?_⟩)
+    have h1 : (1 : ℝ) ≤ x := le_trans (le_max_left 1 (b + 1)) hx
+    have hxb : (b : ℝ) + 1 ≤ x := le_trans (le_max_right 1 (b + 1)) hx
+    have hpos : (0 : ℝ) ≤ x := le_trans (le_of_lt zero_lt_one) h1
+    have hxx : (x : ℝ) ≤ x * x := by simpa using mul_le_mul_of_nonneg_right h1 hpos
+    linarith
+  have hC : Filter.Tendsto
+      (fun T : ℝ => ((b - a) * max (y ^ a) (y ^ b) : ℝ) / (T * T)) Filter.atTop (nhds 0) :=
+    hsq.const_div_atTop _
+  refine squeeze_zero' (eventually_atTop.mpr ⟨0, fun _ _ => norm_nonneg _⟩) ?_ hC
+  exact eventually_atTop.mpr ⟨1, fun T hT =>
+    norm_perronWeightedHoriz_le y hy0 (by positivity : (T : ℝ) ≠ 0) hab⟩
+
+/-- **Left vertical segment bound**: `‖perronWeightedVert y a T‖ ≤ 2T·y^a/((-a)(-a-1))` for `a < -1`,
+`T > 0` — the cost of sliding the line of integration to the left at finite truncation height. -/
+theorem norm_perronWeightedVert_left_le (y : ℝ) (hy0 : 0 < y) {a T : ℝ} (ha : a < -1) (hT : 0 < T) :
+    ‖perronWeightedVert y a T‖ ≤ (2 * T) * y ^ a / ((-a) * (-a - 1)) := by
+  have hle : -T ≤ T := by linarith
+  have hg : IntervalIntegrable (fun _ : ℝ => y ^ a / ((-a) * (-a - 1))) volume (-T) T :=
+    (continuous_const : Continuous (fun _ : ℝ => y ^ a / ((-a) * (-a - 1)))).intervalIntegrable (-T) T
+  simp only [perronWeightedVert, smul_eq_mul]
+  calc _ = ‖∫ t : ℝ in (-T)..T, perronWeightedKernel y (↑a + t * I)‖ := by
+        rw [norm_mul, Complex.norm_I, one_mul]
+    _ ≤ ∫ t : ℝ in (-T)..T, y ^ a / ((-a) * (-a - 1)) :=
+        intervalIntegral.norm_integral_le_of_norm_le hle
+          (Eventually.of_forall (fun t _ => norm_perronWeightedKernel_left_le y hy0 ha t)) hg
+    _ = ((T : ℝ) - -T) * (y ^ a / ((-a) * (-a - 1))) := by
+        rw [intervalIntegral.integral_const, smul_eq_mul]
+    _ = (2 * T) * y ^ a / ((-a) * (-a - 1)) := by ring
+
+/-- **Weighted truncated Perron error** (Appendix B.2 and B.3 combined): for `y > 0`, `a < -1 < 0 < c`,
+`T > 0`, the weighted vertical Perron integral at `c` differs from the two-pole residue
+`2πi·(1 - 1/y)` by at most the left vertical segment plus the two horizontal segments,
+`≤ 2T·y^a/((-a)(-a-1)) + 2(c-a)·max(y^a,y^c)/T²`. Both error terms are explicit, and the second one
+tends to `0` as `T → ∞`. -/
+theorem norm_perronWeightedVert_shift_le (y : ℝ) (hy0 : 0 < y) {a c : ℝ} (ha : a < -1) (hc : 0 < c)
+    (T : ℝ) (hT : 0 < T) :
+    ‖perronWeightedVert y c T - (2 * π * I : ℂ) * ((1 : ℂ) - (↑y : ℂ)⁻¹)‖ ≤
+      (2 * T) * y ^ a / ((-a) * (-a - 1)) + 2 * ((c - a) * max (y ^ a) (y ^ c) / (T * T)) := by
+  have hac : a ≤ c := by linarith
+  have h1 := norm_perronWeightedVert_left_le y hy0 ha hT
+  have h2 := norm_perronWeightedHoriz_le y hy0 hT.ne' hac
+  have h3 := norm_perronWeightedHoriz_le y hy0 (neg_ne_zero.mpr hT.ne') hac
+  rw [neg_mul_neg] at h3
+  rw [perronWeightedVert_shift_across_poles y hy0 ha hc T hT]
+  calc _ ≤ ‖perronWeightedVert y a T‖ + ‖perronWeightedHoriz y T a c‖ +
+          ‖perronWeightedHoriz y (-T) a c‖ := by
+        have A := norm_add_le (perronWeightedVert y a T + perronWeightedHoriz y T a c)
+          (-perronWeightedHoriz y (-T) a c)
+        have B := norm_add_le (perronWeightedVert y a T) (perronWeightedHoriz y T a c)
+        have C := norm_neg (perronWeightedHoriz y (-T) a c)
+        show ‖(perronWeightedVert y a T + perronWeightedHoriz y T a c) +
+            -perronWeightedHoriz y (-T) a c‖ ≤ _
+        linarith
+    _ ≤ ((2 * T) * y ^ a / ((-a) * (-a - 1)) +
+          (c - a) * max (y ^ a) (y ^ c) / (T * T)) +
+        (c - a) * max (y ^ a) (y ^ c) / (T * T) :=
+      add_le_add (add_le_add h1 h2) h3
+    _ = (2 * T) * y ^ a / ((-a) * (-a - 1)) +
+        2 * ((c - a) * max (y ^ a) (y ^ c) / (T * T)) := by ring
+
 end
