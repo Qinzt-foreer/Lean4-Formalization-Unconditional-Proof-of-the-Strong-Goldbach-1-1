@@ -11535,4 +11535,161 @@ theorem centeredPaperHoriz_o_of_at_of_tails {H : ℕ → ℝ} (h : centeredPaper
       div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
   · exact Filter.eventually_atTop.mpr ⟨0, fun N _ => div_le_div_of_nonneg_right (hkey N)
       (centeredPaperHoriz_den_nonneg N)⟩
+/-! **§2hh: the Appendix B.3 "Derivation (explicit)" decay form of §2aba's gap B.**
+
+Appendix B.3 does not bound the horizontal sides of the paper rectangle by a height-independent
+constant.  The paper's words are: "On the horizontal segments `s = c ± it` (`t ≥ T`) we have
+`|M^s/s| ≪ M^c/t`, contributing `≪ (M^c/T) Σ_n |a_n| n^{-c}`".  §2ee2's `centeredPaperHoriz_sup`
+requires exactly one constant per index, so that route needs the arithmetic input to beat
+`N / logN N` outright, which it cannot (see the §2gg2 audit).  Here the obligation is restated in the
+paper's own decaying form, and split the way the paper splits it: the model `tildeD31` and the model
+difference `D31 - tildeD31` are bounded separately, while the centred factor
+`centeredResiduePhiExt N` contributes only its height-uniform strip bound
+`4 * (4N)^(b-1) * Σ|κ N k|`.  Nothing here proves the decay; it identifies what has to be proved. -/
+
+/-- **§2hh: the Appendix B.3 *decay* form of §2aba's gap B.**  Appendix B.3's "Derivation (explicit)"
+does not bound the two horizontal sides of the paper rectangle by a height-independent constant: on
+`s = c ± it` the Perron kernel satisfies `|M^s / s| ≪ M^c / t`, i.e. the pointwise bound carries a
+factor `1 / |t|`.  §2ee2's `centeredPaperHoriz_sup` forces one constant `E N` for both sides, which is
+why the sup route needs `E N = o((N / logN N) / |perronEps N / 2 - 1|)` and therefore diverges.  This
+section records the decaying form of the obligation.  The denominator is regularized to `|h| + 1`: at
+height `|h| ≥ 1` this is within a factor `2` of the paper's `1 / |h|`, and it needs no division-by-zero
+bookkeeping at `N = 0`, where `paperHorizHeight 0 = 0`. -/
+def centeredPaperHoriz_side_decay (D : ℕ → ℝ → ℝ) (N : ℕ) : Prop :=
+  ∀ (h : ℝ), ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+    ‖D31 N (x + h * I) * centeredResiduePhiExt N (x + h * I)‖
+      ≤ |D N (|h|)| / (|h| + 1)
+
+/-- The decay bound at the paper height is §2ee2's side bound at the N-dependent constant
+`|D N (paperHorizHeight N)| / (paperHorizHeight N + 1)`. -/
+theorem centeredPaperHoriz_side_of_decay (D : ℕ → ℝ → ℝ) (N : ℕ) (hN : 1 ≤ N)
+    (hD : centeredPaperHoriz_side_decay D N) :
+    centeredPaperHoriz_side N (|D N (paperHorizHeight N)| / (paperHorizHeight N + 1)) := by
+  classical
+  unfold centeredPaperHoriz_side
+  have hT : (0 : ℝ) < paperHorizHeight N := by
+    unfold paperHorizHeight
+    refine Real.rpow_pos_of_pos ?_ _
+    exact Nat.cast_pos.mpr (by omega)
+  intro h hh x hx
+  have habs : |h| = paperHorizHeight N := by
+    rcases hh with rfl | rfl
+    · rw [abs_of_nonneg (le_of_lt hT)]
+    · rw [abs_neg, abs_of_nonneg (le_of_lt hT)]
+  rw [← habs]
+  exact hD h x hx
+
+/-- **Gap B from the decaying side bound.**  Same shape as §2ee2's `centeredPaperHoriz_o_of_sup`, but
+the comparison sequence is the decay-evaluated one, so the arithmetic input only has to beat
+`(N / logN N) · (paperHorizHeight N + 1) / |perronEps N / 2 - 1|` rather than a height-independent sup. -/
+theorem centeredPaperHoriz_o_of_decay (D : ℕ → ℝ → ℝ)
+    (hD : ∀ N : ℕ, 2 ≤ N → centeredPaperHoriz_side_decay D N)
+    (hasy : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+        (2 * (|D N (paperHorizHeight N)| / (paperHorizHeight N + 1)) * |perronEps N / 2 - 1|)
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    centeredPaperHoriz_o := by
+  classical
+  unfold centeredPaperHoriz_o
+  have hT0 : ∀ N : ℕ, (0 : ℝ) ≤ paperHorizHeight N := by
+    intro N; unfold paperHorizHeight
+    exact Real.rpow_nonneg (Nat.cast_nonneg N) _
+  have hnn : ∀ N : ℕ, 0 ≤ |D N (paperHorizHeight N)| / (paperHorizHeight N + 1) := by
+    intro N; refine div_nonneg (abs_nonneg _) (by linarith [hT0 N])
+  have hmid : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+      (2 * |(|D N (paperHorizHeight N)| / (paperHorizHeight N + 1))| * |perronEps N / 2 - 1|)
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    have hfe : (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          (2 * (|D N (paperHorizHeight N)| / (paperHorizHeight N + 1)) * |perronEps N / 2 - 1|)
+            / ((N : ℝ) / logN N))
+        = (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+          (2 * |(|D N (paperHorizHeight N)| / (paperHorizHeight N + 1))| * |perronEps N / 2 - 1|)
+            / ((N : ℝ) / logN N)) := by
+      funext N; rw [abs_of_nonneg (hnn N)]
+    rw [hfe] at hasy
+    exact hasy
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hmid ?_ ?_
+  · exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+      div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
+  · exact Filter.eventually_atTop.mpr ⟨2, fun N hN => div_le_div_of_nonneg_right
+      (norm_centeredPaperHoriz_expr_le N (centeredPaperHoriz_side_of_decay D N (by omega) (hD N hN)))
+      (centeredPaperHoriz_den_nonneg N)⟩
+
+/-- **Appendix B.3's decoupling.**  The paper controls `D31` through the model `tildeD31` and the two
+are bounded *separately*; the centred factor `centeredResiduePhiExt N` enters only through the
+height-uniform strip bound `4 * (4N)^(b-1) * Σ|κ N k|`.  Hence a `1 / (|h| + 1)` decay for `tildeD31`
+and for `D31 - tildeD31` on the horizontal sides gives the same decay for the gap-B integrand, with the
+strip factor absorbed into the comparison function. -/
+theorem centeredPaperHoriz_side_decay_of_model_and_diff (D1 D2 : ℕ → ℝ → ℝ) (b : ℝ)
+    (hb : (3 : ℝ) ≤ b) (hb2 : ∀ N : ℕ, 2 + perronEps N / 2 ≤ b)
+    (h1 : ∀ (N : ℕ) (h : ℝ), ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+        ‖tildeD31 N (x + h * I)‖ ≤ |D1 N (|h|)| / (|h| + 1))
+    (h2 : ∀ (N : ℕ) (h : ℝ), ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+        ‖D31 N (x + h * I) - tildeD31 N (x + h * I)‖ ≤ |D2 N (|h|)| / (|h| + 1))
+    (N : ℕ) (hN : 2 ≤ N) :
+    centeredPaperHoriz_side_decay (fun M r =>
+        (|D1 M r| + |D2 M r|) * (4 * (4 * (M : ℝ)) ^ (b - 1)
+          * ∑ k ∈ Finset.Icc (2 - (M : ℤ)) (M : ℤ), |kappa M k|)) N := by
+  classical
+  unfold centeredPaperHoriz_side_decay
+  intro h x hx
+  have hxb : x ≤ b := by
+    rcases Set.mem_uIcc.mp hx with ⟨_, hx'⟩ | ⟨_, hx'⟩
+    · exact hx'.trans (hb2 N)
+    · exact hx'.trans hb
+  set e : ℂ := (x : ℂ) + h * I with he
+  have hre : e.re = x := by
+    unfold e; simp
+  have hB : 0 ≤ 4 * (4 * (N : ℝ)) ^ (b - 1)
+      * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| := by positivity
+  have hphi : ‖centeredResiduePhiExt N e‖
+      ≤ 4 * (4 * (N : ℝ)) ^ (b - 1)
+          * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| := by
+    refine centeredResiduePhiExt_norm_le_strip N hN e b ?_ ?_
+    · linarith
+    · rw [hre]; exact hxb
+  have hden : (0 : ℝ) < |h| + 1 := by positivity
+  have hn : ‖D31 N e‖ ≤ ‖tildeD31 N e‖ + ‖D31 N e - tildeD31 N e‖ := by
+    have := norm_add_le (tildeD31 N e) (D31 N e - tildeD31 N e)
+    rwa [add_sub_cancel] at this
+  have htri : ‖D31 N e * centeredResiduePhiExt N e‖
+      ≤ (‖tildeD31 N e‖ + ‖D31 N e - tildeD31 N e‖) * ‖centeredResiduePhiExt N e‖ :=
+    (le_of_eq (norm_mul _ _)).trans (mul_le_mul_of_nonneg_right hn (norm_nonneg _))
+  have hsum : ‖tildeD31 N e‖ + ‖D31 N e - tildeD31 N e‖
+      ≤ |D1 N (|h|)| / (|h| + 1) + |D2 N (|h|)| / (|h| + 1) :=
+    add_le_add (h1 N h x hx) (h2 N h x hx)
+  calc ‖D31 N (x + h * I) * centeredResiduePhiExt N (x + h * I)‖
+      ≤ (‖tildeD31 N e‖ + ‖D31 N e - tildeD31 N e‖)
+          * (4 * (4 * (N : ℝ)) ^ (b - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|) :=
+        htri.trans (mul_le_mul_of_nonneg_left hphi (add_nonneg (norm_nonneg _) (norm_nonneg _)))
+    _ ≤ (|D1 N (|h|)| / (|h| + 1) + |D2 N (|h|)| / (|h| + 1))
+          * (4 * (4 * (N : ℝ)) ^ (b - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|) :=
+        mul_le_mul_of_nonneg_right hsum hB
+    _ = |(|D1 N (|h|)| + |D2 N (|h|)|)
+          * (4 * (4 * (N : ℝ)) ^ (b - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)|
+          / (|h| + 1) := by
+        rw [abs_of_nonneg (mul_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _)) hB)]
+        ring
+
+/-- **Gap B from the model and the model difference.**  Composition of the decoupling with
+`centeredPaperHoriz_o_of_decay`: §2aba's obligation `centeredPaperHoriz_o` follows from a
+`1 / (|h| + 1)` bound on `tildeD31` and on `D31 - tildeD31` along the horizontal sides, once the
+resulting comparison sequence is `o((N / logN N) · (paperHorizHeight N + 1) / |perronEps N / 2 - 1|)`. -/
+theorem centeredPaperHoriz_o_of_model_and_diff (D1 D2 : ℕ → ℝ → ℝ) (b : ℝ)
+    (hb : (3 : ℝ) ≤ b) (hb2 : ∀ N : ℕ, 2 + perronEps N / 2 ≤ b)
+    (h1 : ∀ (N : ℕ) (h : ℝ), ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+        ‖tildeD31 N (x + h * I)‖ ≤ |D1 N (|h|)| / (|h| + 1))
+    (h2 : ∀ (N : ℕ) (h : ℝ), ∀ x ∈ Set.uIcc (3 : ℝ) (2 + perronEps N / 2),
+        ‖D31 N (x + h * I) - tildeD31 N (x + h * I)‖ ≤ |D2 N (|h|)| / (|h| + 1))
+    (hasy : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+        (2 * (|(|D1 N (paperHorizHeight N)| + |D2 N (paperHorizHeight N)|)
+            * (4 * (4 * (N : ℝ)) ^ (b - 1)
+              * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)|
+          / (paperHorizHeight N + 1)) * |perronEps N / 2 - 1|)
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    centeredPaperHoriz_o :=
+  centeredPaperHoriz_o_of_decay
+    (fun M r => (|D1 M r| + |D2 M r|) * (4 * (4 * (M : ℝ)) ^ (b - 1)
+      * ∑ k ∈ Finset.Icc (2 - (M : ℤ)) (M : ℤ), |kappa M k|))
+    (fun N hN => centeredPaperHoriz_side_decay_of_model_and_diff D1 D2 b hb hb2 h1 h2 N hN)
+    hasy
 end Goldbach.TypeIReduction
