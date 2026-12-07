@@ -5577,3 +5577,94 @@ theorem zetaZeros_exists_zeroFreeStrip : ∃ δ₀, 0 < δ₀ ∧ zetaZeroFreeSt
    （`zetaZerosUpTo (logN N)` 之类），此时 `zetaZeros_exists_zeroFreeStrip` 的
    一致 δ₀ **必然**需要 `vinogradov_korobov_L_bound`（或等价的显式零点无关区域），
    这一步应先与用户确认，因为它会改动 §2dd–§2abm 一大批既有定理的语句。
+
+---
+
+## §2abo：论文 `t` 域逆换字典的第一、二类行已形式化（`Goldbach/PerronProductDecomposition.lean:201–457`）
+
+对应论文 `Goldbach.txt:2472–2516`（Prop 18.4b 证明里的 "inverse-transform dictionary,
+term-by-term expansion"）。上一节把缺口收缩到唯一的具名 Prop
+`prop184b_smoothLayer_paper`，本节把该 Prop 所依赖的**字典本身**逐行落地。
+
+### 本节做了什么（15 条，全部无条件）
+
+| 声明（行号） | 论文 display | 实际强度 |
+|---|---|---|
+| `segmentInvPos` (231), `segmentInvLeOne` (235), `segmentCpowAdd` (242), `segmentCpowSub` (247), `segmentMemPos` (252) | 无（前置算术垫片） | 平凡，但把 `t^{p}t^{q}=t^{p+q}` 限制在正实底上 |
+| `segmentZeroNotMem` (259) | "the segments `[1/N,1]`" | **关键截断**：`0 ∉ [[1/N,1]]`，这正是 `integral_cpow` 假设的第二 disjunct |
+| `integral_cpow_segment` (270) | `∫_{1/N}^1 t^{s-1}t^{-a}dt=(1-N^{a-s})/(s-a)` | 一般指数 `p ≠ -1` 的原型行 |
+| `segmentMellin_cpow_neg` (284) | 同上（第一类，`a=2-δ`） | 用仓库自己的 `segmentMellin`/`mellinWeight` 记号重写 |
+| `norm_segmentMellin_cpow_neg_le` (314) | "`N^{a-s}` contributes … absorbed into `L^{O(1)}`" | 在 `ℜ s ≥ a` 上 `‖·‖ ≤ 2/‖s-a‖`；**分子只用 `≤2` 的粗界**，不是论文的 `L^{O(1)}` 精细形状 |
+| `natCast_cpow_one_div_eq` (340), `dirichlet_series_firstClass` (364) | `1/(s-a) ↔ Σ_M M^{a-1}M^{-s}` | `Σ_M M^{a-1-s} = ζ(s-a+1)`，成立范围恰为 `ℜ s > a` |
+| `firstClass_zeta_pole` (374), `firstClass_pole_residue` (406) | "the pole part `1/(s-a)`" | 极**单**、留数**恰为 1**（这正是系数是 `M^{a-1}` 而不是它的倍数的原因） |
+| `segmentMellin_secondClass_deriv` (417) | `dF_j/ds = ∫_{1/N}^1 t^{s+j-2}dt = (1-N^{1-s-j})/(s+j-1)` | 只是那**个积分**的闭合式，未包含"`F_j` 的导数"这一步 |
+| `tendsto_one_sub_cpow_neg_div` (439) | `(1-N^{-ε})/ε → log N` | 形式极点在 `z=0` 处**可去**，残余是 `log N` ⟹ 第二类只给对数、不给留数 |
+
+### 三条"纸面 vs 现实"的核对（诚实记录，不是我们的失误就是论文的松动处）
+
+1. **第二类 `F_j(s)` 的论文 display 是发散的。**
+   `Goldbach.txt:2497` 写 `F_j(s)=∫_{1/N}^1 t^{s+j-2}/log(1/t)dt=∫_0^L e^{-(s+j-1)u}du/u`
+   （`u=log(1/t)`）。换元无误，但右端在 `u→0⁺` 像 `1/u` 一样发散，左端在 `t→1⁻` 同样发散
+   （`log(1/t)→0`）。也就是说**这个 `F_j(s)` 不是收敛积分**；论文随后使用的
+   `dF_j/ds = ∫ t^{s+j-2}dt` 反而是有限的 —— 本节形式化的正是这个有限的一半。
+   含义：第二类要真正落地，必须先说明论文用的是哪种正规化（Hadamard 有限部分、
+   下截断 `∫_ε^L`、还是靠 `c_0` 项相消）。
+2. **符号差一个负号。** 对 `F_j(s)=∫ t^{s+j-2}/log(1/t)dt` 关于 `s` 求导，
+   `∂_s t^{s+j-2}/log(1/t)=t^{s+j-2}·log t/log(1/t)=-t^{s+j-2}`（因 `log t=-log(1/t)`），
+   所以 `dF_j/ds = -∫_{1/N}^1 t^{s+j-2}dt`，而 `Goldbach.txt:2499` 写的是 `+`。
+   我们**没有**照抄带符号的那一步，只交付了裸积分恒等式，因此本节不会把这个错误带进仓库。
+3. **仓库自身的模型函数在 `t=1` 不可积，且无法判定。**
+   `E1mean N t = 1/(t·log(1/t)) - 1/(Lt) + constC3`（`PerronProductDecomposition.lean:15`）
+   在 `t→1⁻` 发散如 `1/(1-t)`；`L3mean` 在该点的值是 `constC0`。
+   于是 `E1mean·L3mean` 的可积性等价于 `constC0 = 0`（否则残下 `constC0/(t·log(1/t))`，
+   换元后是 `∫_0^L du/u = ∞`）。而 `constC0`、`constC3` 在仓库里是
+   `opaque : ℝ`（`Chapter18_PoleCancellation.lean:56,59`），其值**根本未定**。
+   ⟹ `segmentMellin_Eprod_sub_mean`（:131）与 `segmentMellin_Eprod_sub_main`（:174）
+   的 `IntervalIntegrable` 假设**不可能**靠"连续函数在紧区间上可积"消掉
+   （这正是 §2abn 末尾把那块推迟的原因），而且它是否成立是一个关于未定常数的真问题。
+
+### 验证记录
+
+- `lake env lean Goldbach/PerronProductDecomposition.lean`：EXIT=0，0 error，0 warning。
+- 全量 `lake build`：**Build completed successfully (8801 jobs)**，EXIT=0；
+  输出里 `Goldbach.PerronProductDecomposition` 那一行没有附带任何 warning。
+- 外部复验（未跟踪的 `Check.lean:249–263`，15 条 `#print axioms`）：
+  15 条全部 `[propext, Classical.choice, Quot.sound]` —— 不含
+  `Vmin_31_perron_axiom`、`pnt_effective`、`siegel_walfisz`、
+  `VK.vinogradov_korobov_L_bound`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`Cmin_o_of_N`。
+- `sorry` 计数：本文件 0；全 `Goldbach/` 只有 2 处字符串命中，都在 docstring 里写
+  "no `sorry`"（`PerronTypeIReduction.lean:10835,11081`），不是 `sorry` 项。
+- 公理/`opaque` 声明总数仍 **21**（15 `axiom` + 6 `opaque`），与 §2abn 之后一致：
+  本节一条未增、一条未删、一条未改语句。
+- 既有 `_paper_only` 链的依赖集不变，仍含那六个旧公理名（`Check.lean` 输出末段）。
+
+### 本节没有做的事
+
+1. **没有证 `prop184b_smoothLayer_paper`。** 字典行是关于**原型幂** `t^{-a}` 的；
+   该 Prop 需要的是真实函数 `EprodFirstClass N J`（以及 `Eprod` 整体）的估计。
+   缺的那一步是论文的统一形式 `|E^{prod}(t)| ≤ C L^C(1+|M_1(U)|log(1/t))t^{-2+δ(t)}`
+   ——把真实函数**夹**到本节已算的原型幂之间（"verified class by class" 那一句）。
+   本节使这一步从"整条字典"缩小到"一个逐点界 + 已证的单调原型积分"。
+2. **没有做第三/四/五类行**（`1/Γ` 把平凡零点极整化、`t ≥ 1` 的 `e^{-ct}` 衰减、
+   `[0,1/N]` 解析 ⟹ `N^{-s}sup|E|`）。
+3. **没有消掉 `hE`（`IntervalIntegrable`）**，见上面第 3 条核对——那不是一个技术障碍，
+   而是一个需要先定 `constC0` 或先定正规化方案的实质问题。
+4. **没有做 `F_j` 本身**（只做了 `dF_j/ds` 的右端），理由见第 1 条核对。
+5. **没有 push、没有建 PR**；`Chapter12n_VminMajor.lean.bak`、`Check.lean`、
+   `Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean` 仍保持未跟踪。
+
+### 下一步
+
+1. **§2abp（优先级最高）**：把上面第 3 条变成定理。做法是把端点可积性命名成
+   `prop184b_endpointIntegrable`（形如
+   `IntervalIntegrable (fun t => mellinWeight s t * Eprod N t) volume (1/N) 1`），
+   并证明它的**判别式** `constC0 = 0 ↔ 可积`（`∫_0^L du/u = ∞` 用
+   `MeasureTheory` 的 `integral_ioc_ofReal_rpow` / `harmonic` 型发散来做）。
+   这一步的意义：如果 `constC0 ≠ 0`，那么仓库（和论文）的段积分表示从一开始就不存在，
+   后续所有 Perron 归约都必须换成带 `ε` 截断的形式——**这比继续堆引理重要**。
+2. **§2abq**：第一类的上界形式，即
+   `‖segmentMellin N (fun t => (t:ℂ)^(-(2-δ))) s‖ ≤ C/(ℜ s - (2-δ))` 与
+   `ε_M^{(1)} ≪ L^{O(1)}M^{1-δ}` 的可证弱形（固定 `M=N` 一列），用来校准
+   `prop184b_smoothLayer_paper` 的真实难度。
+3. 第三/四/五类字典行（第三类需要 `1/Γ` 的整化，Mathlib 有
+   `Complex.gamma` 的 `ReciprocalGamma`/`continuous_reciprocalGamma` 可用）。
