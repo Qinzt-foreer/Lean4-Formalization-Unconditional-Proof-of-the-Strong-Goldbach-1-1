@@ -6567,3 +6567,112 @@ Next:
   `1 − n/X` into `max(0, 1 − n/X)` — the truncation the paper writes.
 - **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
   `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+
+## §2aby — the pole-free right rectangle and the unconditional single-term weighted Perron limit
+(`Goldbach/PerronContour.lean:2563–2832`; commit `86692b2`)
+
+Paper reference: Appendix B.2, `Goldbach.txt:3663–3667`.  The paper writes
+
+> `Σ_{n≤X} a_n (1 − n/X) = (1/2πi) ∫ A(s) X^s/(s(s+1)) ds`, *because*
+> `(1/2πi) ∫ (X/n)^s /(s(s+1)) ds = max(0, 1 − n/X)`: for `n ≥ X` shifting the contour to the right
+> gives `0`, for `n < X` shifting the contour to the left picks up the residue at `s = 0`.
+
+That "because" clause is a statement about one kernel, and it is exactly what §2abu/§2abv had left as
+`Vmin_31_perron_axiom`-shaped input.  This stage proves it outright, for every `y > 0` and every
+`c > 0`, with no arithmetic input whatsoever.  One correction to the paper's phrasing: the kernel
+`y^s/(s(s+1))` has **two** poles, `s = 0` (residue `1`) and `s = −1` (residue `−1/y`); the pickup is
+`1 − 1/y`, which is what the paper's `max(0, 1 − n/X)` is for `y = X/n` — the shorthand "the residue
+at `s = 0`" hides the second pole but the value agrees.
+
+Delivered:
+
+| name | line | content |
+| --- | --- | --- |
+| `ne_zero_two_pi_I` | 2585 | `2·π·I ≠ 0` in `ℂ` |
+| `one_div_two_pi_I_mul_left` | 2590 | `(1/(2πi)) · (2πi · z) = z` |
+| `differentiableAt_perronWeightedKernel` | 2595 | the kernel is holomorphic off `0`, `−1` |
+| `norm_perronWeightedKernel_right_le` | 2604 | `‖kernel y (b+it)‖ ≤ y^b/(b(b+1))` on `Re s = b > 0` — the mirror of §2abv's left-edge bound |
+| `norm_perronWeightedVert_right_le` | 2625 | `‖perronWeightedVert y b T‖ ≤ 2T·y^b/(b(b+1))` |
+| `continuousOn_perronWeightedKernel_rightRect` | 2643 | continuity on the closed right rectangle `{a ≤ Re s ≤ b} × {|Im s| ≤ T}`, `0 < a` |
+| `rectBoundary_perronWeightedKernel_eq_zero` | 2659 | **Cauchy–Goursat**: that boundary integral is `0` (both poles strictly left of the rectangle) |
+| `perronWeightedVert_poleFree_shift` | 2677 | the line of integration moves to the **right** across no poles |
+| `perronWeightedVert_tendsto_zero_of_le_one` | 2689 | `y ≤ 1`: close right with `b := T`; `‖vert‖ ≤ (2 + 2y^c)/T → 0` |
+| `perronWeightedVert_tendsto_residue_of_gt_one` | 2747 | `y > 1`: close left with `a := −T`; `‖vert − 2πi(1 − y⁻¹)‖ ≤ (4 + 4y^c)/T` |
+| `perronWeightedVert_tendsto_max` | 2807 | **(1/2πi)·perronWeightedVert y c T → max(0, 1 − 1/y)** — B.2's kernel identity |
+
+Mathlib facts used, all present in this snapshot (`leanprover/lean4:v4.33.1`):
+`intervalIntegral.norm_integral_le_of_norm_le`, `intervalIntegral.integral_const`,
+`Continuous.intervalIntegrable`, `Complex.abs_re_le_norm`, `Complex.norm_I`, `Complex.I_ne_zero`,
+`Real.pi_ne_zero`, `DifferentiableAt.div`, `differentiableAt_id`, `differentiableAt_const`,
+`ContinuousOn.div`, `Real.rpow_nonneg`, `Real.rpow_le_one`, `Real.rpow_le_one_of_one_le_of_nonpos`,
+`Real.rpow_le_rpow_of_exponent_le` / `_of_exponent_ge`, `div_le_div_of_nonneg_left` / `_right`,
+`div_le_one`, `one_div_le_one_div`, `mul_le_mul`, `tendsto_zero_iff_norm_tendsto_zero`,
+`squeeze_zero'`, `Tendsto.const_div_atTop`, `Tendsto.const_mul`, `Tendsto.add`, `linear_combination`,
+`Set.mem_uIcc`, `min_eq_left`, `max_eq_left` / `max_eq_right`, `abs_of_nonneg`, `Set.countable_empty`.
+
+Traps found this round (worth reusing):
+
+1. `Set.mem_uIcc` in this snapshot is still the **old disjunctive** iff
+   (`a ≤ x ∧ x ≤ b ∨ b ≤ x ∧ x ≤ a`), so `Set.mem_uIcc.mp h |>.1` fails with "Invalid projection".
+   Use `rcases Set.mem_uIcc.mp hz.1 with ⟨h, _⟩ | ⟨h, _⟩` and take the bound in each branch.
+2. Annotating `hx.1.1` with an explicit type `x.re ∈ Ioo (min a b) (max a b)` triggers a spurious
+   `synthInstance (LocallyFiniteOrder ℝ)` failure.  Take the hypothesis as it is
+   (`have hre := hx.1.1`) and then `rw [min_eq_left hab, max_eq_right hab] at hre`.
+3. `ring`/`ring_nf` cannot see through `Real.rpow` (`y ^ c`), so `2/T + y^c/T + y^c/T = (2+2y^c)/T`
+   must be done as `rw [add_assoc, ← add_div, ← add_div, ← two_mul]`; `linarith` is fine with an rpow
+   atom.  A goal like `y ^ (-T) ≤ 1` is `Real.rpow_le_one_of_one_le_of_nonpos`, not `rpow_le_one`.
+4. `1 / (2 * π * I : ℂ)` elaborates as `1 / (2 * (π * I))`, so `rw [mul_assoc]` is permutative and
+   does not produce the parenthesisation `div_mul_cancel₀` needs.  Proving
+   `(1/(2πi))·(2πi·z) = z` as a **term**
+   (`((mul_assoc _ _ _).symm.trans (congrArg (fun w => w * z) (div_mul_cancel₀ 1 h))).trans (one_mul z)`)
+   works; the tactic version does not.  (`mul_left_inv₀` was the other dead end.)
+5. `rwa [l] at h` errors with "No goals to be solved" when the rewrite already closes `h`; use
+   `rw [l] at h` + `linarith`.
+6. `le_div_iff` / `div_le_iff` do not exist under those names here; `(one_div_le_one_div ha hb).mpr`
+   and `div_le_one` do.
+7. `norm_cast` stops at `1 - 1/y = 1 - y⁻¹` (`y ≠ 0` is not a `simp` normal form); appending
+   `rw [one_div]` finishes it.
+8. `unusedVariables` lints forced the vacuous `hy0 : 0 < y` out of
+   `continuousOn_perronWeightedKernel_rightRect`, `rectBoundary_perronWeightedKernel_eq_zero` and
+   `perronWeightedVert_poleFree_shift` — pole-freeness on a rectangle with `Re s ≥ a > 0` really does
+   not need `y > 0`.
+9. Name collision caught before merging: `one_div_two_pi_I_mul` already exists in
+   `Goldbach.TypeIReduction` (`PerronTypeIReduction.lean:8499`); the merged name is
+   `one_div_two_pi_I_mul_left`.
+
+Still missing after this stage:
+
+- summation over `n`: this stage is single-term (`y = X/n`); the `a_n`-weighted limit is §2abz.
+- the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to a Dirichlet-polynomial Perron integral,
+  and every `L`-function bound (`vinogradov_korobov_L_bound`, `pnt_effective`, `siegel_walfisz`).
+- `Vmin_31_perron_axiom` is **still an axiom** (`Chapter19_ZeroResidual.lean:644`), untouched by this
+  stage.  §2aby proves the *kernel* fact that the axiom was standing in for; it does not yet connect
+  that kernel to `VminComp`, so it does not discharge the axiom and no claim is made that it does.
+
+Axiom discipline: the strict tally
+`grep -rnE "^[[:space:]]*(axiom|opaque) [A-Za-z0-9_']+ *:" Goldbach/*.lean | wc -l` is **15** before and
+after this stage (9 `axiom` + 6 `opaque`), unchanged; no statement was deleted, weakened, or
+re-axiomatised; `git show --stat 86692b2` is one file, `271 insertions(+), 0 deletions`.
+
+Verification for this stage:
+
+- probe `/tmp/Check_aby7.lean`: `lake env lean` EXIT=0, 0 errors, 0 warnings, 0 `sorry` (iterations
+  `aby2 → aby7` are recorded above).
+- `Goldbach/PerronContour.lean` alone: EXIT=0, 0 errors; the insertion is a pure append — the first
+  difference against `/tmp/PC_before_2aby.lean` is the old final `end` (line 2562), file
+  2562 → 2833 lines; `grep -cw sorry` on the new region is 0.
+- full `lake build`: "Build completed successfully (8801 jobs)", EXIT=0; no new diagnostics in
+  `PerronContour.lean` (the file's pre-existing warnings are at lines 101, 102, 183, 316, 795, 796).
+- `Check.lean` (untracked, 383 lines then): 11 new bare-name `#print axioms` lines; EXIT=0; 307
+  "depends on axioms" lines, **0 `sorryAx`**; every §2aby name reduces to
+  `[propext, Classical.choice, Quot.sound]`.  The merged names live in the **root** namespace (the file
+  declares no `namespace`), so the probe prefixes `T27.` must be dropped on merge.
+- `git status --porcelain` after the commit: only the four long-standing untracked files.
+
+Next:
+
+- **B** (§2abx's letter, now doable): sum §2aby over `n ≤ N` with the §2abx interchange to get the
+  Appendix B.2 formula for Dirichlet polynomials — including the honest `max(0, 1 − n/X)`.
+- **C**: route the §2abt `constC0 = 0` consequence into the explicit hypotheses at
+  `Goldbach/PerronTypeIReduction.lean:2932`, `:2971`, `:10422`.
+- **D**: the arithmetic bridge from `VminComp (majorArcs N) N 3 1` to a Perron integral.
