@@ -1724,4 +1724,220 @@ theorem rectBoundaryAsym_finset_sum {ι : Type*} (S : Finset ι) (f : ι → ℂ
     Finset.mul_sum, Finset.mul_sum,
     ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
 
+/-!
+### §2abu — the Appendix B.2 weighted kernel `y^s /(s(s+1))`
+
+Appendix B.2 of the paper (`Goldbach.txt:3663–3672`) derives the weighted Perron formula
+`Σ_{n≤X} a_n (1 − n/X) = 1/(2πi) ∫_{(c)} A(s) X^s /(s(s+1)) ds` from the kernel identity
+`1/(2πi) ∫_{(c)} y^s /(s(s+1)) ds = max(0, 1 − 1/y)`: the pole at `s = 0` contributes `y^0/1 = 1`
+and the pole at `s = −1` contributes `−y^{−1}`, while closing the contour to the *right* for
+`y ≤ 1` picks up nothing.  Everything before this section used the *unweighted* kernel `y^s / s`
+(B.1); the weighted kernel — the one that actually makes the smooth cut-off `1 − n/X` appear, and
+hence the one the reduction chain needs in order to trade the sharp cut for a smooth layer — had not
+been constructed anywhere in this repository.
+
+Delivered here, unconditionally and without any new axiom:
+
+* `perronWeightedKernel` and its partial fractions `perronWeightedKernel_eq_sub`;
+* `perronNum_negOne`, i.e. `perronNum y (−1) = y⁻¹` for `y > 0`;
+* `intervalIntegrable_rectEdges`, the edge-integrability package needed by `rectBoundary_sub`;
+* `rectBoundary_perronWeightedKernel_eq`: the **two-pole residue pickup**
+  `∮_{∂([a,b]×[-T,T])} y^s/(s(s+1)) ds = 2πi·(1 − 1/y)` for `a < −1 < 0 < b`, `T > 0`, obtained from
+  the rectangle Cauchy integral formula applied at `0` and at `−1`;
+* `perronWeightedVert`/`perronWeightedHoriz`, `rectBoundary_perronWeightedKernel_decomp` and
+  `perronWeightedVert_shift_across_poles`: the **finite contour shift** for the weighted integral —
+  right vertical = residue term + left vertical + horizontal segments, with no `T → ∞` limit taken;
+* `one_sub_inv_eq_max` / `kernelValue_eq_max`: the residue value is exactly the paper's triangular
+  weight `max(0, 1 − n/X)`.
+
+Not done here: the `T → ∞` limit and the vanishing of the horizontal/shifted vertical pieces are
+*not* proved (they need decay in `T`, cf. `perronVert_truncation_error` for the unweighted case), and
+no Dirichlet-series input is used, so no `a_n` or `A(s)` appears.  The axioms are untouched. -/
+
+/-- **The Appendix B.2 kernel.** The weighted Perron formula of `Goldbach.txt:3663–3672`
+(`Σ_{n≤X} a_n(1 − n/X) = 1/(2πi) ∫_{(c)} A(s)X^s/(s(s+1)) ds`) uses the kernel
+`s ↦ y^s/(s(s+1))`, whose poles at `s = 0` and `s = −1` produce the triangular weight
+`max(0, 1 − 1/y)`.  This module constructs that residue pickup from scratch. -/
+def perronWeightedKernel (y : ℝ) (s : ℂ) : ℂ := perronNum y s / (s * (s + 1))
+
+/-- Partial fractions: `y^s/(s(s+1)) = y^s/s − y^s/(s+1)`. -/
+lemma perronWeightedKernel_eq_sub {y : ℝ} {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ -1) :
+    perronWeightedKernel y s = perronKernel y s - perronNum y s / (s + 1) := by
+  have h1 : (s : ℂ) + 1 ≠ 0 := fun h => hs1 (eq_neg_iff_add_eq_zero.mpr h)
+  have h2 : (s : ℂ) * (s + 1) ≠ 0 := mul_ne_zero hs0 h1
+  unfold perronWeightedKernel perronKernel
+  field_simp [hs0, h1, h2]
+  ring
+
+/-- `y^{−1} = 1/y` for `y > 0`, at the second pole of the B.2 kernel. -/
+lemma perronNum_negOne {y : ℝ} (hy0 : 0 < y) : perronNum y (-1) = (y : ℂ)⁻¹ := by
+  have hne : (y : ℂ) ≠ 0 := by exact_mod_cast hy0.ne'
+  have hlog : Complex.log (y : ℂ) = (Real.log y : ℂ) := by
+    refine Complex.ext_iff.mpr ⟨?_, ?_⟩
+    · rw [Complex.log_re, norm_real, Real.norm_eq_abs, abs_of_nonneg hy0.le, Complex.ofReal_re]
+    · rw [Complex.log_im, Complex.arg_ofReal_of_nonneg hy0.le, Complex.ofReal_im]
+  rw [perronNum, neg_mul, one_mul, exp_neg, ← hlog, Complex.exp_log hne]
+
+/-- All four edge integrals of `f` exist once `f` is continuous on the four edge parametrisations. -/
+lemma intervalIntegrable_rectEdges {f : ℂ → ℂ} {a b T : ℝ}
+    (hb : Continuous fun x : ℝ => f ((x : ℂ) + (-T) * I))
+    (ht : Continuous fun x : ℝ => f ((x : ℂ) + T * I))
+    (hr : Continuous fun t : ℝ => f ((b : ℂ) + t * I))
+    (hl : Continuous fun t : ℝ => f ((a : ℂ) + t * I)) :
+    IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (-T) * I)) volume a b ∧
+      IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + T * I)) volume a b ∧
+      IntervalIntegrable (fun t : ℝ => f ((b : ℂ) + t * I)) volume (-T) T ∧
+      IntervalIntegrable (fun t : ℝ => f ((a : ℂ) + t * I)) volume (-T) T :=
+  ⟨hb.continuousOn.intervalIntegrable, ht.continuousOn.intervalIntegrable,
+    hr.continuousOn.intervalIntegrable, hl.continuousOn.intervalIntegrable⟩
+
+/-- **Rectangle residue pickup for the Appendix B.2 kernel.** If the rectangle `[a,b] × [-T,T]`
+contains both poles (`a < −1`, `0 < b`, `T > 0`), its CCW boundary integral of `y^s/(s(s+1))` is
+`2πi · (1 − 1/y)`: the residue `y^0/1 = 1` at `s = 0` plus the residue `y^{−1}/(−1) = −1/y` at
+`s = −1`.  This is the computation behind `Goldbach.txt:3663–3672`, where the weighted Perron
+integral `1/(2πi) ∫_{(c)} A(s)X^s/(s(s+1)) ds` reproduces the triangular weight `max(0, 1 − n/X)`;
+no file in this repository had it. -/
+theorem rectBoundary_perronWeightedKernel_eq (y : ℝ) (hy0 : 0 < y) {a b T : ℝ}
+    (ha : a < -1) (hb : 0 < b) (hT : 0 < T) :
+    rectBoundary (perronWeightedKernel y) a b T
+      = (2 * π * I : ℂ) * ((1 : ℂ) - (y : ℂ)⁻¹) := by
+  -- the four edges avoid both poles
+  have hn_bot : ∀ x : ℝ, ((x : ℂ) + (-T) * I) ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hn_top : ∀ x : ℝ, ((x : ℂ) + T * I) ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hn_right : ∀ t : ℝ, ((b : ℂ) + t * I) ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hn_left : ∀ t : ℝ, ((a : ℂ) + t * I) ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hs_bot : ∀ x : ℝ, ((x : ℂ) + (-T) * I) ≠ -1 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hs_top : ∀ x : ℝ, ((x : ℂ) + T * I) ≠ -1 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hs_right : ∀ t : ℝ, ((b : ℂ) + t * I) ≠ -1 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hs_left : ∀ t : ℝ, ((a : ℂ) + t * I) ≠ -1 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hd_bot : ∀ x : ℝ, ((x : ℂ) + (-T) * I) + 1 ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hd_top : ∀ x : ℝ, ((x : ℂ) + T * I) + 1 ≠ 0 := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hd_right : ∀ t : ℝ, ((b : ℂ) + t * I) + 1 ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hd_left : ∀ t : ℝ, ((a : ℂ) + t * I) + 1 ≠ 0 := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  -- partial fractions on the boundary
+  have hcong : rectBoundary (perronWeightedKernel y) a b T
+      = rectBoundary (fun s => perronKernel y s - perronNum y s / (s + 1)) a b T :=
+    rectBoundary_congr (perronWeightedKernel y)
+      (fun s => perronKernel y s - perronNum y s / (s + 1)) a b T
+      (fun x _ => perronWeightedKernel_eq_sub (hn_bot x) (hs_bot x))
+      (fun x _ => perronWeightedKernel_eq_sub (hn_top x) (hs_top x))
+      (fun t _ => perronWeightedKernel_eq_sub (hn_right t) (hs_right t))
+      (fun t _ => perronWeightedKernel_eq_sub (hn_left t) (hs_left t))
+  -- the eight edge integrals
+  have i1 := intervalIntegrable_rectEdges (f := perronKernel y)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hn_bot)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hn_top)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hn_right)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hn_left)
+  have i2 := intervalIntegrable_rectEdges (f := fun s => perronNum y s / (s + 1))
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hd_bot)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hd_top)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hd_right)
+    (((continuous_perronNum y).comp (by fun_prop)).div (by fun_prop) hd_left)
+  -- the two residues, from the rectangle Cauchy integral formula
+  have ha0 : a < (0 : ℂ).re := by simp; linarith
+  have hb0 : (0 : ℂ).re < b := by simp; linarith
+  have hT1 : -T < (0 : ℂ).im := by simp; linarith
+  have hT2 : (0 : ℂ).im < T := by simp; linarith
+  have ha_1 : a < (-1 : ℂ).re := by simp; linarith
+  have hb_1 : (-1 : ℂ).re < b := by simp; linarith
+  have hT1' : -T < (-1 : ℂ).im := by simp; linarith
+  have hT2' : (-1 : ℂ).im < T := by simp; linarith
+  have hA : rectBoundary (fun s : ℂ => perronNum y s / (s - 0)) a b T
+      = (2 * π * I : ℂ) * perronNum y 0 :=
+    rectBoundary_div_sub_eq_two_pi_I_mul (perronNum y) (0 : ℂ) ha0 hb0 hT1 hT2
+      (differentiable_perronNum y)
+  have hB : rectBoundary (fun s : ℂ => perronNum y s / (s - (-1))) a b T
+      = (2 * π * I : ℂ) * perronNum y (-1) :=
+    rectBoundary_div_sub_eq_two_pi_I_mul (perronNum y) (-1 : ℂ) ha_1 hb_1 hT1' hT2'
+      (differentiable_perronNum y)
+  have hA2 : rectBoundary (perronKernel y) a b T = (2 * π * I : ℂ) := by
+    have hf : (fun s : ℂ => perronNum y s / (s - 0)) = perronKernel y := by
+      funext s
+      simp [perronKernel, sub_zero]
+    rw [← hf, hA, perronNum_zero, mul_one]
+  have hB2 : rectBoundary (fun s => perronNum y s / (s + 1)) a b T = (2 * π * I : ℂ) * (y : ℂ)⁻¹ := by
+    have hf : (fun s : ℂ => perronNum y s / (s - (-1))) = fun s => perronNum y s / (s + 1) := by
+      funext s
+      simp [sub_neg_eq_add]
+    rw [← hf, hB, perronNum_negOne hy0]
+  have hsub : (fun s : ℂ => perronKernel y s - perronNum y s / (s + 1))
+      = perronKernel y - fun s : ℂ => perronNum y s / (s + 1) := rfl
+  rw [hcong, hsub, rectBoundary_sub (perronKernel y) (fun s => perronNum y s / (s + 1)) a b T
+    i1.1 i1.2.1 i1.2.2.1 i1.2.2.2 i2.1 i2.2.1 i2.2.2.1 i2.2.2.2, hA2, hB2]
+  ring
+
+/-- Vertical and horizontal pieces of the B.2 kernel, mirroring `perronVert`/`perronHoriz`. -/
+def perronWeightedVert (y : ℝ) (c T : ℝ) : ℂ :=
+  I • ∫ t : ℝ in (-T)..T, perronWeightedKernel y (c + t * I)
+
+def perronWeightedHoriz (y : ℝ) (h a b : ℝ) : ℂ :=
+  ∫ x : ℝ in a..b, perronWeightedKernel y (x + h * I)
+
+/-- The rectangle boundary integral of the B.2 kernel as bottom − top + right − left. -/
+theorem rectBoundary_perronWeightedKernel_decomp (y : ℝ) {a b T : ℝ} :
+    rectBoundary (perronWeightedKernel y) a b T
+      = perronWeightedHoriz y (-T) a b - perronWeightedHoriz y T a b
+        + perronWeightedVert y b T - perronWeightedVert y a T := by
+  simp only [rectBoundary, perronWeightedVert, perronWeightedHoriz, Complex.ofReal_neg, smul_eq_mul]
+
+/-- **Contour shift for the weighted (Appendix B.2) Perron integral.** For `a < −1 < 0 < c` and
+`T > 0`, the vertical integral of `y^s/(s(s+1))` at abscissa `c` differs from the two-pole residue
+term `2πi·(1 − 1/y)` by the left vertical integral at `a` plus the two horizontal segments.  This is
+the finite identity that makes the paper's `(1 − n/X)`-weighting rigorous without letting `T → ∞`. -/
+theorem perronWeightedVert_shift_across_poles (y : ℝ) (hy0 : 0 < y) {a c : ℝ} (ha : a < -1)
+    (hc : 0 < c) (T : ℝ) (hT : 0 < T) :
+    perronWeightedVert y c T - (2 * π * I : ℂ) * ((1 : ℂ) - (y : ℂ)⁻¹)
+      = perronWeightedVert y a T + perronWeightedHoriz y T a c
+        - perronWeightedHoriz y (-T) a c := by
+  have h : rectBoundary (perronWeightedKernel y) a c T
+      = (2 * π * I : ℂ) * ((1 : ℂ) - (y : ℂ)⁻¹) :=
+    rectBoundary_perronWeightedKernel_eq y hy0 ha hc hT
+  have hrect : rectBoundary (perronWeightedKernel y) a c T =
+      perronWeightedHoriz y (-T) a c - perronWeightedHoriz y T a c
+        + perronWeightedVert y c T - perronWeightedVert y a T := by
+    simp only [rectBoundary, perronWeightedVert, perronWeightedHoriz, Complex.ofReal_neg, smul_eq_mul]
+  rw [hrect] at h
+  linear_combination h
+
+/-- **The triangular weight, exactly as in Appendix B.2.** For `y > 0` the residue value `1 − 1/y`
+is `max(0, 1 − 1/y)`: it is `0` when `y ≤ 1`, which is why closing the contour to the right for
+`n > X` kills those terms. -/
+lemma one_sub_inv_eq_max (y : ℝ) (hy0 : 0 < y) :
+    (if (1 : ℝ) ≤ y then (1 : ℝ) - 1 / y else 0) = max 0 (1 - 1 / y) := by
+  by_cases h : (1 : ℝ) ≤ y
+  · rw [if_pos h, max_eq_right]
+    have h1 : (1 : ℝ) / y ≤ 1 := by
+      have := one_div_le_one_div hy0 zero_lt_one |>.mpr h
+      simpa using this
+    linarith
+  · rw [if_neg h, max_eq_left]
+    have h1 : (1 : ℝ) ≤ 1 / y := by
+      have := one_div_le_one_div zero_lt_one hy0 |>.mpr (by linarith : y ≤ 1)
+      simpa using this
+    linarith
+
+/-- **The paper's kernel value** `max(0, 1 − n/X)` (`Goldbach.txt:3670`), with `y = X/n`. -/
+lemma kernelValue_eq_max (X n : ℝ) (hX : 0 < X) :
+    (if n ≤ X then (1 : ℝ) - n / X else 0) = max 0 (1 - n / X) := by
+  by_cases h : n ≤ X
+  · rw [if_pos h, max_eq_right]
+    have h1 : n / X ≤ (1 : ℝ) := (div_le_one hX).mpr h
+    linarith
+  · rw [if_neg h, max_eq_left]
+    have h1 : (1 : ℝ) ≤ n / X := (one_le_div hX).mpr (by linarith)
+    linarith
+
 end
