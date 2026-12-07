@@ -3734,4 +3734,209 @@ theorem perronDirichletVert_B3_min_normalized (M : ℝ) (hM : 0 < M) (N : ℕ) (
     _ ≤ (1 / (2 * π)) *
         ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMinC c T (M / (n : ℝ)) :=
         mul_le_mul_of_nonneg_right norm_one_div_two_pi_I_le hsum
+/-! ### §2dd: the horizontal sides of the shift rectangle, summed (Appendix B.3's other half)
+
+§2cb/§2cc bounded the "vertical remainder + endpoint correction" half of B.3's derivation
+(`Goldbach.txt:3673`).  This section bounds the other half, the contour movement itself: how much
+`perronDirichletVert M N A c T` can change when the abscissa `c` is moved, at truncation height `T`.
+The downstream Perron gap `centeredPaperHoriz_o` (`PerronTypeIReduction.lean:8245`) asks for the same
+quantity but with a different integrand (`horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)`),
+so §2dd does **not** discharge it; what §2dd supplies is the estimate for the Perron kernel itself,
+plus an integrand-agnostic wrapper that the downstream rectangle can be run through.  Scope: only the
+*pole-free* move `0 < a ≤ b` is treated here; crossing the pole (`a < 0 < c`) stays with
+`perronVert_shift_across_pole` / §2ca's summed limit.
+
+Two points of substance:
+
+1. The estimate is **pole-free**: `perronHoriz_norm_le_max` needs neither `y ≠ 1` nor a `|log y|` in
+   the denominator (contrast `perronHoriz_norm_le_explicit`).  That is what allows the summed version
+   to keep the `n = M` index, which is precisely where B.3's `min` saturates; and when every index
+   satisfies `n ≤ M` the endpoint maximum collapses to the right abscissa, giving the paper's
+   `M^σ n^{-σ}` weight (`perronDirichletHoriz_norm_le_rpow`).
+2. `norm_intervalIntegral_le_of_forall_uIoc` / `_Icc` isolate the `Ι a b` versus `Set.Icc a b`
+   membership step that §2cc had to inline.  They are integrand-agnostic, so the downstream
+   `horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)` gap can be attacked through them without
+   re-deriving an estimate.
+
+Reading correction, recorded rather than silently patched: the first sentence of B.3's derivation says
+"on the horizontal segments `s = c ± it` (`t ≥ T`) we have `|M^s/s| ≪ M^c/t`, contributing
+`≪ M^c/T Σ |a_n| n^{-c}`".  The set `{c ± it : t ≥ T}` is not a horizontal segment — it is the pair of
+**vertical tails** of the line `Re s = c` beyond height `T` — and the displayed bound cannot be
+integrable there: `∫_T^∞ M^c/t dt = ∞`, and for a finite Dirichlet polynomial `A` the factor
+`|A(c + it)|` has no decay in `t` to rescue it (already `|A(c)| = |Σ a_n n^{-c}|` recurs along the
+line).  So that sentence is not formalisable as an absolute-convergence argument, and B.3's
+`min(1, 1/(T|log(n/M)|))` must instead come from the finite-rectangle route: the horizontal sides at
+fixed height (this section) combined with the kernel-difference estimate (§2cc).  This is a remark
+about the paper's prose, not a Lean statement, and it is not formalised here. -/
+
+theorem norm_intervalIntegral_le_of_forall_uIoc (f : ℝ → ℂ) {a b : ℝ} (hab : a ≤ b) {C : ℝ}
+    (hC : ∀ x ∈ Set.uIoc a b, ‖f x‖ ≤ C) :
+    ‖∫ x in a..b, f x‖ ≤ C * (b - a) := by
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := b) (C := C) hC
+  rwa [abs_of_nonneg (sub_nonneg.mpr hab)] at h
+
+theorem norm_intervalIntegral_le_of_forall_Icc (f : ℝ → ℂ) {a b : ℝ} (hab : a ≤ b) {C : ℝ}
+    (hC : ∀ x ∈ Set.Icc a b, ‖f x‖ ≤ C) :
+    ‖∫ x in a..b, f x‖ ≤ C * (b - a) :=
+  norm_intervalIntegral_le_of_forall_uIoc f hab (fun x hx => by
+    rw [Set.uIoc_of_le hab] at hx
+    exact hC x ⟨hx.1.le, hx.2⟩)
+
+/-- **Horizontal segment bound, pole-free form.**  Unlike `perronHoriz_norm_le_explicit` there is no
+`y ≠ 1` hypothesis and no `|log y|` in the denominator: the segment of length `b − a` at height
+`h ≠ 0` carries at most `(b − a)/|h| · max (y^a) (y^b)`.  This is the form that survives the
+`y → 1` (i.e. `n → M`) limit, which is exactly where Appendix B.3's `min` saturates. -/
+theorem perronHoriz_norm_le_max (y : ℝ) (hy : 0 < y) {h : ℝ} (hh : h ≠ 0) {a b : ℝ} (hab : a ≤ b) :
+    ‖perronHoriz y h a b‖ ≤ (b - a) / |h| * max (y ^ a) (y ^ b) := by
+  have hpoint : ∀ x ∈ Set.Icc a b,
+      ‖perronKernel y (x + h * I)‖ ≤ max (y ^ a) (y ^ b) / |h| := by
+    intro x hx
+    have h1 := perronKernel_horiz_norm_le y hh x
+    have hrw : Real.exp (x * Real.log y) = y ^ x := by
+      rw [mul_comm, Real.rpow_def_of_pos hy]
+    rw [hrw] at h1
+    refine le_trans h1 (div_le_div_of_nonneg_right
+      (rpow_le_max_endpoints hy hx) (abs_nonneg h))
+  simp only [perronHoriz]
+  calc ‖∫ x : ℝ in a..b, perronKernel y (x + h * I)‖
+      ≤ (max (y ^ a) (y ^ b) / |h|) * (b - a) :=
+        norm_intervalIntegral_le_of_forall_Icc _ hab hpoint
+    _ = (b - a) / |h| * max (y ^ a) (y ^ b) := by
+        show (max (y ^ a) (y ^ b)) * |h|⁻¹ * (b - a)
+            = (b - a) * |h|⁻¹ * max (y ^ a) (y ^ b)
+        ring
+
+/-- The two horizontal sides of the Appendix B rectangle, for a Dirichlet polynomial. -/
+def perronDirichletHoriz (M : ℝ) (N : ℕ) (A : ℕ → ℂ) (h a b : ℝ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N, A n * perronHoriz (M / (n : ℝ)) h a b
+
+@[simp] lemma perronDirichletHoriz_zero (M : ℝ) (A : ℕ → ℂ) (h a b : ℝ) :
+    perronDirichletHoriz M 0 A h a b = 0 := by
+  rw [perronDirichletHoriz, Finset.Icc_eq_empty (by omega : ¬(1 : ℕ) ≤ 0), Finset.sum_empty]
+
+/-- **Summed horizontal bound.**  Both horizontal sides of the shift rectangle, weighted by `A n`:
+`‖·‖ ≤ (b − a)/|h| · Σ ‖A n‖ · max ((M/n)^a) ((M/n)^b)`. -/
+theorem perronDirichletHoriz_norm_le_max (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {h : ℝ} (hh : h ≠ 0) {a b : ℝ} (hab : a ≤ b) :
+    ‖perronDirichletHoriz M N A h a b‖
+      ≤ (b - a) / |h| * ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) := by
+  have hpos : ∀ n ∈ Finset.Icc (1 : ℕ) N, (0 : ℝ) < M / (n : ℝ) :=
+    fun n hn => perron_pos_div M hM N hn
+  unfold perronDirichletHoriz
+  calc ‖∑ n ∈ Finset.Icc 1 N, A n * perronHoriz (M / (n : ℝ)) h a b‖
+      ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n * perronHoriz (M / (n : ℝ)) h a b‖ := norm_sum_le _ _
+    _ = ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * ‖perronHoriz (M / (n : ℝ)) h a b‖ := by
+        apply Finset.sum_congr rfl
+        intro n _
+        rw [norm_mul]
+    _ ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n‖ *
+          ((b - a) / |h| * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b)) := by
+        refine Finset.sum_le_sum (fun n hn => ?_)
+        exact mul_le_mul_of_nonneg_left
+          (perronHoriz_norm_le_max _ (hpos n hn) hh hab) (norm_nonneg _)
+    _ = (b - a) / |h| * ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro n _
+        ring
+
+/-- **Contour movement, summed.**  Pulling the `A n`-sum through the pole-free rectangle identity
+`perronKernel_shift`: shifting the Perron line from abscissa `a` to `a ≤ b` (both positive) changes
+the truncated Dirichlet integral by exactly the difference of the two horizontal sides. -/
+theorem perronDirichletVert_shift_horiz_sum (M : ℝ) (N : ℕ) (A : ℕ → ℂ) {a b : ℝ}
+    (ha : 0 < a) (hab : a ≤ b) (T : ℝ) :
+    perronDirichletVert M N A b T - perronDirichletVert M N A a T
+      = perronDirichletHoriz M N A T a b - perronDirichletHoriz M N A (-T) a b := by
+  have hb : 0 < b := lt_of_lt_of_le ha hab
+  have hpointwise : ∀ n : ℕ, A n * perronVert (M / (n : ℝ)) b T - A n * perronVert (M / (n : ℝ)) a T
+      = A n * perronHoriz (M / (n : ℝ)) T a b - A n * perronHoriz (M / (n : ℝ)) (-T) a b := by
+    intro n
+    rw [← mul_sub, perronKernel_shift (M / (n : ℝ)) ha hab T, mul_sub]
+  rw [perronDirichletVert_eq_sum M N A hb.ne' T,
+    perronDirichletVert_eq_sum M N A ha.ne' T]
+  rw [← Finset.sum_sub_distrib,
+    Finset.sum_congr rfl (fun n _ => hpointwise n), Finset.sum_sub_distrib]
+  simp only [perronDirichletHoriz]
+
+/-- **The contour-movement gap is bounded** (Appendix B.3, first half of the derivation): for a
+Dirichlet polynomial, moving the Perron line between two positive abscissae `a ≤ b` at height `±T`
+costs at most `2(b − a)/T · Σ ‖A n‖ max((M/n)^a) ((M/n)^b)`.  No `|log y|` and no `n ≠ M` hypothesis. -/
+theorem perronDirichletVert_shift_norm_le (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) {T : ℝ} (hT : 0 < T) :
+    ‖perronDirichletVert M N A b T - perronDirichletVert M N A a T‖
+      ≤ 2 * ((b - a) / T * ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b)) := by
+  have hTz : T ≠ 0 := ne_of_gt hT
+  have hsum := perronDirichletVert_shift_horiz_sum M N A ha hab T
+  have h1 : ‖perronDirichletHoriz M N A T a b‖
+      ≤ (b - a) / T * ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) := by
+    have h := perronDirichletHoriz_norm_le_max M hM N A hTz hab
+    rw [abs_of_nonneg hT.le] at h
+    exact h
+  have h2 : ‖perronDirichletHoriz M N A (-T) a b‖
+      ≤ (b - a) / T * ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) := by
+    have h := perronDirichletHoriz_norm_le_max M hM N A (neg_ne_zero.mpr hTz) hab
+    rw [abs_neg, abs_of_nonneg hT.le] at h
+    exact h
+  calc ‖perronDirichletVert M N A b T - perronDirichletVert M N A a T‖
+      = ‖perronDirichletHoriz M N A T a b - perronDirichletHoriz M N A (-T) a b‖ :=
+        congrArg norm hsum
+    _ ≤ ‖perronDirichletHoriz M N A T a b‖ + ‖perronDirichletHoriz M N A (-T) a b‖ :=
+        norm_sub_le _ _
+    _ ≤ 2 * ((b - a) / T * ∑ n ∈ Finset.Icc 1 N,
+        ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b)) := by
+        nlinarith
+
+/-- **The paper's weight, right endpoint.**  When every index satisfies `n ≤ M`, all the bases
+`M/n` are `≥ 1`, so the endpoint maximum collapses to the right one and the horizontal bound reads
+`(b − a)/|h| · Σ ‖A n‖ · (M/n)^b` — Appendix B.3's `M^σ n^{-σ}` weight at the abscissa `σ = b`. -/
+theorem perronDirichletHoriz_norm_le_rpow (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    (hN : (N : ℝ) ≤ M) {h : ℝ} (hh : h ≠ 0) {a b : ℝ} (hab : a ≤ b) :
+    ‖perronDirichletHoriz M N A h a b‖
+      ≤ (b - a) / |h| * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b := by
+  have hmax : ∀ n ∈ Finset.Icc (1 : ℕ) N,
+      max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) = (M / (n : ℝ)) ^ b := by
+    intro n hn
+    have hn1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+    have hnN : (n : ℕ) ≤ N := (Finset.mem_Icc.mp hn).2
+    have hpos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (by omega))
+    have hone : (1 : ℝ) ≤ M / (n : ℝ) :=
+      (one_le_div hpos).mpr (le_trans (Nat.cast_le.mpr hnN) hN)
+    refine max_eq_right (Real.rpow_le_rpow_of_exponent_le hone hab)
+  calc ‖perronDirichletHoriz M N A h a b‖
+      ≤ (b - a) / |h| * ∑ n ∈ Finset.Icc 1 N,
+          ‖A n‖ * max ((M / (n : ℝ)) ^ a) ((M / (n : ℝ)) ^ b) :=
+        perronDirichletHoriz_norm_le_max M hM N A hh hab
+    _ = (b - a) / |h| * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b := by
+        congr 1
+        exact Finset.sum_congr rfl (fun n hn => by rw [hmax n hn])
+
+/-- Same, for the whole contour movement: shifting the Perron line between `0 < a ≤ b ≤ M`-valid
+abscissae costs `2(b − a)/T · Σ ‖A n‖ (M/n)^b`. -/
+theorem perronDirichletVert_shift_norm_le_rpow (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    (hN : (N : ℝ) ≤ M) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) {T : ℝ} (hT : 0 < T) :
+    ‖perronDirichletVert M N A b T - perronDirichletVert M N A a T‖
+      ≤ 2 * ((b - a) / T * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b) := by
+  have hsum := perronDirichletVert_shift_horiz_sum M N A ha hab T
+  have h1 : ‖perronDirichletHoriz M N A T a b‖
+      ≤ (b - a) / T * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b := by
+    have h := perronDirichletHoriz_norm_le_rpow M hM N A hN (ne_of_gt hT) hab
+    rw [abs_of_nonneg hT.le] at h
+    exact h
+  have h2 : ‖perronDirichletHoriz M N A (-T) a b‖
+      ≤ (b - a) / T * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b := by
+    have h := perronDirichletHoriz_norm_le_rpow M hM N A hN (neg_ne_zero.mpr (ne_of_gt hT)) hab
+    rw [abs_neg, abs_of_nonneg hT.le] at h
+    exact h
+  calc ‖perronDirichletVert M N A b T - perronDirichletVert M N A a T‖
+      = ‖perronDirichletHoriz M N A T a b - perronDirichletHoriz M N A (-T) a b‖ :=
+        congrArg norm hsum
+    _ ≤ ‖perronDirichletHoriz M N A T a b‖ + ‖perronDirichletHoriz M N A (-T) a b‖ :=
+        norm_sub_le _ _
+    _ ≤ 2 * ((b - a) / T * ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * (M / (n : ℝ)) ^ b) := by
+        nlinarith
 end
