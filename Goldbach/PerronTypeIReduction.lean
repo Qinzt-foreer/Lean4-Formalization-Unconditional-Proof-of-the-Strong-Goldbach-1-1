@@ -9261,4 +9261,195 @@ theorem strong_goldbach_from_smoothCumSaving (h : smoothCumSaving_o)
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
   strong_goldbach_from_smoothLayer (smoothLayerSum_o_of_smoothCumSaving h) h11 h21 hC
 
+
+/-! **§2abi** - the paper's own route for the smooth layer: a *pointwise* envelope on
+`smoothDiffCoeff`, tested against the `kappa`-ℓ¹ bound.  Proposition 18.4b of the paper does not
+estimate the `kappa`-weighted sum directly either; it bounds the error coefficient `ε_M` pointwise
+and then sums against `Σ_{|k|≤N} |κ(k)| ≪ P·L² (Goldbach.txt, the computation after the display in
+Prop 18.4b).  This section names that remaining obligation as `smoothCoeff_o` and proves the
+reduction `smoothCoeff_o → smoothLayerSum_o`, using only the repository's `kappa`-ℓ¹ bound
+(`sum_abs_kappa_Icc_le`, which is `sum_kappa_le` re-indexed to the `Icc (2-N) N` support).
+Unlike §2abh, no summation by parts is involved: the triangle inequality plus `Σ|κ|` suffices, and
+the envelope is *also* shown to dominate the cumulative object `smoothCum` of §2abh
+(`smoothCum_norm_le_of_envelope`).
+**What this section does not do**: it does not prove `smoothCoeff_o`.  That needs the paper's
+pointwise `ε_M` bound (which itself rests on the zero-free-region/PNT input) together with the decay
+check `P·L²·L^{O(1)}·exp(-c·L^{1/3}/(log L)^{1/3}) → 0` for this repository's
+`paramP N = exp((log N)^(1/4))`; and it does not discharge `Vmin_31_perron_axiom`, whose statement is
+only recovered here *conditionally* on `smoothCoeff_o`. -/
+
+/-- The explicit `κ`-`ℓ¹` majorant produced by `sum_kappa_le` / `sum_abs_kappa_Icc_le`. -/
+noncomputable abbrev kappaL1Major (N : ℕ) : ℝ :=
+    1
+  + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+
+lemma kappaL1Major_pos (N : ℕ) : 0 < kappaL1Major N := by
+  unfold kappaL1Major paramP arcCutoff
+  positivity
+
+/-- **The `κ`-`ℓ¹` bound on the smooth-layer index set** (paper: `Σ_{|k|≤N} |κ(k)| ≪ P·L²`). -/
+theorem sum_abs_kappa_Icc_le_kappaL1Major (N : ℕ)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N j|) ≤ kappaL1Major N :=
+  sum_abs_kappa_Icc_le N hP
+
+/-- **§2abi gap**: the smooth-layer coefficients admit an envelope `E` whose product with the
+`κ`-`ℓ¹` majorant is `o(N / logN N)`.  This is the content of the paper's Proposition 18.4b on the
+coefficient side (`|ε_M| ≪ L^{O(1)}(M^{1-δ} + |M_1(U)|·L·log(1+N/M)/log² M)` with
+`δ = c(log M)^{-2/3}(log log M)^{-1/3}`); the quantifier over `C₀` makes the gap insensitive to the
+constant losses such a bound produces. -/
+noncomputable def smoothCoeff_o : Prop :=
+  ∃ E : ℕ → ℝ,
+      (∀ C₀ : ℝ,
+          Tendsto (fun N : ℕ =>
+              C₀ * (kappaL1Major N * E N) / ((N : ℝ) / logN N)) atTop (nhds 0))
+    ∧ (∀ N : ℕ, 0 ≤ E N)
+    ∧ ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ ≤ E N
+
+/-- **Re-indexing an envelope** from the `κ`-variable `j` to the coefficient index `L = N + j`. -/
+lemma envelope_transfer (N L : ℕ) (E : ℕ → ℝ) (hL2 : 2 ≤ L) (hL : (L : ℤ) ≤ 2 * (N : ℤ))
+    (hpt : ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ ≤ E N) :
+    ‖smoothDiffCoeff N L‖ ≤ E N := by
+  have hj : ((L : ℤ) - (N : ℤ)) ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) := by
+    rw [Finset.mem_Icc]
+    omega
+  have hcast : ((N : ℤ) + ((L : ℤ) - (N : ℤ))).toNat = L := by omega
+  have h := hpt _ hj
+  rw [hcast] at h
+  exact h
+
+/-- **Triangle bound with the envelope pulled out of the `κ`-weighted sum**: no cancellation is
+used; the `κ`-oscillation is paid for by `Σ|κ| ≤ kappaL1Major`. -/
+theorem smoothLayerSum_norm_le_of_envelope (N : ℕ) (E : ℕ → ℝ) (hE0 : ∀ n, 0 ≤ E n)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hpt : ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ ≤ E N) :
+    ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+      ≤ kappaL1Major N * E N := by
+  have h1 : ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+      ≤ ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N j| * E N := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j hj => ?_)
+    refine (norm_mul_le _ _).trans ?_
+    have hn : ‖(kappa N j : ℂ)‖ = |kappa N j| := RCLike.norm_ofReal (kappa N j)
+    rw [hn]
+    exact mul_le_mul_of_nonneg_left (hpt j hj) (abs_nonneg _)
+  have h2 : (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N j| * E N)
+      = (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N j|) * E N :=
+      (Finset.sum_mul _ _ _).symm
+  exact h1.trans (le_of_eq h2) |>.trans
+    (mul_le_mul_of_nonneg_right (sum_abs_kappa_Icc_le_kappaL1Major N hP) (hE0 N))
+
+/-- **§2abi main**: the paper's pointwise coefficient envelope implies the smooth-layer gap. -/
+theorem smoothLayerSum_o_of_smoothCoeff_o (h : smoothCoeff_o) : smoothLayerSum_o := by
+  classical
+  obtain ⟨E, hE, hE0, hpt⟩ := h
+  unfold smoothLayerSum_o
+  have h1 : Tendsto (fun N : ℕ => kappaL1Major N * E N / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    simpa using hE 1
+  refine squeeze_zero'
+    (f := fun N : ℕ =>
+        ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+    (g := fun N : ℕ => kappaL1Major N * E N / ((N : ℝ) / logN N))
+    (Filter.Eventually.of_forall fun N =>
+      div_nonneg (norm_nonneg _) (div_N_logN_nonneg N))
+    (by
+      filter_upwards [hpt, paramP_sq_le_eventually] with N hN hP
+      exact div_le_div_of_nonneg_right
+        (smoothLayerSum_norm_le_of_envelope N E hE0 hP hN) (div_N_logN_nonneg N))
+    h1
+
+/-- ... hence the conclusion of `Vmin_31_perron_axiom`, with no use of the axiom. -/
+theorem Vmin_31_perron_of_smoothCoeff_o (h : smoothCoeff_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_smooth_route (smoothLayerSum_o_of_smoothCoeff_o h)
+
+/-- ... and the paper-vertical contour gap of §2abc–§2abf. -/
+theorem centeredErrorPaperVert_o_of_smoothCoeff_o (h : smoothCoeff_o) :
+    centeredErrorPaperVert_o :=
+  centeredErrorPaperVert_o_of_smooth (smoothLayerSum_o_of_smoothCoeff_o h)
+
+/-- ... and the strong-Goldbach assembly, with only the two Type-I component gaps and the `Cmin`
+gap left as explicit hypotheses. -/
+theorem strong_goldbach_from_smoothCoeff_o (h : smoothCoeff_o)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_smoothLayer (smoothLayerSum_o_of_smoothCoeff_o h) h11 h21 hC
+
+/-- **The envelope also controls the cumulative object of §2abh**, up to the two boundary
+coefficients `L = 0, 1` (which the smooth-layer sum never sees, since its index set starts at
+`L = 2`). -/
+theorem smoothCum_norm_le_of_envelope (N M : ℕ) (E : ℕ → ℝ) (hE0 : ∀ n, 0 ≤ E n)
+    (hM2 : 2 ≤ M) (hM : M ≤ 2 * N)
+    (hpt : ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ ≤ E N) :
+    ‖smoothCum N M‖ ≤ (M : ℝ) * E N + ‖smoothDiffCoeff N 0‖ + ‖smoothDiffCoeff N 1‖ := by
+  rw [smoothCum_eq_sum_smoothDiff]
+  have hrange : Finset.range M = ({0, 1} : Finset ℕ) ∪ Finset.Icc 2 (M - 1) := by
+    apply Finset.ext
+    intro x
+    simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Icc, Finset.mem_insert,
+      Finset.mem_singleton]
+    omega
+  have hdisj : Disjoint ({0, 1} : Finset ℕ) (Finset.Icc 2 (M - 1)) := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_Icc] at hx1 hx2
+    omega
+  have hsum : (∑ L ∈ Finset.range M, smoothDiffCoeff N L)
+      = smoothDiffCoeff N 0 + smoothDiffCoeff N 1
+        + ∑ L ∈ Finset.Icc 2 (M - 1), smoothDiffCoeff N L := by
+    rw [hrange, Finset.sum_union hdisj, Finset.sum_pair (show (0 : ℕ) ≠ 1 by norm_num)]
+  have hptL : ∀ L ∈ Finset.Icc 2 (M - 1), ‖smoothDiffCoeff N L‖ ≤ E N := by
+    intro L hL
+    rw [Finset.mem_Icc] at hL
+    have hM' : (M : ℤ) ≤ 2 * (N : ℤ) := by exact_mod_cast hM
+    refine envelope_transfer N L E hL.1 ?_ hpt
+    omega
+  have hcard : (Finset.Icc 2 (M - 1)).card ≤ M := by
+    calc (Finset.Icc 2 (M - 1)).card ≤ (Finset.range M).card :=
+          Finset.card_le_card (by
+            intro x hx
+            rw [Finset.mem_Icc] at hx
+            rw [Finset.mem_range]
+            omega)
+      _ = M := Finset.card_range M
+  have htail : ‖∑ L ∈ Finset.Icc 2 (M - 1), smoothDiffCoeff N L‖ ≤ (M : ℝ) * E N := by
+    refine (norm_sum_le _ _).trans (le_trans (Finset.sum_le_sum hptL) ?_)
+    calc (∑ L ∈ Finset.Icc 2 (M - 1), E N)
+        = (Finset.Icc 2 (M - 1)).card • E N := Finset.sum_const _
+      _ = ((Finset.Icc 2 (M - 1)).card : ℝ) * E N := by rw [nsmul_eq_mul]
+      _ ≤ (M : ℝ) * E N :=
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (hE0 N)
+  have e0 : ‖(smoothDiffCoeff N 0 + smoothDiffCoeff N 1)
+      + ∑ L ∈ Finset.Icc 2 (M - 1), smoothDiffCoeff N L‖
+      ≤ ‖smoothDiffCoeff N 0 + smoothDiffCoeff N 1‖
+        + ‖∑ L ∈ Finset.Icc 2 (M - 1), smoothDiffCoeff N L‖ := norm_add_le _ _
+  have e1 : ‖smoothDiffCoeff N 0 + smoothDiffCoeff N 1‖
+      ≤ ‖smoothDiffCoeff N 0‖ + ‖smoothDiffCoeff N 1‖ := norm_add_le _ _
+  rw [hsum]
+  linarith
+
+/-- The §2abi envelope is at least as strong as the §2abh cumulative route: it bounds `smoothCum`
+pointwise as well. -/
+theorem exists_smoothCum_bound_of_smoothCoeff (h : smoothCoeff_o) :
+    ∃ E : ℕ → ℝ, (∀ n, 0 ≤ E n)
+      ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → M ≤ 2 * N →
+          ‖smoothCum N M‖ ≤ (M : ℝ) * E N + ‖smoothDiffCoeff N 0‖ + ‖smoothDiffCoeff N 1‖ := by
+  classical
+  obtain ⟨E, _hE, hE0, hpt⟩ := h
+  refine ⟨E, hE0, ?_⟩
+  filter_upwards [hpt] with N hN
+  intro M hM2 hM
+  exact smoothCum_norm_le_of_envelope N M E hE0 hM2 hM hN
 end Goldbach.TypeIReduction
