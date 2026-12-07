@@ -11384,4 +11384,155 @@ theorem centeredPaperHoriz_o_of_sup {E : ℕ → ℝ} (hE : centeredPaperHoriz_s
   exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
     div_le_div_of_nonneg_right
       (norm_centeredPaperHoriz_expr_le N (hE N)) (centeredPaperHoriz_den_nonneg N)⟩
+
+/-- §2gg2 — the horizontal sides of the paper rectangle do not depend on the contour height, because
+the centred integrand `s ↦ D31 N s * centeredResiduePhiExt N s` is entire.  Appendix B.3's rectangle
+argument, read in the *height* variable rather than the abscissa variable (the dual of §2ff), turned
+into a transfer for §2aba's gap B. -
+
+  **The centred paper integrand** `s ↦ D_{3,1}(s) · Φ_res(s)` of Appendix B.3 — the integrand whose
+horizontal sides are §2aba's gap B. -/
+noncomputable def centeredPaperIntegrand (N : ℕ) : ℂ → ℂ :=
+  fun s => D31 N s * centeredResiduePhiExt N s
+
+@[simp] lemma centeredPaperIntegrand_apply (N : ℕ) (s : ℂ) :
+    centeredPaperIntegrand N s = D31 N s * centeredResiduePhiExt N s := rfl
+
+/-- `D31 · centeredResiduePhiExt` is entire, so its integral over the rectangle spanned by `a, b` and
+**any two heights** `T₁, T₂` vanishes: no side condition at all, in particular nothing about the poles. -/
+lemma rectBoundaryAsym_centeredPaperIntegrand (N : ℕ) (a b T₁ T₂ : ℝ) :
+    rectBoundaryAsym (centeredPaperIntegrand N) a b T₁ T₂ = 0 := by
+  show rectBoundaryAsym (fun s => D31 N s * centeredResiduePhiExt N s) a b T₁ T₂ = 0
+  apply rectBoundaryAsym_eq_zero_off_countable _ a b T₁ T₂ ∅ Set.countable_empty
+  · exact (differentiable_D31_centeredPhi N).continuous.continuousOn
+  · intro x _
+    exact differentiable_D31_centeredPhi N x
+
+/-- **Contour movement in the height variable**: the difference of two horizontal sides of the strip
+`a + I·(T₁..T₂)` is the difference of the two vertical tails of that strip. -/
+theorem centeredPaperHoriz_shift (N : ℕ) (a b T₁ T₂ : ℝ) :
+    horizSeg (centeredPaperIntegrand N) T₂ a b - horizSeg (centeredPaperIntegrand N) T₁ a b =
+      vertSegAsym (centeredPaperIntegrand N) b T₁ T₂ -
+        vertSegAsym (centeredPaperIntegrand N) a T₁ T₂ := by
+  rw [vertSegAsym_shift (centeredPaperIntegrand N) a b T₁ T₂,
+    rectBoundaryAsym_centeredPaperIntegrand N a b T₁ T₂]
+  ring
+
+/-- At a fixed abscissa, a strip whose two vertical tails agree has a height-independent horizontal side. -/
+theorem centeredPaperHoriz_eq_of_vertSegAsym_eq (N : ℕ) {a b T₁ T₂ : ℝ}
+    (h : vertSegAsym (centeredPaperIntegrand N) b T₁ T₂ =
+      vertSegAsym (centeredPaperIntegrand N) a T₁ T₂) :
+    horizSeg (centeredPaperIntegrand N) T₁ a b = horizSeg (centeredPaperIntegrand N) T₂ a b := by
+  have h1 := centeredPaperHoriz_shift N a b T₁ T₂
+  rw [h, sub_self] at h1
+  exact (sub_eq_zero.mp h1).symm
+
+/-- The normalised pair of horizontal sides of the paper rectangle, taken at heights `u` and `v`. -/
+noncomputable def centeredPaperHorizPair (N : ℕ) (u v : ℝ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    (horizSeg (centeredPaperIntegrand N) u (3 : ℝ) (2 + perronEps N / 2)
+      - horizSeg (centeredPaperIntegrand N) v (3 : ℝ) (2 + perronEps N / 2))
+
+/-- The four vertical tails of the two strips that trade the heights `u, v` for `p, q`. -/
+noncomputable def centeredPaperVertTail (N : ℕ) (u v p q : ℝ) : ℝ :=
+  ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ *
+    (‖vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) u p‖
+      + ‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) u p‖
+      + ‖vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) v q‖
+      + ‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) v q‖)
+
+theorem centeredPaperHorizPair_sub_eq (N : ℕ) (u v p q : ℝ) :
+    centeredPaperHorizPair N p q - centeredPaperHorizPair N u v =
+      (1 / (2 * Real.pi * Complex.I : ℂ)) *
+        ((horizSeg (centeredPaperIntegrand N) p (3 : ℝ) (2 + perronEps N / 2)
+          - horizSeg (centeredPaperIntegrand N) u (3 : ℝ) (2 + perronEps N / 2))
+          - (horizSeg (centeredPaperIntegrand N) q (3 : ℝ) (2 + perronEps N / 2)
+            - horizSeg (centeredPaperIntegrand N) v (3 : ℝ) (2 + perronEps N / 2))) := by
+  unfold centeredPaperHorizPair
+  ring
+
+/-- **The height transfer, pointwise.** -/
+theorem centeredPaperHorizPair_sub_norm_le (N : ℕ) (u v p q : ℝ) :
+    ‖centeredPaperHorizPair N p q - centeredPaperHorizPair N u v‖
+      ≤ centeredPaperVertTail N u v p q := by
+  rw [centeredPaperHorizPair_sub_eq, norm_mul,
+    centeredPaperHoriz_shift N (a := (3 : ℝ)) (b := 2 + perronEps N / 2) (T₁ := u) (T₂ := p),
+    centeredPaperHoriz_shift N (a := (3 : ℝ)) (b := 2 + perronEps N / 2) (T₁ := v) (T₂ := q)]
+  unfold centeredPaperVertTail
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  calc ‖(vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) u p
+        - vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) u p)
+        - (vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) v q
+          - vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) v q)‖
+      ≤ ‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) u p
+          - vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) u p‖
+        + ‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) v q
+          - vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) v q‖ := norm_sub_le _ _
+    _ ≤ (‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) u p‖
+          + ‖vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) u p‖)
+        + (‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) v q‖
+          + ‖vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) v q‖) :=
+        add_le_add (norm_sub_le _ _) (norm_sub_le _ _)
+    _ = ‖vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) u p‖
+        + ‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) u p‖
+        + ‖vertSegAsym (centeredPaperIntegrand N) (3 : ℝ) v q‖
+        + ‖vertSegAsym (centeredPaperIntegrand N) (2 + perronEps N / 2) v q‖ := by ring
+
+/-- **Gap B at an arbitrary height sequence.** -/
+noncomputable def centeredPaperHoriz_o_at (H : ℕ → ℝ) : Prop :=
+  Filter.Tendsto (fun N : ℕ =>
+      ‖centeredPaperHorizPair N (H N) (-(H N))‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0)
+
+/-- The paper height `N^{4 + perronEps N}` is one admissible choice: `§2aba`'s gap B is
+`centeredPaperHoriz_o_at paperHorizHeight`. -/
+theorem centeredPaperHoriz_o_of_at (h : centeredPaperHoriz_o_at paperHorizHeight) :
+    centeredPaperHoriz_o := by
+  unfold centeredPaperHoriz_o centeredPaperHoriz_o_at centeredPaperHorizPair centeredPaperIntegrand
+    paperHorizHeight at *
+  exact h
+
+/-- **§2gg reduction**: gap B may be proved at any other height sequence, at the price of the four
+vertical tails of the two strips joining that sequence to the paper height. -/
+theorem centeredPaperHoriz_o_of_at_of_tails {H : ℕ → ℝ} (h : centeredPaperHoriz_o_at H)
+    (h1 : Filter.Tendsto (fun N : ℕ =>
+        centeredPaperVertTail N (H N) (-(H N)) (paperHorizHeight N) (-(paperHorizHeight N))
+          / ((N : ℝ) / logN N)) Filter.atTop (nhds 0)) :
+    centeredPaperHoriz_o := by
+  classical
+  unfold centeredPaperHoriz_o_at at h
+  have hkey : ∀ N : ℕ, ‖centeredPaperHorizPair N (paperHorizHeight N) (-(paperHorizHeight N))‖ ≤
+      ‖centeredPaperHorizPair N (H N) (-(H N))‖
+        + centeredPaperVertTail N (H N) (-(H N)) (paperHorizHeight N) (-(paperHorizHeight N)) := by
+    intro N
+    have h2 := centeredPaperHorizPair_sub_norm_le N (H N) (-(H N))
+      (paperHorizHeight N) (-(paperHorizHeight N))
+    have h6 : ‖centeredPaperHorizPair N (paperHorizHeight N) (-(paperHorizHeight N))‖ ≤
+        ‖centeredPaperHorizPair N (paperHorizHeight N) (-(paperHorizHeight N))
+          - centeredPaperHorizPair N (H N) (-(H N))‖
+          + ‖centeredPaperHorizPair N (H N) (-(H N))‖ := by
+      have := norm_add_le (centeredPaperHorizPair N (paperHorizHeight N) (-(paperHorizHeight N))
+          - centeredPaperHorizPair N (H N) (-(H N))) (centeredPaperHorizPair N (H N) (-(H N)))
+      rwa [sub_add_cancel] at this
+    exact (h6.trans (add_le_add_left h2 _)).trans (le_of_eq (add_comm _ _))
+  refine centeredPaperHoriz_o_of_at ?_
+  unfold centeredPaperHoriz_o_at
+  have hrew : (fun N : ℕ => (‖centeredPaperHorizPair N (H N) (-(H N))‖
+      + centeredPaperVertTail N (H N) (-(H N)) (paperHorizHeight N) (-(paperHorizHeight N)))
+      / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖centeredPaperHorizPair N (H N) (-(H N))‖ / ((N : ℝ) / logN N)
+        + centeredPaperVertTail N (H N) (-(H N)) (paperHorizHeight N) (-(paperHorizHeight N))
+          / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [add_div]
+  have hsum : Filter.Tendsto (fun N : ℕ => (‖centeredPaperHorizPair N (H N) (-(H N))‖
+      + centeredPaperVertTail N (H N) (-(H N)) (paperHorizHeight N) (-(paperHorizHeight N)))
+      / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
+    have ht := h.add h1
+    rw [← hrew] at ht
+    simpa using ht
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
+  · exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+      div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
+  · exact Filter.eventually_atTop.mpr ⟨0, fun N _ => div_le_div_of_nonneg_right (hkey N)
+      (centeredPaperHoriz_den_nonneg N)⟩
 end Goldbach.TypeIReduction
