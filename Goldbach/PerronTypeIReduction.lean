@@ -8290,4 +8290,131 @@ theorem Vmin_31_perron_of_paper_shift (hA : centeredPerronPhi_c3_R1_o)
       atTop (nhds 0) :=
   Vmin_31_of_centeredPerronPhi_R1 (centeredPerronPhi_R1_o_of_c3_and_horiz hA hB)
 
+
+
+/-! **§2abb: the paper-abscissa instance of the centered `tildeD31 − D31` contour identity, and the
+discharge of §2y's zero-strip hypothesis.**
+
+§2aba moved the *entire* centered kernel `D31 · centeredResiduePhiExt` between real parts.  The other
+contour move the paper's Appendix B needs is the one that does **not** preserve the integrand: crossing
+the poles at `s = 2`, `s = 1` and the zeros `ρ`, `1 + ρ`, i.e. the identity for the difference
+`tildeD31 − D31`.  `PerronCenteredContour.lean:1858 centeredTildeD31_perron_error_identity` proves it for
+general `a b T`, and `:1945` instantiates it at the repository's own line `b = 3`; the paper's contour
+has `b = 2 + ε'`, and that instance did not exist anywhere in the archive.
+
+`paper_contour_conditions_eventually` supplies the four side-condition bundles for
+`a = 0`, `b = 2 + perronEps N / 2`, `T = N^{4 + perronEps N}` - the strict inequalities
+`2 < 2 + ε'` and `ρ.re, (1+ρ).re < 2 + ε'` come from `eventually_perronEps_pos` together with the
+critical-strip bound, and the height bounds from `horizontal_height_eventually` plus
+`centeredPerronHeight_ge_Nlog`.  Note what is *not* used: no zero-free region, no RH-type statement, no
+`pnt_effective`.  `zeta_zeros_critical_strip` (`Chapter19_ZeroResidual.lean:582`, "Proved (formerly an
+axiom)") is a theorem, so
+`centeredTildeD31_perron_error_identity_paper_eventually` is an **unconditional** `∀ᶠ N in atTop`
+statement - it is the raw material for relating §2aba's gap B (the `D31` segments over
+`3 → 2 + ε'`) to the `tildeD31` segments over `0 → 2 + ε'`, which
+`PerronCenteredHorizontal.lean:1709,1727` already bound by `o(N / logN N)`.
+
+`Vmin_31_of_d31_perronInversion_and_major_uncond` records the same fact on the §2y side: that reduction
+asked for `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` as if it were an extra hypothesis, but it is
+provable, so §2y needs only its two `o`-obligations.  (Its `#print axioms` still carries
+`pnt_effective`, inherited from `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`; §2aa/§2aba's
+centered route is the one that avoids even that.) -/
+
+set_option maxHeartbeats 800000
+
+/-- The four contour side conditions for the rectangle `0 → 2 + perronEps N / 2` at the paper height
+`T = N^{4 + perronEps N}`, valid for all large `N`.  These are the hypotheses of
+`centeredTildeD31_perron_error_identity`; the zero-strip input is the **theorem**
+`zeta_zeros_critical_strip`, so nothing is assumed here. -/
+lemma paper_contour_conditions_eventually :
+    ∀ᶠ N : ℕ in atTop,
+      ((0 : ℝ) < (2 : ℂ).re ∧ (2 : ℂ).re < 2 + perronEps N / 2 ∧
+        -((N : ℝ) ^ (4 + perronEps N)) < (2 : ℂ).im ∧
+        (2 : ℂ).im < (N : ℝ) ^ (4 + perronEps N)) ∧
+      ((0 : ℝ) < (1 : ℂ).re ∧ (1 : ℂ).re < 2 + perronEps N / 2 ∧
+        -((N : ℝ) ^ (4 + perronEps N)) < (1 : ℂ).im ∧
+        (1 : ℂ).im < (N : ℝ) ^ (4 + perronEps N)) ∧
+      (∀ ρ ∈ zetaZeros,
+        (0 : ℝ) < ρ.re ∧ ρ.re < 2 + perronEps N / 2 ∧
+        -((N : ℝ) ^ (4 + perronEps N)) < ρ.im ∧
+        ρ.im < (N : ℝ) ^ (4 + perronEps N)) ∧
+      (∀ ρ ∈ zetaZeros,
+        (0 : ℝ) < (1 + ρ).re ∧ (1 + ρ).re < 2 + perronEps N / 2 ∧
+        -((N : ℝ) ^ (4 + perronEps N)) < (1 + ρ).im ∧
+        (1 + ρ).im < (N : ℝ) ^ (4 + perronEps N)) := by
+  classical
+  filter_upwards [eventually_perronEps_pos, horizontal_height_eventually,
+    eventually_ge_atTop 3] with N heps hheight hN
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hTpos : (0 : ℝ) < (N : ℝ) ^ (4 + perronEps N) :=
+    Real.rpow_pos_of_pos hNpos _
+  have hTlow : (N : ℝ) * logN N ≤ (N : ℝ) ^ (4 + perronEps N) :=
+    centeredPerronHeight_ge_Nlog N (by omega) heps.le
+  have h2re : (2 : ℂ).re = (2 : ℝ) := by norm_num
+  have h1re : (1 : ℂ).re = (1 : ℝ) := by norm_num
+  have h2im : (2 : ℂ).im = (0 : ℝ) := by norm_num
+  have h1im : (1 : ℂ).im = (0 : ℝ) := by norm_num
+  have hrim (x : ℝ) (hx : |x| ≤ (N : ℝ)) :
+      -((N : ℝ) ^ (4 + perronEps N)) < x ∧ x < (N : ℝ) ^ (4 + perronEps N) := by
+    constructor <;>
+      linarith [neg_abs_le x, le_abs_self x, hheight.2.1, hTlow, hNpos]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact ⟨by norm_num, by rw [h2re]; linarith, by rw [h2im]; linarith, by rw [h2im]; exact hTpos⟩
+  · exact ⟨by norm_num, by rw [h1re]; linarith, by rw [h1im]; linarith, by rw [h1im]; exact hTpos⟩
+  · intro ρ hρ
+    have hr := zeta_zeros_critical_strip ρ hρ
+    refine ⟨hr.1, ?_, hrim ρ.im (hheight.2.2 ρ hρ).1⟩
+    linarith
+  · intro ρ hρ
+    have hr := zeta_zeros_critical_strip ρ hρ
+    have hre : (1 + ρ).re = 1 + ρ.re := by
+      simp [Complex.add_re, Complex.one_re]
+    refine ⟨by rw [hre]; linarith, ?_, hrim (1 + ρ).im (hheight.2.2 ρ hρ).2⟩
+    rw [hre]
+    linarith
+
+/-- **§2abb: the paper-abscissa instance of the centered contour identity.**
+`PerronCenteredContour.lean:1945` instantiates
+`centeredTildeD31_perron_error_identity` at the repository line `b = 3`; the paper's Appendix B
+contour needs the **paper abscissa** `b = 2 + perronEps N / 2 = 2 + ε'`.  This is that instance, and
+it is **unconditional** - the zero-strip input is the theorem `zeta_zeros_critical_strip`. -/
+theorem centeredTildeD31_perron_error_identity_paper_eventually :
+    ∀ᶠ N : ℕ in atTop,
+      (vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+          (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) -
+        vertSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+          (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))) /
+        (2 * Real.pi * Complex.I : ℂ) =
+      (vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+          0 ((N : ℝ) ^ (4 + perronEps N)) -
+        vertSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+          0 ((N : ℝ) ^ (4 + perronEps N))) / (2 * Real.pi * Complex.I : ℂ) +
+      (horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+          ((N : ℝ) ^ (4 + perronEps N)) 0 (2 + perronEps N / 2) -
+        horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+          ((N : ℝ) ^ (4 + perronEps N)) 0 (2 + perronEps N / 2)) /
+        (2 * Real.pi * Complex.I : ℂ) -
+      (horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+          (-((N : ℝ) ^ (4 + perronEps N))) 0 (2 + perronEps N / 2) -
+        horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+          (-((N : ℝ) ^ (4 + perronEps N))) 0 (2 + perronEps N / 2)) /
+        (2 * Real.pi * Complex.I : ℂ) +
+        (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N) := by
+  classical
+  filter_upwards [paper_contour_conditions_eventually] with N hc
+  rcases hc with ⟨h2, h1, hρ, h1ρ⟩
+  exact centeredTildeD31_perron_error_identity N (a := (0 : ℝ))
+    (b := 2 + perronEps N / 2) (T := (N : ℝ) ^ (4 + perronEps N)) h2 h1 hρ h1ρ
+
+/-- **§2abb: §2y's zero-strip hypothesis is a theorem, not an assumption.**
+`Vmin_31_of_d31_perronInversion_and_major` (`:1842`) asks for
+`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`; that is `zeta_zeros_critical_strip`
+(`Chapter19_ZeroResidual.lean:582`, "Proved (formerly an axiom)"), so the reduction needs only the
+two `o`-obligations. -/
+theorem Vmin_31_of_d31_perronInversion_and_major_uncond (h : d31_perronInversion_o)
+    (hm : majorArc_int_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_of_d31_perronInversion_and_major h hm zeta_zeros_critical_strip
+
 end Goldbach.TypeIReduction
