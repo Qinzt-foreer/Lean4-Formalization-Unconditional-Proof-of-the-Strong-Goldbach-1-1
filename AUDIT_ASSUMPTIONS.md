@@ -3982,3 +3982,137 @@ centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (N^{4 + perronEp
 `PerronTypeIReduction.lean:16,17`、`vinogradov_korobov_L_bound`:47、
 `pnt_effective`:206、`siegel_walfisz`:228）；
 `git status --porcelain` 仍只有约定的 4 个未跟踪文件；未 push、未建 PR。
+## §2abc（`PerronTypeIReduction.lean:8420–8689`）：论文矩形的 model 侧是定理，Perron 缺口压成**一条**竖线误差义务
+
+### 本节做了什么
+
+沿 Goldbach.txt 论文 Appendix B 的围道（矩形 `c = 2 + ε'`，高 `T = N^{4 + perronEps N}`）把 §2aa 的唯一
+Perron 缺口 `centeredPerronPhi_R1_o` 重写。与 §2aba 的"缺口 A + 缺口 B"二分不同，本节改走
+**与模型函数 `tildeD31` 比较**这条路线，结果是缺口只剩一条。
+
+新增声明（全部在 `Goldbach.TypeIReduction` 命名空间内）：
+
+辅助引理 8 条：
+
+* `norm_two_pi_mul_I : ‖(2 * Real.pi * Complex.I : ℂ)‖ = 2 * Real.pi`
+* `two_pi_I_ne_zero : (2 * Real.pi * Complex.I : ℂ) ≠ 0`
+* `norm_one_div_two_pi_I_le_one : ‖1 / (2 * Real.pi * Complex.I : ℂ)‖ ≤ 1`
+* `norm_mul_one_div_two_pi_I_le : ∀ z, ‖(1/2πi) * z‖ ≤ ‖z‖`
+* `one_div_two_pi_I_mul_two_pi_I` / `one_div_two_pi_I_mul`：`1/(2πi)` 与 `2πi` 相消
+* `div_N_logN_nonneg : ∀ N, 0 ≤ (N : ℝ) / logN N`（**逐点**成立，含 `N = 0, 1` 的 `x/0 = 0` 约定）
+* `norm_add_sub_le : ‖a + b − c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖`
+
+具名对象 6 个：
+
+* `paperModelVert0 N`：模型 `tildeD31` 在中线 `Re s = 0` 上的归一化竖线积分
+* `paperModelHoriz N h`：模型在高度 `h`、从 `0` 到 `2 + perronEps N / 2` 的归一化水平段
+* `paperModelResidues N`：`(centeredExplicitResidue N + centeredRhoResidue N) + (centeredR1 N − R1 N)`
+* `centeredPerronTildePaper N`：模型在**论文实轴** `c = 2 + perronEps N / 2`、高度 `T` 处的 Perron 积分
+* `centeredPerronErrorPaper N`：论文竖线上两个归一化竖线积分之差（`D31` 项减 `tildeD31` 项）
+* `centeredErrorPaperVert_o : Prop`：`‖centeredPerronErrorPaper N‖ / (N / logN N) → 0`
+
+定理 3 条：
+
+1. `centeredPerronTildePaper_R1_o`（**定理，无新公理**）：
+   `‖centeredPerronTildePaper N − R1 N‖ / (N / logN N) → 0`。
+   装配链条 = §2abb 的 `paper_contour_conditions_eventually` 供四组 side condition，
+   `centeredTildeD31_phi_vertSeg_shift`（`PerronCenteredContour.lean:1611`）做跨极点的围道移动，
+   再分别 squeeze 四项：
+   `centeredVertical_left_truncation_tendsto_div_NL`（:1563，中线 `Re s = 0`）、
+   `centeredHorizontal_general_positive_tendsto_div_NL` / `…_negative_…`
+   （`PerronCenteredHorizontal.lean:1709,1727`，`0 → 2 + ε'` 两条水平段）、
+   `centeredNonR1_residue_o_of_NL`（:178）+ `centeredR1_sub_R1_o_of_NL`
+   （`PerronCenteredR1.lean:1253`）给留数部分。
+   归一化因子 `1/(2πi)` 用 `norm_mul_one_div_two_pi_I_le` 吸收（`‖1/2πi‖ = 1/2π ≤ 1`）。
+2. `centeredPerronPhi_R1_o_of_errorPaperVert`：
+   `centeredErrorPaperVert_o → centeredPerronPhi_R1_o`。
+   只用 `centeredPerronPhi_eq_normalized_vertSeg`（`PerronCenteredContour.lean:1678`）把
+   `centeredPerronAlt N` 写成归一化竖线积分，再做一次 `ring` 拆分 + 三角不等式。
+3. `Vmin_31_perron_of_errorPaperVert`：
+   `centeredErrorPaperVert_o →`（`Vmin_31_perron_axiom` 的**结论**）。
+   与 §2aa 的 `Vmin_31_of_centeredPerronPhi_R1` 复合；后者的另一输入
+   `convD31_sub_major_eq_centeredAlt_o` 本身已是无条件定理。
+
+### 结构性结论（重要）
+
+`Vmin_31_perron_axiom` 的结论现在**不依赖该公理**地从一条具名义务
+`centeredErrorPaperVert_o` 推出（实测依赖集里既没有 `Vmin_31_perron_axiom` 也没有 `sorryAx`）。
+换言之：论文 Appendix B 的整条围道，除了"D31 与其模型 tildeD31 在论文竖线上的差"这一项，
+**其余全部已在仓库中被证明**。这一项正是论文里需要 `L`-函数
+（Vinogradov–Korobov 型）输入的地方。
+
+与 §2aba 的取舍（两条路线并存，各有代价）：
+
+| 路线 | 剩余具名义务 | 额外文献公理 |
+| --- | --- | --- |
+| §2aba `Vmin_31_perron_of_paper_shift` | 2（缺口 A + 缺口 B） | 无（`propext/Classical.choice/Quot.sound`） |
+| §2abc `Vmin_31_perron_of_errorPaperVert` | 1（`centeredErrorPaperVert_o`） | `pnt_effective`（继承自 model 侧估计） |
+
+### 如实说明：本节没有做的事
+
+1. 缺口 `centeredErrorPaperVert_o` 写成**两个归一化竖线积分之差**。论文把它写成单个积分
+   `∫_{(c)} (D31 N s − tildeD31 N s) · centeredResiduePhiExt N s`。
+   两者要相等需要 `vertSeg` 的线性性（`PerronD31.lean:4115 vertSeg_add` 需要两个被积函数在
+   `(-T)..T` 上 `IntervalIntegrable`）。仓库里 `differentiable_D31_centeredPhi`
+   （`PerronCenteredContour.lean:1683`）给 `D31` 侧、`centeredTildeD31_phi_edge_integrable`
+   （:1697）在矩形 side condition 下给 `tildeD31` 侧，因此这条转换是可以做的，
+   但**本节没有做**，不能声称已得到论文的原形。
+2. `centeredPerronTildePaper_R1_o` 依赖 `pnt_effective`（来自 model 侧的竖线/水平段估计），
+   所以 §2abc 不是"纯围道"结果；它没有引入任何新公理，但也没有把文献公理消掉。
+3. `centeredErrorPaperVert_o` 本身仍未被证明；`Vmin_31_perron_axiom`、`Cmin_o_of_N`、
+   `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz`、
+   `vinogradov_korobov_L_bound` 全部原样保留，语句未改。
+
+### Lean 陷阱备忘（本节新增）
+
+1. **合并前逐名 grep 是硬要求**：`norm_two_pi_I` 在 `PerronTypeIReduction.lean:6777`
+   已存在（拼写为 `‖(2 * (Real.pi : ℂ) * Complex.I : ℂ)‖`），探针在独立命名空间里编译通过，
+   合进主命名空间立刻 `has already been declared`。上一轮的 grep 命中 2 次被我当成噪声放过，
+   这是流程漏洞：命中数非 0 一律改名（本节改为 `norm_two_pi_mul_I`）。
+2. `rw [Nat.cast_one, show logN 1 = (0 : ℝ) from by simp [logN]]` 在 PTIR 里报
+   `unexpected token ']]'; expected ']'`，同一行在探针文件里却通过——与 §2aba 记录过的
+   `rw [show … from by …]` 解析问题同源（根因仍未隔离）。改 `have` + `rw` 即可。
+3. `simp only [mul_add, mul_sub, ← mul_assoc, hz1, one_mul]` 后接 `ring` **不能**消掉
+   `(1/2πi) * (2πi) * Res`：`ring` 会把 `⁻¹` 项展开成原子乘积 `↑π * I * (↑π)⁻¹ * I⁻¹ * Res`，
+   于是预设的重写引理不再匹配。正确做法：先给一条显式引理
+   `one_div_two_pi_I_mul z : (1/2πi) * ((2πi) * z) = z`，用 `rw [hshift, mul_add, mul_sub, mul_add,
+   one_div_two_pi_I_mul]`，收尾用 `abel`（只处理加法重组，不再碰除法原子）。
+4. 当前 Mathlib **没有** `Complex.norm_eq_abs`；实数嵌入的范数用 `norm_real`，
+   实数本身用 `Real.norm_eq_abs` + `abs_of_nonneg`，`‖(2 : ℂ)‖ = 2` 用 `norm_num`。
+5. `perronEps_nonneg` 不存在，而且**对 `N = 2` 是假的**：
+   `perronEps N = Real.log (logN N) * (logN N)^{3/4} / (logN N)^{3/4}`，当 `0 < logN N < 1`
+   （即 `1 < N < e` 的整数 `N = 2`）时 `Real.log (logN N) < 0`。
+   需要 `2 + perronEps N / 2 ≠ 0` 时用 `eventually_perronEps_pos`（`PerronD31.lean:7410`）
+   放进 `filter_upwards`，不要在逐点意义下声明正性。
+6. `Filter.Tendsto.squeeze_zero` 版本要的是**逐点全局**假设 `∀ t, 0 ≤ f t` / `∀ t, f t ≤ g t`，
+   不是 `∀ᶠ`；`∀ᶠ` 场景用 `squeeze_zero_norm'`（本节全程用它，
+   配套 `Real.norm_eq_abs + abs_of_nonneg (div_nonneg (norm_nonneg _) hd)` 处理外层范数）。
+7. 本仓库/当前 Mathlib 里 `add_le_add_right (norm_add_le a b) ‖c‖` 得到的是
+   `‖c‖ + ‖a + b‖ ≤ ‖c‖ + (‖a‖ + ‖b‖)`（加法交换被归一化过），
+   与手写的 `‖a + b‖ + ‖c‖ ≤ …` 不匹配；`norm_add_sub_le` 改为三条事实 + `linarith`。
+
+### 验证状态（实测）
+
+* `PerronTypeIReduction.lean` 现 **8690** 行，§2abc 区间 **8420–8689**。
+* `lake build`：**Build completed successfully (8801 jobs)**。
+* 单文件 `lake env lean Goldbach/PerronTypeIReduction.lean`：exit 0，0 error。
+* 外部复验 `lake env lean Check.lean`（未跟踪 harness）：exit 0，
+  **43** 条 `#print axioms` 全部产出，无 error。本节 4 条：
+  ```
+  norm_two_pi_mul_I                          [propext, Classical.choice, Quot.sound]
+  centeredPerronTildePaper_R1_o              [pnt_effective, propext, Classical.choice, Quot.sound]
+  centeredPerronPhi_R1_o_of_errorPaperVert   [pnt_effective, propext, Classical.choice, Quot.sound]
+  Vmin_31_perron_of_errorPaperVert           [pnt_effective, propext, Classical.choice, Quot.sound]
+  ```
+  四条依赖集里都没有 `sorryAx`，也都没有 `Vmin_31_perron_axiom`。
+* `grep -rn "sorry" Goldbach/*.lean`：全仓库仅 **1** 处命中，且是
+  `Chapter19_ZeroResidual.lean:577` 文档字符串里提到的文件名
+  `NOTE_zero_sorry_interface.md`，不是证明项 —— 证明项中 `sorry` 为 **0**。
+* 公理声明未动：`grep -rn "^axiom"` 在 5 个文件里共 9 条声明、7 个唯一名字
+  （`Vmin_31_perron_axiom` `Chapter19_ZeroResidual.lean:644`、`Cmin_o_of_N`:649、
+  `Vmin_11_o_of_NL`/`Vmin_21_o_of_NL` `Chapter20b_TypeITargets.lean:264,268` 与
+  `PerronTypeIReduction.lean:16,17`、`vinogradov_korobov_L_bound`:47、
+  `pnt_effective`:206、`siegel_walfisz`:228），语句逐字保留。
+* 提交：代码 `5f435ec`（imzhou / imzhou@users.noreply.github.com）；
+  `git status --porcelain` 仍只有约定的 4 个未跟踪文件；未 push、未建 PR。
+
