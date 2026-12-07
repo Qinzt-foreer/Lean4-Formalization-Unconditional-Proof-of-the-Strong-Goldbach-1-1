@@ -4948,3 +4948,169 @@ smoothCoeff_o (§2abi, 逐点包络)
    `L`-函数零点无关区域；若受 `c = 3, T = N·logN` 截断（§2abg 记录的障碍）阻塞，
    须先探针验证并如实记录，不得擅自改 §2abd–§2abh 的等价链。
 2. 在此之前，`Vmin_31_perron_axiom` **仍未消除**，目标未完成。
+
+---
+
+## §2abk — 把 §2abj 的抽象假设换成论文 Prop 18.4b 的逐字 display（新命名缺口 `prop184b_smoothLayer`）
+
+**位置**：`Goldbach/PerronTypeIReduction.lean:9772–10333`（本次 +564 行，文件 9771 → 10335 行）。
+
+### 编号说明（自我更正）
+
+§2abj 末尾"下一步"第 1 条把"真正的解析输入"预告为 **§2abk**。实际落地的 §2abk
+是它前面缺的一步：§2abj 的 `hpt`（"paper shape"）只是我为了串链条而**抽象出来的假设**——
+论文从不以 `‖c‖ ≤ C₁·L^s·N·e^{−c₀·deltaFac L}` 这种"单一包络"形状陈述它，
+而是以 Prop 18.4b 的**两项逐点 display** 陈述。若直接拿 `hpt` 当缺口，审计文档会出现
+"缺口对应论文某命题"的不实暗示。所以本节先把论文**逐字**的 display 包装成具名 Prop，
+再证明它 ⟹ `hpt`。真正的解析输入（即论文对 Prop 18.4b 的五类证明本体）仍是未开始的下一节，
+记为 **§2abl**。
+
+### 论文原文（`/home/zhoujifeng/code/goldbach/Goldbach.txt:2470–2474`，display 逐字）
+
+> **Proposition 18.4b (coefficient-level control of the difference term)**.
+> `|ε_M| ≪ L^{O(1)} ( M^{1−δ} + |M_1(U)| L log(1+N/M) / log²M )`
+> (`δ = c(log M)^{−2/3}(log log M)^{−1/3}`); the `(3,3)` case is of the same type. Hence
+> `Σ_{|k|≤N} |κ(k)| |ε_{N+k}| ≪ L^{O(1)}(N^{1−δ}PL² + |M_1(U)|PL) = N·e^{L^{1/4} − cL^{1/3}(log L)^{−1/3}} L^{O(1)} = o(N/L).`
+
+**更正记录**：本条最初写的是"该命题在论文里没有证明"。**这是错的**，已核实并改正——
+论文对 Prop 18.4b 给了完整的五类证明，`Goldbach.txt:2472–2516`，以 `□`（2516 行）收尾：
+统一形式 `|E^{prod}(t)| ≤ C L^C (1 + |M₁(U)| log(1/t)) t^{−2+δ(t)}`，随后
+"First class"（2480–2486：Mellin 字典 `∫_{1/N}^1 t^{s-1}t^{−a}dt = (1−N^{a−s})/(s−a)`
+⟹ `ε_M^{(1)} ≪ L^{O(1)}M^{1−δ}`）、"Second class"（2488–2494：⟹
+`ε_M^{(2)} ≪ |M₁(U)| L log(1+N/M)/log²M · L^{O(1)}`）、第三/四/五类（2496–2500，
+`≤0` 处极点被 `1/Γ(s)` 消掉、`t≥1` 段指数衰减、`[0,1/N]` 段解析），
+2502 行明确写出 **"Combining gives: `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M₁(U)|L log(1+N/M)/log²M)`"**，
+2504–2514 用 Corollary 17.2（`Σ|κ(k)| ≪ PL²`）分段求和并用 Vinogradov–Korobov
+（论文注 2514：`\frac14<\frac13, Vin…`）得 `= o(N/L)`。
+
+所以正确的说法是：**论文有证明，仓库里一行都没有**。`prop184b_smoothLayer` 的
+Lean 证据数量目前为 **0**——它不是"论文没证的空洞缺口"，而是"论文证了、我们还没形式化的
+五类逆换字典论证"，其规模远超 §2abk 本节所做的指数核算。它的解析输入
+（`(18.1)(18.2)` 的 strict remainder、矩尾部 `M₁(U)` 结构、Lemma 18.4a 的"只含 `[1/N,1]` 段"、
+Theorem 3.19 的 `|M₁| ≪ e^{−cL^{1/8}}`、以及仓库里仍是公理的
+`vinogradov_korobov_L_bound`）在本仓库**全部无上界**。因此
+`prop184b_smoothLayer` 现在与 `Vmin_31_perron_axiom` 一样是**未证前提**，本节绝不声称证过它。
+
+另需注意论文自身的一处不一致：display（2472）与 2502 行的界写
+`δ = c(log M)^{−2/3}(log log M)^{−1/3}`，而 2478 行的"统一形式"写
+`δ(t) = c(log(1/t))^{−2/3}`（**少了 `(log log)^{−1/3}` 因子**）。两者在 `t ~ 1/M` 下不等价，
+后者更大 ⟹ `M^{1−δ}` 更小 ⟹ 结论更强。本节 Lean 侧一律采用**display 版本**
+（带 `log log` 因子，即较弱的 δ、较易证的界），定义见 `vkDelta`。
+
+### 交付（21 个声明，全部无条件、无 `sorry`）
+
+| 声明 | 内容 |
+|---|---|
+| `log_two_ge_half` | `1/2 ≤ log 2`（`log²M ≥ 1/4` 的原子） |
+| `sqrt_N_eq_exp_half_logN` | `√N = exp(L/2)`，`0 < N` |
+| `deltaFac_le_self` | `exp 1 ≤ t → deltaFac t ≤ t` |
+| `half_deltaFac_le_deltaFac_of_between` | `4 ≤ t, t/2 ≤ u ≤ 2t → (1/2)deltaFac t ≤ deltaFac u` |
+| `vkDelta` (def) | `c / (max 1 log x)^{2/3} / (max 1 log log x)^{1/3}` = 论文的 δ |
+| `vkDelta_nonneg` | `0 ≤ c → 0 ≤ vkDelta c x`（对**任意**实数 x） |
+| `vkDelta_mul_log` | `x ≥ e^e → vkDelta c x · log x = c · deltaFac (log x)` |
+| `deltaFac_nonneg` | `1 ≤ t → 0 ≤ deltaFac t` |
+| `eventually_four_log_le_sqrt` | `∀ᶠ t, 4 log t ≤ √t` |
+| `eventually_two_logN_le_sqrt` | `∀ᶠ N, 2L ≤ √N` |
+| `eventually_two_mul_logN_le_paperDecay` | `∀ᶠ N, 2L + 2 ≤ N·e^{−c₀ deltaFac L}` |
+| `eventually_rpow_one_sub_vkDelta_le_paperShape` | `∀ᶠ N ∀ M, 2 ≤ M ≤ 2N → M^{1−δ(M)} ≤ 2N·e^{−c₀ deltaFac L}` |
+| `prop184b_smoothLayer` (def) | **具名缺口**：`‖smoothDiffCoeff N M‖ ≤ C·L^C(M^{1−δ(M)} + |M₁(U)|L log(1+N/M)/log²M)` |
+| `eventually_abs_M1U_paramP_lt_one` | `∀ᶠ N, |M₁(U(N))| < 1` |
+| `eventually_log_one_add_div_le_logN` | `∀ᶠ N, ∀ M ≥ 2, log(1+N/M) ≤ L` |
+| `eventually_second_term_le` | `∀ᶠ N ∀ M ≥ 2,` display 第二项 `≤ 4L²` |
+| `hpt_of_prop184b` | `prop184b_smoothLayer c →` §2abj 的 `hpt`，`s = C+2, C₁ = 6C` |
+| `smoothCoeff_o_of_prop184b` | 同上 ⟹ 系数 `o(N/L)` |
+| `smoothLayerSum_o_of_prop184b` | 同上 ⟹ 层和 `o(N/L)` |
+| `Vmin_31_perron_of_prop184b` | 同上 ⟹ `V_𝔪^{(3,1)} − R₁ = o(N/L)` |
+| `centeredErrorPaperVert_o_of_prop184b` | 同上 ⟹ 中心化误差 `o(N/L)` |
+
+### 证明要点
+
+1. **恒等式桥**：论文的 `δ log M` 恰是 `c·deltaFac(log M)`（`vkDelta_mul_log`），
+   于是 `M^{1−δ} = M·e^{−δ log M} = M·e^{−c·deltaFac(log M)}`，
+   这与 §2abj 的"纸面形状"字面对齐。`max 1` 截断只在 `x < e^e` 时生效，
+   而所有结论都是 `∀ᶠ`，`log M ∈ [L/2, 2L]` 且 `L ≥ 4`，截断自动失效——
+   但有了截断才能无条件声明 `vkDelta_nonneg`（否则 `Real.rpow` 的负底无定义/符号不可控）。
+
+2. **两段论证**（`eventually_rpow_one_sub_vkDelta_le_paperShape`，取 `c₀ = min(c/2) 1/2`）：
+   - `M ≤ √N`：`δ ≥ 0` 给出 `M^{1−δ} ≤ M ≤ √N = N·e^{−L/2} ≤ N·e^{−c₀ deltaFac L}`
+     （末步用 `deltaFac_le_self` + `c₀ ≤ 1/2`）。
+   - `M > √N`：与 `M ≤ 2N` 合并得 `log M ∈ [L/2, 2L]`（dyadic window），
+     `half_deltaFac_le_deltaFac_of_between` 给 `deltaFac(log M) ≥ (1/2)deltaFac L`，
+     于是 `M^{1−δ} ≤ M·e^{−(c/2)·(1/2)deltaFac L} ≤ 2N·e^{−c₀ deltaFac L}`。
+   两段共用的 `2` 因子（`M ≤ √N ≤ N ≤ 2N`）被 `2N` 吸收，避免讨论 `N` 的奇偶/整数性。
+
+3. **第二项吸收**（`eventually_second_term_le`）：`|M₁| < 1`、`log(1+N/M) ≤ L`、
+   `log²M ≥ (1/2)² = 1/4` ⟹ `≤ 4L²`。再喂 `1 ≤ N·e^{−c₀ deltaFac L}`
+   （由 `eventually_two_mul_logN_le_paperDecay` 与 `2L+2 ≤ …`、`L ≥ 0` 得）把
+   `4L² ≤ 4L²·(N·e^{−c₀ deltaFac L})` 并入同一包络。最终
+   `C·L^C·(2N·E + 4L²·(N·E)) ≤ 6C·L^{C+2}·N·E`，即 `s = C+2, C₁ = 6C`。
+
+### 本窗口的 Lean 坑（新增，供后续复用）
+
+- `Real.rpow_one_sub` **在本快照不存在**；用 `Real.rpow_sub (hx : 0 < x) y z` 或
+  `Real.rpow_sub_one (hx : x ≠ 0) y`。
+- `rw [← lemma]` 会重写**所有**匹配实例，含嵌套的：`rw [← Real.exp_log]` 会把
+  `logN N` 内部的 `(N : ℝ)` 变成 `Real.log (Real.exp (Real.log ↑N))`，后续 `ring` 崩。
+  改用项级构造 `congrArg (fun z => z * exp (−(L/2))) hN.symm`。
+- `obtain ⟨h⟩ := <某 ∀ᶠ 项>` 报 "rcases … is not an inductive datatype"——
+  `Filter.Eventually` 不是结构体，只能写 `have h := …`。
+- `Tendsto.eventually` 第二参要 `eventually_ge_atTop (4 : ℝ)`（`≤`），
+  给 `eventually_gt_atTop`（`<`）类型不符。
+- `rw [← Real.rpow_natCast x 2]` 会把 `^2` 变成 `^↑2`，令后续 `rw` 失配；
+  改成 `rw [show (x^2 : ℝ) = x^(2:ℝ) from (Real.rpow_natCast x 2).symm, ← Real.rpow_add …]`。
+- rw 之后 `exact le_rfl` 可能触发 "typeclass instance problem is stuck (Preorder ?m)"；
+  用 `refine le_of_eq ?_; rw […]; ring`。
+- `div_le_one_of_le` 不存在；用 `(div_le_iff₀ (by norm_num : (0:ℝ) < 2)).mpr …`。
+
+### 实测验证状态
+
+- `lake env lean /tmp/Check_abk3.lean`（546 行，含全部 21 个声明）：**exit 0，0 error，0 sorry**；
+  唯一 warning 是包外 "repository … has local changes"。
+- `lake env lean Goldbach/PerronTypeIReduction.lean`：**exit 0，0 error**。
+- 完整 `lake build`：**exit 0，`Build completed successfully (8801 jobs)`**；
+  §2abk 区段（9770 行以后）**0 条 warning**；全仓 grep "error" 只命中
+  `Chapter12m_FejerGcd.lean:3856/4628` 两条既有 namespace-duplication warning。
+- `Check.lean`（未跟踪）追加 12 条 `#print axioms` 后 `lake env lean Check.lean`：
+  **exit 0，输出中 `sorryAx` 出现 0 次**。§2abk 新定理的依赖集为
+  - `vkDelta_mul_log / deltaFac_nonneg / eventually_four_log_le_sqrt / eventually_two_logN_le_sqrt / eventually_two_mul_logN_le_paperDecay / eventually_rpow_one_sub_vkDelta_le_paperShape`：
+    `[propext, Classical.choice, Quot.sound]`（**完全独立于任何 Goldbach 公理**）；
+  - `eventually_second_term_le / hpt_of_prop184b / smoothCoeff_o_of_prop184b / smoothLayerSum_o_of_prop184b / Vmin_31_perron_of_prop184b / centeredErrorPaperVert_o_of_prop184b`：
+    `[pnt_effective, propext, Classical.choice, Quot.sound]`。
+  `Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、
+  `siegel_walfisz`、`vinogradov_korobov_L_bound` **均未被新链路命中**。
+- `grep -rnw sorry --include=*.lean Goldbach/` = **0**；`git diff` 为
+  **564 insertions / 0 deletions**，`Chapter19_ZeroResidual.lean` 未改动，
+  `Vmin_31_perron_axiom` 语句逐字在位（该文件 644 行）。
+
+### 本节没有做的事
+
+1. **没有证 `prop184b_smoothLayer`**。仓库里 `smoothDiffCoeff N M`
+   （`Chapter19c_V31Difference.lean:31`）`= convDiag N M − zeroResidueCoeff N M − epsilonMPole N M`，
+   三者都只有"存在性/恒等式"引理，**没有任何上界**。所以这条 Prop 现在在仓库中
+   的证据数量为 0——它是我按论文 Prop 18.4b **新建的具名缺口**，不是既有定理。
+2. **没有消除 `Vmin_31_perron_axiom`**。`Vmin_31_perron_of_prop184b` 是
+   `(0 < c) → prop184b_smoothLayer c → Tendsto …`，前提未证；公理原样保留。
+3. **没有把 `prop184b_smoothLayer` 与 §2abf/§2abg 的围道缺口 `contourShift_o`、
+   `diagDefect_o` 挂钩**。论文声称 Prop 18.4b 由"逆换词典 + 逐类核对"得到，
+   这条路径等价于 `diagDefect_o`（§2abf 已证 `diagDefect_o ↔ Vmin_31_perron_axiom` 侧的等价性），
+   但 `prop184b_smoothLayer ⟷ diagDefect_o` 的双向归约**未做**。
+4. 本节常数（`2`、`4`、`6`、`1/2`、`min(c/2)(1/2)`）只是存在性 witness，
+   不与论文的显式 `c, C, O(·)` 挂钩；论文本身也不给显式常数。
+
+### 下一步
+
+1. **§2abl（路线已按论文更正）**：证 `prop184b_smoothLayer`。论文的证明是 **`t` 域五类分解 +
+   Mellin 字典**（`Goldbach.txt:2472–2516`），不是先做 `M` 域围道移动。因此第一步应是：
+   (a) 在 Lean 里造出 `E^{prod}(t) = 𝓔₁(t)𝓛₃(t) − 𝓔̃₁(t)𝓛̃₃(t)` 及其五类拆分
+   （需要仓库里有 `𝓔₁, 𝓛₃` 的函数级定义——**先探针确认它们是否存在**）；
+   (b) 证字典引理"若 `|E(t)| ≤ C·t^{−2+δ}` 于 `t ∈ [1/N,1]`，则其系数
+   `|ε_M| ≤ C'·L^{O(1)}·M^{1−δ}`"，即把
+   `∫_{1/N}^1 t^{s−1}t^{−a}dt = (1−N^{a−s})/(s−a)` 的极点部分反演成 `M^{a−1}`；
+   (c) 逐类代入 `(18.1)(18.2)` 的 strict remainder（`O(t^{−1+δ}(log)^{O(1)})`）
+   与矩尾部 `|M₁(U)|` 结构。
+   仓库早前记录的 `c = 3, T = N·logN` 截断障碍属于**等价的 `M` 域路线**，
+   若 (a) 的 `t` 域定义不存在，则退回 `M` 域并如实记录死路。
+   **一律先用 `/tmp/Check_*.lean` 探针验证可行性**；不得为凑成而削弱 §2abf–§2abj 的等价链。
+2. 备选：证 `prop184b_smoothLayer → diagDefect_o`（或反向）之一，
+   把新缺口并入 §2abf 已建立的等价类，从而说明"缺口没有变多"。
+3. 在 1 或 2 成功之前，`Vmin_31_perron_axiom` **仍未消除**，目标未完成。
