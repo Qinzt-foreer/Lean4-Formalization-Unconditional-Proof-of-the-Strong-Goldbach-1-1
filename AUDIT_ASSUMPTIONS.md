@@ -3375,3 +3375,167 @@ coercion 展示差异（`↑(a*b)` 与 `↑a*↑b`）自然消失。
   直接 `omega` 会失败；先 `have h' : p.2 = q.2 := by simpa using h2`。
 * `squeeze_zero_norm'` 的 `f` 是 **被夹的那个函数**，上界函数由第二个参数决定；
   把 `f :=` 写成上界会导致结论 type mismatch（应先 `unfold 目标缺口` 再 `refine squeeze_zero_norm' ?_ h`）。
+
+## §2aaw（2026-12-07，commit `ceda39`）Λ₃ 的精确支撑、移位单和与 `ℓ²`（Cauchy–Schwarz）路线
+
+**做了什么。** 把 §2aav 留下的算术缺口 `convDiag_o` 换到一个新的形状上：先精确改写对角线，再用
+Cauchy–Schwarz 把 `‖convDiag N N‖` 控制成两个二阶矩之积的平方根。
+
+**交付（`Goldbach/PerronTypeIReduction.lean`，全部无公理、无 sorry）。**
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 7314 | 章节说明块 | §2aaw 动机 |
+| 7349 | `lambda3UV` | `vaughanU N * vaughanV N = arcCutoff N`（Definition 14.5 的 `U = V = √P`） |
+| 7353 | `lambda3_eq_zero_of_le_arcCutoff` | `m ≤ arcCutoff N ⟹ Λ₃ N m = 0`（**精确支撑**，不是估计） |
+| 7382 | `convDiag_N_eq_shift_sum` | `convDiag N N = Σ_{p ≤ N-1, p prime} weight N p · Λ₃ N (N-p)`：把盒子截线改写成移位单和 |
+| 7424 | `sq_sum_mul_le` | 有限实和的 Cauchy–Schwarz（`(Σ a b)² ≤ Σa² · Σb²`），从 `0 ≤ Σ (a t - b)²` 独立证明 |
+| 7444/7447 | `rhoSq` / `lambda3Sq` | 素数侧 `Σ ρ²` 与全区间 `Σ_{m≤N} Λ₃²` |
+| 7450 | `norm_convDiag_sq_le` | `‖convDiag N N‖² ≤ rhoSq N * lambda3Sq N` |
+| 7519 | `rhoSqLambda3Sq_o` | **新缺口（Prop）**：`√(rhoSq·lambda3Sq) = o(N/logN)` |
+| 7523 | `convDiag_o_of_rhoSqLambda3Sq_o` | 缺口 ⟹ `convDiag_o` |
+| 7536 | `Vmin_31_perron_stmt_of_rhoSqLambda3Sq_and_major` | 缺口 + `v31MajorArc_o` ⟹ `Vmin_31_perron_axiom` 的结论 |
+
+外部复验（未跟踪的 `Check.lean`）：以上 6 条定理均为 `[propext, Classical.choice, Quot.sound]`，
+最后 1 条只额外继承 `pnt_effective`（来自既有的 `Vmin_31_perron_stmt_of_convDiag_and_major`）。
+
+**数值台账（本轮实测，Python + 仓库同一定义链）。**
+* `rhoSq N · L³ / (2N)` = 1.55 / 1.41 / 1.32（`N = 10⁴, 10⁵, 10⁶`）⟹ **`rhoSq ≍ 2N/L³`**，
+  与论文 `Σ_{p≤N} ρ_p² ≍ N/log³N` 一致。
+* 全区间二阶矩 `Σ_{m≤N} Λ₃(m)² / (N L)` = 2.13（2·10⁴）/ 2.45（2·10⁵）；
+  `/(N L log log N)` = 0.896 / 0.981 ⟹ 确认 Remark 16.1a 的精形 `‖F₃‖₂² ≍ N L log log N`
+  （粗形 `≪ N L⁵` 见 :1873 (iii)）。
+* 于是 C–S 比值 `√(rhoSq·lambda3Sq)/(N/L)` = **2.40 / 2.53 / 2.60（发散）**，衰减形状 `√(2 log log N)`。
+
+**结论（诚实）。** §2aaw 的 `rhoSqLambda3Sq_o` **不可能**只靠"全区间二阶矩"兑现——差的正是一个
+`√(log log N)` 因子（Goldbach.txt:836 明说 Cauchy–Schwarz 落在目标边界、差 `√(log log N)`）。
+这一节的价值是把缺口移到了一个**有明确算术内容**的命题上：素数移位点上的 `Λ₃` 二阶矩必须比
+全区间均值小 `√(log log N)` 倍（见 §2aax）。
+
+## §2aax（2026-12-07，commit `d288028`）移位素数二阶矩（严格弱化的 `ℓ²` 缺口）
+
+**做了什么。** §2aaw 的 C–S 用的是全区间 `lambda3Sq`，但对角线只取 `m = N - p` 处的值；
+把二阶矩限制到这些移位点，缺口严格变小。
+
+**交付（PTIR 7543–7678）。**
+
+| 行号 | 声明 |
+|---|---|
+| 7563 | `lambda3SqShift N = Σ_{p ≤ N-1, p prime} Λ₃ N (N-p)²` |
+| 7568 | `norm_convDiag_sq_le_shift`：`‖convDiag N N‖² ≤ rhoSq N * lambda3SqShift N` |
+| 7615 | `rhoSqLambda3SqShift_o`（**新缺口**） |
+| 7620 | `convDiag_o_of_rhoSqLambda3SqShift_o` |
+| 7635 | `lambda3SqShift_le_lambda3Sq`（`Finset.sum_image` + 移位指标 `N-p ≤ N`，单射由 `omega`） |
+| 7659 | `rhoSqLambda3SqShift_o_of_rhoSqLambda3Sq_o`（§2aax ⊊ §2aaw） |
+| 7674 | `Vmin_31_perron_stmt_of_rhoSqLambda3SqShift_and_major` |
+
+外部复验：7 条全部干净，前 6 条 `[propext, Classical.choice, Quot.sound]`，
+第 7 条仅额外继承 `pnt_effective`。
+
+**数值台账。** 移位二阶矩 `Σ_{p<N} Λ₃(N-p)² / (N L)` = 0.438 / 0.455 / 0.451（**极稳定**），
+比值 `shift/full` ≈ 0.23 / 0.20 / 0.18 `≈ 1/log log N`；
+于是 `√(rhoSq·lambda3SqShift)/(N/L)` = 1.147 / 1.137 / 1.115 / 1.096
+（`N = 2·10⁴, 8·10⁴, 2·10⁵, 5·10⁵`），形如 `1 + O(1/L)` 的**缓慢衰减**。
+
+**结论（诚实）。** §2aax 把缺口从"差 `√(log log N)`（发散）"改成"差 `1/√(log log N)`（趋 0，但极慢）"，
+**仍然不是** Cauchy–Schwarz 能证的：它要求移位素数二阶矩上有真实的 `o(1)` 抵消，
+在论文里正是 §17–§20 的零点残差内容。这里没有删除、削弱或替换任何公理；
+`rhoSqLambda3SqShift_o` 与 `rhoSqLambda3Sq_o` 一样只是被**命名**的 Prop。
+
+## §2aay（2026-12-07，commit `d288028`）指数比较 `P·L^{O(1)} = o(N/L)` 与系数形状缺口
+
+**做了什么。** 论文在 Goldbach.txt:1949 用一句"指数比较"收尾
+`2^{-δ'''} P L^{O(1)} (log T)^{O(1)} = e^{L^{1/4}} L^{O(1)} = o(N/L)`，
+而仓库里从来没有这台机器。本轮从零构造它，并据此命名第三种 `convDiag_o` 形状。
+
+**交付（PTIR 7680–7838）。**
+
+| 行号 | 声明 |
+|---|---|
+| 7700 | `real_log_le_two_sqrt`：`x ≥ 1 ⟹ log x ≤ 2√x`（`Chapter9e_TchiFullBound.lean:27` 的 ℝ 版本，由 `log √x ≤ √x − 1` 得） |
+| 7708 | `eventually_logN_ge`：`∀ A, ∀ᶠ N, A ≤ logN N` |
+| 7721 | `tendsto_exp_neg_logN_div`：`c > 0 ⟹ exp(−(logN N)/c) → 0` |
+| 7736 | **`subexp_log_pow_div_N_logN_tendsto`**：`∀ k, arcCutoff N · (logN N)^k / (N/logN N) → 0` |
+| 7806 | `diagCoeff_PL_o`（**新缺口**）：`∃ k C, ∀ᶠ N, ‖convDiag N N‖ ≤ C · (arcCutoff N · (logN N)^k)` |
+| 7811 | `convDiag_o_of_diagCoeff_PL_o` |
+| 7834 | `Vmin_31_perron_stmt_of_diagCoeff_PL_and_major` |
+
+外部复验：7 条干净，前 5 条与 `convDiag_o_of_diagCoeff_PL_o` 为 `[propext, Classical.choice, Quot.sound]`，
+最后 1 条仅继承 `pnt_effective`。**注意**：`subexp_log_pow_div_N_logN_tendsto` 本身是一个
+**完整的、无缺口的定理**——它不是 Prop 缺口，而是论文反复引用、仓库此前缺失的比较引理，
+今后任何 `≪ P·L^{O(1)}` 形状的估计都可以直接接上它。
+
+**论文参数核对（本轮新发现，重要）。**
+* 论文取 `c = 2 + ε'`（:392/:2535/:3669），`ε' = ε/2`，`T = N^{1+ε}`，
+  `ε = L^{-3/4} log L`；截断误差（§19.3 Theorem 19.5 (iii)，:2768–2770）为
+  `N^c P L² / T ≪ N e^{L^{1/4} − (1/2) L^{1/4} log L} L^{O(1)} = o(N/L²)`。
+* 仓库的 Perron 表示固定 `c = 3`、`T = N · logN`（`perronConvCentered`，PTIR:2459）——
+  **与论文不一致**。这解释了 §2qq 记录的"绝对值路线必然失败"：`c=3, T=N L` 时
+  `N^c P L²/T = N² P L` 根本不去向 0。后续要真正兑现围道移动，必须先把 `c` 下推到 `2+ε`、
+  把 `T` 抬到 `N^{1+ε}`（即引入带 `ε` 的 abscissa 参数），这是一条独立的待办路线。
+* `|R₁| ≪ P L^{O(1)} N^{1-δ(T)} (log T)² = o(N/L)`（:300）与 :3677 的改进形状
+  `L^{O(1)} P L^{O(1)}` 都是 §2aay 的 `diagCoeff_PL_o` 所指的对象。
+
+**限定说明（不许夸大）。** 本轮数值范围里 `P = e^{L^{1/4}} ≈ 6`、`U = V ≈ 2.5`，
+`Λ₃ ≈ Λ` 只减掉两个极小片，远未进入论文的渐近区；:3675 的**逐点**界本来就是
+`|c_n^{(3,1)}| ≤ Σ_{p+m=n} ρ_p |Λ₃(m)| ≪ N log² N`，改进到 `P·L^{O(1)}` 的常数只在渐近区生效。
+因此实测对角线 `|convDiag N N|/(N/L)` ≈ 0.710 / 0.710 / 0.706 / 0.695 的稳定值
+**不构成** `convDiag_o` 或 `diagCoeff_PL_o` 的反例，也不构成任何支持证据。
+
+## 临界路径更正（本轮）
+
+* `Vmin_31_perron_axiom` 的**结论**由 `{convDiag_o, v31MajorArc_o}` 兑现
+  （`Vmin_31_perron_stmt_of_convDiag_and_major`，PTIR:4241）。
+* `convDiag_o` 目前有 **9 条**已证的充分条件（任取其一即可，全部只是被命名的 Prop）：
+  `convDiagL1_o`→4284、`diagConvL1_o`→4389、`contourShift_o`→4433、`diagSlice_o`→4466、
+  `convDiagL1Diag_o`→5870、`rhoMassSup_o`→7295、`rhoSqLambda3Sq_o`→7523、
+  `rhoSqLambda3SqShift_o`→7620、`diagCoeff_PL_o`→7811（箭头后是兑现它的定理行号）。
+  本轮新加的三条里已知强弱关系只有一条：`rhoSqLambda3Sq_o ⟹ rhoSqLambda3SqShift_o`
+  （§2aax:7659 已证）；`diagCoeff_PL_o` 与两条 `ℓ²` 缺口之间、以及它与 §2aav 的
+  `rhoMassSup_o` 之间的强弱关系**未证**，不要当成已知。
+* **更正**：`perronTruncDiag_o`（PTIR:2480）与 `endpointSum_o`（:2472，兑现于 :2611）**不在**
+  临界路径上——它们属于 `contourShift_o` 那条旧的、绕道 Perron 截断的路线（:4433 才接回
+  `convDiag_o`）。本轮重画归约图后，围道移动与 Perron 截断缺口都不再是
+  `Vmin_31_perron_stmt` 的直接假设；此前若给读者留下"还要先证截断"的印象，以此处为准。
+* 临界路径上唯一的**分析型**缺口仍是 `v31MajorArc_o`（PTIR:2983，已由 §2ss 归约为两条 `L²` 估计，
+  `v31MajorArc_o_of_L2`，PTIR:4069）。
+
+## Lean 陷阱备忘（§2aaw–§2aay 新增）
+
+* `Real.le_exp_iff` 在本版本**不存在**（`Unknown constant Real.le_exp_iff.mpr`）。要证 `a ≤ exp b`
+  （`a > 0`）就正向构造：`rw [← Real.exp_log ha]` 再 `Real.exp_le_exp.mpr`，即
+  `a = exp (log a) ≤ exp b ⟸ log a ≤ b`。
+* Mathlib 里**没有** `pow_le_exp` / `Real.pow_le_exp`（本版本），别指望 `x^n ≤ e^x` 现成可用。
+* `pow_succ' a n : a^(n+1) = a * a^n`（方向与"把 `a^n * a` 合并"相反）；要合并用
+  `← pow_succ`（`pow_succ a n : a^(n+1) = a^n * a`）。裸 `pow_succ' _ _` 会 type mismatch。
+* `Real.rpow_le_rpow_of_exponent_le` 给出的是 `L^(1/4) ≤ L^(1/2)`，**不是** `≤ √L`；
+  必须先 `rw [Real.sqrt_eq_rpow]`。它的指数假设 `(by norm_num)` 一定会被推成 `?m ≤ ?m`，
+  要写全注解 `(by norm_num : (1 / 4 : ℝ) ≤ (1 / 2 : ℝ))`。
+* `mul_le_mul_of_nonneg_right` / `_left` 的因子匹配靠**语法形状**：目标 `f * g ≤ h * i` 时
+  Lean 把 `mul_le_mul_of_nonneg_right` 的第一个实参用在**左因子**上（右乘 `g`），
+  与直觉相反时会报 "expected `0 ≤ logN N ^ (k+1)`"。稳妥写法：`le_trans
+  (mul_le_mul_of_nonneg_right hleft hnonneg) (mul_le_mul_of_nonneg_left hright …)` 并让两条
+  中间项按 `a*c ≤ b*c ≤ b*d` 的形状排布；失败时交换两行即可。
+* `nlinarith` 能消费 `hsq2 : √L * √L = L` 这类乘法等式；但 `Real.le_sqrt` 在本版本签名是
+  `Real.le_sqrt (0 ≤ x) (0 ≤ y) : x ≤ √y ↔ x² ≤ y`（两个假设 + RHS 用 `^2`），不便用；
+  走 `Real.sqrt_sq (0 ≤ x) : √(x²) = x` + `Real.sqrt_le_sqrt` 更稳。
+  `Real.sqrt_le_iff` 没有显式假设参数，`rw` 会留下 `?m ≤ ?m` 元变量，改用
+  `(Real.sqrt_le_iff).mpr ⟨0 ≤ y 的证明, x ≤ y*y 的证明⟩`。
+* `Filter.Tendsto.inv_zero` **不存在**（`Tendsto.inv_zero` 也不存在）。`exp(−L/c) → 0` 走
+  `Filter.tendsto_neg_atTop_atBot.comp h` 再接 `Real.tendsto_exp_atBot`（后者在 PTIR 里必须写全名
+  `Real.tendsto_exp_atBot`——PTIR 没有 `open Real`，探针文件里有，合并时会炸）。
+* `Asymptotics.IsBigO.eventually_le` 不存在（本版本叫 `eventually_bound`）。要表达
+  "`≪ P·L^{O(1)}`" 就用存在式 `∃ k C, ∀ᶠ N, ‖·‖ ≤ C * (…)`，再把 `C` 换成 `|C|`
+  （`mul_le_mul_of_nonneg_right (le_abs_self C) hX`）。
+* `squeeze_zero_norm'`：不要传 `f :=`（传了结论会变成上界函数的极限）；先 `unfold 缺口`，
+  `refine squeeze_zero_norm' ?_ hl`，且夹逼目标外层是 `‖·‖` 而非 `|·|`——必须先
+  `rw [Real.norm_eq_abs, abs_of_nonneg …]`。
+* `push_neg` 已弃用（warning），用 `push Not`。
+* `set L := logN N with hLd` 会把目标里的 `logN N` 全部替换成 `L`，导致 calc 末行字面量失配；
+  本节改为全程直写 `logN N` + `have hlog : logN N = Real.log (N : ℝ) := by simp [logN]`
+  （`logN` 不是 reducible，`rfl` 失败）。
+* `positivity` 对 `Nat.ceil` 的 `0 < (N : ℝ)` 会 `IsOrderedRing ?m stuck`；显式给
+  `Nat.cast_nonneg ⌈·⌉₊` 再 `linarith`。`hx.le` 这种投影在本版本对 `Real` 假设**不存在**
+  （`environment does not contain Real.le.le`），用 `le_of_lt (by linarith : 0 < x)`。
+* `interval_cases` 需要 `(1 : ℕ) ≤ N` 这种形式的界；`¬(1 ≤ N)` 情形用
+  `rcases Nat.eq_zero_or_pos N` 分支更短，也避免 `<;>` 的 `unnecessarySeqFocus` lint。
