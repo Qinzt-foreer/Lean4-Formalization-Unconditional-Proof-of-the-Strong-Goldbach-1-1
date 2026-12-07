@@ -8068,3 +8068,53 @@ statement — §2gg7 only adds a sufficient condition above it.
   contour identities are instantiated at `N^(4 + perronEps N)` and the vertical sides would have to
   be re-estimated at the new height.
 * `constC0 = 0` wiring (`:2932/:2971/:10422`) remains blocked by `opaque constC0`.
+
+### Interim §2gg7.5 (no Lean change this round): dictionary check against Appendix B.3, and where the `1/|t|` decay actually lives
+
+Before opening §2gg8 we re-read the paper and matched it against the definitions, because §2gg7's
+`N^4` height gap looked like an arithmetic obstruction. It is not; it is an artefact of which bound we
+feed the machinery.
+
+Paper, Appendix B.3 (`Goldbach.txt:3669-3673`): `c = 2 + eps'`, `T = N^{1+eps}`, and the horizontal
+segments `s = c \pm it` (`t >= T`) are bounded by `|M^s / s| \ll M^c / t` -- "contributing
+`\ll (M^c / T) \sum_n |a_n| n^{-c}`". Then the application line (`Goldbach.txt:3681-3685`) is
+`(N^c P L^2)/T \ll N^{eps' - eps} P L^2 = o(N / L^2)`, i.e. **the whole horizontal-side saving is the
+`1/t` of the Perron kernel**, and the paper only needs the crude absolute-convergence size
+`\sum_n |a_n| n^{-c} \ll N^{1+eps''}` for `|a_n| = |c_n^{(3,1)}| \ll N log^2 N`.
+
+Repository side, the decay is present in the definitions and absent from the bounds we use:
+
+- `centeredResiduePhiExt N s = \sum_k kappa N k * dslope (fun z => perronNum (N+k+1/2) z - perronNum (N+k-1/2) z) 0 s`
+  ([Goldbach/PerronCenteredEstimate.lean:450-455](file:///home/zhoujifeng/code/goldbach/QINZT-mathematica-OPEN-source-/Goldbach/PerronCenteredEstimate.lean#L450)).
+  Mathlib's `dslope f c z = (f z - f c) / (z - c)`, so at `c = 0` this **is** a division by `s` -- the
+  analytic content of the paper's `1/s`, folded into the kernel rather than carried as a separate factor.
+  `perronNum y s = exp (s * log y)` ([Goldbach/PerronContour.lean:26](file:///home/zhoujifeng/code/goldbach/QINZT-mathematica-OPEN-source-/Goldbach/PerronContour.lean#L26)) has no `1/s` of its own, confirming the kernel `1/s` lives in the `dslope`.
+- The bound we actually feed §2gg7, `centeredResiduePhiExt_norm_le_strip`
+  ([Goldbach/PerronCenteredEstimate.lean:583](file:///home/zhoujifeng/code/goldbach/QINZT-mathematica-OPEN-source-/Goldbach/PerronCenteredEstimate.lean#L583)),
+  is `\|\Phi N s\| \le 4 (4N)^{b-1} \sum |kappa N k|` for `s.re <= b` -- uniform in `s.im`, so it throws
+  the `1/|s|` away. That is the only reason our estimate ends up comparing `N^6` (from
+  `D31_centeredCoeffWeightedPhi_horizSeg_norm_le_high_line_abs`,
+  [Goldbach/PerronCoefficientWeightedResidue.lean:822](file:///home/zhoujifeng/code/goldbach/QINZT-mathematica-OPEN-source-/Goldbach/PerronCoefficientWeightedResidue.lean#L822),
+  whose `N^{b+3}` already contains a decay-free kernel bound) against `N^{4+eps}` instead of against
+  `N^{1+eps}`, and why §2gg7 read as a `N^4` loss.
+
+Concrete §2gg8 plan, fully analytic and axiom-free, mirroring the paper's line by line:
+
+1. `centeredResiduePhiExt_norm_le_strip_decay`: for `s.re <= b`, `1 <= |s.im|`,
+   `\|\Phi N s\| \le C (4N)^{b-1} (\sum |kappa N k|) / |s.im|`, proved from
+   `\|dslope f 0 s\| = \|f s - f 1\| / \|s\|`-style estimates plus `\|perronNum y (x + it)\| = y^x`
+   (`perronNum` is an exponential, so its modulus is independent of `t` -- the numerator stays `\ll (4N)^{b-1}`).
+2. A crude absolute-convergence bound for the discrepancy along the paper heights,
+   `\|D31 N s - tildeD31 N s\| \le B N` on `Set.uIcc 2 3`-type strips: the `D31` half is `\sum |c_n^{(3,1)}| n^{-c}`
+   (Corollary 17.2 shape, `\ll N^{1+eps''}`) and the `tildeD31` half is the zero-box ansatz evaluated at
+   distance `\ge 1` from its finitely many poles, so both are polynomial and neither needs a new axiom.
+3. Feed (1)+(2) into §2gg7's `paperHorizDiff_side_of_D31_le` with `D = B N`, and into
+   `perronDiffPaperHoriz_o_of_sup`: with `E N ~ N^{b-1} \cdot N \cdot \sum|kappa| / N^{4+eps}` the
+   quotient by `N / logN N` is `N^{eps'' - eps} (\sum|kappa|) logN N / N`, which is the paper's (B.1)
+   `o(N/L^2)` statement in our normalisation.
+
+Nothing was proved in this interim round: no Lean declaration was added, `lake build` was not re-run, and
+the tree is byte-identical to commit `c4a8cdb` apart from this file. `perronDiffPaperHoriz_o` and
+`Vmin_31_perron_axiom` are unchanged. The value of the round is negative-and-positive bookkeeping: the
+`N^4` obstruction recorded in §2gg7 is a bound-selection artefact, and the decaying `\Phi` bound (step 1)
+is the single lemma to write next.
