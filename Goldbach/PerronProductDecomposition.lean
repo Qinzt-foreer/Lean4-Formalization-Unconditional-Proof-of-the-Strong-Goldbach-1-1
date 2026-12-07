@@ -1,4 +1,6 @@
 import Goldbach.Chapter18_PoleCancellation
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 open scoped BigOperators
 open Complex MeasureTheory
@@ -195,5 +197,263 @@ lemma segmentMellin_Eprod_sub_main (N J : ℕ) (s : ℂ)
           by simpa only [mul_sub] using (intervalIntegral.integral_sub hE hM).symm
     _ = ∫ t in (1 / (N : ℝ))..(1 : ℝ), mellinWeight s t * EprodFirstClass N J t := by
           rw [hcongr]
+
+/-!
+**§2abo — the paper's `t`-domain inverse-transform dictionary** (`Goldbach.txt:2472–2516`).
+
+Each declaration below formalizes one row of the dictionary that converts the segment Mellin
+transforms of the three classes of `Eprod` into Dirichlet series, i.e. into the coefficients that
+the Perron-side main term has to reproduce:
+
+* first class (`Goldbach.txt:2481`, `2483`): `integral_cpow_segment`, `segmentMellin_cpow_neg`,
+  `norm_segmentMellin_cpow_neg_le`, `dirichlet_series_firstClass`, `firstClass_zeta_pole`,
+  `firstClass_pole_residue`;
+* second class (`Goldbach.txt:2499`, `2501`): `segmentMellin_secondClass_deriv` and
+  `tendsto_one_sub_cpow_neg_div` — the formal pole `1/(s+j-1)` is *removable*, and the remnant is
+  `log N`, which is exactly why the second class contributes a logarithm rather than a residue;
+* the truncation that makes every one of these computations rigorous: `segmentZeroNotMem`
+  (`0 ∉ [[1/N, 1]]`).
+
+Delivered, unconditionally: the fifteen declarations of this section.  Nothing here appeals to
+`Vmin_31_perron_axiom`, `pnt_effective`, `siegel_walfisz` or `vinogradov_korobov_L_bound`.
+
+Not done here: the third/fourth/fifth-class rows (the `1/Γ` zeroing of the trivial zeros and the
+`N^{-s}` tail), and the removal of the `IntervalIntegrable` hypotheses of
+`segmentMellin_Eprod_sub_mean` / `segmentMellin_Eprod_sub_main` — those need the `t = 1`
+behaviour of `E1mean` / `L3mean`, where `1/log(1/t)` has its singularity.  Above all,
+`prop184b_smoothLayer_paper` remains the only missing input of the paper-shaped bound.
+-/
+
+open Filter intervalIntegral
+
+
+/-- `0 < 1 / (N : ℝ)` for `1 ≤ N`. -/
+lemma segmentInvPos {N : ℕ} (hN : 1 ≤ N) : (0 : ℝ) < 1 / (N : ℝ) :=
+  div_pos zero_lt_one (Nat.cast_pos.mpr (by omega))
+
+/-- `1 / (N : ℝ) ≤ 1` for `1 ≤ N`. -/
+lemma segmentInvLeOne {N : ℕ} (hN : 1 ≤ N) : (1 : ℝ) / (N : ℝ) ≤ 1 := by
+  have hN0 : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : 0 < N)
+  rw [div_le_iff₀ hN0]
+  have h1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  linarith
+
+/-- Powers of a positive real base add in the exponent. -/
+lemma segmentCpowAdd (t : ℝ) (ht : 0 < t) (p q : ℂ) :
+    (t : ℂ) ^ (p + q) = (t : ℂ) ^ p * (t : ℂ) ^ q :=
+  Complex.cpow_add p q (by exact_mod_cast ht.ne')
+
+/-- The product of two powers of a positive real base is the power of the difference. -/
+lemma segmentCpowSub (t : ℝ) (ht : 0 < t) (u v : ℂ) :
+    (t : ℂ) ^ u * (t : ℂ) ^ (-v) = (t : ℂ) ^ (u - v) :=
+  (segmentCpowAdd t ht u (-v)).symm
+
+/-- Every point of the paper's segment `[[1/N, 1]]` (`N ≥ 1`) is strictly positive. -/
+lemma segmentMemPos {N : ℕ} (hN : 1 ≤ N) {t : ℝ} (ht : t ∈ Set.uIcc (1 / (N : ℝ)) 1) :
+    (0 : ℝ) < t := by
+  rcases Set.mem_uIcc.mp ht with ⟨h1, _⟩ | ⟨h2, _⟩
+  · linarith [segmentInvPos hN]
+  · linarith [segmentInvPos hN]
+
+/-- `0 ∉ [[1/N, 1]]` for `N ≥ 1`: the truncation that makes the paper's segment computations rigorous. -/
+lemma segmentZeroNotMem {N : ℕ} (hN : 1 ≤ N) :
+    (0 : ℝ) ∉ Set.uIcc (1 / (N : ℝ)) (1 : ℝ) := by
+  intro h
+  exact lt_irrefl (0 : ℝ) (segmentMemPos hN h)
+
+/-- **The elementary row of the paper's inverse-transform dictionary**
+(`Goldbach.txt:2481`, `∫_{1/N}^1 t^{s-1} t^{-a} dt = (1 - N^{a-s})/(s-a)`), stated for a general
+exponent so that the first class (`a = 2 - δ`) and the second class (after differentiation,
+`a = 1 - s - j`) are both instances.  The engine is `integral_cpow`
+(`Mathlib/Analysis/SpecialFunctions/Integrals/Basic.lean:116`); the *second* disjunct of its
+hypothesis is the one that applies, because `[[1/N, 1]]` stays away from `0`. -/
+theorem integral_cpow_segment (N : ℕ) (hN : 1 ≤ N) {p : ℂ} (hp : p ≠ -1) :
+    ∫ t in (1 / (N : ℝ))..(1 : ℝ), (t : ℂ) ^ p =
+      (1 - (N : ℂ) ^ (-(p + 1))) / (p + 1) := by
+  classical
+  have hbase : ((1 / (N : ℝ) : ℝ) : ℂ) ^ (p + 1) = (N : ℂ) ^ (-(p + 1)) := by
+    rw [← inv_eq_one_div, Complex.ofReal_inv,
+      Complex.inv_cpow_ofReal_nonneg (Nat.cast_nonneg N) (p + 1), ← Complex.cpow_neg,
+      Complex.ofReal_natCast]
+  rw [integral_cpow (Or.inr ⟨hp, segmentZeroNotMem hN⟩), hbase]
+  simp only [Complex.ofReal_one, Complex.one_cpow]
+
+/-- The same computation in this repository's own `segmentMellin` notation
+(`PerronProductDecomposition.lean:10`): the first-class row of the dictionary, i.e. the Mellin
+transform on `[1/N, 1]` of the power `t^{-a}`. -/
+theorem segmentMellin_cpow_neg (N : ℕ) (hN : 1 ≤ N) (a : ℝ) {s : ℂ} (hs : s ≠ (a : ℂ)) :
+    segmentMellin N (fun t => (t : ℂ) ^ (-(a : ℂ))) s =
+      (1 - (N : ℂ) ^ ((a : ℂ) - s)) / (s - (a : ℂ)) := by
+  classical
+  have hne : (s - 1 - (a : ℂ)) ≠ -1 := by
+    intro h
+    apply hs
+    rw [← sub_eq_zero]
+    have h2 : (s - 1 - (a : ℂ)) + 1 = (-1 : ℂ) + 1 := by rw [h]
+    have h3 : s - (a : ℂ) = (s - 1 - (a : ℂ)) + 1 := by abel
+    rw [h3, h2]
+    norm_num
+  unfold segmentMellin mellinWeight
+  have hpoint : ∀ t : ℝ, 0 < t →
+      (t : ℂ) ^ (s - 1) * (t : ℂ) ^ (-(a : ℂ)) = (t : ℂ) ^ (s - 1 - (a : ℂ)) := by
+    intro t ht
+    exact segmentCpowSub t ht (s - 1) (a : ℂ)
+  have hint : (∫ t in (1 / (N : ℝ))..(1 : ℝ), (t : ℂ) ^ (s - 1) * (t : ℂ) ^ (-(a : ℂ))) =
+      ∫ t in (1 / (N : ℝ))..(1 : ℝ), (t : ℂ) ^ (s - 1 - (a : ℂ)) := by
+    refine integral_congr (fun t ht => ?_)
+    rw [hpoint t (segmentMemPos hN ht)]
+  rw [hint, integral_cpow_segment N hN hne]
+  have hden : (s - 1 - (a : ℂ)) + 1 = s - (a : ℂ) := by abel
+  have hexp : -(s - (a : ℂ)) = (a : ℂ) - s := by abel
+  rw [hden, hexp]
+
+/-- **The boundary term of the first class is harmless** (`Goldbach.txt:2483`: `N^{a-s}`
+"contributes a single-point coefficient `N^a` only at `M = N`, absorbed into `L^{O(1)}`").  To the
+right of the abscissa `ℜ s = a` it has modulus `≤ 1`, so the pole part alone controls the segment
+integral. -/
+theorem norm_segmentMellin_cpow_neg_le (N : ℕ) (hN : 1 ≤ N) (a : ℝ) {s : ℂ}
+    (hs : s ≠ (a : ℂ)) (hsa : (a : ℝ) ≤ s.re) :
+    ‖segmentMellin N (fun t => (t : ℂ) ^ (-(a : ℂ))) s‖ ≤ 2 / ‖s - (a : ℂ)‖ := by
+  classical
+  have hN0 : (0 : ℝ) < (N : ℝ) := by
+    have : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith
+  have hnorm : ‖((N : ℂ) ^ ((a : ℂ) - s))‖ = (N : ℝ) ^ (a - s.re) :=
+    Complex.norm_cpow_eq_rpow_re_of_pos hN0 _
+  have hrpow : (N : ℝ) ^ (a - s.re) ≤ 1 := by
+    rw [← Real.rpow_zero (N : ℝ)]
+    refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hN) ?_
+    linarith
+  have hnum : ‖(1 : ℂ) - (N : ℂ) ^ ((a : ℂ) - s)‖ ≤ 2 := by
+    calc ‖(1 : ℂ) - (N : ℂ) ^ ((a : ℂ) - s)‖ ≤ ‖(1 : ℂ)‖ + ‖(N : ℂ) ^ ((a : ℂ) - s)‖ :=
+        norm_sub_le _ _
+      _ = (N : ℝ) ^ (a - s.re) + 1 := by rw [hnorm, norm_one, add_comm]
+      _ ≤ 2 := by linarith
+  have hden : (0 : ℝ) < ‖s - (a : ℂ)‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hs)
+  rw [segmentMellin_cpow_neg N hN a hs, norm_div, div_eq_mul_inv]
+  refine le_trans (mul_le_mul_of_nonneg_right hnum ?_) ?_
+  · exact inv_nonneg.mpr hden.le
+  · rw [← div_eq_mul_inv]
+
+/-- The per-term form of the dictionary row: `1 / M^{s-a+1} = M^{a-1-s}`, including `M = 0`
+(both sides vanish there because the exponents are nonzero under `a < ℜ s`). -/
+lemma natCast_cpow_one_div_eq (a : ℝ) {s : ℂ} (hs : (a : ℝ) < s.re) (M : ℕ) :
+    (1 : ℂ) / (M : ℂ) ^ (s - (a : ℂ) + 1) = (M : ℂ) ^ (((a : ℂ) - 1) - s) := by
+  classical
+  have hw : (s - (a : ℂ) + 1 : ℂ) ≠ 0 := by
+    intro h
+    have := congrArg Complex.re h
+    simp [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.ofReal_re] at this
+    linarith
+  have he : (((a : ℂ) - 1) - s : ℂ) ≠ 0 := by
+    intro h
+    have := congrArg Complex.re h
+    simp [Complex.sub_re, Complex.ofReal_re, Complex.one_re] at this
+    linarith
+  by_cases hM0 : M = 0
+  · subst hM0
+    rw [Nat.cast_zero, Complex.zero_cpow hw, Complex.zero_cpow he]
+    simp
+  · rw [one_div, show ((a : ℂ) - 1 - s : ℂ) = -(s - (a : ℂ) + 1) from by abel,
+      Complex.cpow_neg]
+
+/-- **The paper's "standard dictionary" row** (`Goldbach.txt:2483`):
+`Σ_M M^{a-1} M^{-s} = ζ(s - a + 1)`, valid exactly to the right of the pole abscissa `ℜ s = a`.
+This is the identity that turns the pole part `1/(s-a)` of the first-class Mellin transform into
+the coefficient `M^{1-δ}` of `Goldbach.txt:2485`. -/
+theorem dirichlet_series_firstClass (a : ℝ) {s : ℂ} (hs : (a : ℝ) < s.re) :
+    ∑' M : ℕ, (M : ℂ) ^ (((a : ℂ) - 1) - s) = riemannZeta (s - (a : ℂ) + 1) := by
+  classical
+  have hs1 : (1 : ℝ) < (s - (a : ℂ) + 1).re := by
+    simp [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.ofReal_re]
+    linarith
+  rw [zeta_eq_tsum_one_div_nat_cpow hs1, ← tsum_congr (natCast_cpow_one_div_eq a hs)]
+
+/-- **The residue half of the dictionary, zeta form**: the first-class Dirichlet series has a
+*simple* pole at its own abscissa `s = a`, with residue `1`. -/
+theorem firstClass_zeta_pole (a : ℝ) :
+    Tendsto (fun s : ℂ => (s - (a : ℂ)) * riemannZeta (s - (a : ℂ) + 1))
+      (nhdsWithin (a : ℂ) {s : ℂ | (a : ℝ) < s.re}) (nhds 1) := by
+  classical
+  have hmap : Tendsto (fun s : ℂ => s - (a : ℂ) + 1)
+      (nhdsWithin (a : ℂ) {s : ℂ | (a : ℝ) < s.re})
+      (nhdsWithin (1 : ℂ) {w : ℂ | w ≠ 1}) := by
+    show Tendsto (fun s : ℂ => s - (a : ℂ) + 1)
+        (nhdsWithin (a : ℂ) {s : ℂ | (a : ℝ) < s.re})
+        (nhds (1 : ℂ) ⊓ Filter.principal {w : ℂ | w ≠ 1})
+    have hsrc : Tendsto (fun s : ℂ => s - (a : ℂ) + 1) (nhds (a : ℂ))
+        (nhds ((a : ℂ) - (a : ℂ) + 1)) :=
+      (((continuous_id.sub continuous_const).add continuous_const).continuousAt.tendsto)
+    have hone : Tendsto (fun s : ℂ => s - (a : ℂ) + 1) (nhds (a : ℂ)) (nhds (1 : ℂ)) := by
+      simpa [sub_self] using hsrc
+    refine tendsto_inf.2 ⟨hone.mono_left nhdsWithin_le_nhds, tendsto_principal.2 ?_⟩
+    filter_upwards [eventually_mem_nhdsWithin] with s hs
+    show (s - (a : ℂ) + 1) ≠ 1
+    intro he
+    have hre := congrArg Complex.re he
+    simp only [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.ofReal_re] at hre
+    have hs' : (a : ℝ) < s.re := hs
+    linarith
+  have hres := riemannZeta_residue_one.comp hmap
+  refine hres.congr' (Filter.Eventually.of_forall (fun s => by
+    show ((s - (a : ℂ) + 1) - 1) * riemannZeta (s - (a : ℂ) + 1) =
+        (s - (a : ℂ)) * riemannZeta (s - (a : ℂ) + 1)
+    rw [show (s - (a : ℂ) + 1 : ℂ) - 1 = s - (a : ℂ) from by abel]))
+
+/-- **The residue half of the dictionary, Dirichlet-series form** (`Goldbach.txt:2483`): the
+coefficient produced by the pole `1/(s-a)` is `M^{a-1}` *because* the residue is `1`.  Engine:
+`riemannZeta_residue_one` (`Mathlib/NumberTheory/LSeries/RiemannZeta.lean:243`). -/
+theorem firstClass_pole_residue (a : ℝ) :
+    Tendsto (fun s : ℂ => (s - (a : ℂ)) * ∑' M : ℕ, (M : ℂ) ^ (((a : ℂ) - 1) - s))
+      (nhdsWithin (a : ℂ) {s : ℂ | (a : ℝ) < s.re}) (nhds 1) := by
+  classical
+  refine (firstClass_zeta_pole a).congr' ?_
+  filter_upwards [eventually_mem_nhdsWithin] with s hs
+  rw [← dirichlet_series_firstClass a hs]
+
+/-- **The second-class derivative identity** (`Goldbach.txt:2499`):
+`F_j'(s) = ∫_{1/N}^1 t^{s+j-2} dt = (1 - N^{1-s-j})/(s+j-1)`, the dictionary's elementary row at the
+exponent `p = s + j - 2`. -/
+theorem segmentMellin_secondClass_deriv (N : ℕ) (hN : 1 ≤ N) (j : ℕ) {s : ℂ}
+    (hs : s + (j : ℂ) ≠ 1) :
+    ∫ t in (1 / (N : ℝ))..(1 : ℝ), (t : ℂ) ^ (s + (j : ℂ) - 2) =
+      (1 - (N : ℂ) ^ (1 - s - (j : ℂ))) / (s + (j : ℂ) - 1) := by
+  classical
+  have hne : (s + (j : ℂ) - 2 : ℂ) ≠ -1 := by
+    intro h
+    apply hs
+    rw [← sub_eq_zero]
+    have h2 : (s + (j : ℂ) - 2) + 1 = (-1 : ℂ) + 1 := by rw [h]
+    have h3 : s + (j : ℂ) - 1 = (s + (j : ℂ) - 2) + 1 := by ring
+    rw [h3, h2]
+    norm_num
+  rw [integral_cpow_segment N hN hne]
+  have hc : (s + (j : ℂ) - 2) + 1 = s + (j : ℂ) - 1 := by ring
+  have hn : -(s + (j : ℂ) - 1) = 1 - s - (j : ℂ) := by abel
+  rw [hc, hn]
+
+/-- **The second class has no pole** (`Goldbach.txt:2501`): the formal pole `1/(s+j-1)` of `F_j'`
+is cancelled by the boundary term `N^{1-s-j}`, because `(1 - N^{-z})/z → log N`.  This is why the
+second class contributes a *logarithm* — the factor
+`|M₁(U)| L log(1 + N/M)/log² M` of `prop184b_smoothLayer_paper` — instead of a pole residue. -/
+theorem tendsto_one_sub_cpow_neg_div (N : ℕ) (hN : 1 ≤ N) :
+    Tendsto (fun z : ℂ => (1 - (N : ℂ) ^ (-z)) / z)
+      (nhdsWithin (0 : ℂ) {z : ℂ | z ≠ 0}) (nhds (Complex.log (N : ℂ))) := by
+  classical
+  have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega : N ≠ 0)
+  have hneg : HasDerivAt (fun z : ℂ => -z) (-1 : ℂ) 0 := (hasDerivAt_id (0 : ℂ)).neg
+  have h2 : HasDerivAt (fun z : ℂ => (N : ℂ) ^ (-z))
+      ((N : ℂ) ^ (-(0 : ℂ)) * Complex.log (N : ℂ) * (-1 : ℂ)) 0 := hneg.const_cpow (Or.inl hN0)
+  have hcomp : HasDerivAt (fun z : ℂ => (N : ℂ) ^ (-z)) (Complex.log (N : ℂ) * (-1 : ℂ)) 0 := by
+    simpa [neg_zero, Complex.cpow_zero, one_mul] using h2
+  have hsl : Tendsto (slope (fun z : ℂ => (N : ℂ) ^ (-z)) 0)
+      (nhdsWithin (0 : ℂ) {z : ℂ | z ≠ 0}) (nhds (Complex.log (N : ℂ) * (-1 : ℂ))) :=
+    hasDerivAt_iff_tendsto_slope.mp hcomp
+  have hsl2 := hsl.neg
+  have hlim : -((Complex.log (N : ℂ)) * (-1 : ℂ)) = Complex.log (N : ℂ) := by ring
+  rw [hlim] at hsl2
+  refine hsl2.congr' (Filter.Eventually.of_forall (fun z => by
+    show -(slope (fun z : ℂ => (N : ℂ) ^ (-z)) 0 z) = (1 - (N : ℂ) ^ (-z)) / z
+    rw [slope_def_field, neg_zero, Complex.cpow_zero, sub_zero, ← neg_div, neg_sub]))
 
 end
