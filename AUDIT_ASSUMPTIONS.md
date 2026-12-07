@@ -8195,3 +8195,54 @@ convergence sum `∑ n, |c_n^{(3,1)}| n^{-x}` — the repo has the coefficient b
 (`Goldbach/Chapter18_PoleCancellation.lean:68`), so its size on the paper strip is a finite sum of
 `1 / |s - ρ|` terms with `|s - ρ| ≥ 1`.  Both are analytic and would discharge
 `paperHorizDiff_crude_side` outright, at which point only `perronDiffPaperHoriz_decay_sup_o` remains.
+
+### Handoff at §2gg8 (parked, nothing in flight): the exact shape of the two remaining §2gg9 inputs
+
+Working tree is clean at `cff44d7`; only the four agreed untracked files exist
+(`Chapter12n_VminMajor.lean.bak`, `Check.lean`, `Goldbach/_frag2.lean`, `Goldbach/_frag_remainder.lean`).
+No Lean change is pending, no partial merge, `lake build` green, 21 axiom/opaque declarations intact,
+`Vmin_31_perron_axiom` untouched.  This section records what was verified *for* §2gg9 so the next
+session can write the probe immediately.
+
+**Input 1 — `D31` is a finite double sum, so the crude bound is elementary.**
+`Goldbach/Chapter16_LaplaceMellin.lean:71-73`:
+`D31 N s = ∑ p ∈ (Icc 1 N).product (Icc 1 N), (vaughanLambda3 N p.1 : ℂ) * rhoWeight N p.2 * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)`.
+Hence for `0 ≤ s.re` (our paper strip has `s.re ∈ [2,3]`):
+`‖((m : ℕ) : ℂ) ^ (-s)‖ = (m : ℝ) ^ (-s.re) ≤ 1` because `m = p.1 + p.2 ≥ 2` and `-s.re ≤ 0`, so
+`‖D31 N s‖ ≤ (∑ p ∈ Icc 1 N, |vaughanLambda3 N p|) * (∑ q ∈ Icc 1 N, |rhoWeight N q|)` — obtainable with
+`norm_sum_le`, `Finset.sum_mul`, `norm_mul`, and `Real.rpow_le_rpow_of_exponent_neg`-style reasoning on
+`Complex.cpow_neg`/`norm_cpow_eq_rpow_re_of_pos` (the same identity the repo already uses at
+`Goldbach/PerronCenteredEstimate.lean:556`).  No axiom, no density input, no zero information needed.
+
+**Input 2 — `tildeD31` is a rational ansatz with six explicit terms.**
+`Goldbach/Chapter18_PoleCancellation.lean:68-74`: the terms are
+`A/(s-2)`, `A/(logN N · (s-2)²)`, `g0/(s-1)`, `constC3·A/(s-1)²`, `∑ ρ ∈ zetaZeros, (m_ρ/(logN N · ρ))/(s-1-ρ)`,
+`∑ ρ ∈ zetaZeros, (-constC3·m_ρ)/(s-ρ)`, with `A = M1U (paramP N : ℂ)` and `m_ρ = zetaZeroMult ρ`.
+On the paper heights `‖s - λ‖ ≥ ‖s‖ - |λ| ≥ paperHorizHeight N - 20 ≥ 1` for `N ≥ 2` (the box radius is
+`zetaTruncRadius = 20`), so each reciprocal is `≤ 1` and
+`‖tildeD31 N s‖ ≤ ‖A‖ * (1 + 1/logN N) + |g0| + |constC3|·‖A‖ + |zetaZeros|.card * (…)`
+— the opaque constants `constC0`, `constC3`, `g0`, `zetaZeroMult` legitimately *appear in* the bound,
+which is exactly why they can stay axioms: the decay of `1/‖s‖` in §2gg8's denominator does not require
+their values.  (Careful: `logN N = 0` at `N = 0,1`, and `zetaZeros` may contain `ρ = 0`-adjacent points;
+both need a guard or must be absorbed as `max`-terms — check `logN_pos` style lemmas before writing the bound.)
+
+**Then the asymptotic.**  With `D N` as above, §2gg8's `perronDiffPaperHoriz_decay_sup_o` asks for
+`D N · (4N)^3 · ∑|κ N| / N^(4 + perronEps N) = o(N / logN N)`, i.e. (up to the harmless `4^3`)
+`D N · ∑|κ N| · logN N = o(N^{2 - perronEps N})`.  The paper's own budget makes this true with room to
+spare (`|c_n^{(3,1)}| ≪ N log²N`, `∑_k |κ(k)| ≪ P L²`, `Corollary 17.2`), and the repo already has the
+machinery that turns `paramP N * logN N^k / N → 0` (`tendsto_paramP_log4_div_N`, used by §2gg6's
+`paperHorizModel_o`) — reuse it rather than re-deriving, and keep `perronEps N ≤ 2` from
+`eventually_perronEps_lt_one`.
+
+**Suggested stage boundaries for §2gg9** (each independently buildable, per the §2gg6/§2gg7 workflow):
+1. probe `~/tmp/Check_jj1.lean`: `D31_norm_le_of_re_nonneg` (Input 1) — self-contained, ~40 lines.
+2. `tildeD31_norm_le_box` (Input 2) — needs only `zetaZeros` finiteness and the box radius lemma; check
+   which of `Goldbach/Chapter18_PoleCancellation.lean` bounds on `‖ρ‖` already exist before adding new ones.
+3. `paperHorizDiff_crude_side_of…` combining 1+2 into `paperHorizDiff_crude_side`, then
+   `centeredPaperHoriz_o_of_diff_crude_sup` discharges gap B **unconditionally** except for the single
+   asymptotic in `perronDiffPaperHoriz_decay_sup_o`, which becomes step 4 (`tendsto` proof from
+   `tendsto_paramP_log4_div_N`).
+
+Steps 1–3 would be the first point where `centeredPaperHoriz_o` (§2aba's gap B, feeding
+`Vmin_31_perron_stmt_of_centered`) is no longer an open obligation, which is the concrete way the
+objective's "逐步消除 Vmin_31_perron_axiom" advances next.
