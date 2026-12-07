@@ -10428,8 +10428,16 @@ def prop184b_smoothLayer_paper (c : ℝ) : Prop :=
 
 /-- **The extra gap that the repository's definition choice costs.**  Reaching the §2abi/§2abj
 envelope from the *paper's* display needs one more input: the zero-residue sum itself is
-`O(L^C · N · exp(−c·deltaFac L))`.  Proving this needs the Vinogradov–Korobov zero-free region
-(`vinogradov_korobov_L_bound`) plus a bound on the opaque `zetaZeroMult`; neither exists here. -/
+`O(L^C · N · exp(−c·deltaFac L))`.
+
+*Correction (§2abn).*  This docstring previously claimed that proving it "needs the
+Vinogradov–Korobov zero-free region plus a bound on the opaque `zetaZeroMult`; neither exists
+here".  That was false.  `zetaZeros` is the fixed `Finset` `zetaZerosUpTo zetaTruncRadius`
+(`Chapter18_PoleCancellation.lean:50`), so `Σρ ‖mρ/ρ‖` is a finite real number and needs *no*
+multiplicity bound, and the already-proved pointwise `zeta_zeros_critical_strip` upgrades to a
+uniform strip because a strict inequality on a finite set is uniform.  See
+`zeroResidue_paperShape_unconditional` in §2abn: this `Prop` holds for every `c`, so the `hz`
+argument of every §2abl/§2abm theorem is discharged. -/
 def zeroResidue_paperShape (c : ℝ) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
     ‖zeroResidueCoeff N M‖
@@ -10801,5 +10809,454 @@ theorem strong_goldbach_main_assembly_of_prop184b_paper (c c₂ : ℝ) (hc : 0 <
   strong_goldbach_from_Vmin_Cmin
     (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
       (Vmin_31_target_of_prop184b_paper c c₂ hc hc₂ h hz)) Cmin_target
+
+/-! **§2abn — the zero-residue layer is unconditional; only Prop (18.4b) is left open.**
+
+The §2abl framing said the paper-shape chain needs *two* named Props:
+`prop184b_smoothLayer_paper` (the smooth layer) and `zeroResidue_paperShape` (the zeros).  §2abl
+also asserted that the second one needs `vinogradov_korobov_L_bound` and a hypothesis on the
+`opaque zetaZeroMult`.  Both the assertion and the framing are wrong, and this section fixes them.
+
+*Why the zeros were never the hard part.*  `zetaZeros = zetaZerosUpTo 20` is a `Finset`, not a
+truncated subset of an infinite zero set whose cardinality grows with `N`.  Two consequences:
+
+1. `Σρ∈zetaZeros ‖mρ/ρ‖` is a finite real number whatever `zetaZeroMult` is, so no multiplicity
+   bound is needed — only `zetaZeros.card`-type finiteness, which is definitional here.
+2. `zeta_zeros_critical_strip` (`Chapter19_ZeroResidual.lean:582`, a *theorem*, no axiom) gives
+   `ℜρ < 1` pointwise; on a finite set a strict bound is uniform, so taking half the distance of
+   the right-most truncated zero from the line `ℜ = 1` produces
+   `zetaZeros_exists_zeroFreeStrip : ∃ δ₀ > 0, ∀ρ, ρ.re ≤ 1 − δ₀`.
+
+Then `deltaFac t = o(t)` (`eventually_mul_deltaFac_le`, proved from the repo's `deltaFac_le_self`)
+turns `N^{1−δ₀}` into `N · e^{−δ₀ logN N}`, which decays faster than the paper's required
+`e^{−c·deltaFac (logN N)}` for *every* `c` — hence `zeroResidue_paperShape_unconditional`, with no
+`0 < c` hypothesis either.
+
+Delivered, unconditionally (no `sorry`, no new axiom, nothing assumed about `zetaZeroMult`):
+`norm_natCast_cpow` (the `‖(M:ℂ)^ρ‖ = M^{ℜρ}` identity whose hypothesis shape — positivity of a
+*real* base, `Complex.norm_cpow_eq_rpow_re_of_pos` — is why §2abl's `norm_cpow`/`abs_cpow` search
+failed), `zeroResidueCoeff_le_of_mult_bound` (the trivial `M²` majorant, kept for comparison),
+`zetaZeroFreeStrip` / `zetaZeros_exists_zeroFreeStrip`, `zeroResidueCoeff_le_of_zeroFree`,
+`eventually_mul_deltaFac_le`, `zeroResidue_paperShape_of_zeroFree`,
+`zeroResidue_paperShape_unconditional`, `paperDecay_logN_tendsto`,
+`zeroResidueCoeff_o_mul_logN` (`‖zeroResidueCoeff N N‖ · (logN N)^k / N → 0` for every real `k`),
+`zeroResidueCoeff_div_VminScale_tendsto_zero` (the same in the `N / logN N` normalisation), plus
+the negative records `trivialMajorant_diverges` / `trivialMajorant_not_o` explaining why the `M²`
+route of §2abl could never have sufficed, and the twelve `*_paper_only` downstreams showing that
+every §2abl/§2abm conclusion now follows from `prop184b_smoothLayer_paper` alone.
+
+Not done here.  `prop184b_smoothLayer_paper` remains a `def … : Prop` with no proof: it is the
+smooth-layer estimate (paper `Goldbach.txt:2472`, Prop 18.4b applied to the paper's own
+`ε_M^smooth`), and discharging it needs the `t`-domain inversion dictionary of §2abo.  The four
+Type I/cosmological axioms (`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Cmin_o_of_N`) and the three
+literature axioms (`pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound`) are still axioms and are still used by the `_paper_only` theorems
+via their existing downstreams; `vinogradov_korobov_L_bound` is *not* needed for the zero-residue
+layer, contrary to §2abl's note.  `zetaZeroMult` stays `opaque` — the finiteness argument above is
+deliberately weak (it bounds the layer by a constant times `N^{1−δ₀}`, not by the true residue
+sum), and it is enough only because `zetaTruncRadius = 20` is a fixed number rather than a
+function of `N`.  Making `zetaZeros` grow with `N` would break `zetaZeros_exists_zeroFreeStrip`
+exactly where a genuine zero-free region would be needed; that is the honest content of the
+Vinogradov–Korobov requirement.
+
+Cross-check against the external reference repository `calr3/ternary-goldbach` (evaluated
+2026-12-07, see the audit note): it contains no Perron/contour-shift machinery at all, but its
+`Explicit/ZeroFreeRegion.lean` and `AnalyticOnNhd.sum_divisor_le` zero-counting style confirm the
+shape of argument used here (uniform strip from finiteness, then `exp(−δ log N)`), and its
+`def … : Prop` + `Fact` idiom is the same convention as `zetaZeroFreeStrip` above. -/
+
+/-- `‖(M : ℂ) ^ ρ‖ = (M : ℝ) ^ ρ.re` for `1 ≤ M`.  The hypothesis shape of
+`Complex.norm_cpow_eq_rpow_re_of_pos` (positivity of a *real* base) is why the `norm_cpow` /
+`abs_cpow` / `norm_eq_abs` candidates tried in §2abl all missed. -/
+theorem norm_natCast_cpow (M : ℕ) (hM : 1 ≤ M) (ρ : ℂ) :
+    ‖((M : ℂ) ^ ρ)‖ = (M : ℝ) ^ ρ.re :=
+  Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast hM) ρ
+
+/-- Every truncated zero has `ρ.re ≤ 2`; the repository already has the sharper
+`zeta_zeros_critical_strip` (`Chapter19_ZeroResidual.lean:582`, a theorem). -/
+theorem re_le_two_of_mem_zetaZeros (ρ : ℂ) (hρ : ρ ∈ zetaZeros) : ρ.re ≤ 2 :=
+  ((zeta_zeros_critical_strip ρ hρ).2).le.trans (by norm_num : (1 : ℝ) ≤ 2)
+
+theorem norm_zetaZeros_cpow_le_rpow_two (M : ℕ) (hM : 1 ≤ M) (ρ : ℂ)
+    (hρ : ρ ∈ zetaZeros) : ‖((M : ℂ) ^ ρ)‖ ≤ (M : ℝ) ^ (2 : ℝ) := by
+  rw [norm_natCast_cpow M hM ρ]
+  refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hM) ?_
+  exact re_le_two_of_mem_zetaZeros ρ hρ
+
+/-- `‖a / ((L : ℂ) * ρ)‖ ≤ ‖a / ρ‖` for `1 ≤ L`: the `1 / log N` prefactor of the zero-residue
+layer only helps. -/
+theorem norm_div_complex_ofReal_le (a ρ : ℂ) {L : ℝ} (hL : 1 ≤ L) :
+    ‖a / ((L : ℂ) * ρ)‖ ≤ ‖a / ρ‖ := by
+  classical
+  by_cases hρ0 : (ρ : ℂ) = 0
+  · subst hρ0
+    simp
+  · have hn : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr hρ0
+    have hL0 : (0 : ℝ) ≤ L := le_trans zero_le_one hL
+    have hnorm : ‖((L : ℂ) * ρ)‖ = L * ‖(ρ : ℂ)‖ := by
+      simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hL0]
+    have hge : ‖(ρ : ℂ)‖ ≤ L * ‖(ρ : ℂ)‖ := by
+      have h := mul_le_mul_of_nonneg_right hL hn.le
+      rw [one_mul] at h
+      exact h
+    have hinv : (L * ‖(ρ : ℂ)‖)⁻¹ ≤ ‖(ρ : ℂ)‖⁻¹ := (inv_le_inv₀
+      (mul_pos (by linarith : (0 : ℝ) < L) hn) hn).mpr hge
+    calc ‖a / ((L : ℂ) * ρ)‖ = ‖a‖ * (L * ‖(ρ : ℂ)‖)⁻¹ := by
+          rw [norm_div, hnorm]
+          exact (div_eq_mul_inv _ _).symm
+      _ ≤ ‖a‖ * ‖(ρ : ℂ)‖⁻¹ := mul_le_mul_of_nonneg_left hinv (norm_nonneg a)
+      _ = ‖a / ρ‖ := (norm_div a ρ).symm
+
+/-- **The trivial majorant of the zero-residue layer.**  Everything except a bound on the
+multiplicities has been eliminated: the right-hand side is `Σ_{ρ}‖m_ρ/ρ‖` times `M²`, the
+`1 / log N` prefactor dropped.  §2abl treated this as the only route; `zeroResidueCoeff_le_of_zeroFree`
+below shows it is unnecessary, because `zetaZeros` is a `Finset`. -/
+theorem zeroResidueCoeff_le_of_mult_bound (N M : ℕ) (hM : 1 ≤ M) (Cm : ℝ) (hCm : 0 ≤ Cm)
+    (hL : 1 ≤ (logN N : ℝ))
+    (h : ∀ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ρ)‖ ≤ Cm) :
+    ‖zeroResidueCoeff N M‖ ≤ ((zetaZeros.card : ℝ) * Cm) * (M : ℝ) ^ (2 : ℝ) := by
+  classical
+  unfold zeroResidueCoeff
+  have hmM : (0 : ℝ) ≤ (M : ℝ) := Nat.cast_nonneg M
+  have hsum : ∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖
+      ≤ ∑ ρ ∈ zetaZeros, Cm * (M : ℝ) ^ (2 : ℝ) := by
+    apply Finset.sum_le_sum
+    intro ρ hρ
+    calc ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖
+        = ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖ * ‖((M : ℂ) ^ ρ)‖ := norm_mul _ _
+      _ ≤ ‖((zetaZeroMult ρ : ℂ) / ρ)‖ * (M : ℝ) ^ ρ.re := mul_le_mul
+            (norm_div_complex_ofReal_le _ _ hL) (le_of_eq (norm_natCast_cpow M hM ρ))
+            (norm_nonneg _) (norm_nonneg _)
+      _ ≤ Cm * (M : ℝ) ^ (2 : ℝ) := mul_le_mul (h ρ hρ)
+          (Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hM)
+            (re_le_two_of_mem_zetaZeros ρ hρ)) (Real.rpow_nonneg hmM _) hCm
+  calc ‖∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖
+      ≤ ∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ ρ ∈ zetaZeros, Cm * (M : ℝ) ^ (2 : ℝ) := hsum
+    _ = (zetaZeros.card : ℝ) * Cm * (M : ℝ) ^ (2 : ℝ) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        ring
+
+/-- `1 ≤ logN N` for `N ≥ 3` (the same fact §2abj proves inline at `PerronTypeIReduction.lean:9602`). -/
+lemma one_le_logN (N : ℕ) (hN : 3 ≤ N) : (1 : ℝ) ≤ logN N :=
+  le_trans one_le_log_three (Real.log_le_log (by norm_num) (by exact_mod_cast hN))
+
+/-- **A zero-free half-plane, stated in this repository's own notation.**  Because `zetaZeros` is
+the *fixed finite* set `zetaZerosUpTo zetaTruncRadius` (`Chapter18_PoleCancellation.lean:50`), this is
+far weaker than the Vinogradov–Korobov region `vinogradov_korobov_L_bound` that §2abl blamed: it only
+asks that the finitely many truncated zeros stay left of some line `ℜ = 1 − δ₀`. -/
+def zetaZeroFreeStrip (δ₀ : ℝ) : Prop := ∀ ρ ∈ zetaZeros, ρ.re ≤ 1 - δ₀
+
+/-- **Unconditional.**  `zeta_zeros_critical_strip` gives `ℜρ < 1` pointwise, and a strict bound on a
+finite set is uniform: take half the distance of the right-most truncated zero from `1`. -/
+theorem zetaZeros_exists_zeroFreeStrip : ∃ δ₀, 0 < δ₀ ∧ zetaZeroFreeStrip δ₀ := by
+  classical
+  by_cases hne : (zetaZeros : Finset ℂ).Nonempty
+  · obtain ⟨ρ₀, hρ₀, hmax⟩ := zetaZeros.exists_max_image (fun ρ => ρ.re) hne
+    have hlt : ρ₀.re < 1 := (zeta_zeros_critical_strip ρ₀ hρ₀).2
+    refine ⟨(1 - ρ₀.re) / 2, by linarith, fun ρ hρ => ?_⟩
+    linarith [hmax ρ hρ]
+  · exact ⟨1, by norm_num, fun ρ hρ => absurd ⟨ρ, hρ⟩ hne⟩
+
+/-- **The zero-residue layer from a zero-free strip alone.**  No hypothesis on `zetaZeroMult` is
+used: `zetaZeros` is finite, so `Σ_{ρ}‖m_ρ/ρ‖` is a fixed real number and the strip bounds only the
+`M^{ℜρ}` factor.  This is the paper's §19.3 step (`N^β ≤ N e^{−δ log N}`) with `β ≤ 1 − δ₀`. -/
+theorem zeroResidueCoeff_le_of_zeroFree (δ₀ : ℝ) (hd01 : δ₀ ≤ 1)
+    (hzf : zetaZeroFreeStrip δ₀) (N M : ℕ) (hN3 : 3 ≤ N) (hM1 : 1 ≤ M)
+    (hMN : (M : ℝ) ≤ 2 * (N : ℝ)) :
+    ‖zeroResidueCoeff N M‖ ≤
+      (∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ρ)‖) * (2 * (N : ℝ)) ^ (1 - δ₀) := by
+  classical
+  unfold zeroResidueCoeff
+  have hL : (1 : ℝ) ≤ logN N := one_le_logN N hN3
+  have hterm : ∀ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖ ≤
+      ‖((zetaZeroMult ρ : ℂ) / ρ)‖ * (2 * (N : ℝ)) ^ (1 - δ₀) := by
+    intro ρ hρ
+    calc ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖
+        = ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖ * (M : ℝ) ^ ρ.re := by
+            rw [norm_mul, norm_natCast_cpow M hM1 ρ]
+      _ ≤ ‖((zetaZeroMult ρ : ℂ) / ρ)‖ * (M : ℝ) ^ (1 - δ₀) := mul_le_mul
+            (norm_div_complex_ofReal_le _ _ hL)
+            (Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hM1) (hzf ρ hρ))
+            (Real.rpow_nonneg (Nat.cast_nonneg M) _) (norm_nonneg _)
+      _ ≤ ‖((zetaZeroMult ρ : ℂ) / ρ)‖ * (2 * (N : ℝ)) ^ (1 - δ₀) := mul_le_mul_of_nonneg_left
+            (Real.rpow_le_rpow (Nat.cast_nonneg M) hMN (by linarith)) (norm_nonneg _)
+  calc ‖∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖
+      ≤ ∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ρ)‖ * (2 * (N : ℝ)) ^ (1 - δ₀) :=
+        Finset.sum_le_sum hterm
+    _ = (∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ρ)‖) * (2 * (N : ℝ)) ^ (1 - δ₀) :=
+        (Finset.sum_mul _ _ _).symm
+
+/-- **`deltaFac t = o(t)`**: the paper's `δ log M → 0`.  The repo already has the crude
+`deltaFac_le_self` (`PerronTypeIReduction.lean:9819`); this is the form the zero-free-strip reduction
+needs, because `e^{−δ₀ L}` must beat `e^{−c·deltaFac L}` for *every* `c`. -/
+lemma eventually_mul_deltaFac_le (c δ : ℝ) (hc : 0 < c) (hδ : 0 < δ) :
+    ∀ᶠ t : ℝ in atTop, c * deltaFac t ≤ δ * t := by
+  have h3 : ∀ᶠ t : ℝ in atTop, (3 : ℝ) ≤ t := eventually_ge_atTop 3
+  have hrpow : Tendsto (fun t : ℝ => t ^ ((2 : ℝ) / 3)) atTop atTop :=
+    tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (2 : ℝ) / 3)
+  have hfrac : ∀ᶠ t : ℝ in atTop, c / δ ≤ t ^ ((2 : ℝ) / 3) :=
+    hrpow.eventually (eventually_ge_atTop (c / δ))
+  filter_upwards [h3, hfrac] with t ht hfrac
+  have ht0 : (0 : ℝ) < t := by linarith
+  have hlog : (1 : ℝ) ≤ Real.log t :=
+    le_trans one_le_log_three (Real.log_le_log (by norm_num) ht)
+  have hden : (1 : ℝ) ≤ Real.log t ^ ((1 : ℝ) / 3) := Real.one_le_rpow hlog (by norm_num)
+  have hnum : (0 : ℝ) ≤ t ^ ((1 : ℝ) / 3) := Real.rpow_nonneg ht0.le _
+  have hdf : deltaFac t ≤ t ^ ((1 : ℝ) / 3) := by
+    unfold deltaFac
+    exact div_le_self hnum hden
+  have hcδ : c ≤ δ * t ^ ((2 : ℝ) / 3) := by
+    rw [mul_comm]
+    exact (div_le_iff₀ hδ).mp hfrac
+  calc c * deltaFac t ≤ c * t ^ ((1 : ℝ) / 3) := mul_le_mul_of_nonneg_left hdf hc.le
+    _ ≤ (δ * t ^ ((2 : ℝ) / 3)) * t ^ ((1 : ℝ) / 3) :=
+        mul_le_mul_of_nonneg_right hcδ (Real.rpow_nonneg ht0.le _)
+    _ = δ * t := by
+        rw [mul_assoc, ← Real.rpow_add ht0,
+          show (2 : ℝ) / 3 + (1 : ℝ) / 3 = (1 : ℝ) by norm_num, Real.rpow_one]
+
+/-- **§2abl's `zeroResidue_paperShape` reduces to a zero-free strip** — and the strip is available by
+`zetaZeros_exists_zeroFreeStrip`, so the conclusion below is unconditional.  Note there is no
+`0 < c` hypothesis: for `c ≤ 0` the required decay is weaker still. -/
+theorem zeroResidue_paperShape_of_zeroFree (δ₀ c : ℝ) (hδ₀ : 0 < δ₀)
+    (hzf : zetaZeroFreeStrip δ₀) : zeroResidue_paperShape c := by
+  classical
+  let δ : ℝ := min δ₀ 1
+  have hδp : (0 : ℝ) < δ := lt_min hδ₀ (by norm_num)
+  have hδ1 : δ ≤ 1 := min_le_right δ₀ 1
+  have hδmin : δ ≤ δ₀ := min_le_left δ₀ 1
+  have hz : zetaZeroFreeStrip δ := by
+    intro ρ hρ
+    exact le_trans (hzf ρ hρ) (sub_le_sub_left hδmin 1)
+  let S : ℝ := ∑ ρ ∈ zetaZeros, ‖((zetaZeroMult ρ : ℂ) / ρ)‖
+  have hS0 : (0 : ℝ) ≤ S := Finset.sum_nonneg fun ρ _ => norm_nonneg _
+  let A : ℝ := S * (2 : ℝ) ^ (1 - δ)
+  have hA0 : (0 : ℝ) ≤ A := mul_nonneg hS0 (Real.rpow_nonneg (by norm_num) _)
+  have hdecay : ∀ᶠ N : ℕ in atTop, c * deltaFac (logN N) ≤ δ * logN N := by
+    rcases lt_or_ge 0 c with hc | hc
+    · exact tendsto_logN_atTop.eventually (eventually_mul_deltaFac_le c δ hc hδp)
+    · filter_upwards [eventually_ge_atTop 3] with N hN
+      have hL : (1 : ℝ) ≤ logN N := one_le_logN N hN
+      have hcF : c * deltaFac (logN N) ≤ 0 :=
+        mul_nonpos_of_nonpos_of_nonneg (by linarith) (deltaFac_nonneg (logN N) hL)
+      have hdL : (0 : ℝ) ≤ δ * logN N := mul_nonneg hδp.le (le_trans zero_le_one hL)
+      linarith [hcF, hdL]
+  refine ⟨max 1 A, by linarith [le_max_left (1 : ℝ) A], ?_⟩
+  filter_upwards [eventually_ge_atTop 3, hdecay] with N hN hdec
+  have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < N)
+  have hL : (1 : ℝ) ≤ logN N := one_le_logN N hN
+  have hpow : (N : ℝ) ^ (1 - δ) = (N : ℝ) * (N : ℝ) ^ (-δ) := by
+    rw [Real.rpow_sub hN0, Real.rpow_one, div_eq_mul_inv, ← Real.rpow_neg (le_of_lt hN0)]
+  have hneg : (N : ℝ) ^ (-δ) = Real.exp (-(δ * logN N)) := by
+    rw [Real.rpow_def_of_pos hN0, show logN N = Real.log (N : ℝ) from rfl]
+    exact congr_arg Real.exp (by ring : Real.log (N : ℝ) * -δ = -(δ * Real.log (N : ℝ)))
+  have hmul : S * (2 * (N : ℝ)) ^ (1 - δ)
+      = A * (N : ℝ) * Real.exp (-(δ * logN N)) := by
+    rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ (2 : ℝ)) (Nat.cast_nonneg N), hpow, hneg,
+      show A = S * (2 : ℝ) ^ (1 - δ) from rfl]
+    ring
+  intro M _hM2 hM
+  refine le_trans (zeroResidueCoeff_le_of_zeroFree δ hδ1 hz N M hN
+    (by omega : (1 : ℕ) ≤ M) hM) ?_
+  rw [hmul]
+  have hE : Real.exp (-(δ * logN N)) ≤ Real.exp (-(c * deltaFac (logN N))) :=
+    Real.exp_le_exp.mpr (by linarith : -(δ * logN N) ≤ -(c * deltaFac (logN N)))
+  refine le_trans (mul_le_mul_of_nonneg_left hE (mul_nonneg hA0 (Nat.cast_nonneg N))) ?_
+  refine le_trans (mul_le_mul (mul_le_mul_of_nonneg_right (le_max_right 1 A) (Nat.cast_nonneg N))
+    (le_refl _) (Real.exp_nonneg _)
+    (mul_nonneg (le_trans zero_le_one (le_max_left (1 : ℝ) A)) (Nat.cast_nonneg N))) ?_
+  have hR : (1 : ℝ) ≤ (logN N) ^ (max 1 A) :=
+    Real.one_le_rpow hL (le_of_lt (by linarith [le_max_left (1 : ℝ) A]))
+  have hX : (0 : ℝ) ≤ max 1 A * (N : ℝ) * Real.exp (-(c * deltaFac (logN N))) := by positivity
+  have hstep := mul_le_mul_of_nonneg_left hR hX
+  rw [mul_one] at hstep
+  refine le_trans hstep (le_of_eq ?_)
+  ring
+
+/-- **The §2abl `hz` input is unconditional.**  Combining the two theorems above with
+`zetaZeros_exists_zeroFreeStrip`; no `sorry`, no new axiom, no hypothesis on `zetaZeroMult`. -/
+theorem zeroResidue_paperShape_unconditional (c : ℝ) : zeroResidue_paperShape c := by
+  classical
+  obtain ⟨δ₀, hδ₀, hz⟩ := zetaZeros_exists_zeroFreeStrip
+  exact zeroResidue_paperShape_of_zeroFree δ₀ c hδ₀ hz
+
+/-- The pure zero-free-region decay along `L = logN N` (the §2abj envelope with the
+`P = e^{L^{1/4}}` factor removed, which is what a zero-residue bound needs). -/
+theorem paperDecay_logN_tendsto (s c : ℝ) (hc : 0 < c) :
+    Tendsto (fun N : ℕ => (logN N) ^ s * Real.exp (-(c * deltaFac (logN N))))
+      atTop (nhds 0) := by
+  refine squeeze_zero'
+    (f := fun N : ℕ => (logN N) ^ s * Real.exp (-(c * deltaFac (logN N))))
+    (g := fun N : ℕ => (logN N) ^ s
+        * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N)))
+    ?_ ?_ (paperShape_logN_tendsto s c hc)
+  · filter_upwards [eventually_ge_atTop 0] with N _
+    exact mul_nonneg (Real.rpow_nonneg (logN_nonneg N) s) (Real.exp_nonneg _)
+  · filter_upwards [eventually_ge_atTop 0] with N _
+    have hL : (0 : ℝ) ≤ logN N := logN_nonneg N
+    refine mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.mpr
+        (by
+          nlinarith [Real.rpow_nonneg hL ((1 : ℝ) / 4)] :
+          -(c * deltaFac (logN N)) ≤ (logN N) ^ ((1 : ℝ) / 4) - c * deltaFac (logN N)))
+      (Real.rpow_nonneg hL s)
+
+/-- **Unconditional: the zero-residue layer beats `N · (log N)^k` for every real `k`.**  Against the
+target normalisation `N / logN N` this is the whole §2abl `hz` input, now with no hypothesis at all. -/
+theorem zeroResidueCoeff_o_mul_logN (k : ℝ) :
+    Tendsto (fun N : ℕ => ‖zeroResidueCoeff N N‖ * (logN N) ^ k / (N : ℝ)) atTop (nhds 0) := by
+  classical
+  obtain ⟨C, hC, hzr⟩ := zeroResidue_paperShape_unconditional (1 : ℝ)
+  have hdecay : Tendsto (fun N : ℕ => C * ((logN N) ^ C * (logN N) ^ k
+      * Real.exp (-((1 : ℝ) * deltaFac (logN N))))) atTop (nhds 0) := by
+    have h2 : Tendsto (fun N : ℕ => (logN N) ^ C * (logN N) ^ k
+        * Real.exp (-((1 : ℝ) * deltaFac (logN N)))) atTop (nhds 0) := by
+      have h3 : Tendsto (fun N : ℕ => (logN N) ^ (C + k)
+          * Real.exp (-((1 : ℝ) * deltaFac (logN N)))) atTop (nhds 0) :=
+        paperDecay_logN_tendsto (C + k) 1 zero_lt_one
+      refine h3.congr' ?_
+      filter_upwards [eventually_ge_atTop 3] with N hN
+      rw [Real.rpow_add (by
+        show (0 : ℝ) < logN N
+        rw [show logN N = Real.log (N : ℝ) from rfl]
+        exact Real.log_pos (by exact_mod_cast (by omega : (1 : ℕ) < N)))]
+    simpa using Tendsto.const_mul C h2
+  refine squeeze_zero'
+    (f := fun N : ℕ => ‖zeroResidueCoeff N N‖ * (logN N) ^ k / (N : ℝ))
+    (g := fun N : ℕ => C * ((logN N) ^ C * (logN N) ^ k
+      * Real.exp (-((1 : ℝ) * deltaFac (logN N)))))
+    ?_ ?_ hdecay
+  · filter_upwards [eventually_ge_atTop 0] with N _
+    exact div_nonneg (mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (logN_nonneg N) k))
+      (Nat.cast_nonneg N)
+  · filter_upwards [hzr, eventually_ge_atTop 2] with N hz _
+    have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < N)
+    have hz' := hz N (by omega : (2 : ℕ) ≤ N)
+      (by linarith [(show (0 : ℝ) ≤ (N : ℝ) from Nat.cast_nonneg N)] :
+        (N : ℝ) ≤ (2 : ℝ) * (N : ℝ))
+    refine (div_le_iff₀ hN0).mpr ?_
+    refine le_trans (mul_le_mul_of_nonneg_right hz' (Real.rpow_nonneg (logN_nonneg N) k)) ?_
+    rw [show C * (logN N) ^ C * ((N : ℝ) * Real.exp (-((1 : ℝ) * deltaFac (logN N)))) *
+          (logN N) ^ k
+        = C * ((logN N) ^ C * (logN N) ^ k * Real.exp (-((1 : ℝ) * deltaFac (logN N)))) * (N : ℝ)
+        from by ring]
+
+/-- The same statement in the `Vmin` normalisation `N / logN N`. -/
+theorem zeroResidueCoeff_div_VminScale_tendsto_zero :
+    Tendsto (fun N : ℕ => ‖zeroResidueCoeff N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have h := zeroResidueCoeff_o_mul_logN (1 : ℝ)
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have hN0 : (N : ℝ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
+  rw [Real.rpow_one]
+  field_simp [hN0]
+
+/-- **Why the trivial `M²` majorant is hopeless**: the scale it reaches, `N²`, divided by the target
+`N / logN N` is `N · logN N → ∞`.  Recorded so that the §2abl framing is not repeated. -/
+theorem trivialMajorant_diverges : Tendsto (fun N : ℕ => (N : ℝ) * logN N) atTop atTop :=
+  tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ tendsto_logN_atTop
+
+theorem trivialMajorant_not_o :
+    ¬Tendsto (fun N : ℕ => (N : ℝ) * logN N) atTop (nhds 0) := by
+  intro h
+  have h1 : ∀ᶠ N : ℕ in atTop, (1 : ℝ) ≤ (N : ℝ) * logN N :=
+    trivialMajorant_diverges.eventually (eventually_ge_atTop 1)
+  have h2 : ∀ᶠ N : ℕ in atTop, (N : ℝ) * logN N < 1 :=
+    h.eventually (Iio_mem_nhds (by norm_num : (0 : ℝ) < 1))
+  have h3 : ∀ᶠ _N : ℕ in atTop, False := by
+    filter_upwards [h1, h2] with N h1' h2'
+    linarith
+  rw [eventually_false_iff_eq_bot] at h3
+  exact absurd h3 (neBot_iff.mp (atTop_neBot : (atTop : Filter ℕ).NeBot))
+
+/-- **§2abl's Perron statement with only its smooth gap open** (the `hz` argument is now
+`zeroResidue_paperShape_unconditional`). -/
+theorem Vmin_31_perron_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_prop184b_paper c c₂ hc hc₂ h (zeroResidue_paperShape_unconditional c₂)
+
+theorem smoothCoeff_o_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) : smoothCoeff_o :=
+  smoothCoeff_o_of_prop184b_paper c c₂ hc hc₂ h (zeroResidue_paperShape_unconditional c₂)
+
+theorem smoothLayerSum_o_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) : smoothLayerSum_o :=
+  smoothLayerSum_o_of_prop184b_paper c c₂ hc hc₂ h (zeroResidue_paperShape_unconditional c₂)
+
+theorem centeredErrorPaperVert_o_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) : centeredErrorPaperVert_o :=
+  centeredErrorPaperVert_o_of_prop184b_paper c c₂ hc hc₂ h
+    (zeroResidue_paperShape_unconditional c₂)
+
+theorem Vmin_31_target_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target zeta_zeros_critical_strip
+    (Vmin_31_perron_of_prop184b_paper_only c c₂ hc hc₂ h)
+
+theorem Vmin_target_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_proof zeta_zeros_critical_strip
+    (Vmin_31_perron_of_prop184b_paper_only c c₂ hc hc₂ h)
+
+theorem Vmin_div_log_tendsto_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) :
+    Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
+      / ((N : ℝ) / (logN N) ^ 2)) atTop (nhds 0) :=
+  Vmin_div_log_tendsto zeta_zeros_critical_strip
+    (Vmin_31_perron_of_prop184b_paper_only c c₂ hc hc₂ h)
+
+theorem constant_fraction_Vmin_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
+  constant_fraction_Vmin (Vmin_target_of_prop184b_paper_only c c₂ hc hc₂ h)
+
+theorem fluctuation_bound_of_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c) :
+    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) *
+        ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ /
+      ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
+  fluctuation_bound (Vmin_target_of_prop184b_paper_only c c₂ hc hc₂ h)
+
+theorem Vmin_target_of_prop184b_paper_only_and_TypeI (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_of_typeI_components h11 h21
+    (Vmin_31_target_of_prop184b_paper_only c c₂ hc hc₂ h)
+
+theorem strong_goldbach_from_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
+    (h : prop184b_smoothLayer_paper c)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin
+    (Vmin_target_of_prop184b_paper_only_and_TypeI c c₂ hc hc₂ h h11 h21) hC
+
+/-- **Theorem 21.3 with a single named Prop open** (`prop184b_smoothLayer_paper`): the zero-residue
+input is discharged by `zeroResidue_paperShape_unconditional`, and `Vmin_31_perron_axiom` is gone. -/
+theorem strong_goldbach_main_assembly_of_prop184b_paper_only
+    (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂) (h : prop184b_smoothLayer_paper c) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin
+    (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
+      (Vmin_31_target_of_prop184b_paper_only c c₂ hc hc₂ h)) Cmin_target
 
 end Goldbach.TypeIReduction
