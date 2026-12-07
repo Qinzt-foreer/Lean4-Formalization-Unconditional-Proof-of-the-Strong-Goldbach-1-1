@@ -7667,3 +7667,83 @@ for which no bound exists in this repository.
   where the model's poles are `1/|h|`-separated, and combine with §2gg3's decoupling.
 - `PerronTypeIReduction.lean:2932/:2971/:10422` `constC0 = 0` routing; Appendix B.1 infinite-series
   form; arithmetic side `smoothLayer_o:1927` / `prop184b_smoothLayer_paper:10421`.
+
+## §2gg4 — splitting the horizontal pair into `tildeD31` and `D31 - tildeD31` (commit `73f7951`)
+
+Paper anchor: `Goldbach.txt:3669–3673` (Appendix B.3, truncated form) and the "Derivation
+(explicit)" at `:3673`, which treats the horizontal sides of the shifted rectangle as the sum of
+the model kernel's contribution and the error kernel's contribution.  §2aba recorded gap B as the
+single unproven proposition `centeredPaperHoriz_o` (`PerronTypeIReduction.lean:8245`); §2gg3
+rewrote it as a pointwise `1/(|h|+1)` side decay; here the same gap is split **at the level of the
+integral**, which is the form the paper's B.3 argument actually consumes.
+
+### Delivered (all unconditional except where a hypothesis is named)
+
+| Declaration | Line | Content |
+| --- | --- | --- |
+| `paperHorizPairModel (N) (T₁ T₂)` | 11720 | `(1/2πi)·(horizSeg (λ s, tildeD31 N s * Φ N s) T₁ 3 (2+ε/2) − horizSeg … T₂ …)` |
+| `paperHorizPairDiff (N) (T₁ T₂)` | 11726 | same, integrand `(D31 N s − tildeD31 N s) * Φ N s` |
+| `perronPaperHorizSplitIntegrable (N) (T₁ T₂)` | 11744 | the four `IntervalIntegrable` requirements of the two integrands at the two heights |
+| `paperHorizPair_eq_add` | 11757 | `paperHorizPair N T₁ T₂ = paperHorizPairModel N T₁ T₂ + paperHorizPairDiff N T₁ T₂`, from `horizSeg_add` — an identity, no estimate |
+| `perronModelPaperHoriz_o` / `perronDiffPaperHoriz_o` | 11732 / 11737 | the two named `o(N/logN)` propositions |
+| `centeredPaperHoriz_o_of_model_and_diffSeg` | 11785 | gap B ⇒ follows from `perronModelPaperHoriz_o`, `perronDiffPaperHoriz_o` and eventual `perronPaperHorizSplitIntegrable` at `±paperHorizHeight N` |
+| `perronModelPaperHoriz_o_of_bound` | 11817 | the model half follows from a single pointwise `‖horizSeg (tildeD31·Φ) ±T N‖ ≤ E N` bound plus `‖1/2πi‖·2|E N|/(N/logN) → 0` |
+
+### What is *not* claimed
+
+* `perronModelPaperHoriz_o`, `perronDiffPaperHoriz_o` and `perronPaperHorizSplitIntegrable` are
+  **new named gaps**, none of them proved here.  `centeredPaperHoriz_o_of_model_and_diffSeg` is a
+  reduction, not a disproof of gap B; combined with §2aba's
+  `Vmin_31_perron_of_paper_shift` (`:8288`) it still leaves `Vmin_31_perron_axiom` in place.
+* The section header says the model half is "what `centeredHorizSeg_tildeD31_phi_norm_le_abs`
+  controls".  Read precisely: `PerronCenteredHorizontal.lean:499` bounds
+  `‖horizSeg (λ s, tildeD31 N s * Φ N s) h a b‖` by three families of terms, each carrying
+  `4·(4N)^{b−1}·(∑ k ∈ Icc (2−N) N, |κ N k|)·(b−a)` — i.e. **decaying like `1/|h|`, `1/|h|²`,
+  `1/|h−(1+ρ).im|`, `1/|h−ρ.im|` multiplied by a factor that grows with `N`**.  At
+  `T = paperHorizHeight N = N^(4+ε N)` the decay factors are `≍ N^{-4}`, which is what makes the
+  reduction plausible; it is not a proof, and it says nothing about the `D31 − tildeD31` half.
+* Two orientation/readability caveats found while wiring the statement, recorded so the next
+  round does not re-derive them:
+  1. `centeredHorizSeg_tildeD31_phi_norm_le_abs` requires `hab : a ≤ b`, whereas our sides are
+     written `horizSeg … 3 (2 + perronEps N / 2)` and `eventually_perronEps_lt_one` gives
+     `2 + perronEps N / 2 < 3`.  Any future use must either commute the limits first or go
+     through §2ee2's unordered-interval wrappers `norm_horizSeg_le_of_forall_uIoc:11283` /
+     `…_Icc:11289`.
+  2. `rw` does not unfold `paperHorizHeight` (it is a `noncomputable def`), so matching the goal
+     of `unfold centeredPaperHoriz_o` against a `paperHorizHeight`-formulated lemma needs
+     `exact`/`calc` (defeq), not `rw`.  This cost one iteration of the probe.
+* Reused, still-fine fact: `zetaTruncRadius = 20` is a constant (`Chapter18_PoleCancellation.lean:46`)
+  and `zetaZeros_im_abs_le_trunc` (`PerronCoefficientKernel.lean:2960`) bounds every `ρ.im` by it,
+  so the hypothesis `∀ ρ ∈ zetaZeros, ρ.im ≠ ±paperHorizHeight N` is decidable outright at our
+  heights (no zero-free-region input needed for *that* argument alone).
+
+### Verification
+
+* `lake build` → `Build completed successfully (8801 jobs)`, `BUILD_EXIT=0`, `: error` count 0,
+  `declaration uses 'sorry'` count 0.
+* `lake env lean Goldbach/PerronTypeIReduction.lean` → `PTI_EXIT=0`, 0 errors (16 pre-existing
+  warnings, none in the new region).
+* `lake env lean Check.lean` → `CHECK_EXIT=0`, 0 errors, `sorryAx` count 0; the 3 new theorems all
+  print exactly `[propext, Classical.choice, Quot.sound]`.
+* `grep -rnw sorry Goldbach/*.lean` → 2 hits, both inside prose docstrings at `:10835`/`:11081`
+  (pre-existing); the new region 11695–11865 has 0.  `git show --stat 73f7951`: 170 insertions,
+  0 deletions.  Untracked files remain exactly the four agreed ones.
+
+### Axiom discipline
+
+`Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound`, `smoothLayer_o` and `opaque constC0` untouched; no statement deleted,
+weakened or replaced, no new `axiom`/`opaque` introduced.
+
+### Next
+
+* Discharge `perronPaperHorizSplitIntegrable` outright: §2gg2's continuity machinery
+  (`centeredContinuous_horizSeg_phi_pole`, `PerronCenteredHorizontal.lean:447`) plus `horizSeg_add`
+  should give it with no hypothesis, which would make `paperHorizPair_eq_add` and the main wrapper
+  assumption-free.
+* Then prove `perronModelPaperHoriz_o_of_bound`'s hypothesis for the model half: transport the
+  `0 → 2` decay chain (`:1484/:1551/:1637/:1709/:1727`) to the `3 ↔ 2 + perronEps N/2` sides,
+  respecting the orientation caveat above.
+* The `D31 − tildeD31` half still needs the §2abb `centeredTildeD31_perron_error_identity` route;
+  `constC0 = 0` routing (`:2932/:2971/:10422`) remains blocked because `constC0` is `opaque`.
