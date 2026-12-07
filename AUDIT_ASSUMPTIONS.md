@@ -7833,3 +7833,122 @@ asymptotics.
   truncation error and it is where `vinogradov_korobov_L_bound` must enter.
 * §2gg2's `centeredPaperHoriz_o_of_at_of_tails` still allows choosing a different height, which
   would change the `1/|h|` loss; combine with the above if the `N^4` height is too weak.
+
+---
+
+## §2gg6 — the model half of gap B is unconditional (commit `1acd4e3`)
+
+§2gg4 reduced gap B (`centeredPaperHoriz_o`) to two named asymptotics,
+`perronModelPaperHoriz_o` and `perronDiffPaperHoriz_o`, and §2gg5 removed the
+integrability bookkeeping at the paper heights.  This section discharges the model
+half outright.  Region `12035–12268` of `Goldbach/PerronTypeIReduction.lean`.
+
+### Delivered
+
+| Declaration | Line | Content |
+| --- | --- | --- |
+| `paperHorizModelEstimate` | 12052 | `2 · (12288 · cH) · paramP N · N^(2:ℝ) · (logN N)² / paperHorizHeight N` |
+| `paperHorizModelEstimate_nonneg` | 12056 | `0 ≤` that sequence |
+| `paperHorizModelSeg_bound` | 12071 | the short side `3 ↔ 2 + perronEps N / 2` obeys the model bound |
+| `paperHorizModelBounds_eventually` | 12158 | both sides `± paperHorizHeight N` obey it, eventually |
+| `paperHorizModelEstimate_tendsto` | 12196 | `‖1/2πi‖ · 2|estimate| / (N / logN N) → 0` |
+| `paperHorizModel_o` | 12261 | **`perronModelPaperHoriz_o`, unconditionally** |
+| `centeredPaperHoriz_o_of_diff_o` | 12266 | `perronDiffPaperHoriz_o → centeredPaperHoriz_o` |
+
+Key step: `centeredHorizontal_bound_of_height_general` only controls segments starting at
+`0`, so the side `3 ↔ 2 + perronEps N / 2` is written as
+`horizSeg f h 0 3 − horizSeg f h 0 (2 + perronEps N / 2)` (`integral_add_adjacent_intervals`
+takes no endpoint-order hypothesis), and a single height bound with `b = 3` covers both pieces
+because `2 < 2 + perronEps N / 2 ≤ 3` (`eventually_perronEps_pos`, `eventually_perronEps_lt_one`).
+The monotone transport `hcore` then replaces `N^(b−1)` by `N^(2:ℝ)`, and the height
+`|h| = paperHorizHeight N = N^(4 + perronEps N)` absorbs that quadratic growth completely:
+`N^(2:ℝ) / paperHorizHeight N ≤ 1` (`Real.rpow_le_rpow_of_exponent_le`), which leaves
+`paramP N · (logN N)⁴ / N → 0` (`tendsto_paramP_log4_div_N`).
+
+### What is not claimed
+
+* Nothing here bounds `D31 − tildeD31`.  `paperHorizModel_o` is the meromorphic *model*
+  `tildeD31 · Φ` only; gap B is *not* closed — it is now exactly `perronDiffPaperHoriz_o`
+  (`centeredPaperHoriz_o_of_diff_o : 12266` is the remaining one-step reduction).
+* The `12288 · centeredHorizontalAsymConst` constant is inherited from
+  `centeredHorizontal_bound_of_height_general`; it is an absolute constant only because the
+  pole-avoidance and coefficient hypotheses (`hc1`, `hc2`, `hc4`) are supplied by
+  `horizontal_coeff_bound_eventually`, which is itself an `eventually` statement about the
+  `constC0`/`constC3` opacities.  No numeric value is claimed for `constC0`.
+* Coarsening the height would break the argument.  Using the §2gg3-style bound
+  `centeredHorizontal_bound_of_height : 609`, which only assumes `|h| ≥ N · logN N`, leaves
+  `N²·(logN)²/(N·logN) = N·logN → ∞`; the `1/|h|` gain must be spent against the *full*
+  `N^(4+ε)`, not against `N logN`.  This is a negative fact about the route, recorded because
+  the earlier sections used the coarser form.
+* `paperHorizHeight 0 = 0` is still a genuine degeneracy (no `N ≥ 1` guard inside the def); it
+  is masked because every use sits under `∀ᶠ … in atTop` or under `3 ≤ N`.
+* The orientation of §2gg4's side is reversed (`3 → 2 + perronEps N / 2`, since
+  `2 + perronEps N / 2 < 3`).  `paperHorizModelSeg_bound` normalises it with
+  `intervalIntegral.integral_symm` plus `norm_neg`; no absolute-value sloppiness remains, but
+  the sign convention is why `hsplit`/`hsymm` appear as separate steps.
+
+### Snapshot facts learned this round
+
+* `set x : T := val with hx` emits `hx : x = val` **and** already folds `val` into `x` in the
+  goal, so a later `rw [← hx]` fails with "Did not find an occurrence of the pattern".  Prove
+  own `have`s by expanding forward (`rw [hx]` then `ring`), never by rewriting backward.
+* `div_le_one (hTpos)` works (`rw [hX, div_le_one hTpos]`); `div_le_iff` is unknown in this
+  snapshot and `div_le_iff₀` needs the positivity argument explicitly.
+* `le_mul_of_one_le_left (hb : 0 ≤ b) (hc : 1 ≤ c) : b ≤ c * b` multiplies on the **left**;
+  for `Y³ ≤ Y³ · Y` the right-handed `le_mul_of_one_le_right` is required.
+* `simp only [intervalIntegral.integral_symm]` loops ("Possibly looping simp theorem" +
+  maximum recursion depth); `rw [intervalIntegral.integral_symm]` is fine.
+* `horizSeg` is `ℂ`-valued, so `linarith` cannot derive `B = C − A` from `A + B = C`; use
+  `eq_sub_of_add_eq` after putting the summands in the right order (`rw [add_comm, hadd]`).
+* `(N : ℝ) ^ (3 - 1)` can take a `ℕ` exponent (nat power, not defeq to `rpow`); write
+  `(N : ℝ) ^ ((3 : ℝ) - 1)`.
+* `Filter.Tendsto.trans_eq` does not exist in this snapshot.  `convert
+  tendsto_paramP_log4_div_N.const_mul c using 1` is the workable shape, with the function
+  equality closed by `exact funext fun _ => rfl` (a `logN N` vs `Real.log ↑x` delta that
+  `convert` will not accept) and the target by `rw [mul_zero]`.  `simpa only [mul_zero]` and
+  plain `simpa` both fail because simp normalises `‖1/(2πi)‖` to `|Real.pi|⁻¹ * 2⁻¹`.
+* `positivity` cannot prove `0 ≤ paperHorizModelEstimate N` (noncomputable defs); an explicit
+  `div_nonneg`/`mul_nonneg` chain with `Real.rpow_nonneg (by positivity) _` and
+  `show 0 ≤ (N : ℝ) ^ (4 + perronEps N)` is needed.
+* `(two_mul E).symm.le : E + E ≤ 2 * E` is more robust than a `ring`/`linarith` combination.
+* Naming collision: `perronModelPaperHoriz_o` is a `Prop` **def** from §2gg4, so the new theorem
+  proving it must be called something else (`paperHorizModel_o`).  A probe inside
+  `namespace T31` compiles either way — rename before merging.
+
+### Verification
+
+* Probe `~/tmp/Check_hh4.lean` → `REAL_EXIT=0`, 0 errors, 0 warnings after 8 iterations
+  (16 → 7 → 5 → 8 → 1 → 2 → 0 errors).
+* `lake env lean Goldbach/PerronTypeIReduction.lean` → `PTI_EXIT=0`, `error:` 0,
+  `declaration uses 'sorry'` 0.
+* `lake build` → `BUILD_EXIT=0`, `Build completed successfully (8801 jobs)`, `error:` 0,
+  `declaration uses 'sorry'` 0 (the two bare `error` grep hits are declaration names
+  `sharp_error_o`/`sharp_error_tendsto…` in `Chapter12m_FejerGcd.lean`).
+* `lake env lean Check.lean` → `CHECK_EXIT=0`, `error:` 0, `sorryAx` 0.  New `#print axioms`:
+  `paperHorizModelSeg_bound` and `paperHorizModelEstimate_tendsto` are exactly
+  `[propext, Classical.choice, Quot.sound]`; `paperHorizModelBounds_eventually`,
+  `paperHorizModel_o` and `centeredPaperHoriz_o_of_diff_o` additionally carry `pnt_effective`,
+  inherited through `horizontal_height_eventually` — an axiom the audit keeps on purpose.
+* New region `12035–12268`: 0 `sorry`; repo-wide `sorry` count unchanged at 0 real occurrences
+  (the 2 grep hits are docstring text at `:10835` and `:11081`); `axiom`/`opaque` declarations
+  still 21.
+
+### Axiom discipline
+
+`Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound`, `smoothLayer_o` (`:1927`) and `opaque constC0`
+(`Chapter18_PoleCancellation.lean:56`) untouched; no new `axiom` or `opaque`; no statement
+deleted or weakened.  `perronModelPaperHoriz_o` went from "assumption of
+`centeredPaperHoriz_o_of_model_and_diff_o`" to a proved theorem, which is a strengthening.
+
+### Next
+
+* Difference half `perronDiffPaperHoriz_o`: bound `(D31 − tildeD31) · Φ` on the same sides via
+  `centeredTildeD31_perron_error_identity` (§2abb) and
+  `centeredTildeD31_perron_error_identity_paper_eventually`; this is where
+  `vinogradov_korobov_L_bound` must enter, and it is the only thing left before
+  `centeredPaperHoriz_o`.
+* Then reconnect through `Vmin_31_perron_of_errorPaperVert` to attack
+  `Vmin_31_perron_axiom` itself.
+* `constC0 = 0` wiring (`:2932/:2971/:10422`) is still blocked by `opaque constC0`.
