@@ -6864,4 +6864,195 @@ theorem d31ModelDiff_o_of_genuineHSeg_and_modelLine (h1 : genuineHSeg_o) (h2 : m
     rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
     rw [← hrew]
     exact div_le_div_of_nonneg_right hle hden
+
+/-! **§2aat: pushing the two §2aas gaps down to the integrand.** Both named gaps of §2aas are
+*segment* statements, i.e. norms of integrals. A Vinogradov-Korobov / zero-free-region input is
+always stated pointwise (or `L¹`) in the integrand, so this section proves the two elementary
+implications that convert those inputs into the segment form:
+
+* `norm_vertSegAsym_sub3_line_le`, `norm_horizSeg_line_le` - the `L¹`-bound machinery
+  (`intervalIntegral.norm_integral_le_of_norm_le` + `integral_sub` + `Continuous.intervalIntegrable`);
+* `vlineL1Gap_o` (an `o(N / logN)` bound on `∫ ‖genuine⁺ − genuine⁻ − model‖` along `Re = perronC N`)
+  implies `modelLineReplace_o`, and `genuineHSegL1_o` (the same for the four genuine horizontal
+  segments) implies `genuineHSeg_o`.
+
+Hence `d31ModelDiff_o_of_L1_gaps`: two pointwise/`L¹` estimates give `perronConvCentered −
+perronConvRight = o(N / logN)`. **No new mathematical content is proved here about the integrand**:
+`vlineL1Gap_o` and `genuineHSegL1_o` are themselves still open (they need the zero-free region,
+Vinogradov-Korobov and a non-stationary-phase estimate in `σ`), and all axioms are kept. -/
+
+
+/-- the parametrisation of the vertical line `Re = c` -/
+lemma continuous_line (c : ℝ) : Continuous fun t : ℝ => (c : ℂ) + (t : ℂ) * I := by continuity
+
+/-- a vertical line with nonzero real part avoids the origin -/
+lemma line_ne_zero (c : ℝ) (hc : (0 : ℝ) ≠ c) (t : ℝ) : (c : ℂ) + (t : ℂ) * I ≠ 0 := by
+  intro h
+  have := congrArg Complex.re h
+  simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+    Complex.ofReal_im, mul_zero, mul_one, sub_self, add_zero, Complex.zero_re] at this
+  exact hc this.symm
+
+/-- the genuine Perron integrand is continuous along every vertical line with nonzero real part -/
+theorem continuous_d31PerronIntegrand_line (N : ℕ) (M c : ℝ) (hc : (0 : ℝ) ≠ c) :
+    Continuous fun t : ℝ => d31PerronIntegrand N M (c + t * I) := by
+  classical
+  have hp := continuous_line c
+  have hz := line_ne_zero c hc
+  unfold d31PerronIntegrand
+  refine (((differentiable_D31 N).continuous.comp hp).mul
+    ((continuous_perronNum M).comp hp)).div hp hz
+
+/-- the parametrisation of the horizontal line `Im = h` -/
+lemma continuous_hline (h : ℝ) : Continuous fun t : ℝ => (t : ℂ) + (h : ℂ) * I := by continuity
+
+/-- a horizontal line with nonzero height avoids the origin -/
+lemma hline_ne_zero (h : ℝ) (hh : (0 : ℝ) ≠ h) (t : ℝ) : (t : ℂ) + (h : ℂ) * I ≠ 0 := by
+  intro hab
+  have := congrArg Complex.im hab
+  simp only [Complex.add_im, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+    Complex.ofReal_im, mul_zero, mul_one, zero_add, add_zero, Complex.zero_im] at this
+  exact hh this.symm
+
+/-- the genuine Perron integrand is continuous along every horizontal line with nonzero height -/
+theorem continuous_d31PerronIntegrand_hline (N : ℕ) (M h : ℝ) (hh : (0 : ℝ) ≠ h) :
+    Continuous fun t : ℝ => d31PerronIntegrand N M (t + h * I) := by
+  classical
+  have hp := continuous_hline h
+  have hz := hline_ne_zero h hh
+  unfold d31PerronIntegrand
+  refine (((differentiable_D31 N).continuous.comp hp).mul
+    ((continuous_perronNum M).comp hp)).div hp hz
+
+/-- **Vertical segment `L¹` bound.** Three vertical segments over the same line, subtracted, are bounded
+by the integral of the pointwise norm of the difference of the three integrands. -/
+theorem norm_vertSegAsym_sub3_line_le {f g k : ℂ → ℂ} {c T₁ T₂ : ℝ} (hT : T₁ ≤ T₂)
+    (hf : Continuous (fun t : ℝ => f (c + t * I)))
+    (hg : Continuous (fun t : ℝ => g (c + t * I)))
+    (hk : Continuous (fun t : ℝ => k (c + t * I))) :
+    ‖vertSegAsym f c T₁ T₂ - vertSegAsym g c T₁ T₂ - vertSegAsym k c T₁ T₂‖
+      ≤ ∫ t in T₁..T₂, ‖f (c + t * I) - g (c + t * I) - k (c + t * I)‖ := by
+  classical
+  have hfi := hf.intervalIntegrable (μ := volume) T₁ T₂
+  have hgi := hg.intervalIntegrable (μ := volume) T₁ T₂
+  have hki := hk.intervalIntegrable (μ := volume) T₁ T₂
+  have hsgi := (hf.sub hg).intervalIntegrable (μ := volume) T₁ T₂
+  have hn : IntervalIntegrable
+      (fun t : ℝ => ‖f (c + t * I) - g (c + t * I) - k (c + t * I)‖) volume T₁ T₂ :=
+    ((hf.sub hg).sub hk).norm.intervalIntegrable (μ := volume) T₁ T₂
+  have hid : I • ∫ t in T₁..T₂, (f (c + t * I) - g (c + t * I) - k (c + t * I))
+      = vertSegAsym f c T₁ T₂ - vertSegAsym g c T₁ T₂ - vertSegAsym k c T₁ T₂ := by
+    simp only [vertSegAsym]
+    rw [intervalIntegral.integral_sub, intervalIntegral.integral_sub, smul_sub, smul_sub]
+    all_goals
+      first
+      | exact hsgi
+      | exact hki
+      | exact hfi
+      | exact hgi
+  rw [← hid, norm_smul, Complex.norm_I, one_mul]
+  refine intervalIntegral.norm_integral_le_of_norm_le hT
+    (Filter.Eventually.of_forall (fun t _ => le_refl _)) hn
+
+/-- **Horizontal segment `L¹` bound.** -/
+theorem norm_horizSeg_line_le {f : ℂ → ℂ} {h a b : ℝ} (hab : a ≤ b)
+    (hf : Continuous (fun t : ℝ => f (t + h * I))) :
+    ‖horizSeg f h a b‖ ≤ ∫ x in a..b, ‖f (x + h * I)‖ := by
+  classical
+  simp only [horizSeg]
+  refine intervalIntegral.norm_integral_le_of_norm_le hab
+    (Filter.Eventually.of_forall (fun t _ => le_refl _))
+    (hf.norm.intervalIntegrable (μ := volume) a b)
+
+/-- the `L¹` defect of the vertical line replacement, as a bare function of `N`. -/
+noncomputable def vlineL1Gap (N : ℕ) : ℝ :=
+  ∫ t in (-((N : ℝ) * logN N))..((N : ℝ) * logN N),
+    ‖d31PerronIntegrand N ((N : ℝ) + 1 / 2) (perronC N + t * I)
+      - d31PerronIntegrand N ((N : ℝ) - 1 / 2) (perronC N + t * I)
+      - tildeD31 N (perronC N + t * I) * residuePhi N (perronC N + t * I)‖
+
+/-- **`vlineL1Gap_o`**: the `L¹`-form of `modelLineReplace_o` - the integral over the moved line of the
+pointwise norm of (genuine `+` integrand) − (genuine `−` integrand) − (model integrand) is `o(N / logN)`.
+This is the shape in which a Vinogradov-Korobov / zero-free-region input is normally applied. -/
+noncomputable def vlineL1Gap_o : Prop :=
+  Tendsto (fun N : ℕ => vlineL1Gap N / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- the `L¹` norm of the genuine integrand along the horizontal segment from `perronC N` to `3` at
+height `h`, with auxiliary parameter `M`. -/
+noncomputable def genuineHSegL1Term (N : ℕ) (M h : ℝ) : ℝ :=
+  ∫ x in perronC N..3, ‖d31PerronIntegrand N M (x + h * I)‖
+
+/-- the four `L¹` norms of the genuine horizontal segments, as a bare function of `N`. -/
+noncomputable def genuineHSegL1Sum (N : ℕ) : ℝ :=
+    genuineHSegL1Term N ((N : ℝ) + 1 / 2) ((N : ℝ) * logN N)
+  + genuineHSegL1Term N ((N : ℝ) + 1 / 2) (-((N : ℝ) * logN N))
+  + genuineHSegL1Term N ((N : ℝ) - 1 / 2) ((N : ℝ) * logN N)
+  + genuineHSegL1Term N ((N : ℝ) - 1 / 2) (-((N : ℝ) * logN N))
+
+/-- **`genuineHSegL1_o`**: the `L¹`-form of `genuineHSeg_o`. -/
+noncomputable def genuineHSegL1_o : Prop :=
+  Tendsto (fun N : ℕ => genuineHSegL1Sum N / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2aat(a)**: the `L¹` gap implies the segment gap `modelLineReplace_o`. -/
+theorem modelLineReplace_o_of_vlineL1 (h : vlineL1Gap_o) : modelLineReplace_o := by
+  classical
+  have h' : Tendsto (fun N : ℕ => vlineL1Gap N / ((N : ℝ) / logN N)) atTop (nhds 0) := h
+  refine squeeze_zero_norm' (f := fun N : ℕ => vlineGap N / ((N : ℝ) / logN N))
+    (a := fun N : ℕ => vlineL1Gap N / ((N : ℝ) / logN N)) ?_ h'
+  filter_upwards [eventually_ge_atTop 3] with N hN
+  have hL : (0 : ℝ) < logN N := logN_pos N (by omega : (1 : ℕ) < N)
+  have hH : (0 : ℝ) ≤ (N : ℝ) * logN N := mul_nonneg (Nat.cast_nonneg N) (le_of_lt hL)
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := div_nonneg (Nat.cast_nonneg N) (le_of_lt hL)
+  have hc : (0 : ℝ) ≠ perronC N :=
+    (ne_of_gt (by linarith [perronC_gt_two N hN] : (0 : ℝ) < perronC N)).symm
+  have hkey : vlineGap N ≤ vlineL1Gap N :=
+    norm_vertSegAsym_sub3_line_le (by linarith [hH] :
+        -((N : ℝ) * logN N) ≤ (N : ℝ) * logN N)
+      (continuous_d31PerronIntegrand_line N ((N : ℝ) + 1 / 2) (perronC N) hc)
+      (continuous_d31PerronIntegrand_line N ((N : ℝ) - 1 / 2) (perronC N) hc)
+      ((continuous_tildeD31_line (perronC_gt_two N hN) N).mul
+        (continuous_residuePhi_line N (perronC N)))
+  have hpos : (0 : ℝ) ≤ vlineGap N / ((N : ℝ) / logN N) := div_nonneg (norm_nonneg _) hden
+  rw [Real.norm_eq_abs, abs_of_nonneg hpos]
+  exact div_le_div_of_nonneg_right hkey hden
+
+/-- **§2aat(b)**: the `L¹` gap implies the segment gap `genuineHSeg_o`. -/
+theorem genuineHSeg_o_of_L1 (h : genuineHSegL1_o) : genuineHSeg_o := by
+  classical
+  have h' : Tendsto (fun N : ℕ => genuineHSegL1Sum N / ((N : ℝ) / logN N)) atTop (nhds 0) := h
+  refine squeeze_zero_norm' (f := fun N : ℕ => genuineHSegSum N / ((N : ℝ) / logN N))
+    (a := fun N : ℕ => genuineHSegL1Sum N / ((N : ℝ) / logN N)) ?_ h'
+  filter_upwards [eventually_ge_atTop 3, perronC_le_three_eventually] with N hN hc3
+  have hL : (0 : ℝ) < logN N := logN_pos N (by omega : (1 : ℕ) < N)
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := div_nonneg (Nat.cast_nonneg N) (le_of_lt hL)
+  have hc : (0 : ℝ) ≠ perronC N :=
+    (ne_of_gt (by linarith [perronC_gt_two N hN] : (0 : ℝ) < perronC N)).symm
+  have hp : (0 : ℝ) < (N : ℝ) * logN N :=
+    mul_pos (Nat.cast_pos.mpr (by omega : 0 < N)) hL
+  have h1 := norm_horizSeg_line_le hc3
+    (continuous_d31PerronIntegrand_hline N ((N : ℝ) + 1 / 2) ((N : ℝ) * logN N)
+      ((ne_of_gt hp).symm))
+  have h2 := norm_horizSeg_line_le hc3
+    (continuous_d31PerronIntegrand_hline N ((N : ℝ) + 1 / 2) (-((N : ℝ) * logN N))
+      ((ne_of_lt (by linarith [hp] : (-((N : ℝ) * logN N) : ℝ) < 0)).symm))
+  have h3 := norm_horizSeg_line_le hc3
+    (continuous_d31PerronIntegrand_hline N ((N : ℝ) - 1 / 2) ((N : ℝ) * logN N)
+      ((ne_of_gt hp).symm))
+  have h4 := norm_horizSeg_line_le hc3
+    (continuous_d31PerronIntegrand_hline N ((N : ℝ) - 1 / 2) (-((N : ℝ) * logN N))
+      ((ne_of_lt (by linarith [hp] : (-((N : ℝ) * logN N) : ℝ) < 0)).symm))
+  have hk : genuineHSegSum N ≤ genuineHSegL1Sum N :=
+    add_le_add (add_le_add (add_le_add h1 h2) h3) h4
+  have hpos : (0 : ℝ) ≤ genuineHSegSum N / ((N : ℝ) / logN N) :=
+    div_nonneg
+      (add_nonneg (add_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _)) (norm_nonneg _))
+        (norm_nonneg _)) hden
+  rw [Real.norm_eq_abs, abs_of_nonneg hpos]
+  exact div_le_div_of_nonneg_right hk hden
+
+/-- **§2aat: both named gaps of §2aas follow from `L¹` bounds on the integrand.** -/
+theorem d31ModelDiff_o_of_L1_gaps (h1 : genuineHSegL1_o) (h2 : vlineL1Gap_o) : d31ModelDiff_o :=
+  d31ModelDiff_o_of_genuineHSeg_and_modelLine (genuineHSeg_o_of_L1 h1)
+    (modelLineReplace_o_of_vlineL1 h2)
+
 end Goldbach.TypeIReduction
