@@ -5114,3 +5114,137 @@ Theorem 3.19 的 `|M₁| ≪ e^{−cL^{1/8}}`、以及仓库里仍是公理的
 2. 备选：证 `prop184b_smoothLayer → diagDefect_o`（或反向）之一，
    把新缺口并入 §2abf 已建立的等价类，从而说明"缺口没有变多"。
 3. 在 1 或 2 成功之前，`Vmin_31_perron_axiom` **仍未消除**，目标未完成。
+
+---
+
+## §2abl — 论文的 `ε_M^smooth` 与仓库的 `smoothDiffCoeff` **差一份零点残差**（对 §2abk 的更正 + 忠实版缺口）
+
+**位置**：`Goldbach/PerronTypeIReduction.lean:10354–10635`（本次 +301 行，文件 10335 → 10636 行）。
+
+### 触发原因：§2abk 的"逐字"说法是不实断言，必须更正
+
+§2abk 的节标题与 `prop184b_smoothLayer` 的 docstring 都写着"论文 display 的**逐字**包装"。
+核对论文后发现**这句是错的**：
+
+- `Goldbach.txt:2448`：`\varepsilon_M = \varepsilon_M^{pole} + \varepsilon_M^{smooth}`
+  —— **只有两项**，没有第三个 `Z`。
+- `Goldbach.txt:2450`：
+  `ε_M^pole = −(M₁(U)+c₀/L)M + (M₁/L)M log M − c₃M₁(U)log M + g₀ + Σ_{|γ|≤T}(m_ρ/(Lρ))M^ρ − Σ_{|γ|≤T}c₃m_ρM^{ρ−1}`
+  —— 那个 `Σ_ρ (m_ρ/(Lρ))M^ρ` **已经在 `ε_M^pole` 里面**。
+- 而仓库 `Chapter19c_V31Difference.lean:31` 定义
+  `smoothDiffCoeff N M = convDiag N M - zeroResidueCoeff N M - epsilonMPole N M`，
+  其中 `zeroResidueCoeff N M = ∑ ρ ∈ zetaZeros, (m_ρ/(Lρ))·M^ρ`
+  （`Chapter19c_V31Difference.lean:26`）**与 `epsilonMPole` 的第五项逐字相同**。
+  也就是说零点残差被减了**两次**。
+
+本节不靠读注释断言这件事，而是把它证成定理：
+
+```
+epsilonMPole_eq_explicit_add_zeroResidueCoeff (N M) :
+    epsilonMPole N M = epsilonMPoleExplicit N M + zeroResidueCoeff N M
+smoothDiffCoeff_eq_paperEpsilonSmooth_sub_zeroResidueCoeff (N M) :
+    smoothDiffCoeff N M = paperEpsilonSmooth N M - zeroResidueCoeff N M
+paperEpsilonSmooth_eq_smoothDiffCoeff_add_zeroResidueCoeff (N M) :
+    paperEpsilonSmooth N M = smoothDiffCoeff N M + zeroResidueCoeff N M
+```
+
+其中 `epsilonMPoleExplicit` 是 `epsilonMPole` 去掉 `Σ_ρ (m_ρ/(Lρ))M^ρ` 的那五项，
+`paperEpsilonSmooth N M := convDiag N M - epsilonMPole N M` 才是论文的 `ε_M^smooth`。
+三条都用 `unfold` + `ring` 直接闭合（把 `∑ ρ ∈ zetaZeros, …` 当作环的原子即可，
+两处求和项**语法相同**，所以 `ring` 认得）—— 这是本节唯一"零成本但价值最高"的部分。
+
+### 交付（13 个声明，全部无条件、无 `sorry`）
+
+| 声明 | 内容 |
+|---|---|
+| `paperEpsilonSmooth` (def) | 论文的 `ε_M^smooth` = `convDiag − epsilonMPole` |
+| `epsilonMPoleExplicit` (def) | 论文 `ε_M^pole` 中**除**零点残差外的五项 |
+| `epsilonMPole_eq_explicit_add_zeroResidueCoeff` | `epsilonMPole` 里确实含有一份 `zeroResidueCoeff` |
+| `smoothDiffCoeff_eq_paperEpsilonSmooth_sub_zeroResidueCoeff` | 双重减法的定理形式 |
+| `paperEpsilonSmooth_eq_smoothDiffCoeff_add_zeroResidueCoeff` | 同上的反向 |
+| `prop184b_smoothLayer_paper` (def) | **忠实版具名缺口**：论文 display 作用于 `paperEpsilonSmooth` |
+| `zeroResidue_paperShape` (def) | **多出来的那份缺口**：`‖Z N M‖ ≤ C·L^C·N·e^{−c·deltaFac L}` |
+| `hpt_paper` | `prop184b_smoothLayer_paper c →` §2abj 形状的逐点界（对 `paperEpsilonSmooth`） |
+| `hpt_of_prop184b_paper` | 上者 + `zeroResidue_paperShape c₂` ⟹ 对 `smoothDiffCoeff` 的 §2abj `hpt` |
+| `smoothCoeff_o_of_prop184b_paper` | ⟹ §2abi `smoothCoeff_o` |
+| `smoothLayerSum_o_of_prop184b_paper` | ⟹ §2abi `smoothLayerSum_o` |
+| `Vmin_31_perron_of_prop184b_paper` | ⟹ `V_𝔪^{(3,1)} − R₁ = o(N/L)` 的语句本身（不含公理） |
+| `centeredErrorPaperVert_o_of_prop184b_paper` | ⟹ Appendix-B 围道缺陷 |
+
+### `hpt_of_prop184b_paper` 的合并核算
+
+两条缺口给出的是**不同衰减率**（`c₁` 与 `c₂`）和**不同幂指数**（`s₁` 与 `C₂`）的包络，
+必须折到一个公共包络上才能相加。取
+`s = max s₁ C₂`、`c₀ = min c₁ c₂`、`C = C₁ + C₂`：
+
+- 幂次：`logN N ≥ 1`（`N ≥ e` 之后）⟹ `Real.rpow_le_rpow_of_exponent_le` 把
+  `L^s₁ ≤ L^s`、`L^C₂ ≤ L^s`。
+- 衰减：`deltaFac (logN N) ≥ 0`（`deltaFac_nonneg`，`L ≥ 1`）且 `c₀ ≤ c₁, c₂`
+  ⟹ `−c₁·δF ≤ −c₀·δF` ⟹ `exp(−c₁δF) ≤ exp(−c₀δF)`（`Real.exp_le_exp`）。
+- 合并：`‖smoothDiffCoeff‖ = ‖paper − Z‖ ≤ ‖paper‖ + ‖Z‖ ≤ C₁X + C₂X = (C₁+C₂)X`。
+
+**没有证** `prop184b_smoothLayer_paper` 与 §2abk 的 `prop184b_smoothLayer` 之间的任何蕴含关系：
+二者断言的对象相差 `Z`，而 `Z` 是否小**一无所知**。所以仓库现在有**两条平行的解析路线**
+（§2abk 一条假设、§2abl 两条假设），都能到 `Vmin_31_perron`，彼此不互推。
+
+### 本窗口的 Lean 坑（新增）
+
+- `∃ C, 0 < C ∧ ∀ᶠ N, ∀ M, …` 只能 `obtain ⟨C, hC, h⟩`（**3** 个量）；
+  把它当 6 元组 `obtain ⟨s₂, c₂', C₂, …⟩` 会报
+  "`rcases` failed: `right✝ : atTop.1 …`"——`∀ᶠ` 不是归纳类型，rcases 往里钻。
+- `refine le_trans (le_of_eq (by ring)) ?_` 会留下 unsolved goals：`?b` 还没定，
+  `ring` 无从猜等式。必须先 `have h1r : A = A' := by ring` 再 `le_trans (le_of_eq h1r)`。
+- `mul_le_mul_of_nonneg_right (h : a ≤ b) (hc : 0 ≤ c) : a * c ≤ b * c`，
+  `mul_le_mul_of_nonneg_left  (h : a ≤ b) (hc : 0 ≤ c) : c * a ≤ c * b`——
+  想把 `↑N * E₁ ≤ ↑N * E₂` 证出来必须用 **left**（`c = ↑N`），用 right 会得到
+  `E₁ * ↑N ≤ E₂ * ↑N` 而类型不符。
+- Lean 的 `*` 左结合：`C * L^s * (N : ℝ) * E` 是 `((C*L^s)*N)*E`，
+  而 `C * L^s * ((N : ℝ) * E)` 是 `(C*L^s)*(N*E)`——**两者语法不同**，
+  `le_trans` 直接对接会失败。统一成其中一种（本节统一成右结合带括号那版），
+  只在最后一步用 `ring` 展开回目标形状。
+- `ring` 把 `∑ ρ ∈ s, f ρ` 与 `epsilonMPole N M` 这类不可分解项当原子，
+  因此"两处求和逐字相同"的恒等式 `ring` 就能证——**不需要** `simp [Finset.sum]`。
+
+### 实测验证状态
+
+- `lake env lean /tmp/Check_abl1.lean`（272 行）：**exit 0 / 0 error / 0 sorry**，
+  8 条 warning 全是包外 "repository … has local changes"。
+- 合并后 `lake env lean Goldbach/PerronTypeIReduction.lean`：**exit 0 / 0 error**；
+  10300 行以后（含 §2abl 全节）**0 条 warning**。
+- 13 个新名字全仓库 `grep -rw` 命中数均为 **0**（无重名）。
+- `Chapter19c_V31Difference.lean` / `Chapter18_PoleCancellation.lean` **未改动**，
+  既有 `smoothDiffCoeff` 定义与 §2dd–§2abk 的全部定理原样保留
+  （改动只在注释/docstring 与新增声明）。
+
+### 本节没有做的事
+
+1. **没有改 `smoothDiffCoeff` 的定义**。双重减法只在 §2abl 被**记录**，没有被"修正"——
+   该定义被 §2dd/§2ee（`smoothLayer_sum_eq_pair_sub_residues`，PTIR:2054）等一大批已证定理引用，
+   改定义会使这些语句整体改变，属于另一件事，须先征得用户同意。
+2. **没有证 `prop184b_smoothLayer_paper`，也没有证 `zeroResidue_paperShape`**。
+   后者的无条件粗糙界都没做：需要 `‖(M:ℂ)^ρ‖ = M^{ρ.re}` 这类引理
+   （本快照里 `Complex.norm_cpow` / `Complex.abs_cpow` 都**不存在**，尚未找到正确名字），
+   且 `zetaZeroMult` 是 `opaque`（`Chapter18_PoleCancellation.lean:53`），
+   仓库对 `m_ρ` 没有任何约束，故连 `Σ|m_ρ|` 的显式界都不可能给出。
+3. **没有说明哪一条路线更接近论文**。§2abk 版作用在 `ε^smooth − Z` 上；
+   §2abl 版作用在 `ε^smooth` 上但额外要 `Z` 的界。二者都不等于论文——
+   论文只谈 `ε^smooth`（`Goldbach.txt:2466` "The smooth layer `ε_M^smooth` is handled by …
+   the `ε_M` bound of Proposition 18.4b"），所以**§2abl 的读法才是论文的原意**，
+   §2abk 的读法是本仓库定义选择的产物。
+4. `Vmin_31_perron_axiom` 仍未消除；`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、
+   `pnt_effective`、`siegel_walfisz`、`vinogradov_korobov_L_bound` 原样在位。
+
+### 下一步
+
+1. 决定 `smoothDiffCoeff` 的双重减法**是否算 bug**：若按论文应为 `convDiag − epsilonMPole`，
+   则 §2dd–§2abk 里凡是声称该对象就是"论文光滑层"的注释都应改为"论文光滑层减一份 `Z`"
+   （本节已改 `prop184b_smoothLayer` 的 docstring 与 §2abk 节标题）。是否改定义等用户定夺。
+2. **§2abm**：补 `‖zeroResidueCoeff N M‖` 的无条件粗糙界（先把 `norm_M_cpow` 这类引理找出来），
+   把"为什么 `N·polylog` 级别的界**不足以**吸收进 `N·e^{−c₀δF}`"写成定理——
+   即说明 `zeroResidue_paperShape` 确实需要零点无关区域，不是我们偷懒。
+3. **§2abn**：论文的 `t` 域五类逆换字典（`Goldbach.txt:2472–2516`）。
+   仓库已有 `Goldbach/PerronProductDecomposition.lean`（199 行）：
+   `Eprod N t = E1t N t * L3t N t`、三类拆分
+   `Eprod_eq_mean_add_three_classes`、`segmentMellin N f s = ∫_{1/N}^1 t^{s−1}f(t)dt`
+   与 `segmentMellin_Eprod_sub_{mean,main}`。**下一步从这条线接**，
+   而不是从 `convDiag` 的围道表示接。
