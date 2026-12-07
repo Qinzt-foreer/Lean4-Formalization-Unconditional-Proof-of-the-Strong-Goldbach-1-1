@@ -61,6 +61,14 @@ Since round 110 the following were removed: `perron_representation_axiom` (unuse
 `C33_o_of_N`/`C33_bound` and `Sw_weighted_kappa_sum_axiom`/`Sw_weighted_kappa_sum` (unused; r115),
 `sum_log_sq_primes` (**proved**; r186–187), `C13_o_of_N`/`C13_bound` (unused; r197).
 Sections 2a/2c below are a **historical snapshot** (they still mention deleted axioms and old counts).
+
+> **§2aau（2026-12-07）方向提示（针对 `Vmin_31_perron_axiom`）**：围道/Perron 复分析侧已不是假设。
+> `d31ModelDiff_o` 与 `perronConvCentered_o` 等价（PTIR:7124），后者又只由算术缺口
+> `perronTruncDiag_o + convDiag_o` 兑现且**零数学公理**（PTIR:7129）；§2ggg `contourShift_o_of_convDiag_o`
+> 与 §2hhh `Vmin_31_perron_stmt_of_convDiag_and_major` 同样把该公理的结论归约为
+> `convDiag_o + v31MajorArc_o`。**剩余工作是算术的（`convDiag_o`、`v31MajorArc_o`），不要再走
+> §2aas/§2aat 的水平线段/模长路线**——§2aau 第 4 点给出该路线的量化不可行性证明。
+
 ## 2. Custom axioms (13) and whether they are provable
 
 ### 2a. Classical inputs (6)
@@ -1719,7 +1727,11 @@ Consequences, stated carefully:
    `centeredPerronPhi_R1_o` (`‖centeredPerronAlt N − R1 N‖ = o(N / logN N)`, PTIR:1914): the
    **residue/contour-move** side, i.e. paper §18.4b–§19.2, not a truncation or norm estimate.
 
-## §2ggg (2026-12-06): the moved line is `o(N / logN N)` unconditionally — `contourShift_o` is now purely arithmetic
+## §2ggg (2026-12-06): the moved line is `o(N / logN N)` with no Perron/Type-I axiom -- `contourShift_o` is now purely arithmetic
+
+> **措辞更正（2026-12-07, §2aau）**：本节标题及正文中"unconditionally"一词不准确。`perronConvRight_o`
+> 确实不含任何 Perron / Type-I 公理，但实测依赖集含**文献公理 `pnt_effective`**（见本节正文开头自己列出的
+> `[pnt_effective, propext, Classical.choice, Quot.sound]`）。因此应读作"不引入新假设，但使用 `pnt_effective`"。
 
 New theorems in `Goldbach/PerronTypeIReduction.lean` (file now 4240 lines), sorry-free, and measured
 by `#print axioms` to depend only on `[pnt_effective, propext, Classical.choice, Quot.sound]`:
@@ -3226,3 +3238,70 @@ coercion 展示差异（`↑(a*b)` 与 `↑a*↑b`）自然消失。
 `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz`、
 `vinogradov_korobov_L_bound` 等）；`lake build` → 8801 jobs 成功；仓库 tactic 级 `sorry` 计数 0；
 未 push；未跟踪仍为约定的 4 个文件。
+
+## §2aau（2026-12-07）围道缺口 `d31ModelDiff_o` 与"真实 Perron 线自身为 o"等价，且可由纯算术缺口兑现
+
+`Goldbach/PerronTypeIReduction.lean`（现 7162 行），新增 7059--7157 行；章节说明块在 7059 行
+`/-! **§2aau ...`。tactic 级 `sorry` 计数 0。
+
+| 名字 | 行号 | 内容 | 实测 `#print axioms` |
+|---|---|---|---|
+| `norm_sub_add` | 7073 | 三角不等式的 `‖A − B‖ ≤ ‖A‖ + ‖B‖` 形式（`dist_triangle A 0 B`） | 纯逻辑 |
+| `norm_le_norm_sub_add` | 7079 | 反向 `‖A‖ ≤ ‖A − B‖ + ‖B‖`（`dist_triangle A B 0`） | 纯逻辑 |
+| `perronConvCentered_o` | 7087 | **新具名缺口**：`‖perronConvCentered N‖ / (N / logN N) → 0` | 定义 |
+| `d31ModelDiff_o_of_convCentered_o` | 7093 | §2aau(a)：`perronConvCentered_o → d31ModelDiff_o` | `[pnt_effective, propext, choice, Quot.sound]` |
+| `perronConvCentered_o_of_d31ModelDiff` | 7109 | §2aau(b)：反向 | `[pnt_effective, propext, choice, Quot.sound]` |
+| `d31ModelDiff_o_iff_perronConvCentered_o` | 7124 | §2aau(c)：等价式 | `[pnt_effective, propext, choice, Quot.sound]` |
+| `perronConvCentered_o_of_truncDiag_and_convDiag` | 7129 | §2aau(d)：`perronTruncDiag_o → convDiag_o → perronConvCentered_o` | **`[propext, choice, Quot.sound]`**（零数学公理） |
+| `d31ModelDiff_o_of_convDiag` | 7150 | §2aau(e)：`perronTruncDiag_o → convDiag_o → d31ModelDiff_o` | `[pnt_effective, propext, choice, Quot.sound]` |
+| `Vmin_31_perron_of_convDiag_and_major` | 7154 | §2aau(f)：主链把分析假设换成两条算术假设 | `[pnt_effective, propext, choice, Quot.sound]` |
+
+复验：`Check.lean`（未跟踪）以外部模块身份 `import Goldbach.PerronTypeIReduction` 后逐条 `#print axioms`，
+结果与上表一致，**全部不含 `sorryAx`**。`lake build` → `Build completed successfully (8801 jobs)`。
+
+**结构性结论（这是本轮真正重要的东西）。**
+
+1. `perronConvRight_o`（把 Perron 线移到 `perronC N` 之后的那条积分的 `o` 性）在本仓库是**定理**，
+   不是缺口。既然比较对象之一已经趋零，`d31ModelDiff_o`（两条线之差为 `o`）就与
+   `perronConvCentered_o`（原始那条线自己为 `o`）**互相蕴含**（§2aau(c)）。
+   换言之：**§2aas/§2aat 精心构造的围道矩形、水平线段 L¹ 界、`modelLineReplace` 这条解析路线，
+   对 `d31ModelDiff_o` 只是充分条件，而不是必需品**——它并没有承载任何"围道移动"的实质内容，
+   因为移动后的目标早已可由 §2ggg 直接给出。以后若只为兑现 `d31ModelDiff_o`，
+   应走 §2aau(e) 的算术路线，而不是再回头攻 `genuineHSegL1_o` / `vlineL1Gap_o`。
+
+2. §2aau(d) 是本轮唯一**零数学公理**的新定理：它说明"3 线 Perron 积分自己为 `o(N/logN)`"
+   完全是算术内容——由截断缺口 `perronTruncDiag_o`（把 `D31` 换成 `tildeD31` 的截断误差）
+   与对角线缺口 `convDiag_o`（有限和 `Σ_{a+b=N} D31Coeff` 的小性）经三角不等式相加即可。
+   证明里唯一非平凡的一步是 `perronTruncDiag_o` 的具名方向是 `‖convDiag − perronConvCentered‖`，
+   需要 `norm_sub_rev` 取反，再靠 `Tendsto.congr` + `congrArg` 把 `/(N/logN)` 搬进去
+   （本版本没有 `eventually_of_forall`，`Filter.Eventually.of_forall` 才是可用名）。
+
+3. 结合 §2ggg（`contourShift_o_of_convDiag_o`，PTIR:4218）与 §2hhh
+   （`Vmin_31_perron_stmt_of_convDiag_and_major`，PTIR≈4240），再叠上 §2aau(f)，
+   **`Vmin_31_perron_axiom` 的结论在三个不同方向上都已归约为纯算术缺口**
+   （`convDiag_o` + `v31MajorArc_o`，或 `perronTruncDiag_o` + `convDiag_o` + `v31MajorArc_o`）。
+   围道/Perron 复分析侧在仓库里已不再是假设。**因此"消除 `Vmin_31_perron_axiom`"这件事的
+   剩余工作量 = 证明 `convDiag_o` 与 `v31MajorArc_o`**，属于 Goldbach 级算术（Kloosterman/D31 系数
+   对角和 + 主弧奇异级数下界），不是 Appendix B 的复分析路线；这两条不在本预算内可完成。
+
+4. 量化不可行性（沿用 §2aan/§2qq 的失败记录）：`D31_norm_le_of_two_le_re`
+   （PerronCenteredContour.lean:1625）给的界 `‖D31 N s‖ ≤ 64 logN N^4` 与 `s.im` 无关，
+   `norm_perronNum_eq_rpow`（PTIR:5051）说明 `‖perronNum x s‖ = x^{s.re}` 在虚部方向**无衰减**，
+   仓库也不存在 `‖tildeD31 N s‖` 的逐点界（PTIR:5146/5195 明确列为缺失）。
+   于是 `genuineHSegL1_o`（水平线段 L¹ 和）在 `σ = perronC N > 2` 端只能用 `N^σ/T` 型界，
+   严格大于目标 `N/logN`，**不可能由模长估计证出**；真正的证明需要 σ 方向的振荡
+   （即指数和/驻相法），与 §2aan、§2qq 的失败记录同源。§2aat 把缺口下沉到被积函数 L¹ 层
+   正是为了让这一点变得可检验，检验结果为否定，已如实记录。
+
+**未动的东西。** 9 条 `axiom` 声明原样保留（`Vmin_31_perron_axiom`、`Cmin_o_of_N`、
+`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz`、
+`vinogradov_korobov_L_bound` 等）；没有删除、削弱或替换任何公理；`Vmin_31_perron_axiom` 仍未证明；
+未 push；未跟踪仍为约定的 4 个文件。
+
+**Lean 陷阱备忘（本轮新增/复用）。**
+* `‖A − B‖ ≤ ‖A‖ + ‖B‖` 走 `dist_triangle A 0 B`，`simp only [dist_eq_norm, sub_zero, zero_sub, norm_neg]`；
+  `‖A‖ ≤ ‖A − B‖ + ‖B‖` 走 `dist_triangle A B 0`，`simp only [dist_eq_norm, sub_zero]`。
+  `dist_triangle x y z` 是 `dist x z ≤ dist x y + dist y z`（x→z 跨 y），顺序写反会得到 `‖0 − B‖` 而 `norm_neg` 变 unused。
+* 探针里 `‖A - B∥ ≤ ‖A∥` 这类 `∥`(U+2225) 与 `‖`(U+2016) 混用会报 `expected token`，
+  并且**后续声明会被 Lean 记为依赖 `sorryAx` 的占位符**——`#print axioms` 出现 `sorryAx` 时先查语法错误，
+  不要误以为引用了仓库里的 sorry。
