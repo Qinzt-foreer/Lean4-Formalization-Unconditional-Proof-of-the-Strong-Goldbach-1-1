@@ -8065,6 +8065,6 @@ statement — §2gg7 only adds a sufficient condition above it.
   `Vmin_31_perron_axiom` and gap B meet there.
 * Alternative: raise the rectangle.  §2gg2's `centeredPaperHoriz_o_of_at_of_tails` permits a
   different height; `N^(8 + ε)` would absorb `N⁶` and leave `tendsto_paramP_log4_div_N`, but §2abb's
-  contour identities are instantiated at `N^(4 + perronEps N)\) and the vertical sides would have to
+  contour identities are instantiated at `N^(4 + perronEps N)` and the vertical sides would have to
   be re-estimated at the new height.
 * `constC0 = 0` wiring (`:2932/:2971/:10422`) remains blocked by `opaque constC0`.
