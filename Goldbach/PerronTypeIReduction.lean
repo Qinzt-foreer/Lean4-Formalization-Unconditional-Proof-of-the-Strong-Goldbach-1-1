@@ -7837,4 +7837,253 @@ theorem Vmin_31_perron_stmt_of_diagCoeff_PL_and_major (h : diagCoeff_PL_o)
       atTop (nhds 0) :=
   Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_diagCoeff_PL_o h) hmajor
 
+
+/-! **§2aaz: the truncation-size arithmetic of Appendix B.3, checked, and a negative check for
+the repository's own Perron parameters.**
+
+`Goldbach.txt:3669` fixes `c = 2 + ε'`, `T = N^{1+ε}` with `ε' = ε/2` and `ε = L^{-3/4} log L`, and
+`Goldbach.txt:3683` (display (B.1)) then asserts
+`N^c P L² / T ≪ N^{ε'-ε} P L² = N e^{L^{1/4} - (1/2) L^{1/4} log L} L^{O(1)} = o(N/L²)`.
+That single display is the reason the paper's truncation is harmless, and the repository had no
+machine to check it.
+
+`paperTrunc` writes the left-hand side literally (an `rpow` at the abscissa `2 + ε/2` divided by an
+`rpow` at `1 + ε`), and `paperTrunc_eq_exp` carries out the exponent subtraction to get
+`exp(L - (1/2)εL) · P · L²`.  `paperTrunc_o_div_N_logNSq` then proves the `o(N/L²)` claim: with
+`u = L^{1/4}`, `P = exp u`, and `S = (1/2) u log L`, once `u ≥ 16` and `log L ≥ 8` both `P ≤ exp(S/4)`
+and `L² ≤ exp(S/4)` hold, so `exp(L - S)·P·L⁴/exp(L) ≤ exp(-(1/8) u log L) → 0`
+(`tendsto_exp_neg_c_rpow_quarter_log`).  **This is a theorem, not a gap**: it validates the paper's
+parameter choice inside the repository's definitions.
+
+`repoTrunc_size_not_o` is the complementary, equally important fact.  This repository's Perron
+representation is pinned at `c = 3` and `T = N logN` (`perronConvCentered`, `PerronTypeIReduction.lean:2459`,
+used throughout §2g–§2aay), and with *those* parameters the very same expression `(B.1)` becomes
+`N³ P L² / (N L) = N² P L`, which does not tend to `0` - so no amount of estimating can make the
+repo's fixed truncation reproduce (B.1).  Any genuine closure of a truncation gap must therefore first
+re-parameterize the Perron integral to a variable abscissa `c = 2 + ε'` and height `T = N^{1+ε}`; this is
+recorded as an open route in `AUDIT_ASSUMPTIONS.md` rather than papered over. -/
+
+
+/-- Paper's `ε = L^{-3/4} log L` (`Goldbach.txt:3669`), written as `L^{1/4} log L / L` so that
+the product `ε · L` is available without `rpow` bookkeeping. -/
+noncomputable def paperEps (N : ℕ) : ℝ :=
+  (logN N) ^ (1 / 4 : ℝ) * Real.log (logN N) / logN N
+
+/-- `(1/2)·ε·L`, the exponent of the saving `N^{ε'−ε} = exp(−(1/2) L^{1/4} log L)`
+of `Goldbach.txt:3683`. -/
+noncomputable def paperSaving (N : ℕ) : ℝ := paperEps N * logN N / 2
+
+/-- `ε·L/2 = (1/2)·L^{1/4}·log L`, the form of the saving used in (B.1). -/
+lemma paperSaving_eq (N : ℕ) (hL : logN N ≠ 0) :
+    paperSaving N = (logN N) ^ (1 / 4 : ℝ) * Real.log (logN N) / 2 := by
+  unfold paperSaving paperEps
+  field_simp [hL]
+
+/-- `N^c P L² / T` with the paper's `c = 2 + ε' = 2 + ε/2` and `T = N^{1+ε}`. -/
+noncomputable def paperTrunc (N : ℕ) : ℝ :=
+  (N : ℝ) ^ (2 + paperEps N / 2) * arcCutoff N * (logN N) ^ 2
+    / (N : ℝ) ^ (1 + paperEps N)
+
+/-- **The exponent bookkeeping of (B.1).** -/
+theorem paperTrunc_eq_exp (N : ℕ) (hN : 1 < N) :
+    paperTrunc N = Real.exp (logN N - paperSaving N)
+      * (arcCutoff N * (logN N) ^ 2) := by
+  classical
+  have hx : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : (0 : ℕ) < N)
+  have hlog : logN N = Real.log (N : ℝ) := by simp [logN]
+  have hL0 : (0 : ℝ) < logN N := by
+    rw [hlog]
+    exact Real.log_pos (by exact_mod_cast (by omega : (1 : ℕ) < N))
+  have hsub : (2 + paperEps N / 2) - (1 + paperEps N) = 1 - paperEps N / 2 := by ring
+  have hdiv : (N : ℝ) ^ (2 + paperEps N / 2) * arcCutoff N * (logN N) ^ 2
+      / (N : ℝ) ^ (1 + paperEps N)
+      = ((N : ℝ) ^ (2 + paperEps N / 2) / (N : ℝ) ^ (1 + paperEps N))
+        * (arcCutoff N * (logN N) ^ 2) := by
+    field_simp [hx.ne']
+  have hex : (N : ℝ) ^ (1 - paperEps N / 2) = Real.exp (logN N - paperSaving N) := by
+    rw [Real.rpow_def_of_pos hx, ← hlog]
+    refine congr_arg Real.exp ?_
+    rw [mul_sub, mul_one, paperSaving]
+    ring
+  calc paperTrunc N
+      = (N : ℝ) ^ (1 - paperEps N / 2) * (arcCutoff N * (logN N) ^ 2) := by
+          unfold paperTrunc
+          rw [hdiv, ← Real.rpow_sub hx, hsub]
+    _ = Real.exp (logN N - paperSaving N) * (arcCutoff N * (logN N) ^ 2) := by rw [hex]
+
+/-- `√(√x) = x^(1/4)` for `x ≥ 0`; used to read `arcCutoff` as a fourth root. -/
+theorem sqrt_sqrt_rpow_quarter (x : ℝ) (hx : 0 ≤ x) :
+    Real.sqrt (Real.sqrt x) = x ^ (1 / 4 : ℝ) := by
+  rw [Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul hx]
+  norm_num
+
+/-- `L^{1/4} · log L → ∞`. -/
+theorem tendsto_rpow_quarter_log_atTop :
+    Tendsto (fun N : ℕ => (logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)) atTop atTop := by
+  classical
+  have h3 : Tendsto (fun N : ℕ => Real.log (logN N)) atTop atTop :=
+    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  have h5 : ∀ᶠ N : ℕ in atTop, Real.log (logN N)
+      ≤ (logN N) ^ (1 / 4 : ℝ) * Real.log (logN N) := by
+    filter_upwards [eventually_logN_ge 1] with N hN
+    have hu1 : (1 : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) :=
+      Real.one_le_rpow hN (by norm_num : (0 : ℝ) ≤ (1 / 4 : ℝ))
+    have hlge : (0 : ℝ) ≤ Real.log (logN N) := Real.log_nonneg hN
+    nlinarith [hu1, hlge]
+  exact Filter.tendsto_atTop_mono' atTop h5 h3
+
+/-- `exp(−c · L^{1/4} · log L) → 0` for every `c > 0`: the saving factor of (B.1). -/
+theorem tendsto_exp_neg_c_rpow_quarter_log (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun N : ℕ => Real.exp (-c * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))))
+      atTop (nhds 0) := by
+  classical
+  refine Real.tendsto_exp_atBot.comp ?_
+  convert Filter.tendsto_neg_atTop_atBot.comp
+    (tendsto_rpow_quarter_log_atTop.const_mul_atTop hc) using 1
+  funext N
+  simp only [Function.comp_apply, neg_mul]
+
+/-- **§2aaz main: the paper's Perron truncation error is `o(N / L²)`** - the display (B.1)
+of `Goldbach.txt:3683`. -/
+theorem paperTrunc_o_div_N_logNSq :
+    Tendsto (fun N : ℕ => paperTrunc N / ((N : ℝ) / (logN N) ^ 2)) atTop (nhds 0) := by
+  classical
+  have hS : Tendsto (fun N : ℕ =>
+      Real.exp (-((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))))
+      atTop (nhds 0) := by
+    refine (tendsto_exp_neg_c_rpow_quarter_log (1 / 8) (by norm_num)).congr' ?_
+    filter_upwards with N
+    ring
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hS ?_ ?_
+  · filter_upwards [eventually_logN_ge 1] with N hL
+    unfold paperTrunc
+    have hL0 : (0 : ℝ) ≤ logN N := by linarith
+    refine div_nonneg
+      (div_nonneg
+        (mul_nonneg
+          (mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg N) _)
+            (by unfold arcCutoff; exact (Real.exp_pos _).le)) (pow_nonneg hL0 2))
+        (Real.rpow_nonneg (Nat.cast_nonneg N) _))
+      (div_nonneg (Nat.cast_nonneg N) (pow_nonneg hL0 2))
+  · filter_upwards [eventually_logN_ge 65536, eventually_logN_ge (Real.exp 8)] with N hL hL8
+    have hN : 1 < N := by
+      rcases Nat.lt_or_ge N 2 with h | h
+      · have h2 : logN N ≤ 0 := by
+          interval_cases N
+          · simp [logN]
+          · simp [logN]
+        linarith
+      · omega
+    have hlog : logN N = Real.log (N : ℝ) := by simp [logN]
+    have hx : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega : (0 : ℕ) < N)
+    have hL0 : (0 : ℝ) < logN N := by
+      rw [hlog]
+      exact Real.log_pos (by exact_mod_cast (by omega : (1 : ℕ) < N))
+    have hL1 : (1 : ℝ) ≤ logN N := by linarith
+    have hexpN : Real.exp (logN N) = (N : ℝ) := by rw [hlog, Real.exp_log hx]
+    have hu16 : (16 : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) := by
+      rw [← sqrt_sqrt_rpow_quarter (logN N) (by linarith)]
+      refine Real.le_sqrt_of_sq_le ?_
+      refine le_trans (show (16 : ℝ) ^ 2 ≤ (256 : ℝ) by norm_num) ?_
+      refine Real.le_sqrt_of_sq_le ?_
+      rw [show (256 : ℝ) ^ 2 = (65536 : ℝ) by norm_num]
+      exact hL
+    have hlg8 : (8 : ℝ) ≤ Real.log (logN N) := by
+      rw [← Real.log_exp (8 : ℝ)]
+      exact (Real.log_le_log_iff (Real.exp_pos 8) hL0).mpr (by linarith)
+    have hSd : paperSaving N = (logN N) ^ (1 / 4 : ℝ) * Real.log (logN N) / 2 :=
+      paperSaving_eq N (ne_of_gt hL0)
+    have hc : arcCutoff N = Real.exp ((logN N) ^ (1 / 4 : ℝ)) := by
+      unfold arcCutoff
+      rw [← hlog]
+    have hcu : (logN N) ^ (1 / 4 : ℝ)
+        ≤ (1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)) := by
+      have hu0 : (0 : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) :=
+        Real.rpow_nonneg (by linarith : (0 : ℝ) ≤ logN N) _
+      nlinarith [hlg8, hu0]
+    have hsq2 : (logN N) ^ 2
+        ≤ Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))) := by
+      have hp0 : (0 : ℝ) < (logN N) ^ 2 := pow_pos hL0 2
+      rw [← Real.exp_log hp0, Real.log_pow, Real.exp_le_exp]
+      have hlge : (0 : ℝ) ≤ Real.log (logN N) := Real.log_nonneg hL1
+      have hu0 : (0 : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) :=
+        Real.rpow_nonneg (by linarith : (0 : ℝ) ≤ logN N) _
+      nlinarith [hlg8, hlge, hu0]
+    have hPE : arcCutoff N
+        ≤ Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))) := by
+      rw [hc]
+      exact Real.exp_le_exp.mpr hcu
+    have hL2 : (0 : ℝ) ≤ (logN N) ^ 2 := pow_nonneg (by linarith : (0 : ℝ) ≤ logN N) 2
+    have hEE : (0 : ℝ)
+        ≤ Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))) :=
+      le_of_lt (Real.exp_pos _)
+    have h1 : arcCutoff N * (logN N) ^ 2
+        ≤ Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))
+          * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))) := by
+      refine le_trans (mul_le_mul_of_nonneg_right hPE hL2) ?_
+      exact mul_le_mul_of_nonneg_left hsq2 hEE
+    have hnum : Real.exp (logN N - paperSaving N) * (arcCutoff N * (logN N) ^ 2) * (logN N) ^ 2
+        ≤ Real.exp (logN N - paperSaving N)
+          * (Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))
+            * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))))
+          * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))) := by
+      refine le_trans (mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left h1 (Real.exp_nonneg _)) hL2) ?_
+      refine mul_le_mul_of_nonneg_left hsq2 ?_
+      exact mul_nonneg (Real.exp_nonneg _) (mul_nonneg hEE hEE)
+    have hsum : Real.exp (logN N - paperSaving N)
+        * (Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))
+          * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))))
+        * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))
+        / Real.exp (logN N)
+        = Real.exp (-((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))) := by
+      rw [div_eq_mul_inv, ← Real.exp_neg, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
+        ← Real.exp_add, hSd]
+      refine congr_arg Real.exp ?_
+      ring
+    have hexpPos : (0 : ℝ) < Real.exp (logN N) := Real.exp_pos _
+    calc paperTrunc N / ((N : ℝ) / (logN N) ^ 2)
+        = paperTrunc N * (logN N) ^ 2 / (N : ℝ) := div_div_eq_mul_div _ _ _
+      _ = Real.exp (logN N - paperSaving N) * (arcCutoff N * (logN N) ^ 2)
+          * (logN N) ^ 2 / Real.exp (logN N) := by
+            rw [paperTrunc_eq_exp N hN, hexpN.symm]
+      _ ≤ Real.exp (logN N - paperSaving N)
+          * (Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))
+            * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N))))
+          * Real.exp ((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))
+          / Real.exp (logN N) := div_le_div_of_nonneg_right hnum hexpPos.le
+      _ = Real.exp (-((1 / 8 : ℝ) * ((logN N) ^ (1 / 4 : ℝ) * Real.log (logN N)))) := hsum
+
+/-- With the repository's fixed abscissa `c = 3` and height `T = N logN`
+(`perronConvCentered`, `PerronTypeIReduction.lean:2459`), the (B.1)-shaped error term
+`N^c P L² / T = N² P L` does not even tend to `0`. -/
+theorem repoTrunc_size_not_o :
+    ¬ Tendsto (fun N : ℕ => (N : ℝ) ^ 3 * arcCutoff N * (logN N) ^ 2
+        / ((N : ℝ) * logN N)) atTop (nhds 0) := by
+  classical
+  have h6 : (fun _ : ℕ => (1 : ℝ)) ≤ᶠ[atTop]
+      (fun N : ℕ => (N : ℝ) ^ 2 * arcCutoff N * logN N) := by
+    filter_upwards [eventually_ge_atTop 2, eventually_logN_ge 1] with N hN hL
+    have h2 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+    have hc : (1 : ℝ) ≤ arcCutoff N := by
+      unfold arcCutoff
+      rw [Real.one_le_exp_iff]
+      exact Real.rpow_nonneg
+        (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N))) _
+    calc (1 : ℝ) = 1 * 1 * 1 := by ring
+      _ ≤ (N : ℝ) ^ 2 * arcCutoff N * logN N := by gcongr; nlinarith
+  intro h
+  have hmul : (fun N : ℕ => (N : ℝ) ^ 2 * arcCutoff N * logN N) =ᶠ[atTop]
+      (fun N : ℕ => (N : ℝ) ^ 3 * arcCutoff N * (logN N) ^ 2 / ((N : ℝ) * logN N)) := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    have hN0 : (N : ℝ) ≠ 0 := ne_of_gt (Nat.cast_pos.mpr (by omega : (0 : ℕ) < N))
+    have hL0 : (0 : ℝ) < logN N := by
+      simpa [logN] using Real.log_pos (by exact_mod_cast (by omega : (1 : ℕ) < N))
+    have hLne : (logN N : ℝ) ≠ 0 := ne_of_gt hL0
+    field_simp [hN0, hLne, pow_two, pow_three]
+  have h7 : Tendsto (fun N : ℕ => (N : ℝ) ^ 2 * arcCutoff N * logN N) atTop (nhds 0) :=
+    h.congr' hmul.symm
+  have h1 : (1 : ℝ) ≤ 0 := le_of_tendsto_of_tendsto tendsto_const_nhds h7 h6
+  linarith
+
 end Goldbach.TypeIReduction
