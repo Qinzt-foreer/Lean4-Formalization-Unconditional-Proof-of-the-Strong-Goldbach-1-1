@@ -7311,4 +7311,232 @@ theorem Vmin_31_perron_stmt_of_rhoMassSup_and_major (h : rhoMassSup_o) (hmajor :
       atTop (nhds 0) :=
   Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_rhoMassSup_o h) hmajor
 
+/-! **§2aaw: the exact support of `Λ₃`, the single-sum shifted form of the diagonal, and the `ℓ²`
+(Cauchy–Schwarz) route to `convDiag_o`.**
+
+Two things happen here.
+
+**(a) The arithmetic object is a shifted prime sum, and its support is exact.** `convDiag N N` is the
+antidiagonal slice of the box `D31Idx N`; §2aaw re-indexes it as the *single* sum
+`Σ_{p ≤ N-1, p prime} weight N p · Λ₃ N (N - p)` (`convDiag_N_eq_shift_sum`).  This is the shape paper
+§16 / §19 attaches to `c_M^{(3,1)}`, and it is the shape to which the shifted form of Lemma 14.10
+(`Σ_{n≤X} Λ₃(n) = -M₁(U)·X·log X + O(X)`, `Goldbach.txt:1825`) must be applied.  Along the way
+`lambda3_eq_zero_of_le_arcCutoff` pins the support: since `Λ₃ N m` sums over `d ∣ m` with `d > U` and
+`e ∣ m/d` with `e > V`, and `U·V = arcCutoff N` (`lambda3UV`, i.e. Definition 14.5's `U = V = √P`),
+`Λ₃ N m = 0` whenever `m ≤ arcCutoff N`.  So `convDiag N N` only sees primes `p ≤ N - P`; no threshold
+mismatch with the paper (contrast §2aav's note).
+
+**(b) `convDiag_o` also follows from an `ℓ²` statement, which is the estimate paper Remark 16.1a
+actually asks for.**  `sq_sum_mul_le` is Cauchy–Schwarz for finite real sums, proved from
+`0 ≤ Σ_j (a_j b_i - b_j a_i)²`; applied to the single-sum form it gives
+`‖convDiag N N‖² ≤ rhoSq N * lambda3Sq N` (`norm_convDiag_sq_le`), where `rhoSq N = Σ_{p≤N} ρ_p²` and
+`lambda3Sq N = Σ_{m≤N} Λ₃(m)²`.  Naming the resulting gap `rhoSqLambda3Sq_o` gives a second,
+*incomparable* sufficient condition for `convDiag_o` (`convDiag_o_of_rhoSqLambda3Sq_o`), next to the
+`ℓ^∞`-type `rhoMassSup_o` of §2aav and the `ℓ¹`-type `convDiagL1_o` / `diagConvL1_o` / `diagSlice_o` of
+§2iii.  This matters because the paper says the `ℓ¹`/`ℓ^∞` route loses exactly one logarithm
+("Cauchy–Schwarz lands on the target boundary, short by an `o(1)` / `√(log log N)` factor"), so the
+`ℓ²` form is the one whose two factors are separately estimated in Chapters 14–16
+(`Σ|Λ₃|²` is a Type-II mean value, `Σ ρ² ≍ N/log³N`).
+
+**Critical-path bookkeeping (checked, not assumed).**  `Vmin_31_perron_axiom`'s conclusion is now
+derivable from `{convDiag_o, v31MajorArc_o}` (§2hhh, `Vmin_31_perron_stmt_of_convDiag_and_major`), and
+`convDiag_o` from any one of `convDiagL1_o`, `diagConvL1_o`, `diagSlice_o`, `rhoMassSup_o` (§2aav),
+`rhoSqLambda3Sq_o` (here).  Note that `perronTruncDiag_o` / `endpointSum_o` are **not** on this path:
+§2aau's `Vmin_31_perron_of_convDiag_and_major` needs them only because it routes the contour move
+through the centred integral, whereas `contourShift_o_of_convDiag_o` absorbs the truncation into the
+single deformation. -/
+
+lemma lambda3UV (N : ℕ) : vaughanU N * vaughanV N = arcCutoff N := by
+  unfold vaughanU vaughanV
+  rw [Real.mul_self_sqrt (le_of_lt (by unfold arcCutoff; exact Real.exp_pos _))]
+
+lemma lambda3_eq_zero_of_le_arcCutoff (N m : ℕ) (h : (m : ℝ) ≤ arcCutoff N) :
+    vaughanLambda3 N m = 0 := by
+  classical
+  unfold vaughanLambda3
+  refine Finset.sum_eq_zero (fun d hd => ?_)
+  have hd' := Finset.mem_filter.mp hd
+  have hs : (∑ e ∈ (Finset.range ((m / d) + 1)).filter (fun e => e ∣ (m / d) ∧
+      vaughanV N < (e : ℝ)), vonMangoldt e) = 0 := by
+    rw [Finset.sum_eq_zero]
+    intro e he
+    have he' := Finset.mem_filter.mp he
+    have hle : e ≤ m / d := by
+      have := Finset.mem_range.mp he'.1
+      omega
+    have hde : (d * e : ℕ) ≤ m := by
+      have h1 : d * (m / d) ≤ m := Nat.mul_div_le m d
+      nlinarith
+    have hP : (0 : ℝ) < arcCutoff N := by
+      rw [← lambda3UV N]
+      exact mul_pos (vaughanU_pos N) (vaughanV_pos N)
+    have hcast : ((d * e : ℕ) : ℝ) = (d : ℝ) * (e : ℝ) := by push_cast; ring
+    have hgt : (d : ℝ) * (e : ℝ) > vaughanU N * vaughanV N := by
+      nlinarith [vaughanU_pos N, vaughanV_pos N, hd'.2.2, he'.2.2]
+    have hle2 : ((d * e : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast hde
+    rw [← hcast] at hgt
+    rw [lambda3UV N] at hgt
+    linarith
+  rw [hs, mul_zero]
+
+theorem convDiag_N_eq_shift_sum (N : ℕ) :
+    convDiag N N = ∑ n ∈ ((Finset.Icc 1 (N - 1)).filter Nat.Prime),
+      (weight N n : ℂ) * (vaughanLambda3 N (N - n) : ℂ) := by
+  classical
+  have hinj : Set.InjOn (fun n : ℕ => (N - n, n)) (↑(Finset.Icc 1 (N - 1))) := by
+    intro a _ b _ h
+    have := congrArg Prod.snd h
+    simpa using this
+  have hset : (D31Idx N).filter (fun p : ℕ × ℕ => p.1 + p.2 = N) =
+      (Finset.Icc 1 (N - 1)).image (fun n => (N - n, n)) := by
+    apply Finset.ext
+    intro p
+    constructor
+    · intro hp
+      have hf := Finset.mem_filter.mp hp
+      have h2 := Finset.mem_product.mp
+        (show p ∈ (Finset.Icc 1 N).product (Finset.Icc 1 N) from hf.1)
+      have ha := Finset.mem_Icc.mp h2.1
+      have hb := Finset.mem_Icc.mp h2.2
+      refine Finset.mem_image.mpr ⟨p.2, Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
+        Prod.ext (by omega) rfl⟩
+    · intro hp
+      rw [Finset.mem_image] at hp
+      obtain ⟨n, hn, rfl⟩ := hp
+      have h1 := Finset.mem_Icc.mp hn
+      refine Finset.mem_filter.mpr ⟨(show (N - n, n) ∈ D31Idx N from
+        Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
+          Finset.mem_Icc.mpr ⟨h1.1, by omega⟩⟩), ?_⟩
+      show N - n + n = N
+      omega
+  rw [convDiag_eq_filter, hset,
+    Finset.sum_image (f := fun p : ℕ × ℕ => D31Coeff N p) (g := fun n : ℕ => (N - n, n)) hinj]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl (fun n hn => ?_)
+  rw [D31Coeff, rhoWeight]
+  split_ifs with hp
+  · ring
+  · rw [mul_zero]
+
+
+/-! *Cauchy–Schwarz and the `ℓ²` form of the diagonal.* -/
+
+lemma sq_sum_mul_le {α : Type*} (s : Finset α) (a b : α → ℝ) :
+    (∑ i ∈ s, a i * b i) ^ 2 ≤ (∑ i ∈ s, a i ^ 2) * (∑ i ∈ s, b i ^ 2) := by
+  classical
+  induction' s using Finset.induction_on with i s hi ih
+  · simp
+  · rw [Finset.sum_insert hi, Finset.sum_insert hi, Finset.sum_insert hi]
+    have hS : ∑ j ∈ s, (a j * b i - b j * a i) ^ 2
+        = (∑ j ∈ s, a j ^ 2) * b i ^ 2 + (∑ j ∈ s, b j ^ 2) * a i ^ 2
+            - (2 * a i * b i) * (∑ j ∈ s, a j * b j) := by
+      have hterm : ∀ j ∈ s, (a j * b i - b j * a i) ^ 2
+          = b i ^ 2 * a j ^ 2 + a i ^ 2 * b j ^ 2 - (2 * a i * b i) * (a j * b j) := by
+        intro j _
+        ring
+      rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+      rw [← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
+      ring
+    have hnn : 0 ≤ ∑ j ∈ s, (a j * b i - b j * a i) ^ 2 :=
+      Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    nlinarith
+
+noncomputable def rhoSq (N : ℕ) : ℝ :=
+  ∑ n ∈ (Finset.Icc 1 N).filter Nat.Prime, (weight N n) ^ 2
+
+noncomputable def lambda3Sq (N : ℕ) : ℝ :=
+  ∑ m ∈ Finset.range (N + 1), (vaughanLambda3 N m) ^ 2
+
+theorem norm_convDiag_sq_le (N : ℕ) (hN : 1 < N) :
+    ‖convDiag N N‖ ^ 2 ≤ rhoSq N * lambda3Sq N := by
+  classical
+  set S := (Finset.Icc 1 (N - 1)).filter Nat.Prime with hSd
+  have hshift : ‖convDiag N N‖ ≤
+      ∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n := by
+    rw [convDiag_N_eq_shift_sum]
+    refine le_trans (norm_sum_le _ _) (Finset.sum_le_sum (fun n hn => ?_))
+    have hn' : n ∈ Finset.Icc 1 N := by
+      have h := Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+      exact Finset.mem_Icc.mpr ⟨h.1, by omega⟩
+    rw [norm_mul]
+    have hwa : ‖(weight N n : ℂ)‖ = weight N n := by
+      rw [show ‖(weight N n : ℂ)‖ = |weight N n| by simp,
+        abs_of_nonneg (weight_nonneg_of_mem N n hN hn')]
+    rw [hwa, show ‖(vaughanLambda3 N (N - n) : ℂ)‖ = |vaughanLambda3 N (N - n)| by simp,
+      mul_comm]
+  have h2 : (∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n) ^ 2
+      ≤ (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) * (∑ n ∈ S, (weight N n) ^ 2) :=
+    sq_sum_mul_le S (fun n => |vaughanLambda3 N (N - n)|) (fun n => weight N n)
+  have hlinj : Set.InjOn (fun n : ℕ => N - n) (↑S) := by
+    intro a ha b hb h
+    have h1 := Finset.mem_Icc.mp (Finset.mem_filter.mp ha).1
+    have h2' := Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1
+    have hab : N - a = N - b := by simpa using h
+    omega
+  have hIm : S.image (fun n => N - n) ⊆ Finset.range (N + 1) := by
+    intro m hm
+    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hm
+    rw [Finset.mem_range]
+    have h1 := Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+    omega
+  have h3 : (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) ≤ lambda3Sq N := by
+    calc (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2)
+        = ∑ n ∈ S, (vaughanLambda3 N (N - n)) ^ 2 :=
+          Finset.sum_congr rfl (fun n _ => sq_abs _)
+      _ = ∑ m ∈ S.image (fun n => N - n), (vaughanLambda3 N m) ^ 2 :=
+          (Finset.sum_image (f := fun m : ℕ => (vaughanLambda3 N m) ^ 2)
+            (g := fun n : ℕ => N - n) hlinj).symm
+      _ ≤ ∑ m ∈ Finset.range (N + 1), (vaughanLambda3 N m) ^ 2 :=
+          Finset.sum_le_sum_of_subset_of_nonneg hIm (fun _ _ _ => sq_nonneg _)
+  have hsub : S ⊆ (Finset.Icc 1 N).filter Nat.Prime := by
+    intro n hn
+    have h1 := Finset.mem_filter.mp hn
+    have h2 := Finset.mem_Icc.mp h1.1
+    refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h2.1, by omega⟩, h1.2⟩
+  have h4 : (∑ n ∈ S, (weight N n) ^ 2) ≤ rhoSq N :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => sq_nonneg _)
+  have hsum0 : 0 ≤ ∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2 :=
+    Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+  have hsumB : 0 ≤ ∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n :=
+    Finset.sum_nonneg (fun n hn => mul_nonneg (abs_nonneg _)
+      (weight_nonneg_of_mem N n hN (by
+        have h := Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
+        exact Finset.mem_Icc.mpr ⟨h.1, by omega⟩)))
+  have hrho : 0 ≤ rhoSq N := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+  have hl3 : (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) * (∑ n ∈ S, (weight N n) ^ 2)
+      ≤ lambda3Sq N * rhoSq N := by
+    refine le_trans (mul_le_mul_of_nonneg_right h3
+      (Finset.sum_nonneg (fun _ _ => sq_nonneg _))) ?_
+    exact mul_le_mul_of_nonneg_left h4 (Finset.sum_nonneg (fun _ _ => sq_nonneg _))
+  calc ‖convDiag N N‖ ^ 2 ≤ (∑ n ∈ S, |vaughanLambda3 N (N - n)| * weight N n) ^ 2 := by
+        rw [pow_two, pow_two]
+        refine le_trans (mul_le_mul_of_nonneg_right hshift (norm_nonneg _)) ?_
+        exact mul_le_mul_of_nonneg_left hshift hsumB
+    _ ≤ (∑ n ∈ S, |vaughanLambda3 N (N - n)| ^ 2) * (∑ n ∈ S, (weight N n) ^ 2) := h2
+    _ ≤ lambda3Sq N * rhoSq N := hl3
+    _ = rhoSq N * lambda3Sq N := mul_comm _ _
+
+noncomputable def rhoSqLambda3Sq_o : Prop :=
+  Tendsto (fun N : ℕ => Real.sqrt (rhoSq N * lambda3Sq N) / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+theorem convDiag_o_of_rhoSqLambda3Sq_o (h : rhoSqLambda3Sq_o) : convDiag_o := by
+  classical
+  unfold convDiag_o
+  refine squeeze_zero_norm' ?_ h
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  have hden : (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    refine div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hle := Real.sqrt_le_sqrt (norm_convDiag_sq_le N hN)
+  rwa [Real.sqrt_sq (norm_nonneg _)] at hle
+
+theorem Vmin_31_perron_stmt_of_rhoSqLambda3Sq_and_major (h : rhoSqLambda3Sq_o)
+    (hmajor : v31MajorArc_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_stmt_of_convDiag_and_major (convDiag_o_of_rhoSqLambda3Sq_o h) hmajor
+
 end Goldbach.TypeIReduction
