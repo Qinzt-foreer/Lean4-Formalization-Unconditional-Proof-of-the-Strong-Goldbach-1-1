@@ -2973,4 +2973,135 @@ theorem not_perronWeightedDirichletFormula_one_two :
   rw [hsigned] at hgap
   have hu := tendsto_nhds_unique hgap h
   exact absurd hu (by norm_num)
+/-! ### §2ca — Appendix B.1 verbatim for Dirichlet polynomials: the endpoint half-value
+
+`Goldbach.txt:3653–3657` states, for `A(s) = Σ_n a_n n^{-s}` and `A(x) = Σ_{n ≤ x} a_n`, that
+`(1/2πi) ∫_{(c)} A(s) x^s/s ds = A(x)` for `x ∉ ℤ`, `c > 1`, "because" the single kernel
+`(1/2πi) ∫ (x/n)^s ds/s` is `0` for `n > x`, `1` for `n < x`, and the endpoint `n = x` is carried by
+the **half-value convention** — with the paper's own `x = M ∈ ℤ` case deferred to Appendix B.3.
+
+For a finite Dirichlet polynomial (`N` terms, so no convergence hypothesis and no `c > 1`, only
+`c > 0`) that whole paragraph is a theorem:
+
+* `perronDirichletPoly` / `perronDirichletVert` — the two objects B.1 writes as integrals;
+* `perronDirichletVert_eq_sum` — the termwise interchange is *finite*, hence an identity, not a
+  hypothesis (the §2abx mechanism applied to the unweighted kernel `1/s`);
+* `perronDirichletVert_tendsto_endpoint` — the limit is `Σ_{n ≤ N} a_n · w(x/n)` with
+  `w = 1, 1/2, 0` (`perronEndpointWeight`);
+* `perronDirichletVert_tendsto_paper` — the same limit in the paper's split form
+  `Σ_{n < x} a_n + ½ · Σ_{n = x} a_n`;
+* `perronDirichletVert_tendsto_sum_lt` — B.1's advertised conclusion when no index equals `x`.
+
+No axiom and no `L`-function input is used; §2aby/§2abz handle the weighted kernel `1/(s(s+1))`. -/
+
+/-- The finite Dirichlet polynomial `A(s) = Σ_{n≤N} a_n (X/n)^s` of Appendix B.1. -/
+def perronDirichletPoly (X : ℝ) (N : ℕ) (A : ℕ → ℂ) (s : ℂ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N, A n * perronNum (X / (n : ℝ)) s
+
+/-- The Appendix B.1 vertical Perron integral `I • ∫_{-T}^{T} A(c+it)/(c+it) dt`. -/
+def perronDirichletVert (X : ℝ) (N : ℕ) (A : ℕ → ℂ) (c T : ℝ) : ℂ :=
+  I • ∫ t : ℝ in (-T)..T, perronDirichletPoly X N A ((c : ℂ) + t * I) / ((c : ℂ) + t * I)
+
+theorem perronDirichletVert_eq_sum (X : ℝ) (N : ℕ) (A : ℕ → ℂ) {c : ℝ} (hc : c ≠ 0) (T : ℝ) :
+    perronDirichletVert X N A c T = ∑ n ∈ Finset.Icc 1 N, A n * perronVert (X / (n : ℝ)) c T := by
+  unfold perronDirichletVert perronDirichletPoly
+  rw [perronVert_sum (Finset.Icc 1 N) A (fun n => X / (n : ℝ)) hc T]
+
+lemma perron_pos_div (X : ℝ) (hX : 0 < X) (N : ℕ) {n : ℕ} (hn : n ∈ Finset.Icc (1 : ℕ) N) :
+    (0 : ℝ) < X / (n : ℝ) := by
+  refine div_pos hX ?_
+  have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hn).1
+  exact_mod_cast (by omega : (0 : ℕ) < n)
+
+/-- **Appendix B.1 for Dirichlet polynomials, proved.** `(1/(2πi))` times the truncated `c`-vertical
+integral of `A(s) X^s / s` tends to the endpoint-weighted sum `Σ_{n≤N} a_n · w(X/n)`, with
+`w = 1, 1/2, 0` according as the ratio is `> 1`, `= 1`, `< 1`.  Unconditional. -/
+theorem perronDirichletVert_tendsto_endpoint (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) :
+    Filter.Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronDirichletVert X N A c T) Filter.atTop
+      (nhds (∑ n ∈ Finset.Icc 1 N, A n * perronEndpointWeight (X / (n : ℝ)))) := by
+  have hy : ∀ i ∈ Finset.Icc (1 : ℕ) N, (0 : ℝ) < X / (i : ℝ) :=
+    fun i hi => perron_pos_div X hX N hi
+  have h := perronVert_sum_tendsto_endpoint (Finset.Icc 1 N) A (fun i => X / (i : ℝ)) hy hc
+  have h2 : (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronDirichletVert X N A c T)
+      = fun T : ℝ => (1 / (2 * π * I : ℂ)) *
+        ∑ i ∈ Finset.Icc 1 N, A i * perronVert (X / (i : ℝ)) c T := by
+    funext T
+    rw [perronDirichletVert_eq_sum X N A hc.ne' T]
+  have h3 := h.const_mul (1 / (2 * π * I : ℂ))
+  rw [one_div_two_pi_I_mul_left
+    (∑ i ∈ Finset.Icc 1 N, A i * perronEndpointWeight (X / (i : ℝ)))] at h3
+  rw [← h2] at h3
+  exact h3
+
+lemma perron_filter_lt (X : ℝ) (N : ℕ) :
+    (Finset.Icc 1 N).filter (fun (n : ℕ) => 1 < X / (n : ℝ))
+      = (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < X) := by
+  apply Finset.ext
+  intro n
+  constructor
+  · intro h
+    have hmem := (Finset.mem_filter.mp h).1
+    have hn0 : (0 : ℝ) < (n : ℝ) := by
+      have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hmem).1
+      exact_mod_cast (by omega : (0 : ℕ) < n)
+    exact Finset.mem_filter.mpr ⟨hmem, (one_lt_div hn0).mp (Finset.mem_filter.mp h).2⟩
+  · intro h
+    have hmem := (Finset.mem_filter.mp h).1
+    have hn0 : (0 : ℝ) < (n : ℝ) := by
+      have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hmem).1
+      exact_mod_cast (by omega : (0 : ℕ) < n)
+    exact Finset.mem_filter.mpr ⟨hmem, (one_lt_div hn0).mpr (Finset.mem_filter.mp h).2⟩
+
+lemma perron_filter_eq (X : ℝ) (hX : 0 < X) (N : ℕ) :
+    (Finset.Icc 1 N).filter (fun (n : ℕ) => X / (n : ℝ) = 1)
+      = (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = X) := by
+  apply Finset.ext
+  intro n
+  constructor
+  · intro h
+    have hmem := (Finset.mem_filter.mp h).1
+    have hn0 : (0 : ℝ) < (n : ℝ) := by
+      have h1 : (1 : ℕ) ≤ n := (Finset.mem_Icc.mp hmem).1
+      exact_mod_cast (by omega : (0 : ℕ) < n)
+    refine Finset.mem_filter.mpr ⟨hmem, ?_⟩
+    have hx : X / (n : ℝ) = 1 := (Finset.mem_filter.mp h).2
+    field_simp [hn0.ne'] at hx
+    linarith
+  · intro h
+    have hmem := (Finset.mem_filter.mp h).1
+    refine Finset.mem_filter.mpr ⟨hmem, ?_⟩
+    have h2 : (n : ℝ) = X := (Finset.mem_filter.mp h).2
+    rw [h2]
+    exact div_self (ne_of_gt hX)
+
+/-- **The paper's B.1/B.3 reading**: full weight below the endpoint, half weight at it. -/
+theorem perronDirichletVert_tendsto_paper (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) :
+    Filter.Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronDirichletVert X N A c T) Filter.atTop
+      (nhds ((∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < X), A n)
+        + (1 / 2 : ℂ) * ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = X), A n)) := by
+  have h := perronDirichletVert_tendsto_endpoint X hX N A hc
+  have hw := perron_endpointWeight_sum (Finset.Icc 1 N) A (fun i => X / (i : ℝ))
+  have h1 : (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => 1 < X / (n : ℝ)), A n)
+      = ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < X), A n := by
+    rw [perron_filter_lt X N]
+  have h2 : (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => X / (n : ℝ) = 1), A n)
+      = ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = X), A n := by
+    rw [perron_filter_eq X hX N]
+  rw [hw, h1, h2] at h
+  exact h
+
+/-- **Appendix B.1 verbatim** (`Goldbach.txt:3657–3661`): if no index equals `X` the truncated
+integral tends to `Σ_{n < X} a_n`, and the terms `n > X` contribute nothing. -/
+theorem perronDirichletVert_tendsto_sum_lt (X : ℝ) (hX : 0 < X) (N : ℕ) (A : ℕ → ℂ)
+    {c : ℝ} (hc : 0 < c) (hXn : ∀ n ∈ Finset.Icc (1 : ℕ) N, (n : ℝ) ≠ X) :
+    Filter.Tendsto (fun T : ℝ => (1 / (2 * π * I : ℂ)) * perronDirichletVert X N A c T) Filter.atTop
+      (nhds (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < X), A n)) := by
+  have h := perronDirichletVert_tendsto_paper X hX N A hc
+  have hsum : (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = X), A n) = (0 : ℂ) := by
+    refine Finset.sum_eq_zero (fun n hn => ?_)
+    exact absurd (Finset.mem_filter.mp hn).2 (hXn n (Finset.mem_filter.mp hn).1)
+  rw [hsum, mul_zero, add_zero] at h
+  exact h
 end
