@@ -8919,4 +8919,97 @@ theorem Vmin_31_perron_of_smooth_route (hS : smoothLayerSum_o) :
   unfold smoothLayerSum_o at hS
   simpa [V31] using Vmin_31_of_smooth hS
 
+
+
+/-! **§2abf: the contour gap and the coefficient gap are ONE gap, and the final theorems are re-cut
+so that only that gap stands between this repository and Theorems 21.1 / 21.7.**
+
+§2abc/§2abd left a single analytic obligation on the contour side
+(`centeredErrorPaperVert_o`, equivalently the paper's single integral
+`centeredErrorPaperVertSingle_o`), and §2abe showed the Prop 18.4b smooth-layer gap
+(`smoothLayerSum_o`, which is definitionally §2bb's `smoothLayer_o`) implies it.  Here the converse is
+proved: `centeredErrorPaperVert_o ⟹ smoothLayer_o`, by composing §2abc's
+`centeredPerronPhi_R1_o_of_errorPaperVert` with §2aa's `Vmin_31_of_centeredPerronPhi_R1` (whose other
+input `convD31_sub_major_eq_centeredAlt_o` is a theorem) and §2bb's
+`smoothLayer_of_Vmin_31_perron_stmt`.  So the three ways of stating "what is left" - the axiom's own
+statement, the Appendix-B contour defect, and the `kappa`-weighted coefficient defect - are literally
+equivalent propositions, and none of them is the axiom.
+
+Second half: `Vmin_31_target` (Thm 19.6), `Vmin_o_bound_proof` (Thm 21.1), `Vmin_div_log_tendsto`,
+`constant_fraction_Vmin` (Thm 21.7) and `fluctuation_bound` (Prop 17.10) all take the `(3,1)` Perron
+statement as an explicit hypothesis, so each gets an `_of_smooth` variant whose only hypothesis is
+`smoothLayerSum_o`.  Unlike §2rr's `_of_named_gaps` variants these need **one** hypothesis, and their
+dependency sets contain neither `Vmin_31_perron_axiom` nor `sorryAx` (they do inherit `pnt_effective`
+from `Vmin_31_of_smooth`). -/
+
+
+/-- `smoothLayerSum_o` (§2abe) and `smoothLayer_o` (§2bb) are the same proposition. -/
+theorem smoothLayerSum_o_iff_smoothLayer_o : smoothLayerSum_o ↔ smoothLayer_o :=
+  ⟨fun h => h, fun h => h⟩
+
+/-- **Converse of §2abe**: the paper-vertical contour gap forces the smooth layer. -/
+theorem smoothLayer_o_of_errorPaperVert (hE : centeredErrorPaperVert_o) : smoothLayer_o :=
+  smoothLayer_of_Vmin_31_perron_stmt
+    (Vmin_31_of_centeredPerronPhi_R1 (centeredPerronPhi_R1_o_of_errorPaperVert hE))
+
+theorem smoothLayerSum_o_of_errorPaperVert (hE : centeredErrorPaperVert_o) : smoothLayerSum_o :=
+  smoothLayerSum_o_iff_smoothLayer_o.2 (smoothLayer_o_of_errorPaperVert hE)
+
+theorem errorPaperVert_of_smoothLayerSum (hS : smoothLayerSum_o) : centeredErrorPaperVert_o :=
+  centeredErrorPaperVert_o_of_smooth hS
+
+/-- **Gap identity (contour form)**: the axiom's statement, the paper-vertical contour gap and the
+Prop 18.4b smooth-layer gap are one and the same obligation. -/
+theorem centeredErrorPaperVert_o_iff_smoothLayer_o :
+    centeredErrorPaperVert_o ↔ smoothLayer_o :=
+  ⟨smoothLayer_o_of_errorPaperVert, errorPaperVert_of_smoothLayerSum⟩
+
+/-- The two spellings of the contour gap (difference of integrals vs the paper's single integral). -/
+theorem centeredErrorPaperVert_o_iff_errorPaperVertSingle :
+    centeredErrorPaperVert_o ↔ centeredErrorPaperVertSingle_o :=
+  ⟨centeredErrorPaperVertSingle_o_of, centeredErrorPaperVert_o_of_single⟩
+
+/-- **Gap identity (paper's single-integral form)**. -/
+theorem centeredErrorPaperVertSingle_o_iff_smoothLayer_o :
+    centeredErrorPaperVertSingle_o ↔ smoothLayer_o :=
+  ⟨fun h => smoothLayer_o_of_errorPaperVert (centeredErrorPaperVert_o_of_single h),
+   centeredErrorPaperVertSingle_o_of_smooth⟩
+
+/-- **The axiom's statement ⟺ the smooth layer** (both directions are theorems). -/
+theorem Vmin_31_perron_stmt_iff_smoothLayer_o :
+    (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) ↔ smoothLayer_o :=
+  ⟨smoothLayer_of_Vmin_31_perron_stmt, Vmin_31_perron_stmt_of_smoothLayer⟩
+
+/-- **Theorem 19.6** with `Vmin_31_perron_axiom` replaced by the single gap `smoothLayerSum_o`. -/
+theorem Vmin_31_target_of_smooth (hS : smoothLayerSum_o) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target zeta_zeros_critical_strip (Vmin_31_perron_of_smooth_route hS)
+
+/-- **Theorem 21.1** (`V_𝔪 = o(N / L)`) with the Perron axiom out of the chain. -/
+theorem Vmin_target_of_smooth (hS : smoothLayerSum_o) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_proof zeta_zeros_critical_strip (Vmin_31_perron_of_smooth_route hS)
+
+/-- **Theorem 21.7's input** (`2 V_𝔪 / L = o(N / L²)`) with the Perron axiom out of the chain. -/
+theorem Vmin_div_log_tendsto_of_smooth (hS : smoothLayerSum_o) :
+    Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖ / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) :=
+  Vmin_div_log_tendsto zeta_zeros_critical_strip (Vmin_31_perron_of_smooth_route hS)
+
+/-- **Theorem 21.7** (constant fraction for `V_𝔪`) from the single gap. -/
+theorem constant_fraction_Vmin_of_smooth (hS : smoothLayerSum_o) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
+  constant_fraction_Vmin (Vmin_target_of_smooth hS)
+
+/-- **Prop 17.10** (fluctuation bound) from the single gap. -/
+theorem fluctuation_bound_of_smooth (hS : smoothLayerSum_o) :
+    Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+        (kappa n ((k : ℤ) - (n : ℤ)) : ℂ)
+          * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n))
+      atTop (nhds 0) :=
+  fluctuation_bound (Vmin_target_of_smooth hS)
+
 end Goldbach.TypeIReduction
