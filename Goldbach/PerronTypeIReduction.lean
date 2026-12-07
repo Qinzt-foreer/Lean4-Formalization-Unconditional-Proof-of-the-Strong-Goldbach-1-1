@@ -11692,4 +11692,174 @@ theorem centeredPaperHoriz_o_of_model_and_diff (D1 D2 : ℕ → ℝ → ℝ) (b 
       * ∑ k ∈ Finset.Icc (2 - (M : ℤ)) (M : ℤ), |kappa M k|))
     (fun N hN => centeredPaperHoriz_side_decay_of_model_and_diff D1 D2 b hb hb2 h1 h2 N hN)
     hasy
+/-! **§2gg4: splitting Appendix B.3's horizontal-pair gap into a `tildeD31` (model) piece and a
+`D31 - tildeD31` (difference) piece.**
+
+§2gg3 reduced the paper's horizontal-side decay hypothesis to two pointwise bounds on
+`tildeD31` and `D31 - tildeD31`.  Here we instead keep the *integral* form of the paper's
+quantity `paperHorizPair` (§2gg2) and split it additively along the same two factors, so that
+gap B (`centeredPaperHoriz_o`, §2aba) follows from two separately nameable propositions
+`perronModelPaperHoriz_o` and `perronDiffPaperHoriz_o` rather than from a single undivided
+limit.  The split is exact (no estimate): it only needs interval integrability of the two
+summands, packaged as `perronPaperHorizSplitIntegrable`.
+
+The model half is what `PerronCenteredHorizontal.centeredHorizSeg_tildeD31_phi_norm_le_abs`
+already controls, since `zetaTruncRadius = 20` makes the pole-avoidance hypothesis
+`ρ.im ≠ ±paperHorizHeight N` automatic at heights `N^(4+ε)`.  The difference half is a new
+named gap; no proof of either `perronModelPaperHoriz_o` or `perronDiffPaperHoriz_o` is
+produced here. -/
+
+/-- **§2gg4: §2aba's gap B split the way Appendix B.1 splits it — model plus model difference.**
+
+Appendix B.1 (the derivation of Theorem 18.5) never estimates `D31` directly.  It replaces `D31` by
+the meromorphic model `tildeD31`, whose horizontal sides are explicitly bounded in
+`PerronCenteredHorizontal.lean` (`centeredHorizSeg_tildeD31_phi_norm_le_abs :499`, which carries the
+paper's `1 / |h|` and `1 / |h| ^ 2` decay factors), and treats the discrepancy separately.  Gap B is
+recorded here in exactly that split, as an identity of the two-sided horizontal *pair* rather than of
+the individual sides, so that no contour move has to be re-derived. -/
+noncomputable def paperHorizPairModel (N : ℕ) (T₁ T₂ : ℝ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    (horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) T₁ 3 (2 + perronEps N / 2)
+      - horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) T₂ 3 (2 + perronEps N / 2))
+
+/-- The model-difference side of §2aba's gap B: `(D31 - tildeD31) * centeredResiduePhiExt`. -/
+noncomputable def paperHorizPairDiff (N : ℕ) (T₁ T₂ : ℝ) : ℂ :=
+  (1 / (2 * Real.pi * Complex.I : ℂ)) *
+    (horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s) T₁ 3 (2 + perronEps N / 2)
+      - horizSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s) T₂ 3 (2 + perronEps N / 2))
+
+/-- The model part of gap B is `o(N / logN N)` at the paper heights. -/
+noncomputable def perronModelPaperHoriz_o : Prop :=
+  Tendsto (fun N : ℕ => ‖paperHorizPairModel N (paperHorizHeight N) (-(paperHorizHeight N))‖
+    / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- The model-difference part of gap B is `o(N / logN N)` at the paper heights. -/
+noncomputable def perronDiffPaperHoriz_o : Prop :=
+  Tendsto (fun N : ℕ => ‖paperHorizPairDiff N (paperHorizHeight N) (-(paperHorizHeight N))‖
+    / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- Both horizontal products have to be integrable along the two sides of the paper rectangle; the
+model product is only meromorphic (its poles are the trivial `1`, `2` and the layers `ρ`, `1 + ρ`), so
+this is the one place where the split costs a hypothesis. -/
+def perronPaperHorizSplitIntegrable (N : ℕ) (T₁ T₂ : ℝ) : Prop :=
+  (∀ T ∈ ({T₁, T₂} : Set ℝ),
+      IntervalIntegrable
+        (fun x : ℝ => tildeD31 N ((x : ℂ) + T * I) * centeredResiduePhiExt N ((x : ℂ) + T * I))
+        volume (3 : ℝ) (2 + perronEps N / 2)) ∧
+    (∀ T ∈ ({T₁, T₂} : Set ℝ),
+      IntervalIntegrable
+        (fun x : ℝ => (D31 N ((x : ℂ) + T * I) - tildeD31 N ((x : ℂ) + T * I))
+          * centeredResiduePhiExt N ((x : ℂ) + T * I))
+        volume (3 : ℝ) (2 + perronEps N / 2))
+
+/-- **The split is exact.**  Pointwise `D31 · Φ = tildeD31 · Φ + (D31 - tildeD31) · Φ`, so under
+integrability the gap-B pair is the sum of the model pair and the difference pair. -/
+theorem paperHorizPair_eq_add (N : ℕ) (T₁ T₂ : ℝ)
+    (hI : perronPaperHorizSplitIntegrable N T₁ T₂) :
+    (1 / (2 * Real.pi * Complex.I : ℂ)) *
+        (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) T₁ 3 (2 + perronEps N / 2)
+          - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) T₂ 3 (2 + perronEps N / 2))
+      = paperHorizPairModel N T₁ T₂ + paperHorizPairDiff N T₁ T₂ := by
+  classical
+  unfold paperHorizPairModel paperHorizPairDiff
+  set f : ℂ → ℂ := fun s => tildeD31 N s * centeredResiduePhiExt N s with hf
+  set g : ℂ → ℂ := fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s with hg
+  have hfg : (fun s : ℂ => D31 N s * centeredResiduePhiExt N s) = fun s => f s + g s := by
+    funext s
+    unfold f g
+    ring
+  have h1 : horizSeg f T₁ (3 : ℝ) (2 + perronEps N / 2)
+      + horizSeg g T₁ (3 : ℝ) (2 + perronEps N / 2)
+      = horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) T₁ 3 (2 + perronEps N / 2) := by
+    rw [hfg, horizSeg_add f g T₁ (3 : ℝ) (2 + perronEps N / 2)
+      (hI.1 T₁ (by simp)) (hI.2 T₁ (by simp))]
+  have h2 : horizSeg f T₂ (3 : ℝ) (2 + perronEps N / 2)
+      + horizSeg g T₂ (3 : ℝ) (2 + perronEps N / 2)
+      = horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) T₂ 3 (2 + perronEps N / 2) := by
+    rw [hfg, horizSeg_add f g T₂ (3 : ℝ) (2 + perronEps N / 2)
+      (hI.1 T₂ (by simp)) (hI.2 T₂ (by simp))]
+  rw [← h1, ← h2]
+  ring
+
+/-- **Gap B is the model part plus the difference part.** -/
+theorem centeredPaperHoriz_o_of_model_and_diffSeg (hI : ∀ᶠ N : ℕ in atTop,
+    perronPaperHorizSplitIntegrable N (paperHorizHeight N) (-(paperHorizHeight N)))
+    (hm : perronModelPaperHoriz_o) (hd : perronDiffPaperHoriz_o) : centeredPaperHoriz_o := by
+  classical
+  unfold centeredPaperHoriz_o perronModelPaperHoriz_o perronDiffPaperHoriz_o at *
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖paperHorizPairModel N (paperHorizHeight N) (-(paperHorizHeight N))‖
+        / ((N : ℝ) / logN N)
+        + ‖paperHorizPairDiff N (paperHorizHeight N) (-(paperHorizHeight N))‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using hm.add hd
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
+  · exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+      div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
+  · filter_upwards [hI] with N hI
+    rw [← add_div]
+    refine div_le_div_of_nonneg_right ?_ (centeredPaperHoriz_den_nonneg N)
+    have hkey : (1 / (2 * Real.pi * Complex.I : ℂ)) *
+        (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s) ((N : ℝ) ^ (4 + perronEps N))
+            3 (2 + perronEps N / 2)
+          - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+            (-((N : ℝ) ^ (4 + perronEps N))) 3 (2 + perronEps N / 2))
+        = paperHorizPairModel N (paperHorizHeight N) (-(paperHorizHeight N))
+          + paperHorizPairDiff N (paperHorizHeight N) (-(paperHorizHeight N)) :=
+        paperHorizPair_eq_add N _ _ hI
+    rw [hkey]
+    exact norm_add_le _ _
+
+/-- **The numeric wrapper for the model part.**  A single sequence bounding both model sides already
+gives `perronModelPaperHoriz_o`; this is the shape in which
+`PerronCenteredHorizontal.centeredHorizSeg_tildeD31_phi_norm_le_abs` can later be plugged in (it is
+stated for `‖horizSeg … h a b‖` with general `a b`, decay `1 / |h|` and `1 / |h| ^ 2`). -/
+theorem perronModelPaperHoriz_o_of_bound {E : ℕ → ℝ}
+    (hE : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+      * (2 * |E N|) / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (hbound : ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (paperHorizHeight N)
+          3 (2 + perronEps N / 2)‖ ≤ E N
+        ∧ ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (-(paperHorizHeight N))
+          3 (2 + perronEps N / 2)‖ ≤ E N) :
+    perronModelPaperHoriz_o := by
+  classical
+  unfold perronModelPaperHoriz_o
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hE ?_ ?_
+  · exact Filter.eventually_atTop.mpr ⟨0, fun N _ =>
+      div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
+  · filter_upwards [hbound] with N hN
+    refine div_le_div_of_nonneg_right ?_ (centeredPaperHoriz_den_nonneg N)
+    have h1 : ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (paperHorizHeight N) (3 : ℝ) (2 + perronEps N / 2)‖ ≤ |E N| :=
+      (hN.1).trans (le_abs_self _)
+    have h2 : ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (-(paperHorizHeight N)) (3 : ℝ) (2 + perronEps N / 2)‖ ≤ |E N| :=
+      (hN.2).trans (le_abs_self _)
+    calc ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+            (horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                (paperHorizHeight N) 3 (2 + perronEps N / 2)
+              - horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                (-(paperHorizHeight N)) 3 (2 + perronEps N / 2))‖
+        ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+            * (‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                (paperHorizHeight N) 3 (2 + perronEps N / 2)‖
+              + ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                (-(paperHorizHeight N)) 3 (2 + perronEps N / 2)‖) := by
+          have hsub : ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                (paperHorizHeight N) (3 : ℝ) (2 + perronEps N / 2)
+              - horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                (-((paperHorizHeight N) : ℝ)) (3 : ℝ) (2 + perronEps N / 2)‖
+              ≤ ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                  (paperHorizHeight N) (3 : ℝ) (2 + perronEps N / 2)‖
+                + ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+                  (-(paperHorizHeight N)) (3 : ℝ) (2 + perronEps N / 2)‖ :=
+            norm_sub_le _ _
+          refine le_trans (le_of_eq (norm_mul _ _)) ?_
+          exact mul_le_mul_of_nonneg_left hsub
+            (norm_nonneg (1 / (2 * Real.pi * Complex.I : ℂ)))
+      _ ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (|E N| + |E N|) :=
+          mul_le_mul_of_nonneg_left (add_le_add h1 h2)
+            (norm_nonneg (1 / (2 * Real.pi * Complex.I : ℂ)))
+      _ = ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N|) := by ring
 end Goldbach.TypeIReduction
