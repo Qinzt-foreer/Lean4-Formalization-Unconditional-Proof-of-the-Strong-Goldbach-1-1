@@ -3305,3 +3305,73 @@ coercion 展示差异（`↑(a*b)` 与 `↑a*↑b`）自然消失。
 * 探针里 `‖A - B∥ ≤ ‖A∥` 这类 `∥`(U+2225) 与 `‖`(U+2016) 混用会报 `expected token`，
   并且**后续声明会被 Lean 记为依赖 `sorryAx` 的占位符**——`#print axioms` 出现 `sorryAx` 时先查语法错误，
   不要误以为引用了仓库里的 sorry。
+
+## §2aav（2026-12-07）把剩余算术缺口 `convDiag_o` 拆成 "ρ 质量 × Λ₃ 上确界"，并给出量化定位
+
+`Goldbach/PerronTypeIReduction.lean`（现 7313 行），新增 7164--7312 行；章节说明块在 7164 行
+`/-! **§2aav ...`。tactic 级 `sorry` 计数 0，`lake build` → 8801 jobs。
+
+| 名字 | 行号 | 内容 | 实测 `#print axioms` |
+|---|---|---|---|
+| `rhoMass` | 7176 | `R(N) = Σ_{n≤N} ρ_n`（ρ = 素数上的 `weight N n`） | 定义 |
+| `rhoMass_eq_sub` | 7182 | **一阶抵消**：`R(N) = π(N) − θ(N)/logN N` | **`[propext, choice, Quot.sound]`** |
+| `weight_nonneg_of_mem` | 7203 | `n ∈ Icc 1 N ⟹ 0 ≤ weight N n` | 纯逻辑 |
+| `lambda3Sup` | 7216 | `max_{m≤N} \|Λ₃ N m\|`（`Finset.sup'`） | 定义 |
+| `abs_vaughanLambda3_le_lambda3Sup` | 7220 | `m ≤ N ⟹ \|Λ₃ N m\| ≤ lambda3Sup N` | 纯逻辑 |
+| `zero_le_lambda3Sup` / `zero_le_rhoMass` | 7225 / 7229 | 两个非负性（squeeze 需要） | 纯逻辑 |
+| `norm_convDiag_le_rhoMass_mul_sup` | 7243 | `‖convDiag N N‖ ≤ rhoMass N * lambda3Sup N` | **`[propext, choice, Quot.sound]`** |
+| `rhoMassSup_o` | 7290 | **新具名缺口**：`lambda3Sup N * rhoMass N = o(N/logN)` | 定义 |
+| `convDiag_o_of_rhoMassSup_o` | 7295 | 新缺口 ⟹ `convDiag_o` | **`[propext, choice, Quot.sound]`** |
+| `Vmin_31_perron_stmt_of_rhoMassSup_and_major` | 7309 | `rhoMassSup_o + v31MajorArc_o ⟹` 公理结论 | `[pnt_effective, propext, choice, Quot.sound]` |
+
+复验：`Check.lean`（未跟踪）以外部模块身份 `#print axioms` 六条，结果与上表一致，**全部不含 `sorryAx`**。
+
+**为什么这条拆分是有意义的（而不只是把缺口改个名字）。**
+
+1. `convDiag N N = Σ_{m+n=N} Λ₃(m)·ρ_n` 里两个因子的"损失/收益"是相反的：
+   * `rhoMass_eq_sub` 说明 **ρ 质量是二阶量**。它是纯代数恒等式
+     `Σ_{p≤N} log(N/p)/log N = π(N) − θ(N)/log N`；由 PNT，`π(N) = N/L + N/L² + O(N/L³)`、
+     `θ(N) = N + o(N)`，首项 **恰好对消**，留下 `Θ(N/L²)`。这正是论文 §5.4
+     "cancellation of the first two orders" 在权重质量层面的体现。
+   * 反过来，`Λ₃` 的上确界是"一阶损失"：`‖Λ₃‖_∞ ≳ log N`（取 `n = pq` 型即得 `−log` 量级项）。
+   两者相乘得 `≈ N/L`，**正好落在目标尺度上**——与论文对 `𝒱_m` 的评语一致
+   （"Cauchy–Schwarz 界恰好落在目标边界，只差一个 `o(1)`，实际上是 `√(log log N)` 因子"）。
+   因此 `rhoMassSup_o` 不是把难度藏起来了，而是把 **需要的 `o(1)` 余量精确定位到
+   "ρ 质量的二阶项"或"Λ₃ 上确界的对数因子"其中之一**，这是下一步真正要攻的点。
+
+2. 仓库里已有的 `convDiag_o` 充分路线（§2iii 的 `convDiagL1_o`、`diagConvL1_o`、`diagSlice_o`）
+   都是 **整盒 ℓ¹ 上界**，比单条对角线强得多；`rhoMassSup_o` 则只保留单条对角线的信息并拆成两个
+   可分别解释的因子，比它们更贴近目标量级。四条路线（`convDiagL1_o`、`diagConvL1_o`、`diagSlice_o`、
+   `rhoMassSup_o`）现在都汇到 `convDiag_o`，可任选其一。
+
+3. **`Λ₃` 的阈值与论文一致（本轮核对，未发现问题）**：
+   `arcCutoff N = exp((log N)^{1/4})`（Definitions.lean:223）、
+   `vaughanU N = vaughanV N = sqrt (arcCutoff N)`（Chapter14_Vaughan.lean:26,39），
+   正是论文 Definition 14.5 的 `U = V = √P = e^{L^{1/4}/2}`；
+   `vaughanLambda3`（:153）逐项对应 (14.7) 的 `d>U, e>V`；
+   `D31Coeff N (m,n) = Λ₃(m)·ρ(n)`（PerronD31.lean:29）与 §16 的
+   `c_M = Σ_{m+n=M} ρ_m Λ₃(n)` 只差 `m↔n` 改名，在对角线求和下相同。
+   ——曾经怀疑"仓库把 minor-arc 参数 `P` 误用为 Vaughan 阈值"，核对后确认 **论文本身就是这样取的**，
+   故此项不是缺陷；但要注意由此 `U,V` 是亚多项式的，`Λ₃` 并非经典的"长 Type II 和"，
+   其均值由 Lemma 14.10（`Σ_{n≤X} Λ₃ = −M₁(U) X log X + O(X)`）主导，
+   仓库已有该方向的材料（`Chapter14d_MertensAbel.lean:1358 sum_Lambda3_eq_psi_sub_small`、
+   `AxerM1U.lean:632 M1U_tendsto_zero`）。
+
+**仍未消除的东西（诚实清单）。** `rhoMassSup_o` 本身未证；它需要 (i) `θ(N) = N + o(N/L)` 型的
+二阶 PNT（比 `pnt_effective` 更强），以及 (ii) `Λ₃` 在平移素数上的均值控制——两者都是本仓库
+**没有**的形式化结果。`v31MajorArc_o` 亦未证。`Vmin_31_perron_axiom` 仍是公理，未被删除或替换。
+
+**Lean 陷阱备忘（本轮新增）。**
+* ℝ 上 **没有** `Finset.sup`（缺 `OrderBot ℝ`）；非空有限集的最大值要用 `Finset.sup'`
+  （显式 `Nonempty` 参数），配套 `Finset.le_sup'`（`f` 是显式参数）。
+  非负性可不使用 `sup'_le`：`0 ≤ sup' f` 由 `norm_nonneg ≤ le_sup'`（取 `m = 0`）即得。
+* `‖(r : ℂ)‖ = |r|` 在本版本 **没有** `Complex.norm_eq_abs` / `Complex.abs_ofReal` /
+  `norm_ofReal_apply` 这些名字；裸 `simp` 可以证，写成
+  `have h : ‖(x : ℂ)‖ = |x| := by simp` 再用最稳。
+* `Finset.sum_image` 只有 injOn 假设是显式参数，`f g s` 全为隐式，必须用命名参数
+  `rw [← Finset.sum_image (f := …) (g := …) hinj]`；`InjOn` 的定义就是
+  `∀ x ∈ s, ∀ y ∈ s, f x = f y → x = y`，可直接用 ∀-形式引理 `exact`。
+* `Set.InjOn` 传入的 `f x = f y` 是 **未 beta 归一** 的 `↑(fun p => p.2) q`，
+  直接 `omega` 会失败；先 `have h' : p.2 = q.2 := by simpa using h2`。
+* `squeeze_zero_norm'` 的 `f` 是 **被夹的那个函数**，上界函数由第二个参数决定；
+  把 `f :=` 写成上界会导致结论 type mismatch（应先 `unfold 目标缺口` 再 `refine squeeze_zero_norm' ?_ h`）。
