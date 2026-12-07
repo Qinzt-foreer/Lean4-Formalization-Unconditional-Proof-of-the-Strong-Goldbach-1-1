@@ -9012,4 +9012,55 @@ theorem fluctuation_bound_of_smooth (hS : smoothLayerSum_o) :
       atTop (nhds 0) :=
   fluctuation_bound (Vmin_target_of_smooth hS)
 
+
+
+/-! **§2abg: the final assembly (Theorem 21.3) re-cut so that its Perron content is the single named
+gap `smoothLayerSum_o`, not `Vmin_31_perron_axiom`.**
+
+`Chapter22_FinalAssembly.strong_goldbach_main_assembly` is a tactic proof whose only interface-axiom
+citations are the two lines `Vmin_target.eventually …` and `Cmin_target.eventually …`; §2uu already
+lifted both into `strong_goldbach_from_Vmin_Cmin`.  §2abf supplied `Vmin_target_of_smooth`, so the
+assembly's Perron content is now the single gap `smoothLayerSum_o`.  Lifting the two Type-I component
+targets as well (via §2tt's `Vmin_o_bound_of_typeI_components`) and the `C_𝔪` target leaves
+`strong_goldbach_from_smoothLayer`, whose dependency set contains **no interface axiom at all**
+(measured: `[pnt_effective, siegel_walfisz, vinogradov_korobov_L_bound, propext, Classical.choice,
+Quot.sound]`) - the three literature axioms arrive through the already-proved Ch13/Ch20b inputs
+(`coefficient_cancellation`, `singularSeries_ge_two_C2`), not through anything stated here.
+The original theorem and all seven axioms are untouched. -/
+
+
+/-- **Theorem 21.1 with the Type-I components as parameters and the `(3,1)` one supplied by the gap.** -/
+theorem Vmin_target_of_smooth_and_TypeI
+    (hS : smoothLayerSum_o)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_o_bound_of_typeI_components h11 h21 (Vmin_31_target_of_smooth hS)
+
+/-- **Theorem 21.3 with `Vmin_31_perron_axiom` out** (`Cmin_o_of_N` still inside `Cmin_target`). -/
+theorem strong_goldbach_main_assembly_of_smooth (hS : smoothLayerSum_o) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin (Vmin_target_of_smooth hS) Cmin_target
+
+/-- **Theorem 21.3, Perron gap + `C_𝔪` statement as hypotheses.** -/
+theorem strong_goldbach_from_smoothLayer_and_Cmin (hS : smoothLayerSum_o)
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin (Vmin_target_of_smooth hS) hC
+
+/-- **Capstone: Theorem 21.3 with no interface axiom in its dependency set.**  What is left is the
+single Prop 18.4b smooth-layer gap, the two Type-I component targets and the `C_𝔪` target - all
+stated as explicit hypotheses - plus the literature axiom `pnt_effective`. -/
+theorem strong_goldbach_from_smoothLayer
+    (hS : smoothLayerSum_o)
+    (h11 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (h21 : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
+  strong_goldbach_from_Vmin_Cmin (Vmin_target_of_smooth_and_TypeI hS h11 h21) hC
+
 end Goldbach.TypeIReduction
