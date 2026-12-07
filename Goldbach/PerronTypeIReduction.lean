@@ -6692,4 +6692,176 @@ theorem centeredPerronVert_shift_eq_horizSeg (N M : ℕ) {a b T : ℝ}
   have e2 := centeredPerronVert_eq_vertSegAsym N M b T
   rw [e2, e1, h1, h2]
   ring
+
+set_option maxHeartbeats 400000 in
+lemma zero_not_mem_box_perronC_three (N : ℕ) (hN : 3 ≤ N) :
+    (0 : ℂ) ∉ ([[perronC N, 3]] ×ℂ
+      [[-((N : ℝ) * logN N), (N : ℝ) * logN N]]) := by
+  intro h
+  rw [Complex.mem_reProdIm] at h
+  have h2 := perronC_gt_two N hN
+  have hre : (0 : ℝ) ∈ ([[perronC N, (3 : ℝ)]] : Set ℝ) := by simpa using h.1
+  obtain ⟨h1, _⟩ := hre
+  have hmin : (2 : ℝ) < min (perronC N) (3 : ℝ) :=
+    lt_min (perronC_gt_two N hN) (by norm_num)
+  linarith
+
+/-- **§2aas**: the §19.5 contour deformation of the genuine series, at the concrete abscissas
+`Re = perronC N` and `Re = 3` and height `N * logN N`. -/
+theorem genuineLine_shift_perronC_three (N : ℕ) (hN : 3 ≤ N) :
+    centeredPerronVert N N 3 ((N : ℝ) * logN N)
+      - centeredPerronVert N N (perronC N) ((N : ℝ) * logN N)
+      = (horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3
+        - horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2))
+            (-((N : ℝ) * logN N)) (perronC N) 3)
+        - (horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3
+        - horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2))
+            (-((N : ℝ) * logN N)) (perronC N) 3) :=
+  centeredPerronVert_shift_eq_horizSeg N N (zero_not_mem_box_perronC_three N hN)
+
+/-- **`genuineHSeg_o`**: the four horizontal segments of the *genuine* series over the strip
+`[perronC N, 3]` at heights `± N * logN N` sum to `o(N / logN)`. -/
+noncomputable def genuineHSeg_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      (‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+        + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2))
+            (-((N : ℝ) * logN N)) (perronC N) 3‖
+        + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+        + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2))
+            (-((N : ℝ) * logN N)) (perronC N) 3‖) / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **`modelLineReplace_o`**: at the moved abscissa `Re = perronC N` the genuine vertical line term
+agrees with the meromorphic model term `tildeD31 * residuePhi` up to `o(N / logN)`. -/
+noncomputable def modelLineReplace_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖(vertSegAsym (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) (perronC N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+        - vertSegAsym (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) (perronC N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+        - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- the vertical-line replacement defect, as a bare function of `N`. -/
+noncomputable def vlineGap (N : ℕ) : ℝ :=
+  ‖(vertSegAsym (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) (perronC N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+      - vertSegAsym (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) (perronC N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+      - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+
+/-- the sum of the norms of the four genuine horizontal segments, as a bare function of `N`. -/
+noncomputable def genuineHSegSum (N : ℕ) : ℝ :=
+  ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+    + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2))
+        (-((N : ℝ) * logN N)) (perronC N) 3‖
+    + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+    + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2))
+        (-((N : ℝ) * logN N)) (perronC N) 3‖
+
+/-- generic four-term subtraction bound -/
+lemma norm_sub_sub_le {V : Type*} [SeminormedAddCommGroup V] (A B C D : V) :
+    ‖(A - B) - (C - D)‖ ≤ ‖A‖ + ‖B‖ + ‖C‖ + ‖D‖ := by
+  have h1 := norm_sub_le (A - B) (C - D)
+  have h2 := norm_sub_le A B
+  have h3 := norm_sub_le C D
+  linarith
+
+/-- three-point subtraction bound -/
+lemma norm_sub_three_le {V : Type*} [SeminormedAddCommGroup V] (A B C : V) :
+    ‖A - C‖ ≤ ‖A - B‖ + ‖B - C‖ := by
+  have := dist_triangle A B C
+  simpa [dist_eq_norm] using this
+
+lemma norm_two_pi_I : ‖(2 * (Real.pi : ℂ) * Complex.I : ℂ)‖ = 2 * Real.pi := by
+  norm_num [Real.pi_pos.le]
+
+/-- **§2aas: the reduction of the analytic half of the Perron bridge.** `d31ModelDiff_o` follows from the
+two named gaps: the four genuine horizontal segments of §2aar, and the replacement of the genuine vertical
+line term by the meromorphic model at the common abscissa `Re = perronC N`. No Perron axiom is used - this
+is the §19.5 deformation plus the triangle inequality. -/
+theorem d31ModelDiff_o_of_genuineHSeg_and_modelLine (h1 : genuineHSeg_o) (h2 : modelLineReplace_o) :
+    d31ModelDiff_o := by
+  classical
+  have h2' : Tendsto (fun N : ℕ => vlineGap N / ((N : ℝ) / logN N)) atTop (nhds 0) := h2
+  have h1' : Tendsto (fun N : ℕ => genuineHSegSum N / ((N : ℝ) / logN N)) atTop (nhds 0) := h1
+  have hc : Tendsto (fun N : ℕ => (vlineGap N / ((N : ℝ) / logN N)
+      + genuineHSegSum N / ((N : ℝ) / logN N)) * (2 * Real.pi) ⁻¹) atTop (nhds 0) := by
+    simpa using (h2'.add h1').mul_const ((2 * Real.pi) ⁻¹)
+  have hb : Tendsto (fun N : ℕ =>
+      (vlineGap N + genuineHSegSum N) / ((N : ℝ) / logN N) * (2 * Real.pi) ⁻¹) atTop (nhds 0) := by
+    refine Tendsto.congr ?_ hc
+    intro N
+    rw [add_div]
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖perronConvCentered N - perronConvRight N‖ / ((N : ℝ) / logN N))
+      (a := fun N : ℕ =>
+        (vlineGap N + genuineHSegSum N) / ((N : ℝ) / logN N) * (2 * Real.pi) ⁻¹)
+      ?_ hb
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (Nat.cast_nonneg N) (le_of_lt (logN_pos N (by omega : (1 : ℕ) < N)))
+    have hle : ‖perronConvCentered N - perronConvRight N‖
+        ≤ (vlineGap N + genuineHSegSum N) / (2 * Real.pi) := by
+      classical
+      set k : ℂ := 2 * (Real.pi : ℂ) * Complex.I with hk0
+      have hid : perronConvCentered N - perronConvRight N
+          = (centeredPerronVert N N 3 ((N : ℝ) * logN N)
+            - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+                (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)) / k := by
+        unfold perronConvCentered perronConvRight
+        rw [← sub_div]
+      have he : centeredPerronVert N N (perronC N) ((N : ℝ) * logN N)
+          = vertSegAsym (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) (perronC N)
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+            - vertSegAsym (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) (perronC N)
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N) := centeredPerronVert_eq_vertSegAsym N N _ _
+      have hs := genuineLine_shift_perronC_three N hN
+      have hg1 : vlineGap N =
+          ‖(vertSegAsym (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) (perronC N)
+                  (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)
+              - vertSegAsym (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) (perronC N)
+                  (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+              - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+                  (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ := rfl
+      have hg2 : genuineHSegSum N =
+          ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+            + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2))
+                (-((N : ℝ) * logN N)) (perronC N) 3‖
+            + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+            + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2))
+                (-((N : ℝ) * logN N)) (perronC N) 3‖ := rfl
+      rw [hid, norm_div, hk0, norm_two_pi_I, hg1, hg2]
+      refine div_le_div_of_nonneg_right ?_ (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+      have t1 : ‖centeredPerronVert N N 3 ((N : ℝ) * logN N)
+            - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+              (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+          ≤ ‖centeredPerronVert N N 3 ((N : ℝ) * logN N)
+              - centeredPerronVert N N (perronC N) ((N : ℝ) * logN N)‖
+            + ‖centeredPerronVert N N (perronC N) ((N : ℝ) * logN N)
+              - vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+                (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ :=
+        norm_sub_three_le (centeredPerronVert N N 3 ((N : ℝ) * logN N))
+          (centeredPerronVert N N (perronC N) ((N : ℝ) * logN N))
+          (vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronC N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N))
+      rw [he] at t1
+      have t2 : ‖centeredPerronVert N N 3 ((N : ℝ) * logN N)
+            - centeredPerronVert N N (perronC N) ((N : ℝ) * logN N)‖
+          ≤ ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+              + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) + 1 / 2))
+                  (-((N : ℝ) * logN N)) (perronC N) 3‖
+              + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2)) ((N : ℝ) * logN N) (perronC N) 3‖
+              + ‖horizSeg (d31PerronIntegrand N ((N : ℝ) - 1 / 2))
+                  (-((N : ℝ) * logN N)) (perronC N) 3‖ := by
+        rw [hs]
+        exact norm_sub_sub_le _ _ _ _
+      rw [he] at t2
+      linarith
+    have hrew : ((vlineGap N + genuineHSegSum N) / (2 * Real.pi)) / ((N : ℝ) / logN N)
+        = (vlineGap N + genuineHSegSum N) / ((N : ℝ) / logN N) * (2 * Real.pi) ⁻¹ := by
+      simp only [div_eq_mul_inv, mul_comm, mul_left_comm]
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+    rw [← hrew]
+    exact div_le_div_of_nonneg_right hle hden
 end Goldbach.TypeIReduction
