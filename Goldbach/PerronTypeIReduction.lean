@@ -11862,4 +11862,173 @@ theorem perronModelPaperHoriz_o_of_bound {E : ℕ → ℝ}
           mul_le_mul_of_nonneg_left (add_le_add h1 h2)
             (norm_nonneg (1 / (2 * Real.pi * Complex.I : ℂ)))
       _ = ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * |E N|) := by ring
+/-! **§2gg5: the integrability side-condition of §2gg4 is free at the paper heights.**
+
+§2gg4 split gap B (`centeredPaperHoriz_o`) into `perronModelPaperHoriz_o` (the meromorphic model
+`tildeD31 · Φ`) plus `perronDiffPaperHoriz_o` (the discrepancy `(D31 - tildeD31) · Φ`), at the price
+of a hypothesis `perronPaperHorizSplitIntegrable` saying that both products are integrable along the
+two horizontal sides of the paper rectangle.  This section shows that hypothesis costs nothing at the
+heights the paper actually uses: `D31 · Φ` is continuous on every horizontal line because `D31` is
+entire (`differentiable_D31`, Lemma 18.4a), and `tildeD31 · Φ` is continuous as soon as the line
+misses the poles `1`, `2`, `ρ`, `1 + ρ`, which holds for `|h| > zetaTruncRadius` because
+`zetaTruncRadius` is a fixed constant and `paperHorizHeight N = N^(4 + ε N)` grows. -/
+
+/-- Every truncated zero has imaginary part at most `zetaTruncRadius` (the
+`PerronCoefficientKernel` statement, reproved here because that module is not imported by
+`PerronTypeIReduction`). -/
+lemma paperHorizZeroIm_le_trunc (ρ : ℂ) (hρ : ρ ∈ zetaZeros) : |ρ.im| ≤ zetaTruncRadius := by
+  have hmem : ρ ∈ Goldbach.zetaZerosUpTo zetaTruncRadius := hρ
+  exact abs_le.mpr ((Goldbach.mem_zetaZerosUpTo.mp hmem).2.2)
+
+/-- The model product `tildeD31 · Φ` is continuous along a horizontal line as soon as the line
+avoids its poles, i.e. `h ≠ 0` (trivial poles `1`, `2`) and `h ≠ ρ.im` (layers). -/
+lemma paperHorizModelContinuous (N : ℕ) (h : ℝ) (hh : h ≠ 0)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ.im ≠ h) :
+    Continuous (fun x : ℝ => tildeD31 N ((x : ℂ) + h * I)
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)) := by
+  have h2a : Continuous (fun x : ℝ =>
+      (-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))
+        * centeredResiduePhiExt N ((x : ℂ) + h * I) / (((x : ℂ) + h * I) - (2 : ℂ))) :=
+    Continuous.congr
+      (centeredContinuous_horizSeg_phi_pole N _ (2 : ℂ) 1 h (by simpa using hh))
+      (fun x => by rw [pow_one])
+  have h2b : Continuous (fun x : ℝ =>
+      ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ))
+        * centeredResiduePhiExt N ((x : ℂ) + h * I) / (((x : ℂ) + h * I) - (2 : ℂ)) ^ 2) :=
+    centeredContinuous_horizSeg_phi_pole N _ (2 : ℂ) 2 h (by simpa using hh)
+  have h1a : Continuous (fun x : ℝ =>
+      (g0 : ℂ) * centeredResiduePhiExt N ((x : ℂ) + h * I) / (((x : ℂ) + h * I) - (1 : ℂ))) :=
+    Continuous.congr
+      (centeredContinuous_horizSeg_phi_pole N _ (1 : ℂ) 1 h (by simpa using hh))
+      (fun x => by rw [pow_one])
+  have h1b : Continuous (fun x : ℝ =>
+      (-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ))
+        * centeredResiduePhiExt N ((x : ℂ) + h * I) / (((x : ℂ) + h * I) - (1 : ℂ)) ^ 2) :=
+    centeredContinuous_horizSeg_phi_pole N _ (1 : ℂ) 2 h (by simpa using hh)
+  have hex : Continuous (fun x : ℝ => tildeD31_explicitPart N ((x : ℂ) + h * I)
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)) :=
+    Continuous.congr ((h2a.add h2b).add (h1a.add h1b))
+      (fun x => by
+        rw [tildeD31_explicitPart_mul_centeredPhi]
+        simp only [Pi.add_apply]
+        ring)
+  have hzero : Continuous (fun x : ℝ => ∑ ρ ∈ zetaZeros,
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))
+        * centeredResiduePhiExt N ((x : ℂ) + h * I) / (((x : ℂ) + h * I) - ((1 : ℂ) + ρ))) :=
+    continuous_finsetSum zetaZeros fun ρ hρm =>
+      Continuous.congr
+        (centeredContinuous_horizSeg_phi_pole N _ ((1 : ℂ) + ρ) 1 h
+          (by rw [Complex.add_im, Complex.one_im, zero_add]; exact (hρ ρ hρm).symm))
+        (fun x => by rw [pow_one])
+  have hz : Continuous (fun x : ℝ => tildeD31_zeroLayer N ((x : ℂ) + h * I)
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)) :=
+    Continuous.congr hzero (fun x => by rw [tildeD31_zeroLayer_mul_centeredPhi])
+  have hrho : Continuous (fun x : ℝ => ∑ ρ ∈ zetaZeros,
+      (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))
+        * centeredResiduePhiExt N ((x : ℂ) + h * I) / (((x : ℂ) + h * I) - ρ)) :=
+    continuous_finsetSum zetaZeros fun ρ hρm =>
+      Continuous.congr
+        (centeredContinuous_horizSeg_phi_pole N _ ρ 1 h ((hρ ρ hρm).symm))
+        (fun x => by rw [pow_one])
+  have hrr : Continuous (fun x : ℝ => tildeD31_rhoLayer N ((x : ℂ) + h * I)
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)) :=
+    Continuous.congr hrho (fun x => by rw [tildeD31_rhoLayer_mul_centeredPhi])
+  exact Continuous.congr ((hex.add hz).add hrr) (fun x => by
+    rw [tildeD31_layer_decomp]
+    simp only [Pi.add_apply]
+    ring)
+
+/-- The genuine kernel product `D31 · Φ` is continuous along every horizontal line, with no
+hypothesis: `D31` is entire (Lemma 18.4a) and so is the centered kernel. -/
+lemma paperHorizD31Continuous (N : ℕ) (h : ℝ) :
+    Continuous (fun x : ℝ => D31 N ((x : ℂ) + h * I)
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)) :=
+  Continuous.comp
+    (((differentiable_D31 N).mul (differentiable_centeredResiduePhiExt N)).continuous)
+    (Complex.continuous_ofReal.add (continuous_const : Continuous (fun _ : ℝ => h * I)))
+
+/-- The difference product `(D31 - tildeD31) · Φ` is continuous along a pole-avoiding horizontal
+line: entire minus meromorphic. -/
+lemma paperHorizDiffContinuous (N : ℕ) (h : ℝ) (hh : h ≠ 0)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ.im ≠ h) :
+    Continuous (fun x : ℝ => (D31 N ((x : ℂ) + h * I) - tildeD31 N ((x : ℂ) + h * I))
+      * centeredResiduePhiExt N ((x : ℂ) + h * I)) :=
+  Continuous.congr ((paperHorizD31Continuous N h).sub (paperHorizModelContinuous N h hh hρ))
+    (fun x => by
+      simp only [Pi.sub_apply]
+      ring)
+
+lemma paperHorizHeight_pos (N : ℕ) (hN : 3 ≤ N) : 0 < paperHorizHeight N :=
+  Real.rpow_pos_of_pos (by exact_mod_cast (by omega : (0 : ℕ) < N)) _
+
+lemma paperHorizHeight_gt_trunc (N : ℕ) (hN : 3 ≤ N) (heps : 0 < perronEps N) :
+    zetaTruncRadius < paperHorizHeight N := by
+  have htr : zetaTruncRadius = (20 : ℝ) := rfl
+  rw [htr]
+  refine lt_of_lt_of_le (by norm_num : (20 : ℝ) < (81 : ℝ)) ?_
+  show (81 : ℝ) ≤ (N : ℝ) ^ (4 + perronEps N)
+  have h81 : (81 : ℝ) = (3 : ℝ) ^ (4 : ℕ) := by norm_num
+  have h3 : ((3 : ℝ) ^ (4 : ℕ) : ℝ) = (3 : ℝ) ^ (4 : ℝ) := (Real.rpow_natCast (3 : ℝ) 4).symm
+  calc (81 : ℝ) = (3 : ℝ) ^ (4 : ℝ) := by rw [h81, h3]
+    _ ≤ (N : ℝ) ^ (4 : ℝ) :=
+        Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ (3 : ℝ)) (by exact_mod_cast hN) (by norm_num)
+    _ ≤ (N : ℝ) ^ (4 + perronEps N) :=
+        Real.rpow_le_rpow_of_exponent_le
+          (by exact_mod_cast (show (1 : ℕ) ≤ N by omega)) (by linarith)
+
+lemma gg5_height_gt' (N : ℕ) (hN : 3 ≤ N) (heps : 0 < perronEps N) :
+    (N : ℝ) ^ (4 : ℝ) < (N : ℝ) ^ (4 + perronEps N) :=
+  Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast (show (1 : ℕ) < N by omega)) (by linarith)
+
+/-- §2gg4's integrability hypothesis holds for all large `N` at the paper heights. -/
+theorem eventually_paperHorizSplitIntegrable : ∀ᶠ N : ℕ in atTop,
+    perronPaperHorizSplitIntegrable N (paperHorizHeight N) (-(paperHorizHeight N)) := by
+  obtain ⟨b, hb⟩ := eventually_atTop.mp
+    (show ∀ᶠ M : ℕ in atTop, 0 < perronEps M from eventually_perronEps_pos)
+  refine eventually_atTop.mpr ⟨max 3 b, fun N hN => ?_⟩
+  have hN' : 3 ≤ N := (Nat.le_max_left 3 b).trans hN
+  have heps : 0 < perronEps N := hb N ((Nat.le_max_right 3 b).trans hN)
+  have hpos : 0 < paperHorizHeight N := paperHorizHeight_pos N hN'
+  have hbig : zetaTruncRadius < paperHorizHeight N := paperHorizHeight_gt_trunc N hN' heps
+  have hne : ∀ T ∈ ({paperHorizHeight N, -(paperHorizHeight N)} : Set ℝ), T ≠ 0 := by
+    intro T hT
+    have := by simpa using hT
+    rcases this with (rfl | rfl)
+    · exact ne_of_gt hpos
+    · exact ne_of_lt (neg_lt_zero.mpr hpos)
+  have hpole : ∀ T ∈ ({paperHorizHeight N, -(paperHorizHeight N)} : Set ℝ),
+      ∀ ρ ∈ zetaZeros, ρ.im ≠ T := by
+    intro T hT ρ hρ
+    have hρb := paperHorizZeroIm_le_trunc ρ hρ
+    have := by simpa using hT
+    rcases this with (rfl | rfl)
+    · exact ne_of_lt (lt_of_le_of_lt (le_abs_self ρ.im) (lt_of_le_of_lt hρb hbig))
+    · refine ne_of_gt (lt_of_lt_of_le (neg_lt_neg hbig) ?_)
+      exact (abs_le.mp hρb).1
+  have hA : ∀ T ∈ ({paperHorizHeight N, -(paperHorizHeight N)} : Set ℝ),
+      IntervalIntegrable
+        (fun x : ℝ => tildeD31 N ((x : ℂ) + T * I) * centeredResiduePhiExt N ((x : ℂ) + T * I))
+        volume (3 : ℝ) (2 + perronEps N / 2) :=
+    fun T hT => show IntervalIntegrable
+        (fun x : ℝ => tildeD31 N ((x : ℂ) + T * I) * centeredResiduePhiExt N ((x : ℂ) + T * I))
+        volume (3 : ℝ) (2 + perronEps N / 2)
+      from (paperHorizModelContinuous N T (hne T hT) (hpole T hT)).intervalIntegrable
+        (3 : ℝ) (2 + perronEps N / 2)
+  have hB : ∀ T ∈ ({paperHorizHeight N, -(paperHorizHeight N)} : Set ℝ),
+      IntervalIntegrable
+        (fun x : ℝ => (D31 N ((x : ℂ) + T * I) - tildeD31 N ((x : ℂ) + T * I))
+          * centeredResiduePhiExt N ((x : ℂ) + T * I))
+        volume (3 : ℝ) (2 + perronEps N / 2) :=
+    fun T hT => show IntervalIntegrable
+        (fun x : ℝ => (D31 N ((x : ℂ) + T * I) - tildeD31 N ((x : ℂ) + T * I))
+          * centeredResiduePhiExt N ((x : ℂ) + T * I))
+        volume (3 : ℝ) (2 + perronEps N / 2)
+      from (paperHorizDiffContinuous N T (hne T hT) (hpole T hT)).intervalIntegrable
+        (3 : ℝ) (2 + perronEps N / 2)
+  exact ⟨hA, hB⟩
+
+/-- **Gap B with nothing left but the two asymptotics.** -/
+theorem centeredPaperHoriz_o_of_model_and_diff_o (hm : perronModelPaperHoriz_o)
+    (hd : perronDiffPaperHoriz_o) : centeredPaperHoriz_o :=
+  centeredPaperHoriz_o_of_model_and_diffSeg eventually_paperHorizSplitIntegrable hm hd
 end Goldbach.TypeIReduction
