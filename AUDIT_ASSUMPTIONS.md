@@ -4314,3 +4314,99 @@ model 侧 = 定理（§2abc），差与单积分的恒等 = 定理（§2abd）�
   ```
 * `grep -rn "sorry" Goldbach/*.lean` 仍 1 处（文档字符串文件名）。
 * 提交：代码 `7a9b722`；未 push、未建 PR；`git status --porcelain` 仅约定 4 个未跟踪文件。
+
+---
+
+## §2abf（`PerronTypeIReduction.lean:8924–9014`）：围道缺口与系数缺口被证明**等价**；最终定理拿到单假设变体
+
+### 本节做了什么
+
+§2abe 只证了单向（smooth 层 ⟹ 围道缺口）。本节补反向，于是三条"还差什么"的写法
+被证明是**同一个命题**，而不只是互相蕴含：
+
+* `smoothLayer_o_of_errorPaperVert`：`centeredErrorPaperVert_o → smoothLayer_o`。
+  链条 = §2abc `centeredPerronPhi_R1_o_of_errorPaperVert` →
+  §2aa `Vmin_31_of_centeredPerronPhi_R1`（其另一输入 `convD31_sub_major_eq_centeredAlt_o` 是定理）→
+  §2bb `smoothLayer_of_Vmin_31_perron_stmt`。
+* `Vmin_31_perron_stmt_iff_smoothLayer_o`：公理**语句** ⟺ 光滑层缺口（两个方向都是定理）。
+* `centeredErrorPaperVert_o_iff_smoothLayer_o`、
+  `centeredErrorPaperVertSingle_o_iff_smoothLayer_o`：围道侧（两种书写）⟺ k-域侧。
+* `centeredErrorPaperVert_o_iff_errorPaperVertSingle`：§2abc 的"两积分之差"与 §2abd 的
+  "论文单积分"互为等价（§2abd 只给过两个方向的分开定理，这里合成 `↔`）。
+* 下游定理的单假设变体（各以 `smoothLayerSum_o` 为唯一假设）：
+  `Vmin_31_target_of_smooth`（Thm 19.6）、`Vmin_target_of_smooth`（Thm 21.1）、
+  `Vmin_div_log_tendsto_of_smooth`、`constant_fraction_Vmin_of_smooth`（Thm 21.7）、
+  `fluctuation_bound_of_smooth`（Prop 17.10）。
+  与 §2rr 的 `_of_named_gaps` 变体相比，假设从 2 条（`contourShift_o` + `v31MajorArc_o`）
+  降到 1 条，且这 1 条是论文自己命名的那个余项界。
+
+### 顺带发现并如实记录的仓库事实
+
+1. **§2abe 的 `smoothLayerSum_o`（:8866）与 §2bb 的 `smoothLayer_o`（:1926）是逐字相同的命题** ——
+   我在 §2abe 重复命名了同一条缺口。没有静默删除其一（§2abc–§2abe 的账本名字要保持稳定），
+   改为显式记录 `smoothLayerSum_o_iff_smoothLayer_o`（双向 `id`，即 definitional equality）。
+   也就是说：§2abf 之前"两条路线剩两条不同义务"的说法应读作**同一条义务的两个名字**。
+2. `Vmin_target_of_smooth` 等 4 条仍然带 `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`：
+   这不是本节引入的，而是 `Chapter20b.Vmin_o_bound_proof:2384` 的**体内**直接引用了
+   Type-I 的 `(1,1)`/`(2,1)` 分量公理。§2tt 的 `Vmin_o_bound_of_typeI_components`
+   已把那两条_lifted_成参数，本节没有重做那部分（只做 Perron 公理）。
+   `Vmin_31_target_of_smooth`（分量版，不经过 `Vmin_o_bound_proof`）则是纯 `[pnt_effective, …]`。
+
+### 三条入口 + 等价类（更新 §2abe 的对照表）
+
+| 表述 | 与光滑层缺口的关系 | 依赖 |
+| --- | --- | --- |
+| `Vmin_31_perron_axiom` 的语句 | ⟺（§2bb 双向，均定理） | 公理本身仍未证 |
+| `centeredErrorPaperVert_o`（两积分之差） | ⟺ | `pnt_effective` |
+| `centeredErrorPaperVertSingle_o`（论文单积分） | ⟺ | `pnt_effective` |
+| `smoothLayerSum_o` = `smoothLayer_o` | — 就是它自己 — | 未证 |
+
+### 如实说明：本节没有做的事
+
+1. `smoothLayerSum_o` 本身**仍未被证明**，所以公理没有被消除；本节只是把"消除它需要证什么"
+   收窄到一条、并让最终定理的依赖集不再出现该 Perron 公理。
+2. 没有去削弱或替换 `Vmin_31_perron_axiom` 的语句；三处原始消费点
+   （`Chapter19_ZeroResidual.lean:701`、`Chapter20b_TypeITargets.lean:2481,2661`）
+   原样保留，并作为**对照**纳入 `Check.lean` 复验。
+3. 没有为 `Cmin_o_of_N` / `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL` / `pnt_effective` /
+   `siegel_walfisz` / `vinogradov_korobov_L_bound` 增加任何内容。
+
+### 验证状态（实测）
+
+* `PerronTypeIReduction.lean` 现 **9015** 行，§2abf 区间 **8924–9014**。
+* 探针 `lake env lean /tmp/Check_abf.lean`：exit 0，0 error，0 warning（一次通过）。
+* 单文件 `lake env lean Goldbach/PerronTypeIReduction.lean`：exit 0，0 error。
+* `lake build`：**Build completed successfully (8801 jobs)**（前后两次运行均 exit 0）。
+* 外部复验 `lake env lean Check.lean`：exit 0，**73** 条 `#print axioms` 全部产出。
+  本节 13 条**均不含** `Vmin_31_perron_axiom`：
+  ```
+  smoothLayerSum_o_iff_smoothLayer_o         [propext, Classical.choice, Quot.sound]
+  smoothLayer_o_of_errorPaperVert            [pnt_effective, propext, Classical.choice, Quot.sound]
+  smoothLayerSum_o_of_errorPaperVert         [pnt_effective, …]
+  errorPaperVert_of_smoothLayerSum           [pnt_effective, …]
+  centeredErrorPaperVert_o_iff_smoothLayer_o [pnt_effective, …]
+  centeredErrorPaperVert_o_iff_errorPaperVertSingle [propext, Classical.choice, Quot.sound]
+  centeredErrorPaperVertSingle_o_iff_smoothLayer_o  [pnt_effective, …]
+  Vmin_31_perron_stmt_iff_smoothLayer_o      [pnt_effective, …]
+  Vmin_31_target_of_smooth                   [pnt_effective, propext, Classical.choice, Quot.sound]
+  Vmin_target_of_smooth                      [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, …]
+  Vmin_div_log_tendsto_of_smooth             [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, …]
+  constant_fraction_Vmin_of_smooth           [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, …]
+  fluctuation_bound_of_smooth                [Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, …]
+  ```
+  同一次日志新增 5 条**对照**，证明原定理未被改动、公理仍在原处被消费：
+  ```
+  Vmin_31_target_unconditional               [Vmin_31_perron_axiom, propext, Classical.choice, Quot.sound]
+  Vmin_target / Vmin_div_log_tendsto_unconditional / constant_fraction_Vmin_unconditional
+    / fluctuation_bound_unconditional        [Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, …]
+  ```
+  整份日志 `sorryAx` 出现 **0** 次；`Vmin_31_perron_axiom` 出现 **5** 次，
+  全部位于上述 5 条对照里（`Check.lean` 复验日志行 160–181），本节新定理 0 次。
+* `grep -rn "sorry" Goldbach/*.lean` 现为 **2** 处命中，仍是文档字符串而非证明项：
+  `Chapter19_ZeroResidual.lean:577`（提到的文件名 `NOTE_zero_sorry_interface.md`）与
+  `PerronTypeIReduction.lean:8942`（§2abf 的说明文字里出现 "sorryAx" 一词）。
+  证明项中 `sorry` 为 **0**。
+* 公理声明未动：`grep -rn "^axiom" Goldbach/*.lean` 的**真声明**仍是 **9** 行 / **7** 个唯一名字
+  （其余命中是文档段落里以 "axiom" 开头的句子）。
+* 提交：代码 `308bdce`（imzhou / imzhou@users.noreply.github.com）；
+  `git status --porcelain` 仍只有约定的 4 个未跟踪文件；未 push、未建 PR。
