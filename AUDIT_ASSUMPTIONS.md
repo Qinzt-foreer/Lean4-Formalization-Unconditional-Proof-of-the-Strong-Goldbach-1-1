@@ -4410,3 +4410,117 @@ model 侧 = 定理（§2abc），差与单积分的恒等 = 定理（§2abd）�
   （其余命中是文档段落里以 "axiom" 开头的句子）。
 * 提交：代码 `308bdce`（imzhou / imzhou@users.noreply.github.com）；
   `git status --porcelain` 仍只有约定的 4 个未跟踪文件；未 push、未建 PR。
+
+---
+
+## §2abg（`PerronTypeIReduction.lean:9017–9063`）：最终装配 Thm 21.3 的 Perron 侧 = 一条具名缺口
+
+### 本节做了什么
+
+`Chapter22_FinalAssembly.strong_goldbach_main_assembly`（= `Main.lean:32 strong_goldbach_conjecture`
+的来源）是 tactic 证明，其对 interface 公理的全部引用只有两行：
+`Vmin_target.eventually …`（:48）与 `Cmin_target.eventually …`（:58）。§2uu 已经把这两行
+lifted 成参数（`strong_goldbach_from_Vmin_Cmin`，PTIR:3153），§2abf 提供了 `Vmin_target_of_smooth`，
+本节把它们接起来：
+
+* `Vmin_target_of_smooth_and_TypeI`：Thm 21.1，`(3,1)` 分量由 `smoothLayerSum_o` 供给，
+  `(1,1)`/`(2,1)` 分量作为显式假设（用 §2tt 的 `Vmin_o_bound_of_typeI_components`）。
+* `strong_goldbach_main_assembly_of_smooth`：Thm 21.3，只假设 `smoothLayerSum_o`，
+  `C_𝔪` 侧仍用 `Cmin_target`（即仍带 `Cmin_o_of_N`）。
+* `strong_goldbach_from_smoothLayer_and_Cmin`：同上，但 `C_𝔪` 语句也提成假设。
+* `strong_goldbach_from_smoothLayer`：**capstone** —— 四个 interface 公理
+  （`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`）
+  全部不在依赖集里；剩下的假设是 1 条 k-域缺口 + 2 条 Type-I 分量目标 + 1 条 `C_𝔪` 目标。
+
+### 本轮最重要的实测（也是一次自我纠正）
+
+`strong_goldbach_from_smoothLayer` 的依赖集**不是**只剩 `pnt_effective`：
+
+```
+strong_goldbach_from_smoothLayer       [pnt_effective, propext, siegel_walfisz,
+                                        Classical.choice, Quot.sound,
+                                        VK.vinogradov_korobov_L_bound]
+```
+
+`siegel_walfisz` 与 `VK.vinogradov_korobov_L_bound` 是经**已证的** Ch13/Ch20b 输入
+进入装配的，不是本节新加的假设。溯源是实测的，不是猜测：
+§2uu 的 `strong_goldbach_from_Vmin_Cmin`（装配体本身，`V_𝔪`/`C_𝔪` 目标已是参数）
+依赖集就已经是 `[pnt_effective, siegel_walfisz, VK.vinogradov_korobov_L_bound, propext,
+Classical.choice, Quot.sound]`，逐条核对它引用的四块已证输入：
+
+```
+strong_goldbach_from_Vmin_Cmin   [pnt_effective, siegel_walfisz,
+                                  VK.vinogradov_korobov_L_bound, propext, choice, Quot.sound]
+coefficient_cancellation   (13)  [同上 —— 两条文献公理由此进入]
+cancellation_first_two_orders(5) [pnt_effective, propext, choice, Quot.sound]
+major_arc_conclusion       (13)  [propext, choice, Quot.sound]
+singularSeries_ge_two_C2  (20b)  [propext, choice, Quot.sound]
+E2int_norm_le             (20b)  [propext, choice, Quot.sound]
+```
+
+即 **`coefficient_cancellation`（`Chapter13_CoefficientCancellation.lean:183`）是
+`siegel_walfisz` + VK 的入口**，`pnt_effective` 的入口是 `cancellation_first_two_orders`。
+我在 §2abg 的 docstring 里先写了"只剩 `pnt_effective`"，
+`#print axioms` 复验后当场改正为实测集合（提交 `9f5b4a8` 已含修正后的文字）。
+"无 interface 公理"成立，"无文献公理"**不**成立。
+
+### 结构性结论
+
+`Vmin_31_perron_axiom` 现在**对论文的最终定理也没有不可或缺性**：
+Thm 21.3 的形式 `∃ N₀, ∀ N ≥ N₀, Even N → 0 < goldbachReps N` 已从
+`{单一 k-域缺口 smoothLayerSum_o, Type-I 两条分量目标, C_𝔪 目标}` 推出。
+换言之，剩余内容被压成一句：**证 `Σ_j κ(N,j)·smoothDiffCoeff N (N+j) = o(N/L)`**。
+
+### 论文核对结果（本轮新事实，改变了攻击方向）
+
+读了 `Goldbach.txt` 的 Prop 18.4b 原文（:2470–2516）后，确认：
+
+1. **论文对 `ε^smooth` 用的正是"逐块取绝对值 + `Σ|κ|`"路线**，不是结构化配对：
+   `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M_1(U)|·L·log(1+N/M)/log²M)`（:2472），
+   `Σ_{|k|≤N}|κ(k)||ε_{N+k}| ≪ L^{O(1)}(N^{1−δ}PL² + |M_1(U)|PL) = o(N/L)`（:2476），
+   `δ = c(log M)^{−2/3}(log log M)^{−1/3}`（:2474）。结构化配对（Lemma 18.7a / Lemma 17.6）
+   只用在 **pole 层**（:2452–2466, :2520, :2569），而 pole 层在仓库里已由 `hpole` 无条件证掉。
+2. 因此"粗糙 sup × Σ|κ| 必然失败"这句话**只适用于 Perron 截断参数**（`c=3, T=N·L` 时
+   `N^c P L²/T` 不去向 0，见本文件 :3473–3475），**不适用于 `ε^smooth`**：论文能过是因为
+   `N^{1−δ}` 是**亚指数**地好于 `N/L^A`。以后不要把 :3473 读成"绝对值路线一律无望"。
+3. 所以真正缺的输入是 `smoothDiffCoeff` 的**逐点** `M^{1−δ}` 型节省（即 PNT 型余项），
+   而仓库现状是：`smoothDiffCoeff`（`Chapter19c_V31Difference.lean:31`）**无任何上界**；
+   `convDiag` 只有 `norm_convDiag_le`（PTIR:5833，平凡 ℓ¹ 界，**死路**，丢掉的对数节省恰好是 PNT 节省）；
+   `epsilonMPole` 无逐点界但其 κ-和已被 `19c:138–146` 精确算出。
+4. 可复用的现成钩子（下一轮从这里起）：
+   `Chapter19b_V31Major.lean:623 sum_Icc_abel` 与 `:641 V31_eq_abel` —— `V31` **已经**写成
+   对 `convCum`（累聚对角和，`:287`）的 Abel 形式，求和分部正好把 κ 的振荡转到 `Δκ` 上；
+   `PerronTypeIReduction.lean:2053 smoothLayer_sum_eq_pair_sub_residues` 给出
+   `Σκ·smoothDiffCoeff` 的 `(m,n)`-成对展开；`kappa_pointwise_bound`
+   （`Chapter17_Ramanujan.lean:2073` = Cor 17.2）与 `kappa_l1_bound`（:2602，`≪ P L²`）
+   提供论文所需的 κ 侧输入；`PerronD31.lean:2468–2600` 已有 `wReal=(N+k)log(N+k)` 的成对与
+   Abel 机器（`sum_kappa_h_abel` :2547）。
+5. `Chapter19c_V31Difference.lean` 里**没有任何未证 Prop、没有任何 sorry**，
+   也没有小 `|j|` / 端点子区间的部分结果 —— 光滑层在该文件里是干净地"整体未证"。
+
+### 如实说明：本节没有做的事
+
+1. `smoothLayerSum_o` 仍未被证明（这是全部剩余内容，见上第 3 点），
+   所以公理只是**从依赖链里被摘掉**，不是被证明；7 条公理语句逐字在位。
+2. 没有修改 `Chapter22_FinalAssembly.lean` / `Main.lean` 的任何语句或证明
+   （§2uu 早已把装配体复制进 PTIR，本节只做接线），`strong_goldbach_main_assembly`
+   作为**对照**纳入复验，其依赖集仍含 `Vmin_31_perron_axiom`。
+3. 没有为 `Cmin_o_of_N` 提供新的消除路径（`strong_goldbach_from_smoothLayer` 把 `C_𝔪` 目标
+   提成了假设，但没有证它）。
+
+### 验证状态（实测）
+
+* `PerronTypeIReduction.lean` 现 **9066** 行，§2abf 区间 **8924–9014**，§2abg 区间 **9017–9063**。
+* 探针 `lake env lean /tmp/Check_abg.lean`：exit 0，0 error，0 warning（一次通过）。
+* 单文件 `lake env lean Goldbach/PerronTypeIReduction.lean`：docstring 修正前后各一次，均 exit 0、0 error。
+* `lake build`：**Build completed successfully (8801 jobs)**（三次运行均通过）。
+* 外部复验 `lake env lean Check.lean`：exit 0，**84** 条 `#print axioms` 全部产出
+  （§2abf 13 + §2abg 4 + 对照/溯源 12）。本节 4 条 + 1 条对照见上；`sorryAx` 出现 **0** 次；
+  `Vmin_31_perron_axiom` 出现 **6** 次，逐条定位后**全部**落在对照块
+  （§2abf 的 5 条原定理 + §2abg 的 `strong_goldbach_main_assembly`），
+  即 §2abf/§2abg 新增的 17 条里 0 次。
+* `grep -rn "sorry" Goldbach/*.lean` = 2 处命中，均为文档字符串文字
+  （`Chapter19_ZeroResidual.lean:577`、`PerronTypeIReduction.lean:8942`），证明项 0 处。
+* `grep -rn "^axiom" Goldbach/*.lean` 的真声明仍是 **9** 行 / **7** 个唯一名字，语句逐字未动。
+* 提交：`308bdce`（§2abf 代码）、`88536aa`（§2abf 审计）、`9f5b4a8`（§2abg 代码）；
+  未 push、未建 PR；`git status --porcelain` 仅约定 4 个未跟踪文件。
