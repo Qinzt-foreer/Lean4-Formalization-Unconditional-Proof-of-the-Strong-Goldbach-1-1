@@ -3886,3 +3886,99 @@ centeredPerronAlt N = centeredPerronPhi N (2 + perronEps N / 2) (N^{4 + perronEp
 `pnt_effective`（:206）、`siegel_walfisz`（:228）、`vinogradov_korobov_L_bound`（:47）全部原样在位；
 `git status --porcelain` 仍只有约定的 4 个未跟踪文件；提交链
 `… → 3004410 → 6825671`，未 push、未建 PR。
+
+---
+
+## §2abb（`Goldbach/PerronTypeIReduction.lean:8294–8419`）：
+## 论文实轴处 `tildeD31 − D31` 围道恒等式的实例化（无条件），并说明 §2y 的零点带假设其实是定理
+
+### 新增声明
+
+| 行号 | 声明 | 性质 |
+| --- | --- | --- |
+| 8323 | `set_option maxHeartbeats 800000` | 选项 |
+| 8329 | `paper_contour_conditions_eventually` | 引理，`∀ᶠ N in atTop`，无假设 |
+| 8381 | `centeredTildeD31_perron_error_identity_paper_eventually` | **定理，无条件** |
+| 8414 | `Vmin_31_of_d31_perronInversion_and_major_uncond` | 归约定理，§2y 假设由 3 条减为 2 条 |
+
+### 做了什么
+
+§2aba 移动的是**整**被积函数 `D31 · centeredResiduePhiExt`（因此无 side condition）。
+论文 Appendix B 还需要另一种**不保持被积函数**的移动——越过极点 `s = 2, 1` 与零点
+`ρ`、`1 + ρ`——即关于差 `tildeD31 − D31` 的恒等式。
+仓库里 `PerronCenteredContour.lean:1858 centeredTildeD31_perron_error_identity` 对一般 `a b T`
+成立，`:1945 centeredTildeD31_perron_error_identity_truncation_eventually`
+**只在仓库自己的 `b = 3` 处实例化**；论文的 `b = 2 + ε'` 实例此前在整个档案里不存在
+（这正是 §2aaza 末尾预告要补的那一块）。
+
+`paper_contour_conditions_eventually` 补齐
+`a = 0`、`b = 2 + perronEps N / 2`、`T = N^{4 + perronEps N}` 的四组严格不等式：
+`2 < 2 + ε'` 与 `ρ.re, (1+ρ).re < 2 + ε'` 来自
+`eventually_perronEps_pos` ＋ **定理** `zeta_zeros_critical_strip`；
+高度方向 `|ρ.im|, |(1+ρ).im| < T` 来自 `horizontal_height_eventually` ＋
+`centeredPerronHeight_ge_Nlog`（用 `2N ≤ N·logN N` 与 `N·logN N ≤ T` 得到严格性，
+注意仅凭 `N ≤ T` 是**不够**的——`linarith` 需要 `0 < N` 与 `2N ≤ T` 才能把
+`x ≤ N` 变成 `x < T`）。
+于是 `centeredTildeD31_perron_error_identity_paper_eventually` 是一条**无条件**的
+`∀ᶠ N in atTop` 陈述：不用 `pnt_effective`、不用 `siegel_walfisz`、
+不用任何零点自由区域或 RH 型假设。
+
+它的用处：§2aba 的缺口 B 是 `D31` 在 `3 → 2+ε'` 上的水平段，
+而 `PerronCenteredHorizontal.lean:1709,1727`
+（`centeredHorizontal_general_{positive,negative}_tendsto_div_NL`）
+已经**无条件**给出 `tildeD31` 在 `0 → 2+ε'` 上的水平段是 `o(N / logN N)`。
+本节恒等式正好是连接两者的桥（差 = 水平段之差 + 竖线之差 + 留数和）。
+**本节没有声称这座桥已经走完**——它只交付桥墩，把装配留给 §2abc。
+
+### §2y 的零点带假设（重要更正性发现）
+
+`Vmin_31_of_d31_perronInversion_and_major`（`:1842`）把
+`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` 当作第三条假设；
+但 `zetaZeros = zetaZerosUpTo 20` 是盒子
+`-1 ≤ Re ≤ 2, |Im| ≤ 20` 内的零点有限集（`Chapter18_PoleCancellation.lean:46,50`、
+`ZetaZeros.lean:262`），而 `Chapter19_ZeroResidual.lean:582`
+**已经证明**了 `zeta_zeros_critical_strip`（docstring 明写 "Proved (formerly an axiom)"）。
+所以那条假设是可消除的，`Vmin_31_of_d31_perronInversion_and_major_uncond` 把它消掉，
+§2y 路线现在只剩 `d31_perronInversion_o`、`majorArc_int_o` 两条 `o`-义务。
+这条归约的 `#print axioms` 带 `pnt_effective`
+（继承自 `tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL`），
+仍**不如** §2aa/§2aba 的中心路线（后者只要 `propext/Classical.choice/Quot.sound`）。
+
+### 文档陈旧处（本次一并记录，另开 commit 修文字）
+
+`Chapter19_ZeroResidual.lean:692-693` 与 `Chapter20b_TypeITargets.lean:2478-2479`
+的 docstring 仍称 `zeta_zeros_critical_strip` 是 "documented interface axiom"，
+与同文件 `:580-582` 的 "Proved (formerly an axiom)" 自相矛盾。
+这是**文字**问题（不影响 `#print axioms`：该定理确实不在 7 条 axiom 声明之列），
+本轮把它改成"已由 `:582` 证明"，不改任何证明项。
+
+### 外部复验（未跟踪 `Check.lean` 现 35 条，全绿）
+
+```
+'…paper_contour_conditions_eventually'                 depends on axioms: [propext, Classical.choice, Quot.sound]
+'…centeredTildeD31_perron_error_identity_paper_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'…Vmin_31_of_d31_perronInversion_and_major_uncond'     depends on axioms: [pnt_effective, propext, Classical.choice, Quot.sound]
+```
+
+### Lean 陷阱备忘（本节新增）
+
+1. `zeta_zeros_critical_strip ρ hρ` 在 `refine ⟨…⟩` 的**后**一个 `have` 里定义时，
+   前面的 `by linarith` 看不到它；必须先 `have` 再进 `refine`。
+2. `(1 + ρ).re` 不会被 `linarith` 自动展开成 `1 + ρ.re`，
+   要 `have hre : (1 + ρ).re = 1 + ρ.re := by simp [Complex.add_re, Complex.one_re]` 再 `rw [hre]`。
+3. `(2 : ℂ).re` / `(2 : ℂ).im` 同理：`linarith` 前需
+   `have h2re : (2 : ℂ).re = (2 : ℝ) := by norm_num`（`change` 只能处理可定义相等的形状）。
+4. 证明失败时 `#print axioms` 会显示 `sorryAx`——这是**未完成证明的产物**，
+   不代表文件里写了 `sorry`；判据是同时要求"零 error"再看依赖集。
+
+### 验证状态（本轮结束时）
+
+`lake build` → `Build completed successfully (8801 jobs)`；
+`PerronTypeIReduction.lean` 共 8420 行，§2abb 区间（8294–8419）零 error 零 warning；
+`Goldbach/*.lean` 中 `sorry` 仍只有 1 次命中（`Chapter19_ZeroResidual.lean:577` 文档字符串里的文件名）；
+`^axiom Name :` 形式的公理声明共 9 处 / 7 个名字，全部原样在位
+（`Vmin_31_perron_axiom`:644、`Cmin_o_of_N`:649、
+`Vmin_11_o_of_NL`/`Vmin_21_o_of_NL` 在 `Chapter20b_TypeITargets.lean:264,268` 与
+`PerronTypeIReduction.lean:16,17`、`vinogradov_korobov_L_bound`:47、
+`pnt_effective`:206、`siegel_walfisz`:228）；
+`git status --porcelain` 仍只有约定的 4 个未跟踪文件；未 push、未建 PR。

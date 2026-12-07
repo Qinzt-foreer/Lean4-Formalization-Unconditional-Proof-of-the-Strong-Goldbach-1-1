@@ -2475,8 +2475,9 @@ theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
 
 /-- **Theorem 21.1**: `V_m = o(N/L)`.
 
-Proved from the component decomposition `Vmin_o_bound_proof` by supplying the documented interface
-axioms (`zeta_zeros_critical_strip`, `Vmin_31_perron_axiom`) and the component targets. -/
+Proved from the component decomposition `Vmin_o_bound_proof` by supplying the **theorem**
+`zeta_zeros_critical_strip` (`Chapter19_ZeroResidual.lean:582`), the documented interface axiom
+`Vmin_31_perron_axiom`, and the component targets. -/
 theorem Vmin_target :
     Filter.Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
   Vmin_o_bound_proof zeta_zeros_critical_strip Vmin_31_perron_axiom
