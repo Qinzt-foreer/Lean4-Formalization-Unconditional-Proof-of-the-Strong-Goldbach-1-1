@@ -3323,4 +3323,415 @@ theorem perronDirichletVert_B3_normalized (M : ℝ) (hM : 0 < M) (N : ℕ) (A : 
     _ ≤ (1 / (2 * π)) *
         ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointError c T (M / (n : ℝ)) :=
         mul_le_mul_of_nonneg_right norm_one_div_two_pi_I_le hsum
+/-! ### §2cc: the near-endpoint regime, so Appendix B.3's `min(1, 1/(T|log y|))` shape is unconditional
+
+§2cb delivered B.3 (`Goldbach.txt:3669–3673`) with its explicit error `2 y^c/(T|log y|)`, and its
+`min`-shape needed the side condition `y = 1 ∨ 1 ≤ T|log y|` because in the regime
+`0 < T|log y| < 1` the paper's `min` saturates at `1`, i.e. claims a bound *not* blowing up like
+`1/|log y|`.  That regime is what this section proves.
+
+The mechanism is the kernel *difference*: the pole at `s = 0` cancels between `perronKernel y s` and
+`perronKernel 1 s`, so `‖(y^s − 1)/s‖ ≤ 2|log y|·exp(|log y|·‖s‖)` has no pole at all, and integrating
+over `[-T,T]` gives `4T|log y|·exp(|log y|(c+T))` — a bound with the crucial factor `T|log y|`.  For
+`T|log y| ≤ 1` and `T ≥ 1` this is `≤ 4e^{c+1}`, uniformly in `T` and in `y`.  Adding the exact
+endpoint error `2 arctan(c/T) ≤ π` (`perronVert_one_error`) and the gap `‖πi − 2πi·w(y)‖ = π` for
+`y ≠ 1`, then converting `1 ≤ e^c·y^c` (which needs `|log y| ≤ 1`), gives `perronVert_truncation_near`.
+
+`perronMinConst c := max 1 (perronNearConst c / 2)` then dominates *both* regimes, and
+`perronVert_truncation_minC` / `perronDirichletVert_B3_min` / `perronDirichletVert_B3_min_normalized`
+state B.3 in the paper's shape with **no** near-endpoint hypothesis — only `c > 0`, `T ≥ 1`, and (as
+in the paper) `M > 0`.  The constant is explicit and depends on `c`; the paper's `O`/`≲` hides
+exactly that dependence, which is why the statement here is a theorem rather than an asymptotic claim.
+Also new: `perronVert_sum_truncation_endpoint_le`, the same summation engine with an arbitrary
+term-wise bound, so future sharper single-term estimates can be plugged in without redoing the
+triangle-inequality bookkeeping. -/
+lemma norm_exp_sub_one_le_two_mul (z : ℂ) :
+    ‖Complex.exp z - 1‖ ≤ 2 * ‖z‖ * Real.exp ‖z‖ := by
+  have hexp : (1 : ℝ) ≤ Real.exp ‖z‖ := by
+    have hz := norm_nonneg z
+    have hh := Real.add_one_le_exp ‖z‖
+    linarith
+  rcases le_total ‖z‖ 1 with h | h
+  · calc ‖Complex.exp z - 1‖ ≤ 2 * ‖z‖ := Complex.norm_exp_sub_one_le h
+      _ ≤ 2 * ‖z‖ * Real.exp ‖z‖ :=
+        le_mul_of_one_le_right (mul_nonneg zero_le_two (norm_nonneg _)) hexp
+  · have h2 : (2 : ℝ) ≤ 2 * ‖z‖ := by linarith
+    have htri : ‖Complex.exp z - 1‖ ≤ ‖Complex.exp z‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
+    rw [norm_one] at htri
+    calc ‖Complex.exp z - 1‖ ≤ ‖Complex.exp z‖ + 1 := htri
+      _ ≤ Real.exp ‖z‖ + 1 := add_le_add (Complex.norm_exp_le_exp_norm z) (le_refl 1)
+      _ ≤ Real.exp ‖z‖ + Real.exp ‖z‖ := add_le_add (le_refl (Real.exp ‖z‖)) hexp
+      _ = 2 * Real.exp ‖z‖ := by ring
+      _ ≤ 2 * ‖z‖ * Real.exp ‖z‖ :=
+        mul_le_mul_of_nonneg_right h2 (Real.exp_nonneg _)
+
+lemma norm_c_add_tI_le (c t : ℝ) : ‖(c : ℂ) + t * I‖ ≤ |c| + |t| := by
+  have hn : ‖(t : ℝ) * I‖ = |t| := by
+    rw [show (t : ℝ) * I = ((t : ℝ) : ℂ) * I from rfl, norm_mul, Complex.norm_I, mul_one,
+      Complex.norm_real, Real.norm_eq_abs]
+  calc ‖(c : ℂ) + t * I‖ ≤ ‖(c : ℂ)‖ + ‖(t : ℝ) * I‖ := norm_add_le _ _
+    _ = |c| + |t| := by rw [Complex.norm_real, Real.norm_eq_abs, hn]
+
+lemma norm_add_three {α : Type*} [SeminormedAddCommGroup α] (x y z : α) :
+    ‖x + y + z‖ ≤ ‖x‖ + ‖y‖ + ‖z‖ :=
+  calc ‖x + y + z‖ ≤ ‖x + y‖ + ‖z‖ := norm_add_le _ _
+    _ ≤ (‖x‖ + ‖y‖) + ‖z‖ := add_le_add (norm_add_le x y) (le_refl ‖z‖)
+
+lemma norm_pi_I_eq_pi : ‖(π : ℂ) * I‖ = π := by
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg Real.pi_pos.le,
+    Complex.norm_I, mul_one]
+
+@[simp] lemma perronKernel_one (s : ℂ) : perronKernel 1 s = (1 : ℂ) / s := by
+  simp only [perronKernel, perronNum, Real.log_one, Complex.ofReal_zero, mul_zero,
+    Complex.exp_zero]
+
+/-- **Pointwise kernel-difference bound.**  The pole cancels in the difference with the endpoint
+kernel, which is what makes the near-endpoint regime bounded uniformly in `T`:
+`‖perronKernel y (c+it) − perronKernel 1 (c+it)‖ ≤ 2|log y|·exp(|log y|(|c|+|t|))`. -/
+lemma perronKernel_diff_norm_le (y : ℝ) {c : ℝ} (hc : c ≠ 0) (t : ℝ) :
+    ‖perronKernel y (c + t * I) - perronKernel 1 (c + t * I)‖
+      ≤ 2 * |Real.log y| * Real.exp (|Real.log y| * (|c| + |t|)) := by
+  have hre : |c| ≤ ‖(c : ℂ) + t * I‖ := by
+    have := Complex.abs_re_le_norm ((c : ℂ) + t * I)
+    simpa using this
+  have hpos : 0 < ‖(c : ℂ) + t * I‖ := lt_of_lt_of_le (abs_pos.mpr hc) hre
+  have hEq : perronKernel y (c + t * I) - perronKernel 1 (c + t * I)
+      = (Complex.exp ((c + t * I) * (Real.log y : ℂ)) - 1) / (c + t * I) := by
+    rw [perronKernel, perronKernel_one, ← sub_div, perronNum]
+  have hz : ‖(c + t * I) * (Real.log y : ℂ)‖ = ‖(c : ℂ) + t * I‖ * |Real.log y| := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have h1 := norm_exp_sub_one_le_two_mul ((c + t * I) * (Real.log y : ℂ))
+  rw [hz] at h1
+  have hinv : (0 : ℝ) ≤ ‖(c : ℂ) + t * I‖⁻¹ := inv_nonneg.mpr hpos.le
+  calc ‖perronKernel y (c + t * I) - perronKernel 1 (c + t * I)‖
+      = ‖(Complex.exp ((c + t * I) * (Real.log y : ℂ)) - 1) / (c + t * I)‖ :=
+        congrArg norm hEq
+    _ = ‖Complex.exp ((c + t * I) * (Real.log y : ℂ)) - 1‖ * ‖(c : ℂ) + t * I‖⁻¹ := by
+        rw [← div_eq_mul_inv, norm_div]
+    _ ≤ (2 * (‖(c : ℂ) + t * I‖ * |Real.log y|)
+          * Real.exp (‖(c : ℂ) + t * I‖ * |Real.log y|)) * ‖(c : ℂ) + t * I‖⁻¹ :=
+        mul_le_mul_of_nonneg_right h1 hinv
+    _ = 2 * |Real.log y| * Real.exp (‖(c : ℂ) + t * I‖ * |Real.log y|) := by
+        field_simp [ne_of_gt hpos]
+    _ ≤ 2 * |Real.log y| * Real.exp (|Real.log y| * (|c| + |t|)) := by
+        have hm : ‖(c : ℂ) + t * I‖ * |Real.log y| ≤ |Real.log y| * (|c| + |t|) := by
+          rw [mul_comm]
+          exact mul_le_mul_of_nonneg_left (norm_c_add_tI_le c t) (abs_nonneg (Real.log y))
+        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hm)
+          (mul_nonneg zero_le_two (abs_nonneg (Real.log y)))
+
+lemma continuous_perronKernel_vert (y : ℝ) {c : ℝ} (hc : 0 < c) :
+    Continuous (fun t : ℝ => perronKernel y (c + t * I)) := by
+  have hne : ∀ t : ℝ, (c : ℂ) + t * I ≠ 0 := by
+    intro t h
+    have := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+      Complex.I_im, mul_zero, sub_zero, mul_one, add_zero, Complex.zero_re] at this
+    rw [this] at hc
+    linarith
+  refine ((continuous_perronNum y).comp (by fun_prop :
+    Continuous (fun t : ℝ => (c : ℂ) + t * I))).div (by fun_prop) (fun t => hne t)
+
+/-- **Kernel-difference vertical bound**: the truncated Perron integral at `y` and at the endpoint
+`1` differ by at most `4T|log y|·exp(|log y|(c+T))`.  The factor `T|log y|` is what makes the
+near-endpoint regime `T|log y| ≤ 1` bounded *independently of `T`*. -/
+theorem perronVert_sub_one_norm_le (y : ℝ) {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 ≤ T) :
+    ‖perronVert y c T - perronVert 1 c T‖
+      ≤ 4 * T * |Real.log y| * Real.exp (|Real.log y| * (c + T)) := by
+  have hf : IntervalIntegrable (fun t : ℝ => perronKernel y (c + t * I)) volume (-T) T :=
+    (continuous_perronKernel_vert y hc).intervalIntegrable (-T) T
+  have hg : IntervalIntegrable (fun t : ℝ => perronKernel 1 (c + t * I)) volume (-T) T :=
+    (continuous_perronKernel_vert (1 : ℝ) hc).intervalIntegrable (-T) T
+  have hle : -T ≤ T := by linarith
+  have hsub : perronVert y c T - perronVert 1 c T
+      = I * ∫ t : ℝ in (-T)..T, (perronKernel y (c + t * I) - perronKernel 1 (c + t * I)) := by
+    rw [perronVert, perronVert, ← smul_sub, ← intervalIntegral.integral_sub hf hg, smul_eq_mul]
+  rw [hsub, norm_mul, Complex.norm_I, one_mul]
+  refine (intervalIntegral.norm_integral_le_of_norm_le_const (a := -T) (b := T)
+    (C := 2 * |Real.log y| * Real.exp (|Real.log y| * (c + T))) ?_).trans ?_
+  · intro t ht
+    have ht' : t ∈ Set.uIoc (-T) T := ht
+    rw [Set.uIoc_of_le hle] at ht'
+    have habstub : |t| ≤ T := abs_le.mpr ⟨by linarith [ht'.1], by linarith [ht'.2]⟩
+    have hct : |c| + |t| ≤ c + T := by
+      rw [abs_of_nonneg hc.le]
+      linarith
+    refine (perronKernel_diff_norm_le y hc.ne' t).trans
+      (mul_le_mul_of_nonneg_left ?_ (mul_nonneg zero_le_two (abs_nonneg (Real.log y))))
+    exact Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_left hct (abs_nonneg (Real.log y)))
+  · rw [abs_of_nonneg (by linarith : (0 : ℝ) ≤ T - -T)]
+    nlinarith [Real.exp_nonneg (|Real.log y| * (c + T))]
+
+/-- Near-endpoint specialization: if `T ≥ 1` and `T·|log y| ≤ 1` then
+`‖perronVert y c T − perronVert 1 c T‖ ≤ 4·exp(c+1)`, with no `T` and no `|log y|` on the right. -/
+theorem perronVert_sub_one_norm_le_near (y : ℝ) {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 1 ≤ T)
+    (hnear : T * |Real.log y| ≤ 1) :
+    ‖perronVert y c T - perronVert 1 c T‖ ≤ 4 * Real.exp (c + 1) := by
+  have hT0 : (0 : ℝ) < T := by linarith
+  have hLle : |Real.log y| ≤ 1 := by
+    by_contra h
+    rw [not_le] at h
+    have hgt : (1 : ℝ) < T * |Real.log y| := by nlinarith
+    linarith
+  have hLT : |Real.log y| * T ≤ 1 := by
+    rw [mul_comm]
+    exact hnear
+  have hexp : |Real.log y| * (c + T) ≤ c + 1 := by
+    have h1 : |Real.log y| * c ≤ 1 * c := mul_le_mul_of_nonneg_right hLle hc.le
+    calc |Real.log y| * (c + T) = |Real.log y| * c + |Real.log y| * T := by ring
+      _ ≤ 1 * c + 1 := add_le_add h1 hLT
+      _ = c + 1 := by ring
+  have hB : 4 * T * |Real.log y| * Real.exp (|Real.log y| * (c + T))
+      ≤ 4 * T * |Real.log y| * Real.exp (c + 1) :=
+    mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp)
+      (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hT0.le) (abs_nonneg (Real.log y)))
+  have hC : 4 * T * |Real.log y| * Real.exp (c + 1) ≤ 4 * Real.exp (c + 1) := by
+    nlinarith [hnear, Real.exp_nonneg (c + 1)]
+  exact le_trans (perronVert_sub_one_norm_le y hc hT0.le) (le_trans hB hC)
+
+/-- The constant absorbing the near-endpoint regime of Appendix B.3. -/
+def perronNearConst (c : ℝ) : ℝ := (4 * Real.exp (c + 1) + 2 * π) * Real.exp c
+
+/-- **Appendix B.3 near the endpoint, delivered.**  For `T ≥ 1` and `T·|log y| ≤ 1`, the truncated
+vertical integral is within `perronNearConst c · y^c` of `2πi·w(y)` — no `1/|log y|` blow-up.  This is
+exactly the regime the `1/(T|log y|)` estimate of B.3 cannot reach, and it is what makes the paper's
+`min(1, 1/(T|log y|))` shape unconditional. -/
+theorem perronVert_truncation_near (y : ℝ) (hy : 0 < y) (hy1 : y ≠ 1) {c : ℝ} (hc : 0 < c)
+    {T : ℝ} (hT : 1 ≤ T) (hnear : T * |Real.log y| ≤ 1) :
+    ‖perronVert y c T - (2 * π * I : ℂ) * perronEndpointWeight y‖
+      ≤ perronNearConst c * y ^ c := by
+  have hT0 : (0 : ℝ) < T := by linarith
+  have hLle : |Real.log y| ≤ 1 := by
+    by_contra h
+    rw [not_le] at h
+    have hgt : (1 : ℝ) < T * |Real.log y| := by nlinarith
+    linarith
+  have hnear' := perronVert_sub_one_norm_le_near y hc hT hnear
+  have hare : 2 * Real.arctan (c / T) ≤ π := by
+    have := Real.arctan_lt_pi_div_two (c / T)
+    linarith
+  have hend : ‖perronVert 1 c T - (π : ℂ) * I‖ ≤ π := by
+    rw [perronVert_one_error hc hT0]
+    exact hare
+  have hlog : -(c : ℝ) ≤ c * Real.log y := by
+    have h := abs_le.mp hLle
+    nlinarith
+  have hrpow : Real.exp (-(c : ℝ)) ≤ y ^ c := by
+    have h : Real.exp (-(c : ℝ)) ≤ Real.exp (c * Real.log y) := Real.exp_le_exp.mpr hlog
+    rw [← mul_comm, ← Real.rpow_def_of_pos hy] at h
+    exact h
+  have hyc : (1 : ℝ) ≤ Real.exp c * y ^ c := by
+    have hsum : (-(c : ℝ)) + c = 0 := by ring
+    have h1 : Real.exp (-(c : ℝ)) * Real.exp c = 1 := by
+      rw [← Real.exp_add, hsum, Real.exp_zero]
+    have h2 : Real.exp (-(c : ℝ)) * Real.exp c ≤ y ^ c * Real.exp c :=
+      mul_le_mul_of_nonneg_right hrpow (Real.exp_nonneg _)
+    nlinarith [Real.exp_nonneg c]
+  have hwv : perronEndpointWeight y = (0 : ℂ) ∨ perronEndpointWeight y = (1 : ℂ) := by
+    rcases lt_or_gt_of_ne hy1 with h | h
+    · exact Or.inl (by
+        rw [perronEndpointWeight, if_neg (by linarith : ¬((1 : ℝ) < y)), if_neg hy1])
+    · exact Or.inr (by rw [perronEndpointWeight, if_pos h])
+  have hgap : ∀ (w : ℂ), w = 0 ∨ w = 1 → ‖(π : ℂ) * I - (2 * π * I : ℂ) * w‖ = π := by
+    intro w hw
+    rcases hw with rfl | rfl
+    · rw [mul_zero, sub_zero, norm_pi_I_eq_pi]
+    · rw [mul_one]
+      have h : (π : ℂ) * I - 2 * π * I = -((π : ℂ) * I) := by ring
+      rw [h, norm_neg, norm_pi_I_eq_pi]
+  have hA : (0 : ℝ) ≤ 4 * Real.exp (c + 1) + 2 * π := by
+    nlinarith [Real.exp_nonneg (c + 1), Real.pi_pos.le]
+  obtain hwr | hwr := hwv
+  · rw [hwr]
+    have hg := hgap (0 : ℂ) (Or.inl rfl)
+    have hsum : perronVert y c T - (2 * π * I : ℂ) * (0 : ℂ)
+        = (perronVert y c T - perronVert 1 c T) + (perronVert 1 c T - (π : ℂ) * I)
+          + ((π : ℂ) * I - (2 * π * I : ℂ) * (0 : ℂ)) := by ring
+    refine (calc ‖perronVert y c T - (2 * π * I : ℂ) * (0 : ℂ)‖
+          = ‖(perronVert y c T - perronVert 1 c T) + (perronVert 1 c T - (π : ℂ) * I)
+              + ((π : ℂ) * I - (2 * π * I : ℂ) * (0 : ℂ))‖ := by rw [hsum]
+        _ ≤ ‖perronVert y c T - perronVert 1 c T‖ + ‖perronVert 1 c T - (π : ℂ) * I‖
+              + ‖(π : ℂ) * I - (2 * π * I : ℂ) * (0 : ℂ)‖ := norm_add_three _ _ _
+        _ ≤ 4 * Real.exp (c + 1) + π + π := by
+            rw [hg]
+            linarith [hnear', hend]
+        _ = 4 * Real.exp (c + 1) + 2 * π := by ring
+        _ ≤ perronNearConst c * y ^ c := by
+            rw [perronNearConst, mul_assoc]
+            exact le_mul_of_one_le_right hA hyc)
+  · rw [hwr]
+    have hg := hgap (1 : ℂ) (Or.inr rfl)
+    have hsum : perronVert y c T - (2 * π * I : ℂ) * (1 : ℂ)
+        = (perronVert y c T - perronVert 1 c T) + (perronVert 1 c T - (π : ℂ) * I)
+          + ((π : ℂ) * I - (2 * π * I : ℂ) * (1 : ℂ)) := by ring
+    refine (calc ‖perronVert y c T - (2 * π * I : ℂ) * (1 : ℂ)‖
+          = ‖(perronVert y c T - perronVert 1 c T) + (perronVert 1 c T - (π : ℂ) * I)
+              + ((π : ℂ) * I - (2 * π * I : ℂ) * (1 : ℂ))‖ := by rw [hsum]
+        _ ≤ ‖perronVert y c T - perronVert 1 c T‖ + ‖perronVert 1 c T - (π : ℂ) * I‖
+              + ‖(π : ℂ) * I - (2 * π * I : ℂ) * (1 : ℂ)‖ := norm_add_three _ _ _
+        _ ≤ 4 * Real.exp (c + 1) + π + π := by
+            rw [hg]
+            linarith [hnear', hend]
+        _ = 4 * Real.exp (c + 1) + 2 * π := by ring
+        _ ≤ perronNearConst c * y ^ c := by
+            rw [perronNearConst, mul_assoc]
+            exact le_mul_of_one_le_right hA hyc)
+
+/-- The explicit constant behind Appendix B.3's `≲`: it dominates the `1` of the far regime and the
+`perronNearConst c / 2` of the near regime, which is what the paper hides inside `O`. -/
+def perronMinConst (c : ℝ) : ℝ := max 1 (perronNearConst c / 2)
+
+/-- Appendix B.3's advertised error shape, with the `y = 1` endpoint saturated by `π` and every other
+index carrying `min(1, 1/(T|log y|))` — now with a *proved* constant, so no side condition on how
+close `y` is to the endpoint is needed. -/
+def perronEndpointErrorMinC (c T y : ℝ) : ℝ :=
+  if y = 1 then π else perronMinConst c * (2 * (y ^ c * min 1 (1 / (T * |Real.log y|))))
+
+lemma perronEndpointErrorMinC_nonneg (c : ℝ) {T : ℝ} (hT : 0 ≤ T) (y : ℝ) (hy : 0 < y) :
+    0 ≤ perronEndpointErrorMinC c T y := by
+  rw [perronEndpointErrorMinC]
+  split
+  · exact le_of_lt Real.pi_pos
+  · have hposC : 0 ≤ perronMinConst c := by
+      rw [perronMinConst]
+      exact le_trans (le_of_lt one_pos) (le_max_left 1 _)
+    refine mul_nonneg hposC
+      (mul_nonneg zero_le_two (mul_nonneg (Real.rpow_nonneg hy.le c) ?_))
+    exact le_min (le_of_lt one_pos)
+      (div_nonneg zero_le_one (mul_nonneg hT (abs_nonneg (Real.log y))))
+
+/-- **Single-term B.3 in the paper's shape, unconditional.**  §2cb needed the hypothesis
+`y = 1 ∨ 1 ≤ T|log y|`; the missing near-endpoint regime `T|log y| ≤ 1` is now covered by
+`perronVert_truncation_near`, so the only remaining hypothesis is `T ≥ 1`. -/
+theorem perronVert_truncation_minC (y : ℝ) (hy : 0 < y) {c : ℝ} (hc : 0 < c) {T : ℝ}
+    (hT : 1 ≤ T) :
+    ‖perronVert y c T - (2 * π * I : ℂ) * perronEndpointWeight y‖
+      ≤ perronEndpointErrorMinC c T y := by
+  have hT0 : (0 : ℝ) < T := by linarith
+  rcases eq_or_ne y 1 with rfl | hy1
+  · rw [perronEndpointErrorMinC, if_pos rfl]
+    exact le_trans (perronVert_truncation_endpoint (1 : ℝ) zero_lt_one hc hT0)
+      (perronEndpointError_one_le_pi c T)
+  · rw [perronEndpointErrorMinC, if_neg hy1]
+    have hLne : Real.log y ≠ 0 := Real.log_ne_zero_of_pos_of_ne_one hy hy1
+    have hTLpos : 0 < T * |Real.log y| := mul_pos hT0 (abs_pos.mpr hLne)
+    rcases le_total (T * |Real.log y|) 1 with hnear | hfar
+    · have hmin : min 1 (1 / (T * |Real.log y|)) = 1 :=
+        min_eq_left ((one_le_div hTLpos).mpr hnear)
+      have h2 : perronNearConst c ≤ 2 * perronMinConst c := by
+        rw [perronMinConst]
+        have hle := le_max_right 1 (perronNearConst c / 2)
+        linarith
+      have hn := perronVert_truncation_near y hy hy1 hc hT hnear
+      refine le_trans hn ?_
+      rw [hmin, mul_one]
+      have hgoal : perronMinConst c * (2 * y ^ c) = (2 * perronMinConst c) * y ^ c := by ring
+      rw [hgoal]
+      exact mul_le_mul_of_nonneg_right h2 (Real.rpow_nonneg hy.le c)
+    · have hmin : min 1 (1 / (T * |Real.log y|)) = 1 / (T * |Real.log y|) :=
+        min_eq_right ((div_le_one hTLpos).mpr hfar)
+      have hEq : perronEndpointError c T y = 2 * (y ^ c * (1 / (T * |Real.log y|))) := by
+        rw [perronEndpointError_ne_one hy hy1]
+        field_simp [hLne, ne_of_gt hT0]
+      have hA : 0 ≤ 2 * (y ^ c * (1 / (T * |Real.log y|))) := by
+        refine mul_nonneg zero_le_two
+          (mul_nonneg (Real.rpow_nonneg hy.le c) (div_nonneg zero_le_one hTLpos.le))
+      have hone : (1 : ℝ) ≤ perronMinConst c := by
+        rw [perronMinConst]
+        exact le_max_left 1 _
+      refine le_trans (perronVert_truncation_endpoint y hy hc hT0) ?_
+      rw [hEq, hmin]
+      exact le_mul_of_one_le_left hA hone
+
+/-- Summation form of the endpoint-aware truncation bound with an *arbitrary* term-wise bound, so a
+sharper single-term estimate can be plugged in without redoing the triangle-inequality bookkeeping. -/
+theorem perronVert_sum_truncation_endpoint_le {ι : Type*} (s : Finset ι) (a : ι → ℂ)
+    (y : ι → ℝ) {c T : ℝ} (E : ι → ℝ)
+    (hE : ∀ i ∈ s,
+      ‖perronVert (y i) c T - (2 * π * I : ℂ) * perronEndpointWeight (y i)‖ ≤ E i) :
+    ‖∑ i ∈ s, a i * perronVert (y i) c T
+        - (2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i)‖
+      ≤ ∑ i ∈ s, ‖a i‖ * E i := by
+  have hterm : ∑ i ∈ s, a i * ((2 * π * I : ℂ) * perronEndpointWeight (y i))
+      = (2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  have hdecomp : ∑ i ∈ s, a i * perronVert (y i) c T
+      - (2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i)
+      = ∑ i ∈ s, a i * (perronVert (y i) c T
+          - (2 * π * I : ℂ) * perronEndpointWeight (y i)) := by
+    simp only [mul_sub, Finset.sum_sub_distrib, hterm]
+  rw [hdecomp]
+  calc ‖∑ i ∈ s, a i * (perronVert (y i) c T
+        - (2 * π * I : ℂ) * perronEndpointWeight (y i))‖
+      ≤ ∑ i ∈ s, ‖a i * (perronVert (y i) c T
+          - (2 * π * I : ℂ) * perronEndpointWeight (y i))‖ := norm_sum_le _ _
+    _ = ∑ i ∈ s, ‖a i‖ * ‖perronVert (y i) c T
+        - (2 * π * I : ℂ) * perronEndpointWeight (y i)‖ := by
+        apply Finset.sum_congr rfl; intro i _; rw [norm_mul]
+    _ ≤ ∑ i ∈ s, ‖a i‖ * E i := by
+        apply Finset.sum_le_sum
+        intro i hi
+        exact mul_le_mul_of_nonneg_left (hE i hi) (norm_nonneg _)
+
+/-- **Appendix B.3 delivered without a near-endpoint hypothesis.**  For a Dirichlet polynomial the
+truncated `c`-vertical integral differs from the endpoint-weighted sum by at most
+`Σ ‖A n‖ · perronEndpointErrorMinC c T (M/n)`, i.e. the paper's
+`M^c n^{-c} min(1, 1/(T|log(n/M)|))` shape with the constant made explicit.  Only `c > 0` and `T ≥ 1`
+are used. -/
+theorem perronDirichletVert_B3_min (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {c T : ℝ} (hc : 0 < c) (hT : 1 ≤ T) :
+    ‖perronDirichletVert M N A c T
+        - (2 * π * I : ℂ) * ((∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+          + (1 / 2 : ℂ) *
+            ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n)‖
+      ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMinC c T (M / (n : ℝ)) := by
+  have hy : ∀ i ∈ Finset.Icc (1 : ℕ) N, (0 : ℝ) < M / (i : ℝ) :=
+    fun i hi => perron_pos_div M hM N hi
+  have hW : ∑ n ∈ Finset.Icc 1 N, A n * perronEndpointWeight (M / (n : ℝ))
+      = (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+        + (1 / 2 : ℂ) * ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n := by
+    rw [perron_endpointWeight_sum, perron_filter_lt M N, perron_filter_eq M hM N]
+  have h := perronVert_sum_truncation_endpoint_le (Finset.Icc 1 N) A (fun n => M / (n : ℝ))
+    (fun n => perronEndpointErrorMinC c T (M / (n : ℝ)))
+    (fun n hn => perronVert_truncation_minC (M / (n : ℝ)) (hy n hn) hc hT)
+  rw [perronDirichletVert_eq_sum M N A hc.ne' T, ← hW]
+  exact h
+
+/-- The normalised form of the unconditional B.3 bound: `1/(2πi)` in front of the integral, matching
+the way the paper writes the error term `≲ (1/2π) Σ ‖a_n‖ · (…)`. -/
+theorem perronDirichletVert_B3_min_normalized (M : ℝ) (hM : 0 < M) (N : ℕ) (A : ℕ → ℂ)
+    {c T : ℝ} (hc : 0 < c) (hT : 1 ≤ T) :
+    ‖(1 / (2 * π * I : ℂ)) * perronDirichletVert M N A c T
+        - ((∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+          + (1 / 2 : ℂ) *
+            ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n)‖
+      ≤ (1 / (2 * π)) *
+        ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMinC c T (M / (n : ℝ)) := by
+  have hT0 : (0 : ℝ) ≤ T := by linarith
+  set W := (∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) < M), A n)
+    + (1 / 2 : ℂ) * ∑ n ∈ (Finset.Icc 1 N).filter (fun (n : ℕ) => (n : ℝ) = M), A n with hW
+  have h := perronDirichletVert_B3_min M hM N A hc hT
+  have hEq : (1 / (2 * π * I : ℂ)) * perronDirichletVert M N A c T - W
+      = (1 / (2 * π * I : ℂ)) * (perronDirichletVert M N A c T - (2 * π * I : ℂ) * W) := by
+    rw [mul_sub, one_div_two_pi_I_mul_left W]
+  have hE : ∀ n ∈ Finset.Icc (1 : ℕ) N, 0 ≤ perronEndpointErrorMinC c T (M / (n : ℝ)) :=
+    fun n hn => perronEndpointErrorMinC_nonneg c hT0 (M / (n : ℝ))
+      (perron_pos_div M hM N hn)
+  have hsum : 0 ≤ ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMinC c T (M / (n : ℝ)) :=
+    Finset.sum_nonneg (fun n hn => mul_nonneg (norm_nonneg _) (hE n hn))
+  calc ‖(1 / (2 * π * I : ℂ)) * perronDirichletVert M N A c T - W‖
+      = ‖(1 / (2 * π * I : ℂ)) * (perronDirichletVert M N A c T - (2 * π * I : ℂ) * W)‖ :=
+        congrArg norm hEq
+    _ ≤ ‖(1 / (2 * π * I : ℂ))‖ * ‖perronDirichletVert M N A c T - (2 * π * I : ℂ) * W‖ :=
+        norm_mul_le _ _
+    _ ≤ ‖(1 / (2 * π * I : ℂ))‖ *
+        ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMinC c T (M / (n : ℝ)) :=
+        mul_le_mul_of_nonneg_left h (norm_nonneg _)
+    _ ≤ (1 / (2 * π)) *
+        ∑ n ∈ Finset.Icc 1 N, ‖A n‖ * perronEndpointErrorMinC c T (M / (n : ℝ)) :=
+        mul_le_mul_of_nonneg_right norm_one_div_two_pi_I_le hsum
 end
