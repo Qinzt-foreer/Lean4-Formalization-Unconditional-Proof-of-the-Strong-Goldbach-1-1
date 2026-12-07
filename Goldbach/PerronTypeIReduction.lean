@@ -11535,7 +11535,7 @@ theorem centeredPaperHoriz_o_of_at_of_tails {H : ℕ → ℝ} (h : centeredPaper
       div_nonneg (norm_nonneg _) (centeredPaperHoriz_den_nonneg N)⟩
   · exact Filter.eventually_atTop.mpr ⟨0, fun N _ => div_le_div_of_nonneg_right (hkey N)
       (centeredPaperHoriz_den_nonneg N)⟩
-/-! **§2hh: the Appendix B.3 "Derivation (explicit)" decay form of §2aba's gap B.**
+/-! **§2gg3: the Appendix B.3 "Derivation (explicit)" decay form of §2aba's gap B.**
 
 Appendix B.3 does not bound the horizontal sides of the paper rectangle by a height-independent
 constant.  The paper's words are: "On the horizontal segments `s = c ± it` (`t ≥ T`) we have

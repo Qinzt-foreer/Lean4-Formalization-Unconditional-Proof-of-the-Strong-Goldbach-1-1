@@ -7577,3 +7577,93 @@ Next:
   `D31`-vs-`tildeD31` difference as horizontal sides plus residues — combine with §2gg2's transport.
 - §2abt's `constC0 = 0` routing (`PerronTypeIReduction.lean:2932`, `:2971`, `:10422`).
 - Appendix B.1 in the infinite-series form (`N → ∞`).
+
+---
+
+## §2gg3 — Appendix B.3's *decay* form of gap B, and the `D31`/`tildeD31` decoupling
+
+Commit `11f40e3` (code, `Goldbach/PerronTypeIReduction.lean`, +157 lines, region 11538–11695).
+Section label: the first three attempts reused `§2hh`, which collides with the pre-existing
+`§2hh` at `:2222` and `§2hhh` at `:4235`; the header was therefore renamed to `§2gg3` (unique).
+
+### Delivered (all `#print axioms = [propext, Classical.choice, Quot.sound]`, no `sorry`)
+
+| line | declaration | content |
+|---|---|---|
+| 11558 | `centeredPaperHoriz_side_decay (D : ℕ → ℝ → ℝ) (N : ℕ) : Prop` | the gap-B integrand `s ↦ D31 N s * centeredResiduePhiExt N s` is bounded on the two horizontal sides of the paper rectangle by `|D N \|h\|| / (\|h\| + 1)` — Appendix B.3's `|M^s/s| ≪ M^c/t` shape, `1/t` decay kept explicit |
+| 11565 | `centeredPaperHoriz_side_of_decay` | the decay statement *is* §2ee2's `centeredPaperHoriz_side` at the N-dependent constant `|D N (paperHorizHeight N)| / (paperHorizHeight N + 1)` |
+| 11585 | `centeredPaperHoriz_o_of_decay` | §2aba's `centeredPaperHoriz_o` from the decay form + one asymptotic hypothesis on `D` |
+| 11622 | `centeredPaperHoriz_side_decay_of_model_and_diff` | **unconditional**: a `1/(\|h\|+1)` bound for `tildeD31 N` and for `D31 N - tildeD31 N` on the sides gives the decay bound for the gap-B integrand, with the strip factor `4 * (4N)^(b-1) * Σ|κ N k|` absorbed into `D` |
+| 11677 | `centeredPaperHoriz_o_of_model_and_diff` | gap B from the model bound + the model-difference bound + the resulting asymptotic |
+
+### What is *not* claimed
+
+- No `1/|h|` decay is proved for `tildeD31` or for `D31 - tildeD31` on the segment
+  `Re s ∈ [2 + perronEps N / 2, 3]` at height `paperHorizHeight N`.  §2gg3 only moves the
+  obligation from a height-independent sup (which §2gg2 showed diverges: `length · sup / (N/logN N)`
+  is `~ N · L^5` with the available pointwise bounds) to the decaying shape that the paper's
+  Appendix B.3 uses and that the repo can in principle satisfy.
+- The existing `tildeD31`-side decay (`PerronCenteredHorizontal.lean:330`
+  `centeredHorizSeg_explicitPart_phi_norm_le`, whose `1/|h|` and `1/|h|²` factors come from the
+  *model's own* coefficients `c1, c2, c4` and whose `Φ`-factor is the height-uniform strip bound,
+  see its proof at `:347`) is stated for `horizSeg` over `0 → 2` and carries the zero-strip
+  hypotheses (`:612` `hzero`, `:613` `hρ`, `:614–617`).  It does **not** yet apply to gap B's
+  `3 → 2 + perronEps N / 2`, and the `D31 - tildeD31` side is untouched anywhere.
+- The arithmetic route stays blocked, and this was verified rather than assumed:
+  in `PerronProductDecomposition.lean` the surviving hypotheses `hM`, `h1`, `h2` of
+  `segmentMellin_Eprod_sub_mean_threeHyps` (`:570`) are *not* removable —
+  `E1mainPartial = E1mean + E1momentPartial` (`:35`) means `h1`'s
+  `EprodFirstClass = E1tailPartial * L3t + E1mainPartial * L3tailPartial` (`:47`) contains
+  `E1mean`, and `L3mean N 1 = constC0` (`:869`), while
+  `intervalIntegrable_segmentModelProd_iff` (`:1090`) makes the corresponding integrability
+  *equivalent* to `constC0 = 0`.  `constC0` is `opaque` (`Chapter18_PoleCancellation.lean:56`).
+  No new attack on those hypotheses was attempted, because no progress is possible without
+  evaluating `constC0` or truncating below `t = 1`.
+
+### Snapshot facts learned in this phase (reusable)
+
+- `le_div_iff` / `div_lt_div_iff` (unsuffixed) are **not** available in this snapshot for `ℝ`;
+  avoid the division-elimination direction altogether by putting the division in the *statement*
+  (`‖e‖ ≤ |D N |h|| / (|h| + 1)`) rather than in the hypothesis (`‖e‖ * (|h|+1) ≤ |D N |h||`).
+- `Set.mem_uIcc` returns a **disjunction** of two `Icc` memberships, so it must be `rcases`-ed,
+  not projected with `.2`; `Set.uIcc_subset_Icc_self` does not exist.
+- `‖a * b‖ ≤ ‖a‖ * ‖b‖` is `le_of_eq (norm_mul _ _)` (the equation's LHS is the norm of the
+  product); adding `.symm` flips it the wrong way.
+- `Tendsto.congr'` with an `eventually` argument unifies badly here; `rw [hfe] at hasy` with a
+  pointwise `funext`-proved function equality is reliable.  `tendsto_of_tendsto_of_tendsto_of_le_of_le'`
+  cannot guess the middle function, so the `Tendsto` of the majorant must be a separate `have`.
+- `Real.rpow_nonneg (Nat.cast_nonneg N) _` gives `0 ≤ paperHorizHeight N` for every `N` including
+  `N = 0`, which is what makes the `|D N (paperHorizHeight N)| / (paperHorizHeight N + 1)`
+  regularization case-free; `perronEps_nonneg` and `Ne.of_pos` do not exist.
+- `positivity` closes `0 ≤ 4 * (4 * (N : ℝ)) ^ (b - 1) * Σ |κ N k|` and `0 < |h| + 1` directly.
+
+### Verification
+
+- `lake build` → `Build completed successfully (8801 jobs)`, `BUILD_EXIT=0`, `: error` count 0.
+- `lake env lean Goldbach/PerronTypeIReduction.lean` → `PTI_EXIT=0`, 0 errors; the only warnings
+  are pre-existing ones in §2c/§2d territory (`:2528`, `:2536`).
+- `lake env lean Check.lean` → `CHECK_EXIT=0`, 0 errors, `sorryAx` count 0; the 5 new declarations
+  print `[propext, Classical.choice, Quot.sound]`.
+- New region 11538–11695: `grep -cw sorry` → 0.  `git diff --stat` for `11f40e3`: 157 insertions,
+  0 deletions.  Untracked files remain exactly the four agreed ones.
+
+### Axiom discipline
+
+`Vmin_31_perron_axiom` (`Chapter19_ZeroResidual.lean:644`), `Cmin_o_of_N` (`:649`),
+`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `pnt_effective`, `siegel_walfisz`,
+`vinogradov_korobov_L_bound` and `opaque constC0` are untouched — statements neither deleted,
+weakened nor replaced.  The axiom is **not** eliminated: gap B's remaining content is the decay
+bound for `tildeD31` (needs the zero-strip height hypotheses) plus a bound for `D31 - tildeD31`,
+and the whole axiom is equivalent (§2bb) to the arithmetic statement `smoothLayer_o` (`:1927`),
+for which no bound exists in this repository.
+
+### Next
+
+- Feed `centeredPaperHoriz_o_of_model_and_diff` with the real inputs: extend the
+  `PerronCenteredHorizontal` decay chain from `0 → 2` to `3 → 2 + perronEps N / 2` and discharge
+  its `hzero`/`hρ` height hypotheses from `vinogradov_korobov_L_bound`-side material; then bound
+  `D31 - tildeD31` on the same sides (the §2abb `centeredTildeD31_perron_error_identity` route).
+- Alternatively use §2gg2's `centeredPaperHoriz_o_of_at_of_tails` to move the sides to a height
+  where the model's poles are `1/|h|`-separated, and combine with §2gg3's decoupling.
+- `PerronTypeIReduction.lean:2932/:2971/:10422` `constC0 = 0` routing; Appendix B.1 infinite-series
+  form; arithmetic side `smoothLayer_o:1927` / `prop184b_smoothLayer_paper:10421`.
