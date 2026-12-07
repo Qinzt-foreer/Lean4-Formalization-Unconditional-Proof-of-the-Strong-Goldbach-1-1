@@ -5385,3 +5385,195 @@ paperEpsilonSmooth_eq_smoothDiffCoeff_add_zeroResidueCoeff (N M) :
    *弱化版可证* 的引理（例如只取 `M = N` 一列），用来校准这两条 Prop 的强度差别。
 3. **§2abo**：论文的 `t` 域五类逆换字典（`Goldbach.txt:2472–2516`），
    从 `Goldbach/PerronProductDecomposition.lean` 的 `Eprod`、三类拆分与 `segmentMellin` 接线。
+
+---
+
+## §2abn：零点残差层其实是**无条件**可证的——§2abl 的断言不成立，`hz` 参数从整条 paper 链上消失
+
+提交：`beed1f5`（`Goldbach/PerronTypeIReduction.lean`，`459 insertions(+), 2 deletions(-)`）。
+文件行数 10805 → **11262**；`end Goldbach.TypeIReduction` 现在在 **11262**；§2abn 区 10813–11256。
+那 2 行删除全部在 §2abl 的 docstring 里（见下面的"更正记录"），**没有任何定理语句被改动**。
+
+### 更正记录（先说错在哪）
+
+§2abl 给 `zeroResidue_paperShape` 写的注释是：
+
+> Proving this needs the Vinogradov–Korobov zero-free region
+> (`vinogradov_korobov_L_bound`) plus a bound on the opaque `zetaZeroMult`; neither exists here.
+
+**这句话是错的**，错在两点，而且第二点更严重：
+
+1. **不需要 multiplicity 上界。** `zetaZeros` 是 `Finset`（`Chapter18_PoleCancellation.lean:50`），
+   所以 `∑ ρ ∈ zetaZeros, ‖m ρ / ρ‖` 对**任意** `zetaZeroMult : ℂ → ℤ` 都是一个有限实数，
+   不需要对 `opaque` 常量附加任何假设。§2abl 把"必须有 `Cm` 使 `‖mρ/ρ‖ ≤ Cm`"当成前提，
+   是把逐点有限误当成需要一致上界——`Finset.sum` 本身就是那个上界。
+2. **不需要 `vinogradov_korobov_L_bound`。** 仓库里 `zeta_zeros_critical_strip`
+   （`Chapter19_ZeroResidual.lean:582`）是**真定理**，它给出逐点 `ρ.re < 1`；
+   逐点严格不等式在**有限集**上自动一致（取最右侧零点离直线 `ℜ = 1` 距离的一半），
+   于是无条件得到 `zetaZeros_exists_zeroFreeStrip`。VK 区域在这里没有出场。
+
+PTIR 里该 docstring 已就地改成带 *Correction (§2abn)* 标记的更正文字（`git diff` 的 2 行删除即此），
+更正文字里点名了新定理 `zeroResidue_paperShape_unconditional`。
+按"已提交的不改"原则，`937f97f` / `fb19e76` 的提交信息保持原样，差异只记录在这里和正文注释里。
+
+### 关键数学内容（三步，全部实测通过）
+
+**第一步：`‖(M:ℂ)^ρ‖ = (M:ℝ)^{ρ.re}`。**
+`norm_natCast_cpow`（PTIR:10823）用的是
+`Complex.norm_cpow_eq_rpow_re_of_pos (hx : 0 < x) (y : ℂ) : ‖(x:ℂ)^y‖ = x ^ y.re`——
+它的假设形状是**实数底**为正。§2abl 试过 `Complex.norm_cpow`、`Complex.abs_cpow`、
+`norm_cpow`、`Complex.norm_eq_abs` 四个名字都不存在，于是记了"本快照没有 cpow 范数引理"；
+真正的原因是候选名都对不上"实底"这个形状。这一条推翻 §2abl 的死路判定。
+
+**第二步：有限集上的严格不等式一致化。**
+```
+def zetaZeroFreeStrip (δ₀ : ℝ) : Prop := ∀ ρ ∈ zetaZeros, ρ.re ≤ 1 - δ₀
+theorem zetaZeros_exists_zeroFreeStrip : ∃ δ₀, 0 < δ₀ ∧ zetaZeroFreeStrip δ₀
+```
+证明用 `by_cases (zetaZeros : Finset ℂ).Nonempty` + `Finset.exists_max_image (fun ρ => ρ.re)`
+（本快照该引理直接给 `∃ a ∈ s, ∀ a' ∈ s, f a' ≤ f a`，**不是** `IsGreatest` 配对，
+写成 `hmax.1 ρ hρ` 会报 "Projections cannot be used on functions"）；空集分支给 `⟨1, …⟩`。
+本步不需要 VK、不需要 Riemann 假设、不需要 `zetaZeroMult` 的任何信息。
+
+**第三步：`deltaFac = o(t)` 把 `N^{1−δ₀}` 变成 `N·e^{−δ₀ logN N}`。**
+`eventually_mul_deltaFac_le (c δ) (hc : 0 < c) (hδ : 0 < δ) : ∀ᶠ t, c * deltaFac t ≤ δ * t`，
+由仓库已有的 `deltaFac_le_self`（PTIR:9819）加上 `deltaFac t ≤ t^{1/3}`（`div_le_self` +
+`Real.one_le_rpow`）和 `t^{2/3} → ∞`（`tendsto_rpow_atTop`）拼出；
+`zeroResidue_paperShape_of_zeroFree` 再把它和第二步合起来给出 §2abl 的 `Prop`，
+`zeroResidue_paperShape_unconditional (c : ℝ)` 消掉全部假设（连 `0 < c` 都不需要）。
+
+副产品（同样无条件）：
+`zeroResidueCoeff_o_mul_logN (k : ℝ)`——`‖zeroResidueCoeff N N‖ · (logN N)^k / N → 0` 对每个
+实数 `k` 成立；`zeroResidueCoeff_div_VminScale_tendsto_zero`——同一件事写成 `N / logN N` 归一化；
+以及两条**反面记录** `trivialMajorant_diverges` / `trivialMajorant_not_o`
+（`N · logN N → ∞`，故它不是 `o(1)`），说明 §2abl 唯一想到的 `M²` 粗糙界
+（`zeroResidueCoeff_le_of_mult_bound`，`N² / (N/logN N) = N·logN N → ∞`）从一开始就不够用。
+
+### 强度边界：为什么这条无条件定理**不等于**论文的缺口被补上
+
+必须写清楚，否则本节会被误读：
+
+- `zetaZerosUpTo T` 是**真**零点集（`ZetaZeros.lean:262`，
+  `(isCompact_zetaBox T).inter_riemannZetaZeros_finite`），所以
+  `zetaZeros_exists_zeroFreeStrip` 是货真价实的数学命题（高度 ≤ 20 的非平凡零点一致落在
+  `ℜ ≤ 1 − δ₀` 里），**不是**空集把戏。
+- 但论文用的是 `T(N) = N^{1+ε}`——截断高度**随 N 增长**。增长时"有限 ⇒ 一致"仍然逐点成立，
+  可是得到的 `δ₀(N)` 可能随 N 趋于 0，而那正是 Vinogradov–Korobov 要定量的东西
+  （`1 − δ₀(T) ≲ (log T)^{−2/3}`）。我们的 `zetaTruncRadius` 是常量 20，与 N 无关，
+  所以一致化是免费的。**结论强度因此弱于论文 §19.3 需要的强度**。
+- `zetaZeroMult` 仍是 `opaque`，本节**没有**说它是真实重数。我们的界是
+  "有限常数 × `N^{1−δ₀}`"，这个常数依赖 `zetaZeroMult` 的取值；这在数学上不是对
+  `ζ` 的残差和的估计，而是对本仓库 `zeroResidueCoeff` 这个**定义**的估计。
+- 因此：**被消掉的是 Lean 里一个 Prop 假设，不是解析数论里的一个困难。**
+  这件事值得做（`Vmin_31_perron_axiom` 从整条 paper 链退出，缺口收敛成具名的一条），
+  但它不能作为"零点残差已解决"的依据。
+
+### 交付清单（29 条新声明：1 个 `def` + 28 个 `theorem`/`lemma`，PTIR 10813–11256）
+
+核心（17 条 = 16 条 `theorem`/`lemma` + 1 条 `def`）：`norm_natCast_cpow`、`re_le_two_of_mem_zetaZeros`、
+`norm_zetaZeros_cpow_le_rpow_two`、`norm_div_complex_ofReal_le`、
+`zeroResidueCoeff_le_of_mult_bound`、`one_le_logN`、`zetaZeroFreeStrip`(def)、
+`zetaZeros_exists_zeroFreeStrip`、`zeroResidueCoeff_le_of_zeroFree`、
+`eventually_mul_deltaFac_le`、`zeroResidue_paperShape_of_zeroFree`、
+`zeroResidue_paperShape_unconditional`、`paperDecay_logN_tendsto`、
+`zeroResidueCoeff_o_mul_logN`、`zeroResidueCoeff_div_VminScale_tendsto_zero`、
+`trivialMajorant_diverges`、`trivialMajorant_not_o`。
+
+下游（12 条 `*_paper_only`，把 §2abl/§2abm 的 `hz` 参数换成
+`zeroResidue_paperShape_unconditional`）：
+`Vmin_31_perron_of_prop184b_paper_only`、`smoothCoeff_o_of_prop184b_paper_only`、
+`smoothLayerSum_o_of_prop184b_paper_only`、`centeredErrorPaperVert_o_of_prop184b_paper_only`、
+`Vmin_31_target_of_prop184b_paper_only`、`Vmin_target_of_prop184b_paper_only`、
+`Vmin_div_log_tendsto_of_prop184b_paper_only`、`constant_fraction_Vmin_of_prop184b_paper_only`、
+`fluctuation_bound_of_prop184b_paper_only`、`Vmin_target_of_prop184b_paper_only_and_TypeI`、
+`strong_goldbach_from_prop184b_paper_only`、`strong_goldbach_main_assembly_of_prop184b_paper_only`。
+
+净效果：整条 paper 路线现在只剩**一条**具名 Prop——`prop184b_smoothLayer_paper`。
+
+### 验证证据（逐条硬指标）
+
+- 探针 `namespace T16`，由 `/tmp/Check_abn1.lean` 迭代到 `/tmp/Check_abn3.lean`：
+  错误数 8 → 5 → 9（扩声明）→ 4 → 2 → 1 → **0**。最后一轮
+  `lake env lean /tmp/Check_abn3.lean` **EXIT=0**，`/tmp/abn8_out.txt` 里除 2 条
+  `.lake/packages/*` 包外 "has local changes" 警告外**零输出**。
+- 最后一个错误值得记：`ring` 只能证**等式**，末尾目标是 `X ≤ X` 形状的**不等式**，
+  必须写 `refine le_trans hstep (le_of_eq ?_); ring`；另一处
+  `filter_upwards` 不能用在目标已是 `False` 的情形，须先造
+  `∀ᶠ _ in atTop, False` 再 `rw [eventually_false_iff_eq_bot]` +
+  `absurd … (neBot_iff.mp atTop_neBot)`（本快照**没有**
+  `Filter.NeBot.false_not_eventually`）。
+  还有 `Filter.Tendsto.atTop_mul_atTop` 在本快照对 ℝ 因 `IsOrderedMonoid` 而 stuck，
+  可用的是 2 实参的 `.atTop_mul_atTop₀`。
+- 合并后 PTIR 单文件：`lake env lean` **EXIT=0，0 error**，且 **10800 行以后 0 warning**
+  （`/tmp/ptir_abn_out.txt`；输出里所有 warning 行号 ≤ 5381，全是旧内容）。
+- 全量 `lake build`：**BUILD_EXIT=0 / "Build completed successfully (8801 jobs)"**
+  （`/tmp/build_abn.txt`），`grep -n "error("` 无命中。
+- 新名字冲突扫描：29 个名字逐个 `grep -rw` 命中数均为 **0** 才合并。
+- `grep -rnw sorry --include=*.lean Goldbach/` = **2**，两条都是本节注释里的字样
+  （PTIR:10835、11081），**证明体里没有 `sorry`**；`Check.lean` 的 `#print axioms`
+  输出里 `sorryAx` = **0**。
+- `#print axioms`（`/tmp/check_abn_out.txt`，EXIT=0，共 189 条打印）：
+  - 本节 16 条核心定理**逐条**只依赖 `[propext, Classical.choice, Quot.sound]`，
+    包括 `zetaZeros_exists_zeroFreeStrip`、`zeroResidue_paperShape_unconditional`、
+    `zeroResidueCoeff_o_mul_logN`、`trivialMajorant_not_o`。
+  - 12 条 `_paper_only` 的依赖集里 **`Vmin_31_perron_axiom` 出现次数为 0**
+    （对输出第 470 行以后 `grep Vmin_31_perron_axiom` 无命中）。
+  - 仍出现的公理只有既有的那六个：`pnt_effective`、`siegel_walfisz`、
+    `VK.vinogradov_korobov_L_bound`、`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`Cmin_o_of_N`。
+    例：`strong_goldbach_main_assembly_of_prop184b_paper_only`
+    = `[Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective, propext, siegel_walfisz,
+    Classical.choice, Quot.sound, VK.vinogradov_korobov_L_bound]`。
+- 公理语句一字未动：`axiom Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644`；
+  旧名字 `Vmin_31_target_unconditional`、`Vmin_target`、`Vmin_div_log_tendsto_unconditional`、
+  `constant_fraction_Vmin_unconditional`、`fluctuation_bound_unconditional`、
+  `strong_goldbach_main_assembly` 的依赖集仍含该公理（同一输出的第 160–258 行）。
+  仓库 `axiom`/`opaque` 声明总数 **21**，与 §2abm 之后一致。
+
+### 本节没有做的事
+
+1. **没有证 `prop184b_smoothLayer_paper`**。它是唯一剩下的具名缺口，
+   需要论文 `Goldbach.txt:2472–2516` 的 `t` 域五类逆换字典（下一步 §2abo）。
+2. **没有把 `zetaZeros` 改成随 N 增长的截断**，也没有证任何真正意义的零点无关区域；
+   `vinogradov_korobov_L_bound` 仍是 `axiom`（`Chapter9a_VKUniform.lean:47`），
+   本节只是**不需要**它。
+3. **没有碰 `zetaZeroMult` 的 `opaque`**（改成 Mathlib 真实零点重数须先征询用户）。
+4. **没有改 `smoothDiffCoeff` 的双重减法定义**（同 §2abm 第 4 条，须先征询用户）。
+5. **没有 push、没有建 PR**。
+
+### 外部仓库参考评估：calr3/ternary-goldbach（2026-12-07）
+
+用户给出 `https://github.com/calr3/ternary-goldbach.git` 问是否有参考价值。结论：
+**有方法学参考价值，但没有可以直接搬的部件。** 理由与可借鉴点：
+
+- **对象不同。** 该仓库做 Helfgott 的**三元** Goldbach（弱哥德巴赫），
+  主干是硬解析估计（主弧/余弧的显式上界、`Explicit/` 下的数值化引理），
+  全仓 **没有 Perron 公式 / 围道移动 / 残差层**这套机器，
+  因此与 `Vmin_31_perron_axiom` 想消除的那一步**没有交集**。
+- **工具链不同。** 它的 `lean-toolchain` 是 4.35.0（我们锁 `v4.33.1`），
+  Mathlib 版本差异使引理名与假设形状不能逐字照抄。
+- **可借鉴的四条硬用法：**
+  1. `Explicit/ZeroFreeRegion.lean`（约 :546 的 `zero_free`）把"零点无关区域"写成
+     一个**带显式常数的 Prop + 数值验证**，这正是我们 §2abn 之后 §2abo 该走的形状——
+     先命名，再归约。
+  2. `AnalyticOnNhd.sum_divisor_le` 型的**零点计数**论证（解析函数零点个数 ≤ 绕数上界），
+     是把 `zetaZeros` 从"常量半径 20"推进到"随 N 增长的截断"唯一可靠的路子；
+     我们的 `zetaZeros_exists_zeroFreeStrip` 若要保持强度，必须换成这类计数 + VK 的定量版本。
+  3. `Explicit/RectResidue.lean` + `ExplicitFormula.lean` 展示"矩形围道 + 显式留数"的 Lean 化
+     写法（把 `∮` 拆成四边参数化 + 逐边界），比直接用 `MeasureTheory` 的柯西定理更容易出显式常数，
+     这是论文 Appendix B 围道移动缺口的可行落地形式。
+  4. **方法论印证**：该仓库大量使用 `def gap : Prop := …` + `instance : Fact gap` 的
+     "把未证事实命名成 Prop、只证归约"的约定，与本节 `zetaZeroFreeStrip` /
+     §2abm 的 `prop184b_smoothLayer_paper` 完全一致，说明我们这条路线是社区可审查的常规做法，
+     而不是自创的取巧。
+- **不能借鉴的**：它的任何数值常数与三元情形的 `𝔅`-估计，跟我们的二元 `Vmin` 目标量不同型。
+
+### 下一步
+
+1. **§2abo**：论文 `t` 域五类逆换字典（`Goldbach.txt:2472–2516`），从
+   `Goldbach/PerronProductDecomposition.lean` 的 `Eprod`、三类拆分与 `segmentMellin` 接线，
+   目标是给 `prop184b_smoothLayer_paper` 至少一个**可证的弱形版本**（例如固定 `M = N` 一列），
+   以便校准这条 Prop 的真实难度。
+2. 若要把 §2abn 的强度补回论文级别：把 `zetaTruncRadius` 改为 `N` 的函数
+   （`zetaZerosUpTo (logN N)` 之类），此时 `zetaZeros_exists_zeroFreeStrip` 的
+   一致 δ₀ **必然**需要 `vinogradov_korobov_L_bound`（或等价的显式零点无关区域），
+   这一步应先与用户确认，因为它会改动 §2dd–§2abm 一大批既有定理的语句。
