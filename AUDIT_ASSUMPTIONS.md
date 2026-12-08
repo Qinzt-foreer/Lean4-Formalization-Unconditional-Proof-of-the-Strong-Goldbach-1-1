@@ -12498,10 +12498,15 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
   `perronWeightedDirichletFormula`（PerronContour.lean:2532）等。
 - **没有任何定理把 `VminComp` 等/=o 地接到 `D31`/`tildeD31` 的围道积分上**。这正是缺口所在，
   而且它**逻辑等价于公理本身**——所以它不可能被"顺手补上"，只能被证明或被公理化。
-- 工程事实：`PerronD31.lean` **不在** `PerronTypeIHorizontal.lean` 的 import 链上
-  （叶子模块反向 import 会成环，`#check` 报 unknown identifier）。因此
-  "`typeI_majorArcResidueGap_o` ↔ 有限卷积和形式"这条等价式**不能**落在本模块，
-  只能落在 `PerronD31.lean` 末尾；本节 (6) 用的是链上已有的 `VminComp31_eq_spectral`。
+- 工程事实（本条原写"不可见"，随即在 §2zZBC 中被证伪并改正）：
+  `PerronD31.lean` **在** 叶子模块的 import 链上——路径是
+  `PerronTypeIHorizontal → PerronCenteredR1 → PerronD31`（见
+  `Goldbach/PerronCenteredR1.lean:2`）。本节落地时的 `#check
+  @Goldbach.TypeIReduction.VminComp_eq_D31Conv_sub_major` 报 unknown identifier，
+  原因只是 **`PerronD31.lean` 整个文件没有 `namespace` 包裹**，
+  `VminComp_eq_D31Conv_sub_major`/`D31Coeff`/`F3`/`E1` 都在根命名空间，
+  裸名可直接解析（`#check @VminComp_eq_D31Conv_sub_major` 成功）。
+  教训：解析失败先查限定名，不要急着下"不可见"的结构性结论。
 
 ### 工具链补充
 
@@ -12518,3 +12523,51 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 工作区仅 `Goldbach/PerronTypeIHorizontal.lean` 与 `AUDIT_ASSUMPTIONS.md` 被修改并提交，
 四个非本任务创建的未跟踪文件（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、
 `Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪、未改动；无推送。
+
+---
+
+## §2zZBC 具名缺口的两种等价展开：有限对角卷积 ↔ 谱和（`Goldbach/PerronTypeIHorizontal.lean` 6805–6875）
+
+### 本节新增声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 6819 | `theorem typeI_majorArcResidueGap_o_eq_convForm` | `[propext, choice, Quot.sound]` | 缺口 ⟺ 「`Λ₃·ρ` 的对角有限卷积和 − 大弧积分 − 残量三元组 = `o(N/log N)`」，用 PerronD31 的 `VminComp_eq_D31Conv_sub_major`（:3135）展开 |
+| 6844 | `theorem Vmin_31_target_of_convGapForm` | `[pnt_effective, propext, choice, Quot.sound]` | 纯卷积和假设 ⟹ Theorem 19.6 目标 `V^{(3,1)}(N) = o(N/log N)` |
+| 6859 | `theorem typeI_convForm_iff_spectralForm` | `[propext, choice, Quot.sound]` | 不经过 `VminComp` 的新等价式：PerronD31 的 Bridge 3c（卷积+大弧积分）与 PerronTypeIReduction 的谱展开（`convBox` 上 κ 有限和）对同一残量三元组的 `o(N/log N)` 偏差是**同一件事** |
+
+### 路线位置
+
+§2zZBB 给出名字，本节给出这个名字两侧的具体形状：
+算术侧只剩 `if m + n = N` 的有限对角和（以及等价的 κ-谱和），
+解析侧只剩 `∫_{majorArcs N} F₃E₁e(-Nα)` 与三个留量项。
+换句话说：到这里，公理的剩余内容被压缩成
+「大弧积分 + 有限对角卷积 与 留量三元组 的 `o(N/log N)` 比较」，
+围道、`a b T`、`rectStrictsPoles31` 全部消失。
+
+### 诚实说明
+
+1. 三条声明都不使用 `Vmin_31_perron_axiom`；公理仍在 `Chapter19_ZeroResidual.lean:644` 原样保留、
+   仍被 :703 与 `Chapter20b_TypeITargets.lean` :2483/:2664 消费。
+2. 本节没有缩小缺口的**逻辑难度**——`typeI_majorArcResidueGap_o` 依然未证，
+   它等价于公理结论（§2zZBB(2)/(5)），因此不可能被"改写"掉；
+   本节只改变缺口的**可读形状**，便于后续分别攻击有限和侧与大弧侧。
+3. `typeI_convForm_iff_spectralForm` 是由两条已证等式 `Iff.trans` 得到的，
+   其数学内容 = 两条既有精确等式的复合，没有新解析估计；价值在于
+   第一次把 PerronD31 与 PerronTypeIReduction 两条独立的 `VminComp` 展开并列成同一陈述。
+
+### 工具链补充
+
+- `Iff.trans` 的方向：若 `h₁ : G ↔ A`、`h₂ : G ↔ B`，则 `A ↔ B` 是
+  `h₁.symm.trans h₂`，写成 `h₁.trans h₂.symm` 会在期望类型处报
+  "Application type mismatch"（本轮实际踩到）。
+- 根命名空间解析失败的排查顺序：① 目标文件是否有 `namespace` 包裹；
+  ② 是否真在 import 传递闭包里；③ 才考虑成环。本仓库 `PerronD31.lean` 属于 ①。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；仓库 `^axiom ` 总数 = 15（未增未删）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+`lake build` 全量 8803 jobs 通过、日志中 `sorryAx` 出现 0 次；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7027 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
+四个非本任务创建的未跟踪文件保持未跟踪；无推送。

@@ -6802,6 +6802,76 @@ theorem typeI_majorArcResidueGap_o_eq_spectralForm :
   unfold typeI_majorArcResidueGap_o
   rw [hf]
 
+/-! ## §2zZBC 具名缺口的两种等价展开：有限对角卷积 ↔ 谱和
+
+§2zZBB 把缺口收成 `typeI_majorArcResidueGap_o` 之后，还剩一件有用的事：把它的圆法侧
+沿**两条已证的精确等式**分别展开。`VminComp_eq_D31Conv_sub_major`（PerronD31.lean:3135，
+经 `Goldbach/PerronCenteredR1.lean` 的 import 在本模块可见）给出「Λ₃·ρ 的对角有限卷积和
+减去大弧积分」，`VminComp31_eq_spectral`（PerronTypeIReduction.lean:690）给出次弧示性函数
+Fourier 系数的显式有限和。两者一旦并列，就得到一条不经过 `VminComp` 的新恒等式 (3)。 -/
+
+/-- §2zZBC(1)：§2zZBB 的具名缺口换成 PerronD31 的 "Bridge 3c" 形式——
+`VminComp` 被 `VminComp_eq_D31Conv_sub_major` 展开成
+「Λ₃·ρ 的有限对角卷积和 − 大弧积分」。
+WHY：这条等价式把缺口里**唯一的算术对象**（`if m + n = N` 的对角有限和）
+与**唯一的解析对象**（大弧上的 `F₃E₁e(-Nα)` 积分）分离开来，
+说明公理的剩余内容既不在围道、也不在有限和，而完全在大弧渐近。 -/
+theorem typeI_majorArcResidueGap_o_eq_convForm :
+    typeI_majorArcResidueGap_o ↔
+      Tendsto (fun N : ℕ =>
+          ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then D31Coeff N (m, n) else 0))
+            - (∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α))
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have hf : (fun N : ℕ =>
+        ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then D31Coeff N (m, n) else 0))
+          - (∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α))
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N))
+      = (fun N : ℕ =>
+          ‖VminComp (majorArcs N) N 3 1
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [VminComp_eq_D31Conv_sub_major N]
+  unfold typeI_majorArcResidueGap_o
+  rw [hf]
+
+/-- §2zZBC(2)：有限对角卷积形式 ⟹ Theorem 19.6 的目标。 -/
+theorem Vmin_31_target_of_convGapForm
+    (h : Tendsto (fun N : ℕ =>
+          ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then D31Coeff N (m, n) else 0))
+            - (∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α))
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target_of_majorArcResidueGap
+    (typeI_majorArcResidueGap_o_eq_convForm.mpr h)
+
+/-- §2zZBC(3)：卷积和形式与谱形式直接等价（不再经过 `VminComp`）。
+这是 PerronD31 的 Bridge 3c 与 PerronTypeIReduction 的谱展开之间的一条新恒等式：
+两者对残量三元组的 `o(N/log N)` 偏差是同一件事。 -/
+theorem typeI_convForm_iff_spectralForm :
+    (Tendsto (fun N : ℕ =>
+          ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then D31Coeff N (m, n) else 0))
+            - (∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α))
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0))
+      ↔
+      (Tendsto (fun N : ℕ =>
+          ‖(∑ q ∈ convBox N, (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+              * kappaComplex N ((q.1 : ℤ) - (N : ℤ)))
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :=
+  typeI_majorArcResidueGap_o_eq_convForm.symm
+    |>.trans typeI_majorArcResidueGap_o_eq_spectralForm
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -6952,3 +7022,6 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_majorArcResidueGap
 #print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_Vmin_31_perron
 #print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_eq_spectralForm
+#print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_eq_convForm
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_convGapForm
+#print axioms Goldbach.TypeIReduction.T31h.typeI_convForm_iff_spectralForm
