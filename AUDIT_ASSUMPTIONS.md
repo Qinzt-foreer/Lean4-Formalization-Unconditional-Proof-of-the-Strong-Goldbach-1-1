@@ -9864,3 +9864,43 @@ Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N
 （等价地 §2yy2 的 `typeI_Vmin_eq_paperPerron_o`），属于附录 B.3 的水平段振荡消除
 与 §2m/§2n 的 `Λ₃` 矩，即纯算术一侧。`Vmin_31_perron_axiom` 原样保留。
 
+
+### §2zB（围道移动 / 横坐标参数化，进行中）
+
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`）新增：
+
+* `d31PerronTruncVertAt`（同文件 1386）：把 §2zz 的纸面竖线截断 Perron 积分
+  `d31PerronTruncVert`（1197）的**横坐标参数化**——同一定义但实部为任意 `c : ℝ`；
+  `d31PerronTruncVert_at`（1392）给出 `d31PerronTruncVert N = d31PerronTruncVertAt N (perronC N)`
+  （定义级相等，`rfl`）。
+* `d31PerronTruncVertAt_shift`（同文件 1401）：**围道移动恒等式**（不是估计）。
+  对 `0 < a ≤ b`，
+  `d31PerronTruncVertAt N b − d31PerronTruncVertAt N a`
+  逐项等于上下两条水平段之差
+  `perronHoriz y (paperImHeight N) a b − perronHoriz y (−paperImHeight N) a b`。
+  引擎是 Perron 核 `perronKernel y s = y^s/s` 的唯一极点 `s = 0` 位于矩形
+  `[a,b]×[±T]` 之外（`a > 0`），故 Cauchy–Goursat 给出
+  `PerronContour.lean:91` 的 `perronKernel_shift`。
+  `#print axioms` = `[propext, choice, Quot.sound]`，不用 `Vmin_31_perron_axiom`、
+  不用 RH 型假设 `zeta_zeros_critical_strip`、不用 `pnt_effective`。
+* `kernel_horiz_le`（同文件 1416，`private`）：水平段**逐点**核估计。若
+  `|T| = paperImHeight N = N^(4 + perronEps N)` 且 `2 ≤ x ≤ 3`，则对
+  `y = ((N:ℝ)+(k:ℝ))/((p.1+p.2:ℕ):ℝ)`（`k ∈ Icc (2−N) N`、`p ∈ D31Idx N`）
+  `‖perronKernel y (x + T·I)‖ ≤ 8 (N:ℝ)^(3:ℝ) / (((p.1+p.2:ℕ):ℝ)^2 · paperImHeight N)`，
+  即**保留了算术侧的 `1/d²` 衰减**（`d = p₁+p₂ ≥ 2`），不会被 `d` 的幂次放大。
+  证明只用 `perronKernel_horiz_norm_le`（`PerronContour.lean:108`，
+  `‖y^{x+iT}/(x+iT)‖ ≤ y^x/|T|`）+ `rpow` 单调性。
+  `#print axioms` = `[propext, choice, Quot.sound]`。
+
+**尚未闭合（下一步）**：把 `kernel_horiz_le` 求和成
+`‖d31PerronTruncVertAt N b − d31PerronTruncVertAt N a‖ = o(N / logN N)`
+需要逐积分段的 `‖perronHoriz y T a b‖ ≤ C·(b−a)`（`intervalIntegral.norm_integral_le_of_norm_le_const`）
+与 §2zz 已证的两个 ℓ¹ 界相乘：`∑_{k∈Icc(2−N,N)} |κ N k| ≤ 2(1 + P(1+log(N+1))²)`
+（`PerronD31.lean:548`）与 `∑_{p∈D31Idx N} ‖D31Coeff N p‖·d^{-2} ≤ 64 (log N)^4`
+（`PerronD31.lean:50`）。该逐积分段引理在当前 `(k,p)` 具体参数下触发
+Lean 的 `whnf`/`isDefEq` heartbeat 上限（>2·10⁶），需要改写为泛型形式或降低项规模；
+**本次提交不包含该估计**，也不引入任何 `sorry`。
+
+因此本阶段的净效果是：`Vmin_31_perron_axiom` 的复分析一侧现在多了一个**横坐标自由度**
+——竖线积分可以在任意 `c ∈ [2,3]` 处取值且差由水平段精确表示；
+公理本身（`Chapter19_ZeroResidual.lean:644`）原样保留、未弱化。

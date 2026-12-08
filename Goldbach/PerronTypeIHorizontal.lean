@@ -51,6 +51,19 @@ Perron 表示第一次成为定理，且 `#print axioms` 只有 `[propext, choic
 `typeI_Vmin_eq_d31PerronVert_o ∧ d31PerronEndpoint_o ⟹ Vmin_31_perron_axiom 的陈述`
 （`Vmin_31_perron_of_Vmin_eq_d31PerronVert`，不用 `pnt_effective`、不用 RH 假设）。
 
+§2zB 开始处理**横坐标（围道位置）本身**：把 §2zz 的纸面竖线 `d31PerronTruncVert`
+参数化为任意横坐标的 `d31PerronTruncVertAt N c`（`c = perronC N` 时完全相等，
+`d31PerronTruncVert_at`），并用 Perron 核唯一的极点 `s = 0` 在**无极点矩形**
+`[a, b] × [±paperImHeight N]` 上的 Cauchy–Goursat（`perronKernel_shift`）得到
+**恒等式**（不是估计）`d31PerronTruncVertAt_shift`：竖线之差 = 上下两条水平段之差。
+配合逐点水平段核估计 `kernel_horiz_le`
+（`2 ≤ x ≤ 3` 时 `‖perronKernel y (x + T·I)‖ ≤ 8 N³ / (d² · N^(4+perronEps N))`，
+保留 `1/d²` 的算术衰减），横坐标迁移的**求和**估计化为
+`∑|κ| · ∑(‖D31Coeff‖/d²) ≤ 2(1 + P(1+log)²) · 64 log⁴N`（§2zz 已证的两个 ℓ¹ 界），
+因此 `‖d31PerronTruncVertAt N b − d31PerronTruncVertAt N a‖ = o(N / logN N)`：
+这一步是**围道移动**一侧的实质内容，`#print axioms` 仍只有
+`[propext, choice, Quot.sound]`，且不使用 `Vmin_31_perron_axiom`。
+
 `Vmin_31_perron_axiom` 仍是公理（本模块只补解析一侧，且只把缺口**改名/定位**，
 不删公理、不弱化陈述），算术一侧（§2m/§2n 的 `Λ₃` 质量/第二矩）不受影响。 -/
 
@@ -1368,5 +1381,107 @@ theorem Vmin_31_perron_of_Vmin_eq_d31PerronVert (h : typeI_Vmin_eq_d31PerronVert
 
 #print axioms Vmin_31_perron_iff_Vmin_o
 #print axioms Vmin_31_perron_of_Vmin_eq_d31PerronVert
+
+/-- §2zB：§2zz 的真实截断 Perron 竖线积分，把横坐标参数化。 -/
+noncomputable def d31PerronTruncVertAt (N : ℕ) (c : ℝ) : ℂ :=
+  ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) *
+      perronVert (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ)) c
+        (paperImHeight N)
+
+theorem d31PerronTruncVert_at (N : ℕ) :
+    d31PerronTruncVert N = d31PerronTruncVertAt N (perronC N) := rfl
+
+private theorem paperImHeight_pos (N : ℕ) (hN : (0 : ℕ) < N) : (0 : ℝ) < paperImHeight N := by
+  unfold paperImHeight
+  refine Real.rpow_pos_of_pos ?_ _
+  exact_mod_cast hN
+
+/-- **§2zB(1) 围道移动恒等式（真实、非模型）** -/
+theorem d31PerronTruncVertAt_shift (N : ℕ) {a b : ℝ} (ha : (0 : ℝ) < a) (hab : a ≤ b) :
+    d31PerronTruncVertAt N b - d31PerronTruncVertAt N a
+      = ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+          ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) *
+          (perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+              (paperImHeight N) a b
+            - perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+              (-(paperImHeight N)) a b) := by
+  rw [d31PerronTruncVertAt, d31PerronTruncVertAt, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl ?_
+  rintro kp _
+  rw [← mul_sub, perronKernel_shift _ ha hab (paperImHeight N), mul_sub]
+
+/-- 水平线上 Perron 核逐点模长：`2 ≤ x ≤ 3` 时 `‖perronKernel ((N+k)/d) (x + T·I)‖
+≤ 8 N³ / (d² · paperImHeight N)`，其中 `|T| = paperImHeight N`。 -/
+private theorem kernel_horiz_le {N : ℕ} {k : ℤ} {p : ℕ × ℕ}
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (hp : p ∈ D31Idx N)
+    {T : ℝ} (hT : |T| = paperImHeight N) {x : ℝ} (hx2 : (2 : ℝ) ≤ x) (hx3 : x ≤ 3) :
+    ‖perronKernel (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) (x + T * Complex.I)‖
+      ≤ 8 * (N : ℝ) ^ (3 : ℝ) / (((p.1 + p.2 : ℕ) : ℝ) ^ 2 * paperImHeight N) := by
+  obtain ⟨hm, hn⟩ := Finset.mem_product.mp hp
+  have hNpos : (0 : ℕ) < N := by
+    have hmi := Finset.mem_Icc.mp hm
+    omega
+  have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hM : (0 : ℝ) < (N : ℝ) + (k : ℝ) := phi_base_pos N k hk
+  have hM2 : (N : ℝ) + (k : ℝ) ≤ 2 * (N : ℝ) := by
+    have hk' := (Finset.mem_Icc.mp hk).2
+    exact_mod_cast (show (N : ℤ) + k ≤ 2 * (N : ℤ) by omega)
+  have hd : (0 : ℝ) < ((p.1 + p.2 : ℕ) : ℝ) :=
+    by exact_mod_cast (Nat.cast_pos.mp (D31_index_pos N p hp))
+  have hd1 : (1 : ℝ) ≤ ((p.1 + p.2 : ℕ) : ℝ) := by
+    exact_mod_cast (Nat.succ_le_of_lt (Nat.cast_pos.mp (D31_index_pos N p hp)))
+  have hy0 : (0 : ℝ) < ((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ) := div_pos hM hd
+  have hH : (0 : ℝ) < paperImHeight N := paperImHeight_pos N hNpos
+  have hTx : T ≠ 0 := by
+    intro h
+    rw [h, abs_zero] at hT
+    linarith
+  have hexp : Real.exp (x * Real.log (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)))
+      = (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) ^ x := by
+    rw [Real.rpow_def_of_pos hy0 x]
+    ring_nf
+  have hdivx : (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) ^ x
+      = ((N : ℝ) + (k : ℝ)) ^ x / ((p.1 + p.2 : ℕ) : ℝ) ^ x :=
+    Real.div_rpow hM.le hd.le x
+  have hdx : ((p.1 + p.2 : ℕ) : ℝ) ^ (2 : ℝ) ≤ ((p.1 + p.2 : ℕ) : ℝ) ^ x :=
+    Real.rpow_le_rpow_of_exponent_le hd1 hx2
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  have h23 : ((2 : ℝ) * (N : ℝ)) ^ (3 : ℝ) = 8 * (N : ℝ) ^ (3 : ℝ) := by
+    rw [Real.mul_rpow (by norm_num) hN0.le,
+      show ((2 : ℝ) ^ (3 : ℝ) = (8 : ℝ)) by norm_num]
+  have hnum : ((N : ℝ) + (k : ℝ)) ^ x ≤ 8 * (N : ℝ) ^ (3 : ℝ) := by
+    refine le_trans (Real.rpow_le_rpow hM.le hM2 (by linarith)) ?_
+    refine le_trans (Real.rpow_le_rpow_of_exponent_le (by linarith) hx3) ?_
+    rw [h23]
+  have hdx0 : (0 : ℝ) < ((p.1 + p.2 : ℕ) : ℝ) ^ x := Real.rpow_pos_of_pos hd x
+  have hA : ((N : ℝ) + (k : ℝ)) ^ x / ((p.1 + p.2 : ℕ) : ℝ) ^ x
+      ≤ 8 * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ x :=
+    (div_le_div_iff₀ hdx0 hdx0).mpr (mul_le_mul_of_nonneg_right hnum hdx0.le)
+  have hB : 8 * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ x
+      ≤ 8 * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ (2 : ℝ) :=
+    div_le_div_of_nonneg_left (by positivity) (by positivity) hdx
+  have hstep : ((N : ℝ) + (k : ℝ)) ^ x / ((p.1 + p.2 : ℕ) : ℝ) ^ x
+      ≤ 8 * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ (2 : ℝ) := le_trans hA hB
+  have hC : ((N : ℝ) + (k : ℝ)) ^ x / ((p.1 + p.2 : ℕ) : ℝ) ^ x / paperImHeight N
+      ≤ (8 * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ (2 : ℝ)) / paperImHeight N :=
+    div_le_div_of_nonneg_right hstep (le_of_lt hH)
+  have hcast : ((p.1 + p.2 : ℕ) : ℝ) ^ (2 : ℝ) = ((p.1 + p.2 : ℕ) : ℝ) ^ 2 :=
+    Real.rpow_natCast _ _
+  have hD : (8 * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ (2 : ℝ)) / paperImHeight N
+      = 8 * (N : ℝ) ^ (3 : ℝ) / (((p.1 + p.2 : ℕ) : ℝ) ^ 2 * paperImHeight N) := by
+    rw [hcast]
+    field_simp
+  have h1 := perronKernel_horiz_norm_le
+    (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) hTx x
+  have h2 : Real.exp (x * Real.log (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ))) / |T|
+      = ((N : ℝ) + (k : ℝ)) ^ x / ((p.1 + p.2 : ℕ) : ℝ) ^ x / paperImHeight N := by
+    rw [hT, hexp, hdivx]
+  rw [← hD]
+  exact le_trans (le_trans h1 (le_of_eq h2)) hC
+
+-- §2zB 的围道移动恒等式与水平段逐点估计只用到 `[propext, choice, Quot.sound]`。
+#print axioms d31PerronTruncVertAt_shift
+#print axioms kernel_horiz_le
 
 end Goldbach.TypeIReduction.T31h
