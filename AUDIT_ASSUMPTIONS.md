@@ -8562,3 +8562,367 @@ all still present and unweakened.
 - `Finset.card_Icc` 在这个快照里不存在，用 `Nat.card_Icc`（`@[simp]`）+ `omega`。
 - 术语层面：`∑|Λ₃(p)|`（`lambda3AbsSum`）比 `sup' |Λ₃|`（`lambda3Sup`）更接近论文，
   且能直接接 `vaughanLambda3_bound`，所以放弃了 §2gg10 的 `lambda3Sup` 主项。
+
+## §2gg13 — 除数侧输入：`Σ_{p≤N} τ(p) log(p+1) ≤ N (1 + log(N+1))⁴`（commit `b5386ee`）
+
+§2gg12 把 gap B 的算术输入归约成 `lambda3AbsSum N = Σ_{1≤p≤N} |Λ₃(N,p)|`，并指出下一步就是
+`Σ_{p≤N} τ(p) log(p+1)` 的增长界。本阶段把它证完，**没有引入任何新公理**。
+
+### 做了什么
+
+- `PerronTypeIReduction.lean` `one_le_card_divisors {p : ℕ} (hp : 0 < p) : 1 ≤ p.divisors.card`，
+  用 `Finset.card_pos.mpr ⟨p, Nat.mem_divisors.mpr ⟨dvd_rfl, ne_of_gt hp⟩⟩`。
+- `sum_Icc_one_N_card_divisors_le (N : ℕ)`：`Σ_{p∈Icc 1 N} τ(p) ≤ Σ_{n∈range (N+1)} τ(n)²`。
+  逐项用 `1 ≤ τ(p) ≤ τ(p)²`，再把 `Icc 1 N` 嵌进 `range (N+1)`（`Finset.sum_le_sum_of_subset_of_nonneg`）。
+- `divisorLogSum_le (N : ℕ)`：`Σ_{p∈Icc 1 N} τ(p)·log(p+1) ≤ log(N+1)·(N·(1+log(N+1))³)`。
+  关键：`rw [← Finset.sum_mul]; ring`（不是 `← Finset.mul_sum`，后者要求因子与求和变量无关）。
+- `lambda3AbsSum_le_log4 (N : ℕ)`：`lambda3AbsSum N ≤ N·(1+log(N+1))⁴`，
+  组合 `lambda3AbsSum_le_divisorLogSum` 与 `divisorLogSum_le`。
+- `exists_paperHorizCrudeBound_le_log4`：
+  `∃ C > 0`，最终成立
+  `paperHorizCrudeBound N ≤ C · (N²·(1+log(N+1))⁴ + ⌈paramP N⌉₊ + 1)`。
+  这是 §2gg12 的 `C·(N·lambda3AbsSum N + ⌈paramP N⌉₊ + 1)` 用 `lambda3AbsSum_le_log4` 消掉 `lambda3AbsSum` 之后的**显式**版本。
+
+仓库里被复用的已有定理：`Chapter14_Vaughan.lean:1470` `sum_tau_sq_le`（根命名空间，该文件没有 `namespace`）、
+`Chapter15_TypeIEstimate.lean:207` `vaughanLambda3_bound`。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_qq1.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`declaration uses 'sorry'`=0。
+- `Check.lean`：`CHECK_EXIT=0`，`sorryAx`=0；全部 `#print axioms` 为 `[propext, Classical.choice, Quot.sound]`。
+- 提交后：`HEAD=b5386ee`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 在本阶段仍是条件命题。
+- `Vmin_31_perron_axiom` 仍是公理；未证明的 `axiom`/`opaque` 声明仍为 15 条（`grep -rn "^\(axiom\|opaque\) [A-Za-z_]" Goldbach/*.lean`；此前记录的 21 把 `/- … -/` 注释里行首的 "axiom" 也误计了，现更正）。
+
+### 死路与修正
+
+- `rw [← Finset.mul_sum]` 在 `Σ_{p} τ(p)·log(p+1)` 上失败：模式是 `∑ i ∈ s, a * f i`，
+  `a` 不能依赖求和变量。`Finset.sum_mul` 的 LHS 是 `(∑ i, f i) * a`，方向也不对。
+  正确写法是 `rw [← Finset.sum_mul]; ring`。
+- 我自己写过一个 `one_le_logN (N : ℕ) (hN : 3 ≤ N)`，与 PTI:10942 已有的同名定理**冲突**，
+  守卫链自动从 `~/tmp/PTI_before_*.lean` 恢复；随后删掉自己的版本，直接用 PTI 里那一条。
+
+## §2gg14 — 标量核心：`(log N)^k · exp(-u·(log log N − 1)) → 0`（commit `76cc474`）
+
+### 做了什么
+
+- `tendsto_logN_rpow_quarter_atTop : Tendsto (fun N => (logN N)^(1/4)) atTop atTop`，
+  即 `(tendsto_rpow_atTop (by norm_num : (0:ℝ) < 1/4)).comp tendsto_logN_atTop`。
+- `tendsto_logN_pow_mul_exp_neg (k : ℕ)`：
+  `Tendsto (fun N => (logN N)^k · exp(-(logN N)^(1/4)·(log(logN N) − 1))) atTop (nhds 0)`。
+  证明路线（`u := (logN N)^(1/4)`）：
+  1. `1 ≤ logN N`、`2 ≤ log(logN N)`、`4k ≤ u`（后两条来自 `u → ∞`）；
+  2. `exp(-u·(log L − 1)) ≤ L^(-(u/2))`（`rw [Real.rpow_def_of_pos hLpos]` 后 `Real.exp_le_exp.mpr; nlinarith`）；
+  3. `L^k · L^(-(u/2)) = L^((k:ℝ) − u/2)`（`rw [← Real.rpow_natCast, ← Real.rpow_add hLpos]; congr 1`，**不需要** `ring`）；
+  4. `L^((k:ℝ) − u/2) ≤ exp(-u/4)`；
+  5. `squeeze_zero'`，其中 `g := fun N => exp(-u/4)`，其 `Tendsto` 由
+     `tendsto_neg_atTop_atBot.comp hu` 接 `Filter.Tendsto.const_mul_atBot (r := (1/4:ℝ)) (by norm_num)` 得到。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_rr1.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件 / `lake build` / `Check.lean` 全部通过，`sorryAx`=0，`#print axioms` 只有三条标准公理。
+- 提交后：`HEAD=76cc474`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西
+
+- 这只是一个**纯实数**渐近；它本身不涉及 gap B 的任何解析内容。
+- `Vmin_31_perron_axiom` 仍是公理；未证明的 `axiom`/`opaque` 声明仍为 15 条（`grep -rn "^\(axiom\|opaque\) [A-Za-z_]" Goldbach/*.lean`；此前记录的 21 把 `/- … -/` 注释里行首的 "axiom" 也误计了，现更正）。
+
+### 死路与修正
+
+- `Filter.Tendsto.neg_atTop_atBot` 在这个 Mathlib 快照里**不存在**；用 `tendsto_neg_atTop_atBot.comp hu`。
+- `Filter.Tendsto.const_mul_atBot` 的参数名是 `(hr : 0 < r) (hf : Tendsto f l atBot)`，
+  不能写 `(c := …)`。
+- `squeeze_zero'` 必须显式给 `(f := …)`，否则 `f` 会被推断成错误的目标函数。
+- `congr 1; ring` 在第 3 步报 "No goals to be solved"（指数已经 defeq），去掉 `ring`。
+- `Real.rpow_def_of_pos` 给出的是 `Real.exp (Real.log x * y)`（指数顺序与直觉相反），
+  因此后续 `mul_le_mul_of_nonneg_left/right` 的方向要按这个顺序写。
+
+## §2gg15a — gap B 需要的代数恒等式（commit `57dd116`）
+
+### 做了什么
+
+8 条纯代数引理（`L := logN N`，`u := L^(1/4)`，`P := paramP N`，`ε := perronEps N`）：
+
+- `ceil_paramP_le_add_one`、`ceil_paramP_add_one_le_three_mul`：`⌈P⌉₊ + 1 ≤ 3P`。
+- `log_add_one_le_two_logN`（`2 ≤ N`）、`one_add_log_add_one_le_three_logN`（`3 ≤ N`）：`1 + log(N+1) ≤ 3L`。
+- `logN_rpow_quarter_le_logN`、`paramP_le_exp_logN`。
+- **`paramP_mul_rpow_neg_perronEps`**（`1 < N`）：
+  `paramP N · N^(-perronEps N) = exp(-(logN N)^(1/4)·(log(logN N) − 1))`。
+  这是本阶段的关键：它把论文 Appendix B.3 的 `P · N^{-ε}` 与 §2gg14 的标量核心**精确**对接。
+  证明中 `L^(3/4)·L^(1/4) = L`（`rw [← Real.rpow_add hL]; norm_num`），
+  以及 `L / L^(3/4) = L^(1/4)` 用 `calc` + `mul_div_cancel_left₀`（直接 `rw [← h34]` 会把 `L^(3/4)` 里的 `L` 一起改掉）。
+- `three_mul_paramP_le_sq_log4`（`3 ≤ N`）：`3P ≤ N²·(1+log(N+1))⁴`。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_ss1.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件 / `lake build` / `Check.lean` 全部通过，`sorryAx`=0。
+- 提交后：`HEAD=57dd116`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西
+
+- gap B 在本阶段仍差最后一条点态估计（§2gg15b 完成）。
+- `Vmin_31_perron_axiom` 仍是公理；未证明的 `axiom`/`opaque` 声明仍为 15 条（`grep -rn "^\(axiom\|opaque\) [A-Za-z_]" Goldbach/*.lean`；此前记录的 21 把 `/- … -/` 注释里行首的 "axiom" 也误计了，现更正）。
+
+### 死路与修正
+
+- `rw [Real.rpow_one]` 在 `h34` 上报 "No goals to be solved"（`norm_num` 已经关掉目标）。
+- `nlinarith` 证不出 `1 ≤ (1 + log(N+1))⁴`；改用 `one_le_pow₀ (by linarith)`。
+- `Real.rpow_natCast` 的模式是 `?x ^ ↑?n`，匹配不上 `x ^ (3 : ℝ)`；
+  先 `have h3 : (3 : ℝ) = ((3 : ℕ) : ℝ) := by norm_num` 再 `rw [h3, Real.rpow_natCast]`。
+
+## §2gg15b — gap B 的差项闭合（commit `761a5d7`）
+
+### 做了什么
+
+- `sq_mul_four_cube_div (N : ℕ) (hN : 0 < N)`：
+  `N² · (4N)³ · N⁻⁴ · N⁻¹ = 64`。这就是论文 Appendix B.3 里 `N^c · L² / T` 的 `N` 抵消，
+  在仓库参数下 `T = paperHorizHeight N = N^{4+ε}`，`c` 侧的主项是 `N²`（来自 §2gg13 的 `N²(1+log(N+1))⁴`），
+  核侧是 `(4N)³`（来自 §2gg12 的 `2(4N)³·K`）。
+- `paperHoriz_decay_pointwise (N : ℕ) (hN3 : 3 ≤ N) (C : ℝ) (hC : 0 ≤ C)`：
+  论文的水平衰减估计被显式上界成
+  `746496 · ‖(2πi)⁻¹‖ · C · (logN N)⁷ · exp(-(logN N)^(1/4)·(log(logN N) − 1))`，
+  其中 `746496 = 1024 · 729`（`729 = 3⁶` 来自 `(1+log(N+1))⁶ ≤ (3L)⁶`，`1024` 来自 `64 · 16`）。
+- **`perronDiffPaperHoriz_decay_sup_o_crude : perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound`**，
+  **无条件**。它组合 §2gg13 的显式主项、§2gg14 的标量渐近、§2gg15a 的恒等式与本阶段的点态估计。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_tt1.lean`：`PROBE_EXIT=0`，`error:`=0（迭代到第 5 次输出）。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；PTI 13880 行，`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`declaration uses 'sorry'`=0。
+- `Check.lean`：`CHECK_EXIT=0`，`sorryAx`=0；
+  `paperHoriz_decay_pointwise`、`perronDiffPaperHoriz_decay_sup_o_crude` 的 `#print axioms`
+  均为 `[propext, Classical.choice, Quot.sound]`。
+- 提交后：`HEAD=761a5d7`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 在本阶段结束时仍差一步组装（§2gg16 完成）。
+- `Vmin_31_perron_axiom` 仍是公理；未证明的 `axiom`/`opaque` 声明仍为 15 条（`grep -rn "^\(axiom\|opaque\) [A-Za-z_]" Goldbach/*.lean`；此前记录的 21 把 `/- … -/` 注释里行首的 "axiom" 也误计了，现更正）。
+
+### 死路与修正
+
+- `field_simp` 已经关掉目标时不能再接 `ring`（`sq_mul_four_cube_div` 与 `hrew` 都踩过）。
+- `set D := (N:ℝ)^(-(perronEps N))` 会把项从 `rw [Real.rpow_neg]` 的视野里藏起来；必须显式写出。
+- `rw [div_div]` 失败：`div_div` 是 `a / b / c = a * c / b`，不是 `a / (b / c)`。
+  改用 `field_simp` 加 `hLne : logN N ≠ 0` 与 `hN0 : (N:ℝ) ≠ 0`。
+- calc 的 LHS 括号：命题里是 `2 * ((C*X) * (2*(4N)³*K) / paperHorizHeight N)`，
+  不是 `(2 * (…)) / paperHorizHeight N`。
+- `mul_nonneg hK0 hLD` 类型不匹配：目标 `K * L * D` 解析成 `(K*L)*D`，要把目标写成 `K * (L * D)`。
+- 在 `mul_le_mul_of_nonneg_left (…) (…)` 的实参里写 `by linarith` 会对着**未定元** elaborate
+  （报 `a✝ : ?m.1960 < 0 ⊢ False`）；改成先 `have` 出非负性再显式括号 `A * (K * (L * D))`。
+
+## §2gg16 — gap B 整条无条件（commit `0b5d71b`）
+
+### 做了什么
+
+- `perronDiffPaperHoriz_o_unconditional : perronDiffPaperHoriz_o`
+  `:= perronDiffPaperHoriz_o_of_crude_box perronDiffPaperHoriz_decay_sup_o_crude`。
+- **`centeredPaperHoriz_o_unconditional : centeredPaperHoriz_o`**
+  `:= centeredPaperHoriz_o_of_diff_o perronDiffPaperHoriz_o_unconditional`，
+  其中模型那一半用的是 §2gg6 已经无条件证明的 `paperHorizModel_o`（`PerronTypeIReduction.lean:12261`）。
+
+也就是说，论文 Appendix B 里矩形 `c = 3 → 2 + ε/2`、高度 `T = N^{4+ε}` 的**两条水平边**
+（§2aba 的 gap B）现在是**无假设定理**。这消掉了 `centeredPerronPhi_R1_o_of_c3_and_horiz`
+和 `Vmin_31_perron_of_paper_shift` 里的第二个假设。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_uu1.lean`：`PROBE_EXIT=0`，`error:`=0（一次通过）。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；PTI `13880` 行，`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`declaration uses 'sorry'`=0。
+- `Check.lean`：`CHECK_EXIT=0`，`sorryAx`=0；
+  `perronDiffPaperHoriz_o_unconditional`、`centeredPaperHoriz_o_unconditional` 的 `#print axioms`
+  均为 `[propext, Classical.choice, Quot.sound]`。
+- 提交后：`HEAD=0b5d71b`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西（如实记录）
+
+- **gap A 没有动**：`centeredErrorPaperVert_o`（`PerronTypeIReduction.lean:8654`）/
+  `centeredErrorPaperVertSingle_o`（`:8760`）仍未证明。
+  仓库里已经证明 `centeredErrorPaperVert_o ⟺ smoothLayerSum_o ⟺ smoothLayer_o`，
+  而 `smoothLayer_o ⟺ Vmin_31_perron_axiom` 的语句（`:2352`、`:8948`、`:2219`）。
+  也就是说：**整条公理现在等价于光滑层这一条系数侧余项**
+  `Σ_j κ(N,j)·smoothDiffCoeff N (N+j) = o(N / logN N)`。
+- §2hh 已经如实记录（`PerronTypeIReduction.lean` 约 2235 行）：由于 `‖κ(N,j)‖ ≤ 1`，
+  三角不等式路线**不能**利用 `κ` 的光滑化，必须证明
+  `Σ_{(m,n) ∈ D31Idx N} ‖D31Coeff N (m,n)‖ = o(N/L)`，而仓库里唯一的 `ℓ¹` 输入
+  `D31_coeff_norm_sum_inv_sq_le`（带 `(m+n)^{-2}` 权重，`PerronD31.lean:50`）远远不够。
+  **相消是不可避免的**——这是 gap A 的真正内容，不能靠记账绕过。
+- `Vmin_31_perron_axiom` 仍是公理；未证明的 `axiom`/`opaque` 声明仍为 15 条（`grep -rn "^\(axiom\|opaque\) [A-Za-z_]" Goldbach/*.lean`；此前记录的 21 把 `/- … -/` 注释里行首的 "axiom" 也误计了，现更正），未做任何削弱或删除。
+
+### 死路与修正
+
+- 本阶段没有新的死路：§2gg15b 的输出直接就是 `perronDiffPaperHoriz_o_of_crude_box` 的唯一假设。
+
+## 对 §2gg12 审计的更正（必须如实记录）
+
+§2gg12 的审计里写过一条警告，大意是「论文 Appendix B.3 的 `c = 2 + ε'` 与本仓库的
+`paperHorizHeight N = N^{4+ε}` 之间还差一个指数，需要重新核对」。**这条警告是错的**，现予更正：
+
+- 本仓库 `perronEps N = log(logN N) / (logN N)^{3/4}`，`paramP N = exp((logN N)^{1/4})`。
+- §2gg15a 的 `paramP_mul_rpow_neg_perronEps` 证明
+  `paramP N · N^(-perronEps N) = exp(-(logN N)^{1/4}·(log(logN N) − 1))`，
+  这个量**趋于 0**（§2gg14）。
+- 也就是说，`N^{-ε}` 这一侧**足以**压掉 `P · L^6`，`L^6` 的幂次完全被
+  `exp(-L^{1/4}·(log L − 1))` 吸收（§2gg15b 的 `746496 · L⁷ · exp(…)` 上界）。
+  真正起作用的是 `paperHorizHeight N = N^{4+ε}` 里的 `N^{-4}`（把 `N²·(4N)³` 压到 `64`，
+  见 `sq_mul_four_cube_div`），以及 `N^{-ε}`（把 `P` 压掉）。
+
+结论：论文 Appendix B.3 的 `N^c P L² / T = o(N / L²)` 在本仓库参数下**确实成立**，
+不需要调参，也不需要额外的指数。§2gg12 的那条「指数 gap」警告应当撤回。
+
+## §2gg17 — gap A 的整个「族」塌缩成一条命题（commit `6815679`）
+
+### 做了什么
+
+gap B 无条件之后，仓库里原本**看起来是三条不同义务**的 gap A 其实是同一条：
+
+- `centeredPerronPhi_R1_o_of_c3 (hA : centeredPerronPhi_c3_R1_o) : centeredPerronPhi_R1_o`
+  `:= centeredPerronPhi_R1_o_of_c3_and_horiz hA centeredPaperHoriz_o_unconditional`。
+- `centeredPerronPhi_c3_R1_o_of_R1_o`：反向。用 `centeredPerronAlt_sub_c3_eq_horiz` 把
+  `centeredPerronPhi N 3 T - centeredPerronAlt N` 换成水平边对，再 `norm_sub_rev`，
+  最后 `le_of_eq (add_comm _ _)` 对齐 `squeeze_zero_norm'` 里 `h.add` 的加法顺序。
+- **`centeredPerronPhi_c3_R1_o_iff_centeredPerronPhi_R1_o`**：
+  `centeredPerronPhi_c3_R1_o ↔ centeredPerronPhi_R1_o`（无条件）。
+- `centeredErrorPaperVert_o_of_R1_o`：
+  `centeredPerronErrorPaper N = (centeredPerronAlt N - R1 N) - (centeredPerronTildePaper N - R1 N)`，
+  后一项由已有的无条件定理 `centeredPerronTildePaper_R1_o` 控制，前一项就是 `centeredPerronPhi_R1_o`。
+- **`centeredErrorPaperVert_o_iff_centeredPerronPhi_R1_o`**：
+  `centeredErrorPaperVert_o ↔ centeredPerronPhi_R1_o`（无条件）。
+
+于是仓库现在的等价链是（全部无条件证明）：
+
+```
+Vmin_31_perron_axiom 的语句
+  ⟺ smoothLayer_o                       (§2bb / §2gg, :2352, :2219)
+  ⟺ smoothLayerSum_o                    (§2abe, :8948)
+  ⟺ centeredErrorPaperVert_o            (§2gg17)
+  ⟺ centeredErrorPaperVertSingle_o      (§2abd, :8800-8817)
+  ⟺ centeredPerronPhi_R1_o              (§2gg17)
+  ⟺ centeredPerronPhi_c3_R1_o           (§2gg17)
+```
+
+**这条链的含义必须讲清楚**：它不是「进展」，而是**定位**。
+论文 Appendix B 里「把围道从 `c = 3` 移到 `c = 2 + ε'`」这一步（水平边）已经彻底做完，
+剩下的全部内容就是**一条**命题，而这条命题**就是公理本身的语句**。
+任何绕过它的尝试都等于绕过公理。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_vv1.lean`：`PROBE_EXIT=0`，`error:`=0（一次通过）。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；PTI `13960` 行，`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`declaration uses 'sorry'`=0。
+- `Check.lean`：`CHECK_EXIT=0`，`sorryAx`=0；
+  五条新定理的 `#print axioms` 只含 `propext, Classical.choice, Quot.sound` 与（经 §2gg6 的模型半边）
+  已保留的 `pnt_effective`。
+- 提交后：`HEAD=6815679`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西（如实记录）
+
+- **`Vmin_31_perron_axiom` 仍是公理**（`Chapter19_ZeroResidual.lean:644`），未削弱、未删除。
+- `smoothLayer_o`（`PerronTypeIReduction.lean:1927`）仍未证明；
+  `centeredErrorPaperVertSingle_o`（`:8760`）仍未证明。
+- 未证明的 `axiom`/`opaque` 声明仍为 15 条（`grep -rn "^\(axiom\|opaque\) [A-Za-z_]" Goldbach/*.lean`；此前记录的 21 把 `/- … -/` 注释里行首的 "axiom" 也误计了，现更正），逐字未改。
+- **为什么不能靠记账关掉 gap A**（这是本阶段最重要的诚实结论）：
+  - `centeredErrorPaperVert_o` 的被积函数在竖直线 `re = 2 + ε/2`、高度 `±T`、`T = N^{4+ε}` 上。
+    若沿用 §2gg12 的粗框界 `paperHorizCrudeBound N ≈ C·(N²(1+log(N+1))⁴ + ⌈P⌉₊ + 1)`，
+    则竖直积分被 `2T · paperHorizCrudeBound N` 控制，除以 `N/L` 后是 `O(N^{5+ε}L⁵)`，
+    **远大于** `o(N/L)`。也就是说，水平边能靠 `1/T` 关掉，竖直边**不能**——
+    因为竖直边的长度就是 `2T`，`1/T` 恰好抵消。
+  - 仓库里 §2hh 已经记录（`PerronTypeIReduction.lean` 约 2235 行）：
+    `‖κ(N,j)‖ ≤ 1`，所以三角不等式路线拿不到 `κ` 的光滑化，
+    只能去证 `Σ_{(m,n) ∈ D31Idx N} ‖D31Coeff N (m,n)‖ = o(N/L)`；
+    而仓库唯一的 `ℓ¹` 输入 `D31_coeff_norm_sum_inv_sq_le`（`PerronD31.lean:50`）
+    带 `(m+n)^{-2}` 权重，差一个 `N²` 量级。
+  - 论文 Appendix B.3 的 (B.1) 只处理**截断误差** `O(N^c P L² / T)`，
+    它把竖直积分本身当作**主项**；论文并没有把竖直积分与一个模型 `tildeD31` 的竖直积分比较。
+    仓库的 `tildeD31` 是为了显式做留数计算而额外引入的装置，
+    gap A 恰好就是「`tildeD31` 是 `D31` 的好近似」这一条（论文 Prop. 18.4b 的系数侧内容）。
+  - 结论：**gap A 需要真正的相消（cancellation），不是记账**。
+    在没有新的解析输入之前，它不可能被无假设地证明。
+
+### 死路与修正
+
+- 本阶段没有解析上的死路；唯一要注意的是 `squeeze_zero_norm'` 的第二个参数是上界函数的 `Tendsto`，
+  而 `h.add` 给出的是 `‖alt − R1‖/… + ‖水平边对‖/…`，与三角不等式给出的
+  `‖水平边对‖ + ‖alt − R1‖` 顺序相反，用 `le_of_eq (add_comm _ _)` 对齐。
+- `centeredPerronPhi_c3_R1_o_of_R1_o` 里必须 `filter_upwards [eventually_ge_atTop 3]`，
+  因为 `centeredPerronAlt_sub_c3_eq_horiz` 需要 `3 ≤ N`。
+
+## §2gg18 — 公理语句与三条 gap-A 形式互推，等价链收口（commit `e5d7065`）
+
+### 做了什么
+
+把 §2gg17 的两向等价接回公理语句本身，得到**三条规范互推定理**：
+
+- `centeredPerronPhi_R1_o_iff_perron_stmt`：
+  `centeredPerronPhi_R1_o ↔ Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N / logN N)) atTop (nhds 0)`。
+  正向是 §2aa 的 `Vmin_31_of_centeredPerronPhi_R1`（定理，只依赖已证的
+  `convD31_sub_major_eq_centeredAlt_o`）；反向由
+  `smoothLayer_of_Vmin_31_perron_stmt → smoothLayerSum_o_iff_smoothLayer_o.2
+   → centeredErrorPaperVert_o_of_smooth → centeredErrorPaperVert_o_iff_centeredPerronPhi_R1_o.1` 组合。
+- `Vmin_31_perron_stmt_iff_centeredErrorPaperVert_o`：公理语句 ⟺ 论文的竖直边误差项。
+- `Vmin_31_perron_stmt_iff_c3_gapA`：公理语句 ⟺ 仓库固定横坐标 `c = 3` 处的留数缺口。
+
+加上 §2gg17 与仓库原有结论，**完整等价链**（全部双向、全部无条件）是：
+
+```
+Vmin_31_perron_axiom 的语句
+  ⟺ smoothLayer_o                        (§2bb :2352 / §2gg :2219)
+  ⟺ smoothLayerSum_o                     (§2abe :8948)
+  ⟺ smoothCumAbel_o                      (§2abh :9186)
+  ⟺ centeredErrorPaperVert_o             (§2gg17 / §2gg18)
+  ⟺ centeredErrorPaperVertSingle_o       (§2abd :8800–8817)
+  ⟺ centeredPerronPhi_R1_o               (§2gg17 / §2gg18)
+  ⟺ centeredPerronPhi_c3_R1_o            (§2gg17 / §2gg18)
+```
+
+`smoothCumSaving_o` 与 `smoothCoeff_o` 是这条链上**严格更强**的两条充分条件
+（§2abh / §2abi 的注释已如此说明），它们是论文 Prop. 18.4b 的点态包络/累积节省形状，
+可以由系数侧的点态估计推出，但它们自身并不比链上的任何一条弱。
+
+**这条链的性质必须讲清楚**：它不是证明进展，而是**定位**。它说明：
+论文 Appendix B 的围道移动内容——把积分从 `c = 3` 移到论文的 `c = 2 + ε'`、
+水平边的 `1/T` 衰减、模型半边的留数——**已经全部做完且无条件**；
+剩下的全部内容就是这一条命题，而它恰好就是公理本身的语句。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_ww1.lean`：`PROBE_EXIT=0`，`error:`=0（一次通过）。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；PTI `13991` 行，`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`declaration uses 'sorry'`=0。
+- `Check.lean`：`CHECK_EXIT=0`，`sorryAx`=0；
+  三条新定理的 `#print axioms` 为 `[pnt_effective, propext, Classical.choice, Quot.sound]`
+  （`pnt_effective` 是被保留的既有公理，经 §2gg6 的模型半边进入）。
+- 提交后：`HEAD=e5d7065`，`dirty=0`，`untracked=4`。
+
+### 仍然没有证明的东西（如实记录）
+
+- **`Vmin_31_perron_axiom` 仍是公理**（`Chapter19_ZeroResidual.lean:644`），逐字未改、未削弱、未删除。
+- `smoothLayer_o`、`centeredErrorPaperVertSingle_o`、`smoothCoeff_o`、`smoothCumSaving_o` 均未证明。
+- 未证明的 `axiom`/`opaque` 声明仍为 15 条，`git diff a2adc79..HEAD -- Goldbach/` 里
+  `^[+-]\s*(axiom|opaque)` 的行数为 0。
+- **剩下的全部内容是算术相消，不是解析围道**。三条已核实的旁证：
+  1. 仓库 `PerronTypeIReduction.lean:713` `Vmin_31_perron_axiom_iff_spectral` 已把公理语句
+     改写成**一个纯有限和** `Σ_{q ∈ convBox N} Λ₃(N,q.2)·e1Coeff N (q.1−q.2)·κ(N,q.1−N) − R1 N = o(N/L)`，
+     里面没有任何围道积分、留数或 Laplace 变换。
+  2. 仓库 `convDiagL1Diag_o` 的注释明确写道：这是
+     「`perronHSegL1_o` 型解析输入无法提供的相消」。
+  3. `smoothCoeff_o` 要求的点态包络满足 `kappaL1Major N · E N = o(N/L)`，
+     即 `E N = o(N/(P·L³))`；而 `convDiag N M` 的无相消上界
+     `Σ_{m+n=M} ‖Λ₃(N,m)‖·‖ρ(n)‖ ≤ Σ_m ‖Λ₃(N,m)‖ ≤ N(1+log(N+1))⁴`
+     比它大一个 `P·L⁷` 量级。竖直边的长度恰为 `2T`，`1/T` 正好抵消，
+     所以 §2gg12 那套粗框界在这里用不上。
+
+### 死路与修正
+
+- 本阶段没有新的死路；`squeeze_zero_norm'` 的两向方向用 `iff` 的两个 `.1`/`.2` 直接拼接即可。
