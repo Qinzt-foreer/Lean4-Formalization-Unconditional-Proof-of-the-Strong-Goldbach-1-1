@@ -10553,3 +10553,40 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 **本阶段不变量**：`by sorry` = 0（全仓库）；`^axiom ` = 15（未增未删）；
 `Goldbach/Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 陈述原样保留；
 模块与全量 `lake build` 均通过（8780 / 8803 jobs）；提交仅在本地（无 push）。
+
+### §2zS（§2z 系列的最终状态与等价表，文档阶段）
+
+本节不新增 Lean 声明，只把 §2zA–§2zR 的成果固化成一张**等价/依赖表**，
+便于后续工作直接从唯一的真实义务出发。文件：`Goldbach/PerronTypeIHorizontal.lean`
+（命名空间 `Goldbach.TypeIReduction.T31h`，3300 行）与既有
+`Goldbach/PerronTypeIReduction.lean` 的 §2abc–§2abf。
+
+**已 sorry-free 证明的桥（全部无 `Vmin_31_perron_axiom` 依赖）**
+
+| 桥 | 声明 | 位置 |
+|---|---|---|
+| 截断 Perron 和 `c = perronC N` ↔ 算术主项 | `d31PerronTruncVert_sub_arith_o`, `typeI_Vmin_eq_d31PerronVert_iff_arith` | 2183, 2194 |
+| 迁移到纸面横坐标 `2 + perronEps N/2` | `d31PerronTruncVert_sub_paperLine_o`, `typeI_Vmin_eq_d31PerronVert_paperLine` | 2782, 2783 |
+| 竖线段移动 `perronC N ↔ 2 + eps/2` 的一致界 | `paperLine_shift_norm_le`（private） | 2593 |
+| Φ-缺口与平行线无关 | `phiGap_line_iff` | 2910 |
+| (A) ⟺ §2zA 竖线缺口（条件于 Φ） | `paperPerron_iff_d31Vert_of_phiGap` | 2976 |
+| 公理 ⟺ 缺口 (A)（**双向**） | `Vmin_31_perron_iff_paperPerron` | 3138 |
+| (A) ⟺ 平滑层 / 两条围道形式 | `paperPerron_iff_smoothLayer(Sum)`, `paperPerron_iff_errorPaperVert(Single)` | 3172–3188 |
+| Φ 的纸面线逐点界 + 竖线段一致界 | `phiExt_*_le_paperLine`, `norm_vertSeg_le_twoT_csup` | 3040–3082 |
+| (A) 的量化充分条件（sup 界 + 显式速率） | `Vmin_31_perron_of_paperLineD31Diff` | 3273 |
+
+**唯一的真实义务（三条互相等价的写法）**
+1. `smoothLayer_o` / `smoothLayerSum_o`：`Σ_j κ N j · smoothDiffCoeff N (N+j) = o(N/logN N)`，
+   其中 `smoothDiffCoeff N M = convDiag N M − zeroResidueCoeff N M − epsilonMPole N M`
+   （`Chapter19c_V31Difference.lean:31`）。
+2. `centeredErrorPaperVertSingle_o`：论文 Appendix B 的单一竖线积分
+   `(1/(2πi))·vertSeg ((D31 − tildeD31)·Φ)` 为 `o(N/logN N)`。
+3. `typeI_Vmin_eq_paperPerron_o`（缺口 A）：`VminComp (majorArcs N) N 3 1 − centeredPerronTildePaper N = o(N/logN N)`。
+   仓库中**不存在**任何直线上的 `D31 − tildeD31` 逐点估计，且 §2zR 显示朴素 sup 路线需要
+   `≈ N^{-5.5}` 的衰减，故该义务不能由围道/表示侧的构造消除。
+
+**公理状态**：`Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）**原样保留**，
+既未被削弱、未被假设、也未被 `sorry` 绕过；仓库仍然需要它（或上面任一等价义务）
+才能推出 Theorem 21.1 / 21.7 一侧的 `V_𝔪 = o(N/logN N)`。
+全局不变量：`by sorry` = 0、`^axiom ` = 15、模块与全量 `lake build` 通过（8780 / 8803 jobs）、
+提交仅在本地分支 `perron-typei-on-main`（272 个本地提交，未 push）。
