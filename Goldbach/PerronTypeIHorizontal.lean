@@ -3150,9 +3150,56 @@ theorem Vmin_31_perron_iff_d31Vert_o_of_phiGap
       typeI_Vmin_eq_d31PerronVert_o :=
   Iff.trans Vmin_31_perron_iff_paperPerron (paperPerron_iff_d31Vert_of_phiGap h2)
 
+
+/-! ### §2zQ：缺口 (A) 与 k-域平滑层缺口是**同一个**义务（等价格补全）
+
+§2abe/§2abf（`Goldbach/PerronTypeIReduction.lean:8826`、`:8925`）已把
+「公理陈述 ⟺ 平滑层缺口 `smoothLayer_o`」以及两条围道形式
+`centeredErrorPaperVert_o` / `centeredErrorPaperVertSingle_o` 的互等等价证明完毕，
+其依赖集不含 `Vmin_31_perron_axiom`。结合 §2zP(2) 的
+「公理陈述 ⟺ 缺口 (A)」，本节把 **Appendix B 的 Perron 表示缺口 (A)**
+并入同一个等价类：
+
+    (A) ⟺ smoothLayer_o ⟺ smoothLayerSum_o
+        ⟺ centeredErrorPaperVert_o ⟺ centeredErrorPaperVertSingle_o
+        ⟺ 「`Vmin_31_perron_axiom` 的陈述」
+
+即论文 Appendix B 的表示/围道内容**不携带任何额外义务**：唯一待证的解析命题是
+`smoothDiffCoeff`（＝ `D31 − tildeD31` 的 k-域系数差）的界，仓库中任何直线上都没有
+`D31 − tildeD31` 的逐点估计。 -/
+
+/-- **§2zQ(1)** 缺口 (A) ⟺ 平滑层缺口。 -/
+theorem paperPerron_iff_smoothLayer : typeI_Vmin_eq_paperPerron_o ↔ smoothLayer_o :=
+  Iff.trans (Iff.symm Vmin_31_perron_iff_paperPerron) Vmin_31_perron_stmt_iff_smoothLayer_o
+
+/-- **§2zQ(2)** 缺口 (A) ⟺ `κ`-加权平滑层和 `smoothLayerSum_o`。 -/
+theorem paperPerron_iff_smoothLayerSum : typeI_Vmin_eq_paperPerron_o ↔ smoothLayerSum_o :=
+  Iff.trans paperPerron_iff_smoothLayer smoothLayerSum_o_iff_smoothLayer_o.symm
+
+/-- **§2zQ(3)** 缺口 (A) ⟺ 纸面竖线围道缺口 `centeredErrorPaperVert_o`。 -/
+theorem paperPerron_iff_errorPaperVert :
+    typeI_Vmin_eq_paperPerron_o ↔ centeredErrorPaperVert_o :=
+  Iff.trans paperPerron_iff_smoothLayer centeredErrorPaperVert_o_iff_smoothLayer_o.symm
+
+/-- **§2zQ(4)** 缺口 (A) ⟺ 论文的单一积分形式 `centeredErrorPaperVertSingle_o`。 -/
+theorem paperPerron_iff_errorPaperVertSingle :
+    typeI_Vmin_eq_paperPerron_o ↔ centeredErrorPaperVertSingle_o :=
+  Iff.trans paperPerron_iff_errorPaperVert centeredErrorPaperVert_o_iff_errorPaperVertSingle
+
+/-- **§2zQ(5)** 由缺口 (A)（＝公理陈述）单独推出定理 19.6 的形态：
+`‖VminComp (majorArcs N) N 3 1‖ = o(N / logN N)`。 -/
+theorem Vmin_31_target_of_paperPerron (h : typeI_Vmin_eq_paperPerron_o) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target_of_smooth (paperPerron_iff_smoothLayerSum.mp h)
+
 end Goldbach.TypeIReduction.T31h
 
 #print axioms centeredPerronTildePaper_R1_o
 #print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_Vmin_31_perron
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_iff_paperPerron
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_iff_d31Vert_o_of_phiGap
+#print axioms Goldbach.TypeIReduction.T31h.paperPerron_iff_smoothLayerSum
+#print axioms Goldbach.TypeIReduction.T31h.paperPerron_iff_errorPaperVertSingle
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_paperPerron
+

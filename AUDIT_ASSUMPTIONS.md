@@ -10439,7 +10439,7 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 3. `Vmin_31_perron_iff_d31Vert_o_of_phiGap`（3146）：在 (B) 之下，公理 ⟺ §2zA 的具名缺口
    `typeI_Vmin_eq_d31PerronVert_o`（`Iff.trans` 把 2 与 §2zN(7) 串联）。
 
-`#print axioms`（3155–3158）= `[pnt_effective, propext, choice, Quot.sound]`
+`#print axioms`（3198–3201）= `[pnt_effective, propext, choice, Quot.sound]`
 （`pnt_effective` 是仓库既有公理之一，非新增；无 `sorryAx`，无 `Vmin_31_perron_axiom` 自依赖）。
 
 **审计结论（路线现状，比 §2zM/§2zN 更严格）**：
@@ -10462,3 +10462,50 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 `Goldbach/Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 陈述原样保留；
 模块 `lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过（8780 / 8803 jobs）。
 
+
+### §2zQ（缺口 (A) 与 k-域平滑层是**同一个**义务 —— 等价格补全，已完成）
+
+§2zP 把公理归约到缺口 (A)。本节把它并入仓库既有的等价类：`PerronTypeIReduction.lean`
+的 §2abe（`:8826`）/§2abf（`:8925`）已经证明
+
+- `Vmin_31_perron_stmt_iff_smoothLayer_o`（`:8980`）——公理陈述 ⟺ `smoothLayer_o`；
+- `centeredErrorPaperVert_o_iff_smoothLayer_o`（`:8964`）、
+  `centeredErrorPaperVert_o_iff_errorPaperVertSingle`（`:8969`）、
+  `smoothLayerSum_o_iff_smoothLayer_o`（`:8948`）；
+- 且这些定理的依赖集**不含** `Vmin_31_perron_axiom`（只继承 `pnt_effective`）。
+
+于是在 `Goldbach/PerronTypeIHorizontal.lean` 中只需 `Iff.trans` 串接即可得到完整等价类：
+
+1. `paperPerron_iff_smoothLayer`（3172）：`(A) ↔ smoothLayer_o`。
+2. `paperPerron_iff_smoothLayerSum`（3176）：`(A) ↔ smoothLayerSum_o`
+   （`κ`-加权平滑层和，即 Prop 18.4b 的严格余项）。
+3. `paperPerron_iff_errorPaperVert`（3180）：`(A) ↔ centeredErrorPaperVert_o`
+   （纸面竖线围道缺口）。
+4. `paperPerron_iff_errorPaperVertSingle`（3185）：`(A) ↔ centeredErrorPaperVertSingle_o`
+   （论文 Appendix B 的**单一积分**形式）。
+5. `Vmin_31_target_of_paperPerron`（3191）：仅由 (A) 推出定理 19.6 形态
+   `‖VminComp (majorArcs N) N 3 1‖ = o(N/logN N)`（经 `Vmin_31_target_of_smooth`）。
+
+`#print axioms`（3198–3204）全部 = `[pnt_effective, propext, choice, Quot.sound]`
+（`pnt_effective` 是仓库既有公理；无新增、无 `sorryAx`、无 `Vmin_31_perron_axiom` 自依赖）。
+
+**审计结论（最终形态）**：以下六个命题在仓库里已经**两两等价**，且全部只有
+`pnt_effective` 这一条外部假设：
+
+    Vmin_31_perron_axiom 的陈述
+      ⟺ typeI_Vmin_eq_paperPerron_o            (§2zP(2)，缺口 A：Appendix B 的截断 Perron 公式)
+      ⟺ smoothLayer_o / smoothLayerSum_o       (§2abf, §2zQ(1)(2))
+      ⟺ centeredErrorPaperVert_o / …Single_o   (§2abf, §2zQ(3)(4))
+
+⇒ **围道/Perron 表示一侧已无独立义务**：Appendix B 的表示、纸面横坐标迁移（§2zL）、
+`Φ`-中心化（§2zO/§2zM/§2zN 的 (B)）与算术小性 (C) 都只是同一义务的不同写法，
+它们**不能**再被用来「消除」`Vmin_31_perron_axiom`。真正缺失的解析内容是
+`smoothDiffCoeff`（＝ `D31 − tildeD31` 的 k-域系数差）的任何可用界：
+全仓库不存在任何直线上的 `D31 − tildeD31` 逐点估计（§2abf 已普查确认）。
+故本目标的「逐步消除公理」在**纯围道构造**方向已经收敛到尽头，
+剩下的必须是 `D31` 与 `tildeD31` 的真实比较（真生成函数 vs 模型 ζ 侧），
+或 `VminComp` 主弧积分与 Perron 被积函数的直接比较（§2zE/§2zF 的桥）。
+
+**本阶段不变量**：`by sorry` = 0（全仓库）；`^axiom ` = 15（未增未删）；
+`Goldbach/Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 陈述原样保留；
+模块与全量 `lake build` 均通过（8780 / 8803 jobs）；提交仅在本地（无 push）。
