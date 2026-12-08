@@ -8393,3 +8393,59 @@ all still present and unweakened.
 - `paperHorizDiff_crude_side` 里的区间是 `uIcc 3 (2 + ε/2)`；在 `ε ≤ 2` 时它是 `[2 + ε/2, 3]`，
   所以只能得到 `x ≤ 3`（§2gg8 需要的就是这个）和 `x ≥ 2 + ε/2 > 0`（本步需要的 `0 ≤ Re s`），
   **不能**得到 `x ≥ 3`。
+
+## §2gg10 — 粗差异常数有了显式主项，gap B 变成纯实数渐近（已过门禁）
+
+日期：2026-12-08。提交：`3657999`（代码，本地，未推送）。PTI：12980 → 13139 行。
+
+### 做了什么
+
+新增 4 个声明：
+
+- `abs_M1U_le (U : ℝ) : |M1U U| ≤ (⌈U⌉₊ : ℝ) + 1`
+  —— `M1U U = ∑_{d ≤ ⌈U⌉₊, d > 0} μ(d)/d`，用 `Finset.abs_sum_le_sum_abs` + `moebius_abs_le_one`
+  + `|μ(d)|/d ≤ 1`（`d ≥ 1`）+ `Finset.card_filter_le` 得到。
+  **注意**：`Goldbach.FejerSum.M1U_bounded`（`Chapter12l_FejerSum.lean:28`）在 PTI 的导入链里**不可达**
+  （探针里 `obtain ⟨C₁, hC₁, hM⟩ := M1U_bounded` 报 `rcases failed: x✝ : ?m.12 is not an inductive datatype`，
+  即标识符解析到了未确定类型的东西），所以改用这条完全初等的界，不依赖任何渐近结果。
+- `tildeD31BoxConst : ℝ`：`2 + ‖constC0‖ + ‖g0‖ + ‖constC3‖ + ∑_ρ ‖zetaZeroMult ρ‖/‖ρ‖ + ‖constC3‖ · ∑_ρ ‖zetaZeroMult ρ‖`。
+- `tildeD31BoxBound_le (N) (hL1 : 1 ≤ logN N) : tildeD31BoxBound N ≤ tildeD31BoxConst * ((⌈paramP N⌉₊ : ℝ) + 1)`。
+- `exists_paperHorizCrudeBound_le : ∃ C : ℝ, 0 < C ∧ ∀ᶠ N in atTop, paperHorizCrudeBound N ≤ C * ((N:ℝ)^2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1)`
+  —— 双重和**逐项**用 `‖Λ₃‖ ≤ lambda3Sup N`（`abs_vaughanLambda3_le_lambda3Sup`）与
+  `‖rhoWeight‖ ≤ 1`（`abs_rhoWeight_le_one`）压住，再对常数求和并计数
+  （`Finset.sum_const` + `nsmul_eq_mul` + `Finset.card_product` + `Nat.card_Icc`），
+  **完全绕开了** §2gg9 里卡住的“把双重和分解成两个单和”的步骤（`Finset.mul_sum` 在 binder 下
+  无法 `rw`、`Finset.sum_product` 的方向会留下 `{ val := s.val ×ˢ t.val, nodup := ⋯ }`）。
+
+结论：`paperHorizCrudeBound N` 的增长被显式控制为 `N² · lambda3Sup N + ⌈paramP N⌉₊ + 1`。
+配合仓库已有的 `sum_abs_kappa_Icc_le`（`∑|κ| ≤ 1 + P·(2/π)·(1+log(N+1))²`，即论文推论 17.2 的
+`∑|κ(k)| ≪ P L²`）与 `paperHorizHeight N = N^(4 + perronEps N)`，gap B 剩下的只可能是关于
+实数列 `lambda3Sup N`、`paramP N`、`perronEps N`、`logN N` 的一条渐近。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_nn1.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`error:`=0，`declaration uses 'sorry'`=0，`Build completed successfully (8801 jobs)`。
+- `Check.lean`：`CHECK_EXIT=0`，`error:`=0，`sorryAx`=0；三条 `#print axioms` 均为
+  `[propext, Classical.choice, Quot.sound]`。
+
+### 仍然没有证明的东西（如实记录）
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 仍是条件命题（条件已缩到一条纯实数渐近）。
+- `Vmin_31_perron_axiom` 仍是公理（`Chapter19_ZeroResidual.lean:644`），本阶段没碰。
+- `smoothLayer_o`（`PerronTypeIReduction.lean:1927`）、`centeredErrorPaperVertSingle_o` 未动。
+- 公理/不透明常量计数仍为 21。
+- `lambda3Sup N` 的增长**没有**在仓库里找到现成界；如果它不是多对数增长，本路线在这一步会停下。
+
+### 修正
+
+- 仓库里的 `moebius` 是**实值**函数（`Definitions.lean:299 moebius_abs_le_one (n : ℕ) : |moebius n| ≤ 1`），
+  不是 Mathlib 的 `ℤ`-值 `ArithmeticFunction.moebius`；写成 `((moebius d : ℤ) : ℝ)` 会报类型不匹配。
+- `1 / (d : ℝ) ≤ 1` 需要先把 `0 < d`（`ℕ`）转成 `(1 : ℝ) ≤ (d : ℝ)`（`exact_mod_cast`），`linarith` 看不到 cast。
+- `rw [div_div]` 在 `a / (L * ‖ρ‖) = (a / ‖ρ‖) / L` 上会把右端变成 `a / (‖ρ‖ * L)`，需要再 `ring`。
+- `Finset.card_product` 的陈述用的是 `s ×ˢ t`，而 PTI 里写的是 `Finset.product s t`；两者**可定义相等**
+  但不能 `rw`，所以改用 `have hcp : (s.product t).card = s.card * t.card := Finset.card_product _ _`
+  让统一器按 defeq 接受。
+- 结尾 `calc` 的最后一步里，`set A := (⌈paramP N⌉₊ : ℝ) + 1` 会让 `ring` 看到一个原子 `A`，
+  与目标里的 `↑⌈paramP N⌉₊ + 1` 不匹配；改成全部写出 `⌈paramP N⌉₊` 后 `ring` 通过。
