@@ -9774,11 +9774,11 @@ Perron 积分"的截断反转渐近；公理中属于复分析的部分（围道
 
 ### §2yy3：缺口与围道代表元无关（定位的可靠性检验）
 
-* `Vmin_31_target_of_Vmin_eq_paperPerron`（`PerronTypeIHorizontal.lean:972`）：
+* `Vmin_31_target_of_Vmin_eq_paperPerron`（`PerronTypeIHorizontal.lean:978`）：
   §2yy2 缺口 + `zeta_zeros_critical_strip` ⟹ 论文 Theorem 19.6 的
   `‖V^{(3,1)}‖ = o(N/logN N)`，替换掉
   `Chapter19_ZeroResidual.lean:703` 处的 `Vmin_31_perron_axiom` 应用；
-* `typeI_perronRectInversion_o_iff`（同文件 987）：§2yy 的矩形边界缺口 ⟺
+* `typeI_perronRectInversion_o_iff`（同文件 988）：§2yy 的矩形边界缺口 ⟺
   §2yy2 的纸面竖线缺口。即"公理里剩下的那一件事"不依赖于选取哪个围道代表元，
   说明本节的定位不是某个特定 contour 形状的人工产物。
 
