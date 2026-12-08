@@ -12196,3 +12196,74 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 ### 不变量（本节提交前实测）
 
 `lake build Goldbach.PerronTypeIHorizontal` 通过（0 error、0 `sorryAx`）。
+
+## §2zZX 把围道从缺口里彻底消掉（`Goldbach/PerronTypeIHorizontal.lean` 6488–6561）
+
+### 声明
+
+| # | 声明 | 内容 | `#print axioms` |
+|---|------|------|-----------------|
+| 1 | `typeI_perronRectInversion_o_eq_residueForm` | 在 `rectStrictsPoles31 a b T` 下，截断 Perron 反转缺口 ⟺ 一个不含围道积分的 `Tendsto` 断言（`V^{(3,1)}` 减三个留数和是 `o(N/log N)`） | `[propext, choice, Quot.sound]` |
+| 2 | `Vmin_31_perron_of_residueFormGap` | 同一条无围道缺口 ⟹ `Vmin_31_perron_axiom` 的**结论**（`V^{(3,1)} - R₁ = o(N/log N)`） | `[pnt_effective, propext, choice, Quot.sound]` |
+| 3 | `Vmin_31_target_of_residueFormGap` | 无围道缺口 + `hZ`（零点在临界带内，仓库里同样作为未证假设保留） ⟹ Theorem 19.6 的目标 `V^{(3,1)} = o(N/log N)` | `[pnt_effective, propext, choice, Quot.sound]` |
+
+### 这一节在公理消除路线上的位置
+
+1. **关键点是 §2zZW(2) 是逐 `N` 的等式，而不是渐近式。**
+   `rectBoundary(tildeD31·Φ; a,b,T)/(2πi) = centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N`
+   对每个 `N` 精确成立，右端不含 `(a,b,T)`。因此可以在缺口 `Tendsto` 的**被减数内部**
+   直接替换（`mul_div_cancel_left₀` + `Goldbach.TypeIReduction.two_pi_I_ne_zero`），
+   把整条围道搬走——不需要任何误差估计。
+2. **缺口的三种代表元现在互相等价**：纸面竖线（§2yy2 的
+   `typeI_Vmin_eq_paperPerron_o`）、矩形边界（§2yy 的 `typeI_perronRectInversion_o`）、
+   以及本节的纯留数和形式。前两者的等价是 §2yy3(2)
+   `typeI_perronRectInversion_o_iff`；后者由本节 (1) 给出。
+   这意味着 Appendix B.1+B.3 的"截断 Perron 反转"已经与 contour 选择彻底解耦，
+   剩下的内容只关于主弧指数和的均值。
+3. **公理被替换成什么**：(2) 说明只要证明 (1) 右端那条算术断言，
+   `Vmin_31_perron_axiom` 的结论就成立，而这条断言里没有 `rectBoundary`、
+   没有 `∫`、没有 `Φ`，只有 `VminComp`、`centeredExplicitResidue`、`centeredR1`、
+   `centeredRhoResidue` 四个算术量。这是本目标（"逐步消除"）目前推到最远的一步。
+
+### 诚实说明
+
+- 本节**没有**证明缺口本身，也**没有**使用/削弱/删除 `Vmin_31_perron_axiom`
+  （`^axiom ` 计数仍为 15，`Chapter19_ZeroResidual.lean:644` 原样）。
+  (1) 的左端仍是 §2yy 那个未证的 `noncomputable def`。
+- (2)/(3) 的 `pnt_effective` 来自 §2yy 归约链（`Vmin_31_perron_of_perronRectInversion`
+  本来就依赖它），不是本节新引入的假设；(1) 完全干净。
+- 我没有再为"无围道缺口"造一个具名 `def`：直接写成 `Tendsto` Term，
+  以免再造一个与 `typeI_perronRectInversion_o` 同义的名字。
+- `rectStrictsPoles31 a b T` 仍是未 discharge 的假设（`zetaZeros` 是 `noncomputable`，
+  没有任何具体 `(a,b,T)` 被证明满足它），所以 (1)–(3) 都是条件式陈述。
+- §2zZW 记录的两件事仍然开着：(i) `centeredExplicitResidue + centeredR1 + centeredRhoResidue`
+  与 §2zZV(6) 的 `resSumTilde31` 的关系（差 `Φ` 权与二阶层的 `Φ'` 项）**没有**写成定理；
+  (ii) 真正的解析难点没有变——`centeredR1` 与目标 `R₁` 的差已由
+  `centeredR1_sub_R1_o_of_NL` 控住，所以剩余输入实质是
+  "主弧上的 `V^{(3,1)}` 与显式奇点项 `centeredExplicitResidue + centeredRhoResidue`
+  之和的渐近关系"，这是 RH 级别的困难，本节没有触及。
+- 仍然缺失的另一个输入与围道无关：`∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A`。
+
+### 工具链补充（本节踩到的两个坑）
+
+- **同名 lemma 三处可见**：`two_pi_I_ne_zero` 在仓库里
+  （`PerronTypeIReduction.lean:8473`，即 `Goldbach.TypeIReduction.two_pi_I_ne_zero`）
+  与 Mathlib（`Complex.two_pi_I_ne_zero`）同时可见；在探针（根命名空间）里裸名会报
+  `Ambiguous term`。写全名即可，不要重复定义。
+- **`convert ... using 1` 在同形 `Tendsto` 上会反向匹配**：目标与假设都是
+  `Tendsto (fun N => ‖…‖ / (N/logN N)) atTop (𝓝 0)` 时，`convert hg using 1`
+  会产出 `⊢ (目标) ↔ (假设)` 这种荒谬同余目标。可靠做法是先自己造函数等式
+  `have hfun : (fun N => …) = (fun N => …) := by funext N; rw […]`，
+  再 `unfold 缺口def at hg ⊢` + `rw [hfun]`——注意 `typeI_perronRectInversion_o`
+  是 `noncomputable def`，`rw` 无法直接展开它，必须 `unfold`。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` exit 0（0 error、0 `sorryAx`）；
+`lake build` 全量 exit 0，`Build completed successfully (8803 jobs)`；
+`grep -rn "by sorry" Goldbach/*.lean | wc -l` = 0；
+`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`；
+模块行数 6694（`end Goldbach.TypeIReduction.T31h` 在 6563）；
+新增 3 条 `#print axioms` 如上表，其中均不含 `Vmin_31_perron_axiom`
+（该公理名在构建日志里只出现于模块 6601/6608 处原有的自我 `#check`/`#print`）。

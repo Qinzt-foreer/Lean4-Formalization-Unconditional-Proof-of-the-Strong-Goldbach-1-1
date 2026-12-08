@@ -6485,6 +6485,80 @@ theorem typeI_perronRectInversion_o_independent_of_rect {a b T a' b' T' : ℝ}
     rw [hfun]
     exact hg
 
+/-! ## §2zZX 把围道从缺口里彻底消掉
+
+§2zZW(2) 给出（在几何假设 `rectStrictsPoles31` 下的）**精确**等式
+`rectBoundary(tildeD31·Φ; a,b,T)/(2πi) = centeredExplicitResidue + centeredR1 + centeredRhoResidue`，
+与 `N` 的渐近无关。把它代入 §2yy 的具名缺口，就得到一个不含任何围道积分的等价陈述：
+缺口只是「主弧上的 `V^{(3,1)}` 与三个留数和之差是 `o(N/log N)`」。
+于是 `Vmin_31_perron_axiom` 里剩余的解析内容全部落在**指数和的均值**上，
+不再落在围道/留数上。本节不引入新假设、不使用公理本身。 -/
+
+/-- **§2zZX(1) 缺口的去围道等价式**：在 `rectStrictsPoles31` 下，截断 Perron 反转缺口
+`typeI_perronRectInversion_o` 等价于一个**完全不含围道积分**的算术断言——
+`V^{(3,1)}` 与三个留数和之差的 `o(N/log N)`。 -/
+theorem typeI_perronRectInversion_o_eq_residueForm {a b T : ℝ}
+    (h : rectStrictsPoles31 a b T) :
+    typeI_perronRectInversion_o a b T ↔
+      Tendsto (fun N : ℕ =>
+          ‖VminComp (majorArcs N) N 3 1
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  -- §2zZW(2) 逐点（对每个 N）成立，故可直接在范数内部替换被积式的值。
+  have hres : ∀ N : ℕ, rectBoundary
+        (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+        / (2 * (Real.pi : ℂ) * Complex.I)
+      = centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N := by
+    intro N
+    rw [rectBoundary_tildeD31_mulPhi_eq_two_pi_I (N := N) h]
+    exact mul_div_cancel_left₀ _ Goldbach.TypeIReduction.two_pi_I_ne_zero
+  have hfun : (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1
+        - rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+          / (2 * (Real.pi : ℂ) * Complex.I)‖ / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [hres N]
+  constructor
+  · intro hg
+    unfold typeI_perronRectInversion_o at hg
+    rw [hfun] at hg
+    exact hg
+  · intro hg
+    unfold typeI_perronRectInversion_o
+    rw [hfun]
+    exact hg
+
+/-- **§2zZX(2)** 把 §2yy 的归约改写成「只需算术缺口」的形式：
+若 `V^{(3,1)}` 减三个留数和是 `o(N/log N)`，则 `Vmin_31_perron_axiom` 的结论成立。
+这是目前把公理内容压到最小的陈述——其中既没有围道积分，也没有 Perron 积分。
+公理本身不出现；只继承 §2yy 归约链本来就需要的 `pnt_effective`。 -/
+theorem Vmin_31_perron_of_residueFormGap {a b T : ℝ} (h : rectStrictsPoles31 a b T)
+    (hg : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_perronRectInversion h.1 h.2.1 h.2.2.1 h.2.2.2
+    ((typeI_perronRectInversion_o_eq_residueForm h).mpr hg)
+
+/-- **§2zZX(3)** 直通 Theorem 19.6 的目标：算术缺口 + 零点落在临界带内（`hZ`，
+仓库里同样作为未证假设保留）⟹ `V^{(3,1)}(N) = o(N/log N)`。全程不使用
+`Vmin_31_perron_axiom`，也不出现围道。 -/
+theorem Vmin_31_target_of_residueFormGap {a b T : ℝ} (h : rectStrictsPoles31 a b T)
+    (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
+    (hg : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target hZ (Vmin_31_perron_of_residueFormGap h hg)
+
+
 
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
@@ -6615,3 +6689,6 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_independent_of_rect
 #print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_sub_eq_zero_of_two_rects
 #print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_independent_of_rect
+#print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_eq_residueForm
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_residueFormGap
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_residueFormGap
