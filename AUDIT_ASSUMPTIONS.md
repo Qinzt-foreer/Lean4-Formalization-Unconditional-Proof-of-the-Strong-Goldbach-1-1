@@ -8926,3 +8926,72 @@ Vmin_31_perron_axiom 的语句
 ### 死路与修正
 
 - 本阶段没有新的死路；`squeeze_zero_norm'` 的两向方向用 `iff` 的两个 `.1`/`.2` 直接拼接即可。
+
+## §2gg19a — 论文 Prop 18.4b 的数值核心：VK 节省首次被独立构造（commit `eb3908a`）
+
+### 做了什么
+
+§2gg18 把剩余内容定位成一条命题（`smoothLayer_o`），并指出论文给它的证明是
+Prop 18.4b 的点态界 `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M_1(U)|·L·log(1+N/M)/log²M)`，
+其中 `δ = c(log M)^{−2/3}(log log M)^{−1/3}` 是 Vinogradov–Korobov 指数
+（`Goldbach.txt:2470–2517`）。此前仓库里只有 `vkDelta`（:9918，`max 1` 截断版），
+**它的全部作用是定义域安全**：没有任何定理把 `N^{1−δ}` 与 `P = e^{L^{1/4}}` 比较过。
+本阶段按论文思想把这一解析内核真正构造出来（PTI:13991–14251）：
+
+- `vkCore N = L^{1/3}/(log L)^{1/3}`，`vkDeltaN c N = c/(L^{2/3}(log L)^{1/3})`
+  （:14005/:14009，论文的 `δ` 原样，不做截断，只在 `1 < logN N` 时使用）。
+- `vkDeltaN_mul_logN : vkDeltaN c N · logN N = c · vkCore N`（:14033）
+  —— **记账恒等式**：`N^{−δ} = exp(−c·v(N))`，论文 `M^{1−δ} = M·e^{−c·v}` 的 Lean 形态。
+- `vkCore_lower : 1 < logN N → (logN N)^{7/24}/8^{1/3} ≤ vkCore N`（:14057）
+  —— 关键增长下界，用 `Real.log_le_rpow_div`（ε=1/8）把 `(log L)^{1/3}` 吃掉；
+  推论 `tendsto_vkCore_atTop : vkCore → ∞`（:14101）。
+- `prop184bQ k c N = P·L^k·N^{1−δ}/(N/L)`，`prop184bQ_eq_exp`（:14124）把它写成
+  单一指数 `exp(prop184bExp k c N)`，`prop184bExp = L^{1/4} + (k+1)log L − c·vkCore N`。
+- `tendsto_prop184bExp_atBot`（:14156）：**论文的 `≫` 在这里成立**——
+  `L^{1/4} + (k+1)log L ≤ (c/2)·vkCore N` 最终成立，于是指数 `≤ −(c/2)vkCore N → −∞`。
+  注意 `L^{1/4} = log P`（`paramP_eq_exp_rpow` 是 `rfl`），所以这一步正是论文里
+  「VK 指数 `L^{1/3}(log L)^{−1/3} ≫ L^{1/4} = log P`」那句话。
+- `tendsto_prop184b_vk : P·L^k·N^{1−δ}/(N/L) → 0`（:14243）—— 归一化后的第一项，无条件定理。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_xx1.lean`：`lake env lean` 无 `error:`，`sorry`=0。
+- PTI 单文件：`grep -c '^Goldbach.*error'` = 0；PTI 由 `13991` 行增至 `14251` 行
+  （`git diff` 为纯新增 260 行，未改动任何既有行）。
+- `lake build`：`Build completed successfully (8801 jobs)`。
+- `Check.lean`：`: error:`=0，`sorryAx`=0；六条新定理的 `#print axioms` 全部为
+  `[propext, Classical.choice, Quot.sound]`（不含 `pnt_effective`，也不含任何未证明公理）。
+- 提交后：`HEAD=eb3908a`，`dirty=0`，`untracked=4`；
+  `^[+-]\s*(axiom|opaque)` 的新增行数为 0，各文件 `^axiom |^opaque` 计数与 HEAD 前逐字相同。
+
+### 仍然没有证明的东西（如实记录）
+
+- **`Vmin_31_perron_axiom` 仍是公理**（`Chapter19_ZeroResidual.lean:644`），逐字未改、未削弱、未删除。
+  `smoothLayer_o`（:1927）、`centeredErrorPaperVertSingle_o`、`smoothCoeff_o`、
+  `smoothCumSaving_o` 依然未证明；15 条未证明的 `axiom`/`opaque` 全部保留。
+- **本阶段没有推进任何一条等价链，也没有消去任何公理**。它做的是论文的**另一侧**：
+  Prop 18.4b 需要的界 `|ε_M| ≤ C(L^{O(1)}M^{1−δ} + |M_1(U)|L^{O(1)})` 本身
+  **仍然没有被证明**——这里证明的是「若该点态界成立，则其归一化主项确实趋于 0」所需的
+  全部解析算术（VK 项 `P·L^k·N^{1−δ}/(N/L) → 0`）。
+- 下一段（§2gg19b）计划：论文的 `|M_1(U)|·P·L/(N/L)` 项（用 `abs_M1U_le : |M1U U| ≤ ⌈U⌉₊+1`
+  与 `ceil_paramP_add_one_le_three_mul`，只需 `2L^{1/4} + (k+1)log L − L → −∞`，不需要 VK 节省），
+  然后把两项合成 `prop184bSmoothPointwise` 的**形式陈述**与
+  `smoothLayer_o_of_prop184b`（条件定理，点态界本身仍作为假设如实标出）。
+
+### 死路与修正
+
+- **危险写法**：`rw [rpow_split_two_thirds hpos]` 这类恒等式里 `logN N` 也出现在
+  `Real.log (logN N)` 内部，`rw` 会把内层一起改掉，导致看似正确的目标被破坏。
+  修正：只用 `(div_eq_iff hA).mpr ((rpow_split_two_thirds hx).trans (mul_comm _ _))`
+  这种「在等式上运算」的形式，绝不 `rw` 一个 RHS 含被嵌套原子的恒等式。
+- `Real.log_le_sub_one_of_pos`（`log x ≤ x − 1`）对 `(log L)^{1/3} ≤ L^{1/8}` 这类比较**太弱**，
+  必须用 `Real.log_le_rpow_div (hx : 0 ≤ x) (hε : 0 < ε) : log x ≤ x^ε/ε`；
+  它对 `x = 0` 也成立，所以 `logN 0` 的边界情形不额外产生假设。
+- `mul_le_mul_of_nonneg_left h (le_of_lt (mul_pos hc2 (Real.rpow_pos_of_pos hLpos _)))`
+  会因 `_` 处的指数无法消解而报 "don't know how to synthesize implicit argument"；
+  必须把指数写成字面量 `((1:ℝ)/4)` 并先命名 `hXpos`。
+- `Filter.Tendsto.congr'` 的 eventEq 方向是「旧函数 = 新函数」，所以要用
+  `(prop184bQ_eq_exp k c N hN).symm`（`(exp ∘ f) N` 与 `exp (f N)` 由 beta 自动相等）。
+- `norm_num` 证不出 `0 ≤ ↑k + 1`（`k` 自由），改 `positivity`；
+  `field_simp` 已能闭合的重写链里再写 `ring` 会得到 "No goals to be solved"。
+- 名字冲突：`vkDelta` 已被 :9918 的截断版占用，新增量命名为 `vkDeltaN`（并在注释里指明两者关系）。
