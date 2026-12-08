@@ -11844,3 +11844,98 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
 上表 23 条 §2zZS 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`，
 采集自 0 error 的构建日志。文件长度 6032 行。
+
+---
+
+## §2zZT　围道外推不变性与"衰减 ⟹ 模型留数和为零"
+
+§2zZS 把围道收到"包住全部极点"；本节做 Appendix B 真正需要的动作——
+**在极点全部被包住之后继续把圆放大，积分不变**，并给出把这一步闭合下去的
+极限判据：只要真实被积函数与模型在大圆上的误差是 `o(1/R)`，
+模型的留数和就必须为零。
+
+### 本节新增声明
+
+| 行 | 声明 | `#print axioms` |
+|---|---|---|
+| 5939 | `circleIntegral_tildeD31_independent_of_radius` | `[propext, choice, Quot.sound]` |
+| 5953 | `resSumTilde31_eq_zero_of_decaying_circle_error` | 同上 |
+| 5972 | `g0_eq_of_resSumTilde31_eq_zero` | 同上 |
+| 5988 | `circleIntegral_tildeD31_eq_zero_of_resSum_eq_zero` | 同上 |
+| 5996 | `resSumTilde31_eq_zero_of_quad_decay` | 同上 |
+
+### 这一节在公理消除路线上的位置
+
+1. **(1) 围道外推不变性**：`R ≤ R'` 且极点已在 `ball c R` 内 ⟹
+   `∮_{C(c,R)} D̃_{3,1} = ∮_{C(c,R')} D̃_{3,1}`。
+   这是"围道移动"的模型侧内容：一旦围道越过整条极点线，
+   再往外推就不再改变积分值。证明只是把 §2zZS(9) 用两次
+   加上 `Metric.ball_subset_ball`，但它把"移动不变性"这个概念
+   第一次在仓库里变成了一个可引用的定理。
+2. **(2) 衰减 ⟹ 消失**：这是本节的核心，也是论文 Appendix B 的极限论证
+   在 Lean 里的精确形式。假设 `‖D31 N − D̃_{3,1} N‖ ≤ E R'` 在**每个**
+   `R' ≥ R` 的圆上成立且 `R'·E R' → 0`，则 `resSumTilde31 N = 0`。
+   证明路线：§2zZS(11) 给出对**每个** `R'` 的界
+   `‖resSumTilde31 N‖ ≤ R'·E R'`（左边与 `R'` 无关），
+   再用 `le_of_tendsto_of_tendsto` 把这个常数的界压到 `0`。
+   关键点是"常数被一列趋于 0 的数从上方控制"这一论证在 Lean 里是合法闭合的，
+   不需要任何额外的解析输入。
+3. **(3) 被强制的代数关系**：把 `resSumTilde31 N = 0` 展开，得到
+   `g0 = res31Two N − Σ_ρ ( m_ρ/(Lρ) − constC3·m_ρ )`。
+   也就是说，**只要 (2) 的衰减假设成立，论文里那五个 `opaque`
+   常数之间就必须满足这条线性关系**。这是仓库第一次说明这些常数
+   不是自由的：它们受围道论证的约束。
+4. **(4) 模型侧积分为零**：`resSumTilde31 N = 0` ⟹
+   `∮_{C(c,R)} D̃_{3,1}(N,z) dz = 0`，与 §2zZO 的 `∮ D31 = 0` 一致；
+   这就是围道移动闭合后的终点——模型与真实函数在所有可容许围道上给出同一个（零）值。
+
+### 诚实说明
+
+- (2) 的假设 `R'·E R' → 0` **没有被验证**，它是本节"卖给"解析估计的部分。
+  仓库里目前有 `circleD31DiffPow` 这个谓词但没有它的存在性证明；
+  唯一缺失的解析输入仍是 `∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A`。
+  本节的作用是把这个缺口**改写成一条形状明确、可被单独攻击的假设**。
+- 仍然是圆，不是论文的矩形 `□_{ε,T}`；仓库里矩形一侧的缺口
+  `typeI_perronRectInversion_o`（§2yy）与本节的圆侧估计之间**还没有桥梁**。
+- `res31Two N`、`g0`、`constC3`、`M1U`、`zetaZeroMult` 依旧 `opaque`；
+  (3) 给的是它们之间的**条件**关系，不是任何一个的值。
+5. **(5) 二次衰减的具体化**：把 (2) 的抽象假设 `R'·E R' → 0` 换成一个**显式的
+   多项式衰减率**：`‖D31 N − D̃_{3,1} N‖ ≤ C / R'²` 在每个 `R' ≥ R` 的圆上成立，
+   则 `resSumTilde31 N = 0`。这条不需要任何序不等式技巧
+   （`R'·(C/R'²) = C/R'` 是纯域恒等式，`field_simp` 直接闭合），
+   它是本节里最接近"可以被未来的解析估计直接引用"的形式。
+
+- **`Vmin_31_perron_axiom` 未被使用、未被削弱、未被删除**；
+  15 条 `^axiom ` 计数不变，第 644 行原样保留。
+  本节全部四个定理都不依赖该公理（`#print axioms` 为证）。
+
+### 工具链补充
+
+- 把"常数 ≤ 一列趋于 0 的量"变成 Lean 证明：用
+  `le_of_tendsto_of_tendsto (hf : Tendsto f l (𝓝 a₁)) (hg : Tendsto g l (𝓝 a₂))
+  (h : f ≤ᶠ[l] g) : a₁ ≤ a₂`（本 Mathlib 有这个名字，`Filter.Tendsto.le` 没有），
+  `[NeBot]` 是实例参数，`atTop` 自动满足。
+  `f ≤ᶠ[atTop] g` 可直接由 `eventually_atTop.mpr ⟨R, fun R' hR' => ...⟩` 提供（defeq）。
+- `Filter.Tendsto.lt` 在本 Mathlib **不存在**；替代写法是
+  `hf.eventually (isOpen_Iio.mem_nhds h)`（`Tendsto.eventually` + `IsOpen.mem_nhds`）。
+- `norm_pos_iff : 0 < ‖a‖ ↔ a ≠ 0`、`neg_add_eq_zero : -a + b = 0 ↔ a = b`、
+  `eq_sub_iff_add_eq : a = b - c ↔ a + c = b` 都在，
+  纯加减的留数恒等式用这三条比 `ring` 更稳（`ring` 会把求和项当作原子重排）。
+- `Metric.ball_subset_ball : ε₁ ≤ ε₂ → ball x ε₁ ⊆ ball x ε₂` 是半径单调性的正确名字。
+- 本 Mathlib **没有** `div_le_div_of_le_left` / `pow_le_pow_right` /
+  `Tendsto_of_tendsto_of_tendsto_of_le_of_le'`（squeeze 路线要另找名字）。
+  规避办法：把衰减率取成 `C / R'²`，此时 `R'·(C/R'²) = C/R'` 是**纯域恒等式**，
+  `funext R'; rw [pow_two]; field_simp` 一步闭合（`field_simp` 已足够，尾部 `ring`
+  会报 `No goals to be solved`），再用
+  `tendsto_const_nhds.div_atTop tendsto_id : Tendsto (fun R => C/R) atTop (𝓝 0)`。
+- `Filter.Tendsto.congr` 在这里吃的是**逐点**等式 `∀ x, f x = g x`，不是
+  `∀ᶠ x in l, f x = g x`；要换函数就先把函数级的等式 `rw` 进目标，比 `congr` 稳。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过
+（`Build completed successfully (8803 jobs)`），日志 `^error` = 0、`sorryAx` = 0；`grep -rn "by sorry" Goldbach/*.lean | wc -l` = 0；
+`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
+五条 §2zZT 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`，
+采集自该 0 error 日志。文件长度 6115 行。

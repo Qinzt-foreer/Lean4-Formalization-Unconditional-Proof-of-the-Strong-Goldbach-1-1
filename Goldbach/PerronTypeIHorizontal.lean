@@ -5934,6 +5934,84 @@ theorem princRho31_eq_sum_resCoef31 (N : ℕ) (z : ℂ) :
 theorem R1_eq_sum_resCoef31_phi (N : ℕ) :
     R1 N = ∑ ρ ∈ zetaZeros, resCoef31 N ρ * residuePhi N ((1 : ℂ) + ρ) := rfl
 
+/-- **§2zZT(1) 围道外推不变性**：把圆放大，只要仍然包住全部极点，
+模型积分不变——这就是围道移动在模型侧的内容。 -/
+theorem circleIntegral_tildeD31_independent_of_radius {N : ℕ} {c : ℂ} {R R' : ℝ}
+    (hR : (0 : ℝ) < R) (hRR' : R ≤ R')
+    (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), tildeD31 N z = ∮ (z : ℂ) in C(c, R'), tildeD31 N z := by
+  classical
+  have hsub : (Metric.ball c R) ⊆ Metric.ball c R' := Metric.ball_subset_ball hRR'
+  rw [circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31 (N := N) hR h2 h1 hS,
+    circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31 (N := N)
+      (lt_of_lt_of_le hR hRR') (hsub h2) (hsub h1)
+      (fun ρ hρ => ⟨hsub (hS ρ hρ).1, hsub (hS ρ hρ).2⟩)]
+
+/-- **§2zZT(2) 衰减 ⟹ 模型留数和为零**：若 `D31` 与大圆上 `D̃_{3,1}` 的误差 `E(R)`
+满足 `R·E(R) → 0`，则 `resSumTilde31 N = 0`。这是围道移动闭合所需的极限论证。 -/
+theorem resSumTilde31_eq_zero_of_decaying_circle_error {N : ℕ} {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R) (E : ℝ → ℝ)
+    (hE : ∀ R' : ℝ, R ≤ R' → ∀ z ∈ Metric.sphere c R', ‖D31 N z - tildeD31 N z‖ ≤ E R')
+    (hsub : Filter.Tendsto (fun R' : ℝ => R' * E R') atTop (nhds 0)) :
+    resSumTilde31 N = 0 := by
+  classical
+  have hbound : ∀ R' : ℝ, R ≤ R' → ‖resSumTilde31 N‖ ≤ R' * E R' := by
+    intro R' hR'
+    have hs : Metric.ball c R ⊆ Metric.ball c R' := Metric.ball_subset_ball hR'
+    refine norm_resSumTilde31_le_of_pole_circle_bound (N := N) (lt_of_lt_of_le hR hR')
+      (hs h2) (hs h1) (fun ρ hρ => ⟨hs (hS ρ hρ).1, hs (hS ρ hρ).2⟩) (hE R' hR')
+  have hle : ‖resSumTilde31 N‖ ≤ (0 : ℝ) :=
+    le_of_tendsto_of_tendsto tendsto_const_nhds hsub
+      (eventually_atTop.mpr ⟨R, fun R' hR' => hbound R' hR'⟩)
+  exact norm_eq_zero.mp (le_antisymm hle (norm_nonneg _))
+
+/-- **§2zZT(3) 被强制的代数关系**：`resSumTilde31 N = 0` 等价地给出
+五个 `opaque` 常数之间的一个线性关系。 -/
+theorem g0_eq_of_resSumTilde31_eq_zero {N : ℕ} (h : resSumTilde31 N = 0) :
+    (g0 : ℂ) = (res31Two N) - ∑ ρ ∈ zetaZeros,
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) + (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))) := by
+  classical
+  unfold resSumTilde31 at h
+  have h1 : (-(res31Two N)) + ((g0 : ℂ) + ∑ ρ ∈ zetaZeros,
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) +
+        (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)))) = 0 := by
+    rw [← add_assoc]; exact h
+  have h2 : (res31Two N) = (g0 : ℂ) + ∑ ρ ∈ zetaZeros,
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) +
+        (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))) := neg_add_eq_zero.mp h1
+  exact (eq_sub_iff_add_eq).mpr h2.symm
+
+/-- **§2zZT(4) 模型侧积分为零**：留数和消失时，模型在任何包住极点的圆上积分为零，
+于是与 `∮ D31 = 0` 一致——围道移动在此闭合。 -/
+theorem circleIntegral_tildeD31_eq_zero_of_resSum_eq_zero {N : ℕ} {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R)
+    (h : resSumTilde31 N = 0) : ∮ (z : ℂ) in C(c, R), tildeD31 N z = 0 := by
+  classical
+  rw [circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31 (N := N) hR h2 h1 hS, h, mul_zero]
+
+/-- **§2zZT(5) 二次衰减 ⟹ 模型留数和为零**。 -/
+theorem resSumTilde31_eq_zero_of_quad_decay {N : ℕ} {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R) (C : ℝ)
+    (hE : ∀ R' : ℝ, R ≤ R' → ∀ z ∈ Metric.sphere c R',
+      ‖D31 N z - tildeD31 N z‖ ≤ C / R' ^ (2 : ℕ)) :
+    resSumTilde31 N = 0 := by
+  classical
+  have hlim : Filter.Tendsto (fun R' : ℝ => R' * (C / R' ^ (2 : ℕ))) atTop (nhds 0) := by
+    have heq : (fun R' : ℝ => R' * (C / R' ^ (2 : ℕ))) = (fun R' : ℝ => C / R') := by
+      funext R'
+      rw [pow_two]
+      field_simp
+    rw [heq]
+    exact tendsto_const_nhds.div_atTop tendsto_id
+  refine resSumTilde31_eq_zero_of_decaying_circle_error (N := N) hR h2 h1 hS
+    (fun R' => C / R' ^ (2 : ℕ)) ?_ hlim
+  intro R' hR' z hz
+  exact hE R' hR' z hz
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -6030,3 +6108,8 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.resCoef31
 #print axioms Goldbach.TypeIReduction.T31h.princRho31_eq_sum_resCoef31
 #print axioms Goldbach.TypeIReduction.T31h.R1_eq_sum_resCoef31_phi
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_tildeD31_independent_of_radius
+#print axioms Goldbach.TypeIReduction.T31h.resSumTilde31_eq_zero_of_decaying_circle_error
+#print axioms Goldbach.TypeIReduction.T31h.g0_eq_of_resSumTilde31_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_tildeD31_eq_zero_of_resSum_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.resSumTilde31_eq_zero_of_quad_decay
