@@ -10651,3 +10651,54 @@ namespace `Goldbach.TypeIReduction.T31h` 内，全部**无条件**）：
 通过（8780 / 8803 jobs）；仅本地提交，未 push；四个先前遗留的未跟踪文件
 （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
 `Goldbach/_frag_remainder.lean`）未被触碰、未被暂存。
+
+### §2zV：`δ N = N^(-6)` 时 §2zR/§2zT 的**速率前提**无条件成立（消除公理只剩一条具名假设）
+
+上一节 §2zU 把「纸面线 `N^(-6)` sup 界」⟹ `paperLineD31DiffPow6` 打通，但 §2zT 的归约里除了
+`paperLineD31DiffPow6` 之外还挂着一条**速率前提**
+`Tendsto (fun N => 2·N^(4+ε)·(N^(-6)·(3·(4N)^(1+ε/2)·B_N)) / (N/logN N)) → 0`（`ε = perronEps N`，
+`B_N = 1 + P_N·(2/π)·(1+log(N+1))²`）。本节证明这条前提**不需要任何假设**：它由仓库里已有的
+`perronEps_tendsto_zero`、`logN_ge_one`、`CrossTerm.eventually_two_paramP_sq_le_N`、
+`paramP_pos` 直接算出来。于是 `Vmin_31_perron_axiom` 的消除现在只依赖**一条**具名假设。
+
+新增声明（`Goldbach/PerronTypeIHorizontal.lean`，namespace `Goldbach.TypeIReduction.T31h`）：
+
+| 行 | 声明 | `#print axioms` |
+|---|---|---|
+| 3407 | `private tendsto_log_pow_div_rpow (n : ℕ) (s) (hs : 0 < s) : Tendsto (fun x => log x ^ n / x ^ s) atTop (𝓝 0)` | `[propext, choice, Quot.sound]` |
+| 3413–3435 | `private rpow_mul_aux / rpow_div_aux / rpow_half_inv / mul3_le`（指数合并与三因子单调性的算术小引理） | 同上 |
+| 3438 | `pow6_rate_tendsto : Tendsto (fun N => 2·N^(4+ε)·(N^(-6)·(3·(4N)^(1+ε/2)·B_N)) / (N/logN N)) atTop (𝓝 0)` | `[propext, choice, Quot.sound]` |
+| 3605 | `Vmin_31_perron_of_pow6_only (h : paperLineD31DiffPow6) : Tendsto ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N/logN N) → 0` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 3611 | `pow6_suffices_only (h : paperLineD31DiffPow6) : typeI_Vmin_eq_paperPerron_o` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 3615 | `Vmin_31_perron_of_coeffBound (hcoeff : …) : Tendsto … → 0`（把 §2zU 的系数侧前提与本节串成一条） | `[pnt_effective, propext, choice, Quot.sound]` |
+
+速率证明的指数账目（`N ≥ 9`，故 `ε = perronEps N ≤ 1/3`、`L := log N ≥ 1`）：
+
+* 分子：`N^(4+ε) ≤ N^(13/3)`，`(4N)^(1+ε/2) ≤ (4N)^(7/6) ≤ 16·N^(7/6)`，于是
+  `2·N^(4+ε)·N^(-6)·3·(4N)^(1+ε/2)·B_N ≤ 96·N^(-1/2)·B_N`（指数和 `13/3 − 6 + 7/6 = −1/2`）；
+* `B_N`：由 `2·P_N² ≤ N` 与 `P_N ≥ 0` 得 `P_N ≤ N`；`log(N+1) ≤ 2L` 得
+  `(1+log(N+1))² ≤ 9L²`；故 `B_N ≤ 1 + 9NL² ≤ 18NL²`；
+* 除以 `N/L`：`≤ 96·N^(-3/2)·18N·L³ = 1728·N^(-1/2)·L³ → 0`，最后一步用
+  `isLittleO_log_rpow_rpow_atTop`（`log³ x = o(x^(1/2))`）+ `squeeze_zero'`。
+
+关键点：粗界 `perronEps N ≤ 1` 会留下 `log³N` 而无法收敛——必须用 `≤ 1/3` 的**紧**版本，
+这正是 §2zS 里那条启发式（约需 `N^(-5.5)` 级 sup 界）与本节能真正闭合的原因。
+
+推论阶梯（现在只剩一条具名假设 `paperLineD31DiffPow6`）：
+
+```
+Σ_p ‖D31Coeff N p‖/(m+n)² + ‖tildeD31 N s‖ ≤ N^(-6)          (§2zU 系数侧充分条件)
+  ⟹ paperLineD31DiffPow6
+  ⟹ Tendsto ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N/logN N) = 0   (§2zR + §2zV 速率)
+  ⟹ Vmin_31_perron_axiom 的陈述
+  ⟹ typeI_Vmin_eq_paperPerron_o ↔ smoothLayer(Sum)_o              (§2zP/§2zQ)
+```
+
+诚实性说明：本节**没有**证明 `paperLineD31DiffPow6`，也**没有**改动或删除
+`Vmin_31_perron_axiom`；它只是把「需要两条前提」降到「需要一条前提」，是归约链的收紧。
+
+阶段不变量：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom` 仍在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；`lake build Goldbach.PerronTypeIHorizontal` 与全量
+`lake build` 均通过（8780 / 8803 jobs）；仅本地提交、未推送；
+`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean` 四个非本次创建的未跟踪文件保持未暂存、未改动。

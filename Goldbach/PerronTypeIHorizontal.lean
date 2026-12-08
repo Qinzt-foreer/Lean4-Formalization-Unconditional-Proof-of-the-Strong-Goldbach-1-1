@@ -3388,7 +3388,244 @@ theorem pow6_of_coeffBound
   rw [paperLine_re]
   linarith [perronEps_nonneg_ofNine N hN9]
 
+/-! ### §2zV：§2zR/§2zT 的**速率前提**在 `δ N = N^(-6)` 下无条件成立
+
+§2zT 的具名假设 `paperLineD31DiffPow6` 当时还配了一个「该幂次产生的速率」前提。本节证明
+这个前提**不需要任何解析新输入**：只用到 `perronEps N → 0`（`PerronD31.lean:7404`）、
+`2 · paramP N ^ 2 ≤ N`（`CrossTerm.eventually_two_paramP_sq_le_N`）、`logN N ≥ 1`
+（`logN_ge_one`）与 Mathlib 的 `isLittleO_log_rpow_rpow_atTop`（多项式对数 ≪ 任意正幂）。
+逐点放大（`N ≥ 9`，记 `ε := perronEps N ≤ 1/3`、`L := Real.log N ≥ 1`、
+`B := 1 + paramP N · (2/π)(1+log(N+1))²`）：
+
+* `N^(4+ε) ≤ N^(13/3)`、`(4N)^(1+ε/2) ≤ (4N)^(7/6) ≤ 16·N^(7/6)`，故分子
+  `≤ 96 · N^(-1/2) · B`（指数和 `13/3 − 6 + 7/6 = −1/2`）；
+* `paramP N ≤ N`（由 `2P² ≤ N`、`P ≥ 0`）与 `log(N+1) ≤ 2L` 给出 `B ≤ 1 + 9NL² ≤ 18NL²`；
+* 除以 `N/L` 即乘 `L/N`：`≤ 96·N^(-3/2)·18N·L³ = 1728·N^(-1/2)L³ → 0`。
+
+于是「消除 `Vmin_31_perron_axiom`」只剩下**一条**具名假设（纸面线上的 `D31 − tildeD31`）。 -/
+
+private lemma tendsto_log_pow_div_rpow (n : ℕ) (s : ℝ) (hs : (0 : ℝ) < s) :
+    Tendsto (fun x : ℝ => (Real.log x) ^ n / x ^ s) atTop (𝓝 0) := by
+  refine Tendsto.congr' ?_ ((isLittleO_log_rpow_rpow_atTop (n : ℝ) hs).tendsto_div_nhds_zero)
+  filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+  rw [Real.rpow_natCast (Real.log x) n]
+
+private lemma rpow_mul_aux (x : ℝ) (hx : 0 < x) (a : ℝ) : x ^ a * x = x ^ (a + 1) := by
+  rw [Real.rpow_add hx, Real.rpow_one]
+
+private lemma rpow_div_aux (x : ℝ) (hx : 0 < x) (a : ℝ) : x ^ a / x = x ^ (a - 1) := by
+  have h : x ^ a * x⁻¹ = x ^ (a - 1) := by
+    rw [sub_eq_add_neg, Real.rpow_add hx, Real.rpow_neg_one]
+  rw [div_eq_mul_inv, h]
+
+private lemma rpow_half_inv (x : ℝ) (hx : 0 < x) :
+    x ^ (-1 / 2 : ℝ) = (x ^ ((1 : ℝ) / 2))⁻¹ := by
+  rw [show ((-1 / 2 : ℝ) = -((1 : ℝ) / 2)) from by norm_num,
+    Real.rpow_neg (le_of_lt hx) ((1 : ℝ) / 2)]
+
+private lemma mul3_le {a b c d e f : ℝ} (hab : a ≤ b) (hcd : c ≤ d) (hef : e ≤ f)
+    (ha : 0 ≤ a) (hc : 0 ≤ c) (he : 0 ≤ e) : a * c * e ≤ b * d * f := by
+  have hb : 0 ≤ b := le_trans ha hab
+  have hd : 0 ≤ d := le_trans hc hcd
+  have h2 : b * c ≤ b * d := mul_le_mul_of_nonneg_left hcd hb
+  calc a * c * e = a * (c * e) := mul_assoc _ _ _
+    _ ≤ b * (c * e) := mul_le_mul_of_nonneg_right hab (mul_nonneg hc he)
+    _ = (b * c) * e := (mul_assoc _ _ _).symm
+    _ ≤ (b * d) * e := mul_le_mul_of_nonneg_right h2 he
+    _ ≤ b * d * f := mul_le_mul_of_nonneg_left hef (mul_nonneg hb hd)
+
+/-- **§2zV(1)** `δ N = N^(-6)` 时 §2zR(2)/§2zT 的速率前提成立（无条件、不依赖公理）。 -/
+theorem pow6_rate_tendsto :
+    Tendsto (fun N : ℕ => 2 * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hten :
+      Tendsto (fun N : ℕ => (1728 : ℝ) * ((Real.log (N : ℝ)) ^ 3 / (N : ℝ) ^ (1 / 2 : ℝ)))
+        atTop (𝓝 0) := by
+    have hcz : Tendsto (fun _ : ℕ => (1728 : ℝ)) atTop (𝓝 1728) := tendsto_const_nhds
+    have := Tendsto.mul hcz
+      ((tendsto_log_pow_div_rpow 3 (1 / 2 : ℝ)
+        (by norm_num : (0 : ℝ) < (1 : ℝ) / 2)).comp tendsto_natCast_atTop_atTop)
+    simpa using this
+  have hmain : ∀ᶠ N : ℕ in atTop, 2 * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) / ((N : ℝ) / logN N) ≤ (1728 : ℝ) * ((Real.log (N : ℝ)) ^ 3 / (N : ℝ) ^ (1 / 2 : ℝ)) := by
+    filter_upwards [eventually_ge_atTop 9,
+        perronEps_tendsto_zero.eventually
+          (Iio_mem_nhds (by norm_num : (0 : ℝ) < (1 : ℝ) / 3)),
+        CrossTerm.eventually_two_paramP_sq_le_N] with N hN9 he hP2
+    have hN0 : (0 : ℝ) < (N : ℝ) := by
+      have : (0 : ℕ) < N := by omega
+      exact_mod_cast this
+    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by
+      have : (1 : ℕ) ≤ N := by omega
+      exact_mod_cast this
+    have h40 : (0 : ℝ) ≤ (4 : ℝ) * (N : ℝ) := by positivity
+    have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := logN_ge_one N hN9
+    have hL0 : (0 : ℝ) < Real.log (N : ℝ) := by linarith
+    have hP0 : (0 : ℝ) ≤ paramP N := (paramP_pos N).le
+    have hP1 : paramP N * paramP N ≤ (N : ℝ) := by linarith
+    have hPN : paramP N ≤ (N : ℝ) := by
+      by_cases h : paramP N ≤ (1 : ℝ)
+      · linarith
+      · exact le_trans (le_mul_of_one_le_right hP0 (by linarith)) hP1
+    have hpi : (2 : ℝ) / Real.pi ≤ (1 : ℝ) :=
+      (div_le_one Real.pi_pos).mpr (by linarith [Real.two_le_pi])
+    have hLp : (0 : ℝ) ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N + 1))
+    have hs0 : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by linarith [hLp]
+    have hE0 : (0 : ℝ) ≤ (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+      refine add_nonneg zero_le_one
+        (mul_nonneg (mul_nonneg hP0 (div_nonneg zero_le_two Real.pi_pos.le)) (pow_nonneg hs0 2))
+    have hG0 : (0 : ℝ) ≤ (N : ℝ) ^ (-6 : ℝ) := Real.rpow_nonneg (Nat.cast_nonneg N) _
+    have hF0 : (0 : ℝ) ≤ (4 * (N : ℝ)) ^ (1 + perronEps N / 2) := Real.rpow_nonneg h40 _
+    have hH0 : (0 : ℝ) ≤ (N : ℝ) ^ (7 / 6 : ℝ) := Real.rpow_nonneg (Nat.cast_nonneg N) _
+    have hL20 : (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ 2 := pow_nonneg (le_of_lt hL0) 2
+    have hlogN1 : Real.log ((N + 1 : ℕ) : ℝ) ≤ (2 : ℝ) * Real.log (N : ℝ) := by
+      rw [show ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 by simp]
+      refine le_trans (Real.log_le_log (by nlinarith)
+        (by nlinarith : (N : ℝ) + 1 ≤ (2 : ℝ) * (N : ℝ))) ?_
+      rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (by positivity : (N : ℝ) ≠ 0)]
+      linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < (2 : ℝ))]
+    have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (9 : ℝ) * (Real.log (N : ℝ)) ^ 2 := by
+      have h1 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ (3 : ℝ) * Real.log (N : ℝ) := by linarith
+      have h30 : (0 : ℝ) ≤ (3 : ℝ) * Real.log (N : ℝ) :=
+        mul_nonneg (by norm_num) (le_of_lt hL0)
+      calc (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+          = (1 + Real.log ((N + 1 : ℕ) : ℝ)) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) := by rw [pow_two]
+        _ ≤ (3 * Real.log (N : ℝ)) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) :=
+            mul_le_mul_of_nonneg_right h1 hs0
+        _ ≤ (3 * Real.log (N : ℝ)) * (3 * Real.log (N : ℝ)) :=
+            mul_le_mul_of_nonneg_left h1 h30
+        _ = (9 : ℝ) * (Real.log (N : ℝ)) ^ 2 := by ring
+    have hB : (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) ≤ (18 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 := by
+      have h9 : (1 : ℝ) ≤ (9 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 := by nlinarith
+      have hX : paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+        mul_le_mul_of_nonneg_right
+          ((mul_le_mul_of_nonneg_left hpi hP0).trans_eq (mul_one _)) (pow_nonneg hs0 2)
+      have hY : paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ paramP N * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2) :=
+        mul_le_mul_of_nonneg_left hsq hP0
+      have hY2 : paramP N * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2) ≤ (N : ℝ) * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2) :=
+        mul_le_mul_of_nonneg_right hPN (mul_nonneg (by norm_num) hL20)
+      have hZ : (N : ℝ) * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2) = (9 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 := by ring
+      calc (1 : ℝ) + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+          add_le_add (le_refl (1 : ℝ)) hX
+        _ ≤ 1 + (paramP N * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2)) := add_le_add (le_refl (1 : ℝ)) hY
+        _ ≤ 1 + ((N : ℝ) * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2)) := add_le_add (le_refl (1 : ℝ)) hY2
+        _ = 1 + (9 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 := by rw [hZ]
+        _ ≤ (9 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 + (9 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 :=
+            add_le_add h9 (le_refl ((9 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2))
+        _ = (18 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2 := by ring
+    have hA : (2 : ℝ) * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) ≤ (96 : ℝ) * (N : ℝ) ^ (-1 / 2 : ℝ) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+      have h1 : (N : ℝ) ^ (4 + perronEps N) ≤ (N : ℝ) ^ (13 / 3 : ℝ) := Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
+      have h4N : (1 : ℝ) ≤ (4 : ℝ) * (N : ℝ) := by nlinarith
+      have h2 : (4 * (N : ℝ)) ^ (1 + perronEps N / 2) ≤ (4 * (N : ℝ)) ^ (7 / 6 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le h4N (by linarith)
+      have h3 : (4 * (N : ℝ)) ^ (7 / 6 : ℝ) ≤ (16 : ℝ) * (N : ℝ) ^ (7 / 6 : ℝ) := by
+        rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ (4 : ℝ)) (Nat.cast_nonneg N)]
+        refine mul_le_mul_of_nonneg_right ?_ hH0
+        calc (4 : ℝ) ^ (7 / 6 : ℝ) ≤ (4 : ℝ) ^ (2 : ℝ) :=
+            Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ (4 : ℝ))
+              (by norm_num : (7 / 6 : ℝ) ≤ (2 : ℝ))
+          _ = (16 : ℝ) := by rw [Real.rpow_two]; norm_num
+      have hAp0 : (0 : ℝ) ≤ (N : ℝ) ^ (13 / 3 : ℝ) := Real.rpow_nonneg (Nat.cast_nonneg N) _
+      have hmer : (N : ℝ) ^ (13 / 3 : ℝ) * (N : ℝ) ^ (-6 : ℝ) * (N : ℝ) ^ (7 / 6 : ℝ) = (N : ℝ) ^ (-1 / 2 : ℝ) := by
+        rw [← Real.rpow_add hN0 ((13 : ℝ) / 3) (-6),
+          ← Real.rpow_add hN0 (((13 : ℝ) / 3) + (-6 : ℝ)) ((7 : ℝ) / 6)]
+        congr 1
+        norm_num
+      have h23 : (4 * (N : ℝ)) ^ (1 + perronEps N / 2) ≤ (16 : ℝ) * (N : ℝ) ^ (7 / 6 : ℝ) :=
+        le_trans h2 h3
+      have hFE : (3 : ℝ) * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+          ≤ (3 : ℝ) * ((16 : ℝ) * (N : ℝ) ^ (7 / 6 : ℝ)) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h23
+          (by norm_num : (0 : ℝ) ≤ (3 : ℝ))) hE0
+      have hhe : (0 : ℝ) ≤ (3 : ℝ) * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) :=
+        mul_nonneg (mul_nonneg (by norm_num) hF0) hE0
+      calc (2 : ℝ) * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))
+          = (2 * (N : ℝ) ^ (4 + perronEps N)) * (N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) := by ring
+        _ ≤ (2 * (N : ℝ) ^ (13 / 3 : ℝ)) * (N : ℝ) ^ (-6 : ℝ) * (3 * ((16 : ℝ) * (N : ℝ) ^ (7 / 6 : ℝ)) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) :=
+            mul3_le (mul_le_mul_of_nonneg_left h1 zero_le_two) (le_refl _) hFE
+              (mul_nonneg zero_le_two (Real.rpow_nonneg (Nat.cast_nonneg N) _)) hG0 hhe
+        _ = (96 : ℝ) * ((N : ℝ) ^ (13 / 3 : ℝ) * (N : ℝ) ^ (-6 : ℝ) * (N : ℝ) ^ (7 / 6 : ℝ)) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by ring
+        _ = (96 : ℝ) * (N : ℝ) ^ (-1 / 2 : ℝ) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by rw [hmer]
+    have hdv : (N : ℝ) ^ (-1 / 2 : ℝ) / (N : ℝ) = (N : ℝ) ^ (-3 / 2 : ℝ) := by
+      rw [rpow_div_aux (N : ℝ) hN0 (-1 / 2 : ℝ)]
+      congr 1
+      norm_num
+    have hp1 : (N : ℝ) ^ (-3 / 2 : ℝ) * (N : ℝ) = (N : ℝ) ^ (-1 / 2 : ℝ) := by
+      rw [rpow_mul_aux (N : ℝ) hN0 (-3 / 2 : ℝ)]
+      congr 1
+      norm_num
+    have hp2 : (Real.log (N : ℝ)) ^ 2 * Real.log (N : ℝ) = (Real.log (N : ℝ)) ^ 3 :=
+      (pow_succ (Real.log (N : ℝ)) 2).symm
+    have hnp : (0 : ℝ) ≤ (96 : ℝ) * (N : ℝ) ^ (-3 / 2 : ℝ) :=
+      mul_nonneg (by norm_num) (Real.rpow_nonneg (Nat.cast_nonneg N) _)
+    have hle : ((N : ℝ) / logN N) = ((N : ℝ) / Real.log (N : ℝ)) := by simp [logN]
+    calc 2 * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) / ((N : ℝ) / logN N)
+        = 2 * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) / ((N : ℝ) / Real.log (N : ℝ)) := by rw [hle]
+      _ = 2 * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) * Real.log (N : ℝ) / (N : ℝ) := by rw [div_div_eq_mul_div]
+      _ ≤ (96 : ℝ) * (N : ℝ) ^ (-1 / 2 : ℝ) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * Real.log (N : ℝ) / (N : ℝ) :=
+          div_le_div_of_nonneg_right
+            (mul_le_mul_of_nonneg_right hA (le_of_lt hL0)) (Nat.cast_nonneg N)
+      _ = (96 : ℝ) * ((N : ℝ) ^ (-1 / 2 : ℝ) / (N : ℝ)) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * Real.log (N : ℝ) := by ring
+      _ = (96 : ℝ) * (N : ℝ) ^ (-3 / 2 : ℝ) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * Real.log (N : ℝ) := by rw [hdv]
+      _ ≤ (96 : ℝ) * (N : ℝ) ^ (-3 / 2 : ℝ) * ((18 : ℝ) * (N : ℝ) * (Real.log (N : ℝ)) ^ 2) * Real.log (N : ℝ) :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hB hnp) (le_of_lt hL0)
+      _ = (96 : ℝ) * (18 : ℝ) * ((N : ℝ) ^ (-3 / 2 : ℝ) * (N : ℝ)) * ((Real.log (N : ℝ)) ^ 2 * Real.log (N : ℝ)) := by ring
+      _ = (1728 : ℝ) * ((Real.log (N : ℝ)) ^ 3 / (N : ℝ) ^ (1 / 2 : ℝ)) := by
+        rw [hp1, hp2]
+        have hpc : (96 : ℝ) * (18 : ℝ) * (N : ℝ) ^ (-1 / 2 : ℝ) * (Real.log (N : ℝ)) ^ 3
+            = (1728 : ℝ) * ((Real.log (N : ℝ)) ^ 3 / (N : ℝ) ^ (1 / 2 : ℝ)) := by
+          rw [rpow_half_inv (N : ℝ) hN0, div_eq_mul_inv]
+          ring
+        exact hpc
+  have hnonneg : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ 2 * (N : ℝ) ^ (4 + perronEps N) * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) / ((N : ℝ) / logN N) := by
+    filter_upwards [eventually_ge_atTop 9] with N hN9
+    have hP0 : (0 : ℝ) ≤ paramP N := (paramP_pos N).le
+    have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := logN_ge_one N hN9
+    have hN0 : (0 : ℝ) < (N : ℝ) := by
+      have : (0 : ℕ) < N := by omega
+      exact_mod_cast this
+    have hLp : (0 : ℝ) ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N + 1))
+    have hs0 : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by linarith [hLp]
+    have h40 : (0 : ℝ) ≤ (4 : ℝ) * (N : ℝ) := by positivity
+    have h1 : (0 : ℝ) ≤ (2 : ℝ) * (N : ℝ) ^ (4 + perronEps N) :=
+      mul_nonneg zero_le_two (Real.rpow_nonneg (Nat.cast_nonneg N) _)
+    have h2 : (0 : ℝ) ≤ (N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2) * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) :=
+      mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg N) _)
+        (mul_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg h40 _))
+          (add_nonneg zero_le_one
+            (mul_nonneg (mul_nonneg hP0 (div_nonneg zero_le_two Real.pi_pos.le))
+              (pow_nonneg hs0 2))))
+    refine div_nonneg (mul_nonneg h1 h2)
+      (div_nonneg (Nat.cast_nonneg N)
+        (le_of_lt (show (0 : ℝ) < logN N from
+          lt_of_lt_of_le zero_lt_one (by simpa [logN] using hL))))
+  refine squeeze_zero' hnonneg hmain hten
+
+/-- **§2zV(2)** 只剩**一条**具名假设：纸面竖线上的 `N^(-6)` sup 界 ⟹ 公理的陈述。 -/
+theorem Vmin_31_perron_of_pow6_only (h : paperLineD31DiffPow6) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_pow6 h pow6_rate_tendsto
+
+/-- **§2zV(3)** 同一条具名假设 ⟹ 缺口 (A) `typeI_Vmin_eq_paperPerron_o`。 -/
+theorem pow6_suffices_only (h : paperLineD31DiffPow6) : typeI_Vmin_eq_paperPerron_o :=
+  paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_pow6_only h)
+
+/-- **§2zV(4)** §2zU 的**系数侧**有限不等式（同样只剩一条假设）⟹ 公理的陈述。 -/
+theorem Vmin_31_perron_of_coeffBound
+    (hcoeff : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2))
+          + ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-6 : ℝ)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_pow6_only (pow6_of_coeffBound hcoeff)
+
 end Goldbach.TypeIReduction.T31h
+#print axioms Goldbach.TypeIReduction.T31h.tendsto_log_pow_div_rpow
+#print axioms Goldbach.TypeIReduction.T31h.pow6_rate_tendsto
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_pow6_only
+#print axioms Goldbach.TypeIReduction.T31h.pow6_suffices_only
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_coeffBound
 
 #print axioms Goldbach.TypeIReduction.T31h.norm_perronNum_inv_le
 #print axioms Goldbach.TypeIReduction.T31h.norm_D31_le_sum_coeff_div_sq
