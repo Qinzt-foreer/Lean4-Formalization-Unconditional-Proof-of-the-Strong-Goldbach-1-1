@@ -10843,8 +10843,23 @@ namespace `Goldbach.TypeIReduction.T31h` 内，全部**无条件**）：
 （候选入口：`Goldbach/PerronCenteredContour.lean:1798` 的
 `centeredD31_sub_tildeD31_residue`）。
 
-未做的事：没有证明 `tildeD31PaperBound N d ≤ tildeD31BoxBound N / d²`（`0 < d ≤ 1`，
-机械但冗长）；没有证明 `paperLineD31DiffPow A`；`Vmin_31_perron_axiom` 原样保留。
+未做的事：没有证明 `paperLineD31DiffPow A`；`Vmin_31_perron_axiom` 原样保留。
+
+**补记（同一次提交内）**：`tildeD31PaperBound N d ≤ tildeD31BoxBound N / d²`（`0 < d ≤ 1`）
+已在 4060 行 `tildeD31PaperBound_le_box_div_sq` 证明，并由此得到 4096 行
+`norm_tildeD31_paperLine_le_box`：
+
+```
+(hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ 1) ⟹
+  ∀ᶠ N, ∀ t, ‖tildeD31 N ((2 + perronEps N/2) + t·I)‖
+           ≤ tildeD31BoxBound N / (perronEps N / 2)²   ( = 4·box/(perronEps N)² )
+```
+
+即纸面线上的模型函数被仓库既有的 `tildeD31BoxBound`（`≤ 3·tildeD31BoxConst·paramP N`）
+乘上多对数因子 `4/perronEps N ² = 4(log N)^{3/2}/(log log N)²` 控制；这条 `∀ᶠ` 陈述
+除临界带输入 `hZ` 外不需要任何未证假设，也不含 `paperLineD31DiffPow`。
+它的用途是把「需要相消」这件事变成可比较的量：任何后续对上界的改进都必须把
+`D31 − tildeD31` 直接与 `N^(-A)` 比较，而不是与 `tildeD31` 本身比较。
 `#print axioms`：`norm_tildeD31_le_paperBound`、`norm_tildeD31_paperLine_le`
 = `[propext, choice, Quot.sound]`（无 `sorryAx`；`M1U, constC0, constC3, g0,
 zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量，不额外引入公理）。

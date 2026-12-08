@@ -4055,7 +4055,59 @@ theorem norm_tildeD31_paperLine_le {N : ℕ} {t : ℝ} (hN : 1 < N)
 
 
 
+/-- **§2zY(5)** 单常数形式：`0 < d ≤ 1` 时 `tildeD31PaperBound N d ≤ tildeD31BoxBound N / d²`
+    （把六项分子合并成仓库既有的 `tildeD31BoxBound`，代价从 `1/d` 统一放大到 `1/d²`）。 -/
+theorem tildeD31PaperBound_le_box_div_sq {N : ℕ} (hN1 : (1 : ℕ) ≤ N) {d : ℝ}
+    (hd : 0 < d) (hd1 : d ≤ 1) :
+    tildeD31PaperBound N d ≤ tildeD31BoxBound N / d ^ 2 := by
+  classical
+  have hL0 : (0 : ℝ) ≤ logN N := by
+    simpa [logN] using Real.log_nonneg (by exact_mod_cast hN1)
+  have hpos2 : (0 : ℝ) < d ^ 2 := by positivity
+  have hinv : d⁻¹ ≤ (d ^ 2)⁻¹ := by
+    refine (inv_le_inv₀ hd hpos2).mpr ?_
+    rw [pow_two]
+    nlinarith
+  have mono {a : ℝ} (ha : 0 ≤ a) : a / d ≤ a / d ^ 2 := by
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_left hinv ha
+  have hn1 : (0 : ℝ) ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N :=
+    add_nonneg (norm_nonneg _) (div_nonneg (norm_nonneg _) hL0)
+  have hn4 : (0 : ℝ) ≤ ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖ :=
+    mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hn5 : (0 : ℝ) ≤ ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) :=
+    Finset.sum_nonneg (fun ρ _ =>
+      div_nonneg (norm_nonneg _) (mul_nonneg hL0 (norm_nonneg _)))
+  have hn6 : (0 : ℝ) ≤ ∑ ρ ∈ zetaZeros, ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖ :=
+    Finset.sum_nonneg (fun ρ _ => mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  unfold tildeD31PaperBound tildeD31BoxBound
+  refine le_trans (add_le_add (add_le_add (add_le_add (add_le_add
+      (add_le_add (mono hn1) (le_refl _)) (mono (norm_nonneg _))) (le_refl _))
+      (mono hn5)) (mono hn6)) ?_
+  rw [Finset.sum_add_distrib]
+  refine le_of_eq ?_
+  field_simp
+  ring
+
+/-- **§2zY(6)** 纸面线上模型函数的单常数上界（`∀ᶠ N`，除临界带输入外无条件）：
+    `‖tildeD31 N s_paper‖ ≤ tildeD31BoxBound N / (perronEps N / 2)²`，
+    右端即 `4·tildeD31BoxBound N / (perronEps N)²`，其中
+    `1/(perronEps N)² = (log N)^{3/2} / (log log N)²` 是**多对数增长**。 -/
+theorem norm_tildeD31_paperLine_le_box
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+          ≤ tildeD31BoxBound N / (perronEps N / 2) ^ 2 := by
+  filter_upwards [eventually_perronEps_pos, eventually_perronEps_lt_one,
+    eventually_ge_atTop 2] with N hε hε1 hN t
+  refine le_trans (norm_tildeD31_paperLine_le (by linarith) hε hZ) ?_
+  exact tildeD31PaperBound_le_box_div_sq (by omega) (by linarith) (by linarith)
+
+
+
 end Goldbach.TypeIReduction.T31h
+#print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
+#print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_le_paperBound
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le
 #print axioms Goldbach.TypeIReduction.T31h.norm_D31_le_sum_coeff_rpow
