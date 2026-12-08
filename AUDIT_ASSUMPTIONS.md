@@ -10913,3 +10913,17 @@ zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量�
 **构造与陷阱**。`{s | (2:ℑ) < s.re}` 作为集合成员假设时，`intro s hs` 得到的 `hs : s ∈ {s | 2 < s.re}` 是可以直接 `exact` 但 `linarith` 看不见的，需先 `have hs2 : (2:ℑ) < s.re := hs` 展开；`(ρ : ℂ).re < s.re` 这类隐式参数需用 `show` 钉住才能让 `ne_of_re_lt` 的 `z, w` 顺利确定。另外 Mathlib 本版的 `DifferentiableOn` 展开后是 `DifferentiableWithinAt`（不是 `DifferentiableAt`），所以本节用逐点 ∀ 形式而非 `DifferentiableOn`，避免再引入 `UniqueDiffWithinAt` / 开集假设。
 
 **不变量**：全量构建通过（8803 jobs，0 errors）；`by sorry` = 0；`sorryAx` 出现次数 = 0；`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644`，未削弱。未证 `paperLineD31DiffPow A` 与 `coeffRpowBoundPow A`。
+
+### §2zZB：把全纯性换成 Mathlib 围道引理真正消费的形状 + `eventually` 数据汇总
+
+| 声明 | 行 | 内容 |
+|---|---|---|
+| `theorem differentiableOn_D31_sub_tildeD31_halfPlane` | 4285 | 差在 `{Re > 2}` 上 `DifferentiableOn` |
+| `theorem continuousOn_D31_sub_tildeD31_halfPlane` | 4293 | 差在 `{Re > 2}` 上 `ContinuousOn` |
+| `theorem contourMoveData_eventually` | 4305 | `ρ.re ≤ 1 → ∀ᵴ N`，(i) 纸面线逐点全纯 + (ii) `‖tildeD31‖` 单常数盒界 |
+
+**为什么是这两个形状**。仓库自己已用的圆上 Cauchy 表示引理 `Complex.circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable`（见 `PerronContour.lean:54`）要求的正是 `ContinuousOn f (circle …)` 与 `∀ z ∈ circle … \ \ s, DifferentiableAt ℂ f z`；本节的两个声明与它直接对齐，可用 `ContinuousOn.mono` / `⊆` 限到任何落在 `{Re > 2}` 内的圆上。注意本版 Mathlib 的 `DifferentiableOn` 展开为 `DifferentiableWithinAt`（不是 `DifferentiableAt`），所以只能由逐点用 `.differentiableWithinAt` / `.continuousAt.continuousWithinAt` 推出，不能反向直接取用。
+
+**已探明且未采用的路线**（诚实记录）：本仓 Mathlib 中没有 `ciSup`、`norm_le_ciSup_of_analyticOn`、`norm_le_ciSup_of_differentiableOn`、`Complex.analyticOn_iff`、`differentiable_finset_sum`、`differentiableAt_finset_sum`（均用 `#check` 验证为 unknown），因此最大模原理的「圆上上界 → 圆内上界」封装引理无法直接写出；同时有限和的逐点全纯（求和号内含逐点非零假设时）`fun_prop` 会失败，所以自建了 `differentiableAt_sum`。下一步若要真正做围道移动，应从 `circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable` 出发（仓库已验证可用）。
+
+**不变量**：全量构建通过，0 errors；`by sorry` = 0；日志中 `sorryAx` = 0；`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 且未被削弱；新增定理的 `#print axioms` 均为 `[propext, Classical.choice, Quot.sound]`。`paperLineD31DiffPow A` 仍未证。

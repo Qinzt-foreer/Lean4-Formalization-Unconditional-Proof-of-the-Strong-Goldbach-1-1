@@ -4279,6 +4279,45 @@ theorem differentiableAt_D31_sub_tildeD31_of_re_gt_two {N : ℕ} (hN : 1 < N)
   refine DifferentiableAt.sub (differentiableAt_D31 N s)
     (differentiableAt_tildeD31_of_re_gt_two hN hZ hs)
 
+/-- **§2zZB(1)** §2zZA 的 `DifferentiableOn` 形式：Mathlib 的围道积分 /
+    Cauchy 表示引理消费的是这个形状（`DifferentiableOn` 在本版本展开为
+    `DifferentiableWithinAt`，故由逐点全纯直接得到）。 -/
+theorem differentiableOn_D31_sub_tildeD31_halfPlane {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    DifferentiableOn ℂ (fun s => D31 N s - tildeD31 N s) {s : ℂ | (2 : ℝ) < s.re} := by
+  classical
+  intro s hs
+  exact (differentiableAt_D31_sub_tildeD31_of_re_gt_two hN hZ hs).differentiableWithinAt
+
+/-- **§2zZB(2)** 差在半平面 `{Re > 2}` 上连续（围道引理的连续性前提）。 -/
+theorem continuousOn_D31_sub_tildeD31_halfPlane {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    ContinuousOn (fun s => D31 N s - tildeD31 N s) {s : ℂ | (2 : ℝ) < s.re} := by
+  classical
+  intro s hs
+  exact (differentiableAt_D31_sub_tildeD31_of_re_gt_two hN hZ hs).continuousAt.continuousWithinAt
+
+/-- **§2zZB(3)** 围道移动所需全部适用性数据的 `eventually` 汇总：在临界带输入 `ρ.re ≤ 1` 下，
+    对充分大的 `N`，(i) 差 `D31 N − tildeD31 N` 在纸面线每一点全纯，
+    (ii) `‖tildeD31 N‖` 在纸面线上被单常数盒界 `tildeD31BoxBound N / (perronEps N / 2)²` 控制。
+    这不是估计本身：`paperLineD31DiffPow A` 仍需在 (i)(ii) 之上证明差在竖线上衰减，
+    本节的价值在于保证任何围道 / 残差论证不会在前提处失效。 -/
+theorem contourMoveData_eventually (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    ∀ᶠ N : ℕ in atTop,
+      (∀ t : ℝ, DifferentiableAt ℂ (fun z => D31 N z - tildeD31 N z)
+          ((2 + perronEps N / 2 : ℝ) + t * I))
+        ∧ (∀ t : ℝ, ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+              ≤ tildeD31BoxBound N / (perronEps N / 2) ^ 2) := by
+  classical
+  filter_upwards [eventually_ge_atTop 2, eventually_perronEps_pos,
+    norm_tildeD31_paperLine_le_box hZ] with N hN2 hε hbox
+  refine ⟨fun t => differentiableAt_D31_sub_tildeD31_of_re_gt_two (by omega) hZ ?_, hbox⟩
+  rw [paperLine_re]
+  linarith
+
+#print axioms Goldbach.TypeIReduction.T31h.differentiableOn_D31_sub_tildeD31_halfPlane
+#print axioms Goldbach.TypeIReduction.T31h.continuousOn_D31_sub_tildeD31_halfPlane
+#print axioms Goldbach.TypeIReduction.T31h.contourMoveData_eventually
 #print axioms Goldbach.TypeIReduction.T31h.differentiableAt_tildeD31_of_re_gt_two
 #print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31_sub_tildeD31_of_re_gt_two
 #print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31
