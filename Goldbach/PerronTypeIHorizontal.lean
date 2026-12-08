@@ -2984,4 +2984,175 @@ theorem paperPerron_iff_d31Vert_of_phiGap (h2 : typeI_paperPerron_eq_d31Vert_o) 
 #print axioms paperPerron_iff_d31Vert_of_phiGap
 
 
+/-! ### §2zO：中心化因子 Φ 的**逐点**界（纸面竖线上）+ 竖线段积分的一致界工具
+
+修正 §2zL/§2zM/§2zN 的措辞：`centeredPerronTildePaper N` 是**围道积分**
+`(1/(2πi)) · vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (2 + perronEps N/2) N^(4+perronEps N)`
+（`Goldbach/PerronTypeIReduction.lean:8538`），而 `d31PerronTruncVert` 是**离散 Perron 和**。
+故 §2zM(1) 的缺口 (B) 同时包含 (B1) 中心化偏差 `Φ − residuePhi` 的估计与 (B2) 积分↔和的转换；
+**不是**「`‖Φ − 1‖` 很小」。本节给出 (B1) 所需的逐点界（此前只在
+`PerronCenteredEstimate.lean` 里以一般 `s` 的形式存在，尚未特化到纸面竖线），
+以及 (B2) 需要的竖线段一致界工具。 -/
+
+/-- **§2zO(1)** 中心化偏差的逐点界（`PerronCenteredEstimate.lean:182` 的
+`centeredResiduePhiExt` 版本：`Φ_ext = Φ` 在 `s ≠ 0` 处成立）。 -/
+theorem phiExt_sub_residuePhi_norm_le (N : ℕ) (s : ℂ) (hs : (1 : ℝ) ≤ s.re) (hs0 : s ≠ 0) :
+    ‖centeredResiduePhiExt N s - residuePhi N s‖
+      ≤ 2 * (4 * (N : ℝ)) ^ (s.re - 1)
+          * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| := by
+  rw [centeredResiduePhiExt_eq N hs0]
+  exact centeredResiduePhi_sub_norm_le_of_one_le_re N s hs
+
+/-- **§2zO(2)** 把 `κ` 求和换成 `paramP` 显式界。 -/
+theorem phiExt_sub_residuePhi_norm_le_P (N : ℕ) (s : ℂ) (hs : (1 : ℝ) ≤ s.re) (hs0 : s ≠ 0)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖centeredResiduePhiExt N s - residuePhi N s‖
+      ≤ 2 * (4 * (N : ℝ)) ^ (s.re - 1)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+  refine le_trans (phiExt_sub_residuePhi_norm_le N s hs hs0) ?_
+  refine mul_le_mul_of_nonneg_left (sum_kappa_Icc_le_P N hP) ?_
+  exact mul_nonneg (by norm_num) (Real.rpow_nonneg (by positivity) _)
+
+/-- **§2zO(3)** Φ 本身的逐点界（同上，系数 3）。 -/
+theorem phiExt_norm_le_P (N : ℕ) (s : ℂ) (hs : (1 : ℝ) ≤ s.re) (hs0 : s ≠ 0)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖centeredResiduePhiExt N s‖
+      ≤ 3 * (4 * (N : ℝ)) ^ (s.re - 1)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+  rw [centeredResiduePhiExt_eq N hs0]
+  refine le_trans (centeredResiduePhi_norm_le N s hs) ?_
+  refine mul_le_mul_of_nonneg_left (sum_kappa_Icc_le_P N hP) ?_
+  exact mul_nonneg (by norm_num) (Real.rpow_nonneg (by positivity) _)
+
+private theorem paperLine_re (N : ℕ) (t : ℝ) :
+    ((2 + perronEps N / 2 : ℝ) + t * I : ℂ).re = (2 : ℝ) + perronEps N / 2 := by
+  simp
+
+private theorem perronEps_nonneg_ofNine (N : ℕ) (hN9 : (9 : ℕ) ≤ N) :
+    (0 : ℝ) ≤ perronEps N := by
+  have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := logN_ge_one N hN9
+  unfold perronEps
+  refine div_nonneg (Real.log_nonneg hL) (Real.rpow_nonneg (by linarith) _)
+
+/-- **§2zO(4)** 纸面竖线上的**均匀中心化偏差界**：对任意高度 `t`，
+`‖Φ_ext N (2 + perronEps N/2 + it) − residuePhi N (… ‖ ≤ 2·(4N)^(1+perronEps N/2)·(1 + P·(2/π)(1+log(N+1))²)`。
+这是攻击缺口 (B1) 的逐点输入。 -/
+theorem phiExt_sub_residuePhi_norm_le_paperLine (N : ℕ) (hN9 : (9 : ℕ) ≤ N) (t : ℝ)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖centeredResiduePhiExt N ((2 + perronEps N / 2 : ℝ) + t * I)
+        - residuePhi N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+      ≤ 2 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+  have hEps := perronEps_nonneg_ofNine N hN9
+  have hre := paperLine_re N t
+  have hs : (1 : ℝ) ≤ ((2 + perronEps N / 2 : ℝ) + t * I : ℂ).re := by
+    rw [hre]; linarith
+  have hs0 : ((2 + perronEps N / 2 : ℝ) + t * I : ℂ) ≠ 0 := by
+    intro h
+    have := congrArg Complex.re h
+    rw [hre, Complex.zero_re] at this
+    linarith
+  have h := phiExt_sub_residuePhi_norm_le_P N _ hs hs0 hP
+  rw [hre] at h
+  rw [show (2 : ℝ) + perronEps N / 2 - 1 = 1 + perronEps N / 2 by ring] at h
+  exact h
+
+/-- **§2zO(5)** 纸面竖线上 Φ 的均匀大小界。 -/
+theorem phiExt_norm_le_paperLine (N : ℕ) (hN9 : (9 : ℕ) ≤ N) (t : ℝ)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖centeredResiduePhiExt N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+      ≤ 3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+  have hEps := perronEps_nonneg_ofNine N hN9
+  have hre := paperLine_re N t
+  have hs : (1 : ℝ) ≤ ((2 + perronEps N / 2 : ℝ) + t * I : ℂ).re := by
+    rw [hre]; linarith
+  have hs0 : ((2 + perronEps N / 2 : ℝ) + t * I : ℂ) ≠ 0 := by
+    intro h
+    have := congrArg Complex.re h
+    rw [hre, Complex.zero_re] at this
+    linarith
+  have h := phiExt_norm_le_P N _ hs hs0 hP
+  rw [hre] at h
+  rw [show (2 : ℝ) + perronEps N / 2 - 1 = 1 + perronEps N / 2 by ring] at h
+  exact h
+
+/-- **§2zO(6)** 竖线段积分的一致界（围道移动 / 积分↔和转换都要用的标准工具）：
+`‖vertSeg f c T‖ ≤ 2T · sup_{|t|≤T} ‖f (c + it)‖`。 -/
+theorem norm_vertSeg_le_twoT_csup {f : ℂ → ℂ} {c T : ℝ} (hT : (0 : ℝ) ≤ T)
+    (M : ℝ) (hM : ∀ t ∈ Set.Icc (-T) T, ‖f (c + t * I)‖ ≤ M) :
+    ‖vertSeg f c T‖ ≤ (2 : ℝ) * T * M := by
+  have h := norm_intervalIntegral_le_of_forall_Icc (fun t => f (c + t * I))
+    (by linarith : (-T : ℝ) ≤ T) hM
+  have hv : vertSeg f c T = (I : ℂ) • ∫ t : ℝ in (-T)..T, f (c + t * I) := rfl
+  rw [hv]
+  refine le_trans (norm_smul_le _ _) ?_
+  rw [Complex.norm_I, one_mul]
+  refine le_trans h ?_
+  exact le_of_eq (by ring)
+
+#print axioms phiExt_sub_residuePhi_norm_le
+#print axioms phiExt_sub_residuePhi_norm_le_paperLine
+#print axioms phiExt_norm_le_paperLine
+#print axioms norm_vertSeg_le_twoT_csup
+
+
+/-! ### §2zP：公理剩余内容**恰好**是缺口 (A)（双向等价），(B)/(C) 随之退化
+
+关键既有事实（`Goldbach/PerronTypeIReduction.lean:8548`）：
+`centeredPerronTildePaper_R1_o : ‖centeredPerronTildePaper N - R1 N‖ = o(N/logN N)`
+是**定理**，其公理依赖只有 `pnt_effective`（有效素数定理），
+**不依赖** `Vmin_31_perron_axiom`（见文件末尾 `#print axioms centeredPerronTildePaper_R1_o`）。
+§2yy2 已证 (A) ⟹ 公理陈述；本节证反向缝合，于是
+
+    公理的陈述 ⟺ `typeI_Vmin_eq_paperPerron_o`
+
+即 **`Vmin_31_perron_axiom` 的全部剩余内容就是缺口 (A)**（把真主弧量
+`VminComp (majorArcs N) N 3 1` 换成模型 Perron 积分 `tildeD31`），
+而 §2zM/§2zN 的 (B) `Φ`-中心化缺口与 (C) 算术小性都是 (A) 的**推论路径**，不增加内容。 -/
+
+/-- **§2zP(1)** 反向缝合：公理的陈述 ⟹ 缺口 (A)。 -/
+theorem paperPerron_of_Vmin_31_perron
+    (h : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    typeI_Vmin_eq_paperPerron_o := by
+  show Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+  have hor : Tendsto (fun N : ℕ =>
+      ‖R1 N - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+    o_norm_sub_rev centeredPerronTildePaper_R1_o
+  have htri : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N)
+        ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)
+          + ‖R1 N - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N) :=
+    div_norm_triangle (fun N => VminComp (majorArcs N) N 3 1) R1
+      centeredPerronTildePaper hden_eventually
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) htri ?_
+  simpa using h.add hor
+
+/-- **§2zP(2)** 等价刻画：`Vmin_31_perron_axiom` 的陈述 ⟺ 缺口 (A)。 -/
+theorem Vmin_31_perron_iff_paperPerron :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) ↔
+      typeI_Vmin_eq_paperPerron_o :=
+  ⟨paperPerron_of_Vmin_31_perron, Vmin_31_perron_of_Vmin_eq_paperPerron⟩
+
+/-- **§2zP(3)** 在缺口 (B) 之下，公理的陈述亦与 §2zA 的具名缺口
+`typeI_Vmin_eq_d31PerronVert_o` 等价（把 §2zP(2) 与 §2zN(7) 串起来）。 -/
+theorem Vmin_31_perron_iff_d31Vert_o_of_phiGap
+    (h2 : typeI_paperPerron_eq_d31Vert_o) :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) ↔
+      typeI_Vmin_eq_d31PerronVert_o :=
+  Iff.trans Vmin_31_perron_iff_paperPerron (paperPerron_iff_d31Vert_of_phiGap h2)
+
 end Goldbach.TypeIReduction.T31h
+
+#print axioms centeredPerronTildePaper_R1_o
+#print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_Vmin_31_perron
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_iff_paperPerron
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_iff_d31Vert_o_of_phiGap

@@ -10373,3 +10373,92 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 `PerronCenteredContour.lean` 的 `continuous_centeredResiduePhiExt`、
 `differentiable_centeredResiduePhiExt`、`centeredResiduePhiExt_eq`、
 `residue_cancellation_at_one/two`，以及本文件的核衰减 `kernel_horiz_le`、`horiz_pair_bound`。
+
+### 勘误（§2zO 记录）：缺口 (B) 不是「`‖Φ − 1‖` 很小」
+
+§2zM/§2zN 里把 (B) 描述成「`Phi − 1` 在竖线上的加权积分贡献」是**不准确的**，正确表述是：
+
+- `centeredPerronTildePaper N` 是一个**围道积分**
+  `(1/(2πi)) · vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) (2 + perronEps N/2) N^(4+perronEps N)`
+  （`Goldbach/PerronTypeIReduction.lean:8538`），而 `d31PerronTruncVert N` 是一个**离散 Perron 和**。
+  所以 (B) = **(B1)** 中心化偏差 `Φ_ext − residuePhi` 的估计 + **(B2)** 积分 ↔ 和的转换（留数定理/围道移动），
+  二者都不是「`Φ ≈ 1`」。
+- `Φ = centeredResiduePhiExt` 的真实量级由 §2zO(5) 给出：
+  `‖Φ N s‖ ≤ 3 · (4N)^(Re s − 1) · (1 + P·(2/π)(1+log(N+1))²)`，
+  在纸面横坐标 `Re s = 2 + perronEps N/2` 上是 `≈ (4N)^1 · P log²N` —— **远大于 1**，
+  故任何以 `‖Φ − 1‖` 为形式的估计都不可能是正确的攻击方向。
+
+### §2zO（中心化因子 Φ 的逐点界 + 竖线段一致界工具，已完成）
+
+为 (B1)/(B2) 铺设**可计算的逐点输入**。全部在 `Goldbach/PerronTypeIHorizontal.lean`，
+且全部是**无假设的定理**（只条件于仓库既有的 `2·paramP²≤N` 这种最终可由
+`CrossTerm.eventually_two_paramP_sq_le_N` 提供的事实）：
+
+1. `phiExt_sub_residuePhi_norm_le`（2999）：
+   `‖Φ_ext N s − residuePhi N s‖ ≤ 2·(4N)^(re s − 1)·Σ_{k∈Icc(2−N,N)} |κ N k|`
+   （`centeredResiduePhiExt_eq` 把 `Φ_ext` 换成 `Φ`，再用
+   `PerronCenteredEstimate.lean:182` 的 `centeredResiduePhi_sub_norm_le_of_one_le_re`）。
+2. `phiExt_sub_residuePhi_norm_le_P`（3007）：把 `κ` 求和换成显式 `paramP` 界
+   （`PerronD31.lean:548` 的 `sum_kappa_Icc_le_P`，需 `2·P²≤N`）。
+3. `phiExt_norm_le_P`（3017）：`Φ` 本身的大小界（系数 3，`centeredResiduePhi_norm_le`）。
+4. `phiExt_sub_residuePhi_norm_le_paperLine`（3040）与 `phiExt_norm_le_paperLine`（3061）：
+   **特化到纸面竖线** `s = (2 + perronEps N/2) + it`（任意 `t`），得均匀（`t`-无关）界
+   `2·(4N)^(1+perronEps N/2)·(1 + P·(2/π)(1+log(N+1))²)` / 系数 3。
+   helper：private `paperLine_re`（3027，`((2+eps/2)+it).re = 2+eps/2`）、
+   private `perronEps_nonneg_ofNine`（3031，`9 ≤ N ⟹ 0 ≤ perronEps N`，用于 `re s ≥ 1` 与
+   `s ≠ 0` 的验证；`s ≠ 0` 由实部 `≥ 2` 与 `Complex.zero_re` 矛盾得出）。
+5. `norm_vertSeg_le_twoT_csup`（3082）：**竖线段积分的一致界**
+   `0 ≤ T ⟹ (∀ t ∈ Icc(−T) T, ‖f (c + it)‖ ≤ M) ⟹ ‖vertSeg f c T‖ ≤ 2T·M`。
+   用仓库工具 `PerronContour.lean:3778` 的 `norm_intervalIntegral_le_of_forall_Icc`
+   （**不需要** `IntervalIntegrable` 假设，这是本节唯一的可行路线）+
+   `vertSeg` 的定义 `I • ∫ t in (-T)..T, f (c + t·I)`（`PerronD31.lean:3269`）+
+   `norm_smul_le`、`Complex.norm_I`。
+
+`#print axioms`（3094–3097）= `[propext, choice, Quot.sound]`。
+
+** tactic 记录**：`ring` **不能**证明 `≤` 目标（`M*(T+T) ≤ 2*T*M` 必须先
+`exact le_of_eq (by ring)`）；`IntervalIntegrable.norm_intervalIntegral_le` 在本 Mathlib 版本
+**不存在**；`by_cases` 的两个分支复用同一假设名。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Chapter19_ZeroResidual.lean:644`。
+
+### §2zP（公理的剩余内容**恰好**是缺口 (A)：双向等价，已完成）
+
+本节是路线上的一次**结构性收敛**：发现既有定理
+`centeredPerronTildePaper_R1_o`（`Goldbach/PerronTypeIReduction.lean:8548`，
+`‖centeredPerronTildePaper N − R1 N‖ = o(N/logN N)`）的公理依赖**只有** `pnt_effective`
+（文件末尾 `#print axioms centeredPerronTildePaper_R1_o` = `[pnt_effective, propext, choice, Quot.sound]`），
+**不依赖** `Vmin_31_perron_axiom`。于是公理与缺口 (A) 可以双向缝合：
+
+1. `paperPerron_of_Vmin_31_perron`（3115）：**反向缝合**——公理的陈述 ⟹ `typeI_Vmin_eq_paperPerron_o`。
+   用 §2zN 的 private helper `o_norm_sub_rev centeredPerronTildePaper_R1_o`（把
+   `‖cp − R1‖ = o` 翻成 `‖R1 − cp‖ = o`）+ `div_norm_triangle`（三点三角）+ `squeeze_zero'`
+   + `simpa using h.add hor`。
+2. `Vmin_31_perron_iff_paperPerron`（3138）：**`Vmin_31_perron_axiom` 的陈述 ⟺ 缺口 (A)**
+   （正向即 §2yy2 的 `Vmin_31_perron_of_Vmin_eq_paperPerron`）。
+3. `Vmin_31_perron_iff_d31Vert_o_of_phiGap`（3146）：在 (B) 之下，公理 ⟺ §2zA 的具名缺口
+   `typeI_Vmin_eq_d31PerronVert_o`（`Iff.trans` 把 2 与 §2zN(7) 串联）。
+
+`#print axioms`（3155–3158）= `[pnt_effective, propext, choice, Quot.sound]`
+（`pnt_effective` 是仓库既有公理之一，非新增；无 `sorryAx`，无 `Vmin_31_perron_axiom` 自依赖）。
+
+**审计结论（路线现状，比 §2zM/§2zN 更严格）**：
+- `Vmin_31_perron_axiom` 的**全部**剩余内容 = 缺口 (A)
+  `typeI_Vmin_eq_paperPerron_o`，即「真主弧量 `VminComp (majorArcs N) N 3 1` 与模型竖线 Perron
+  积分 `centeredPerronTildePaper N` 之差为 `o(N/logN N)`」——这是论文 Appendix B.1 的截断
+  Perron 公式 + 真/模型生成函数替换，**唯一**尚未证明的解析内容。
+- 缺口 (B)（Φ 中心化 + 积分↔和）与 (C)（算术小性）**不再增加公理内容**：它们各自都能与
+  (A) 互换（§2zN(7)、§2zJ、§2zP(3)），因此是 (A) 的等价/推论攻击路径；
+  模型侧 `centeredPerronTildePaper = R1 + o` 已由 `pnt_effective` 证明。
+- 仍需 `Vmin_31_perron_axiom` 本身保留：仓库没有 (A) 的证明，也没有把 (A) 化归到
+  `pnt_effective` 以外已证事实的路径。
+
+**下一真实目标**：证明 (A)。需要 `tildeD31`（模型）与真主弧 `VminComp (majorArcs N) N 3 1` 的
+逐点/积分比较：素材为 `PerronTypeIReduction.lean` 的 `tildeD31` 定义与
+`centeredTildeD31_phi_vertSeg_shift`、本文件的 `kernel_horiz_le`、`horiz_pair_bound`
+以及 `d31PerronTruncVert` ↔ `VminComp` 的既有 §2zE/§2zF 桥。
+
+**本阶段不变量**：`by sorry` = 0（全仓库）；`^axiom ` = 15（未增未删）；
+`Goldbach/Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 陈述原样保留；
+模块 `lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过（8780 / 8803 jobs）。
+
