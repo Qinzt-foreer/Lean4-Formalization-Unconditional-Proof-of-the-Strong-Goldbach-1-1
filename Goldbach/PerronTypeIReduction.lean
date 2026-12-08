@@ -13242,4 +13242,187 @@ theorem perronDiffPaperHoriz_decay_sup_o_of_majorant (C : ℝ) (hC : 0 < C)
       mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
     exact div_le_div_of_nonneg_right h2 hnn
 
+
+/- **§2gg12: gap B in the paper's own quantity `∑|a_n|`.**  The double sum of §2gg10 is bounded by
+`N · lambda3AbsSum N`, where `lambda3AbsSum N = ∑_{1 ≤ p ≤ N} |Λ₃(p)|` is exactly the `∑|a_n|` of
+Appendix B.3; this uses `Finset.sum_product` as a term (unification by defeq, not `rw`) and the
+repository's `abs_rhoWeight_le_one`, so the earlier `N² · lambda3Sup N` majorant is superseded.
+`lambda3AbsSum_le_divisorLogSum` bridges to the repository's pointwise bound
+`|Λ₃(n)| ≤ τ(n) · log(n+1)`.  `perronDiffPaperHoriz_o_of_absSum_asymptotic` then reduces
+`perronDiffPaperHoriz_o` to a single `Tendsto` about `N · ∑_{p ≤ N} |Λ₃(p)|`, `paramP N`,
+`perronEps N` and `logN N`.  No axiom is weakened or removed. -/
+
+/-- **§2gg12: the paper's `∑|a_n|` for the Type-I coefficient**, `∑_{1 ≤ p ≤ N} |Λ₃(p)|`. -/
+noncomputable def lambda3AbsSum (N : ℕ) : ℝ :=
+  ∑ p ∈ Finset.Icc (1 : ℕ) N, ‖(vaughanLambda3 N p : ℂ)‖
+
+lemma zero_le_lambda3AbsSum (N : ℕ) : 0 ≤ lambda3AbsSum N :=
+  Finset.sum_nonneg fun p _ => norm_nonneg _
+
+lemma doubleSum_le_card_mul_lambda3AbsSum (N : ℕ) (hN : 1 < N) :
+    (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+      ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) ≤ (N : ℝ) * lambda3AbsSum N := by
+  classical
+  set S : Finset ℕ := Finset.Icc (1 : ℕ) N with hS
+  have hterm : ∀ p ∈ S.product S,
+      ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖ ≤ ‖(vaughanLambda3 N p.1 : ℂ)‖ * 1 := by
+    intro p hp
+    obtain ⟨hm1, hm2⟩ := Finset.mem_product.mp hp
+    obtain ⟨hq1, hqN⟩ := Finset.mem_Icc.mp hm2
+    have hb : ‖(rhoWeight N p.2 : ℂ)‖ ≤ 1 := abs_rhoWeight_le_one N p.2 hq1 hqN hN
+    exact mul_le_mul_of_nonneg_left hb (norm_nonneg _)
+  have hprod : (∑ p ∈ S.product S, ‖(vaughanLambda3 N p.1 : ℂ)‖)
+      = ∑ x ∈ S, ∑ _y ∈ S, ‖(vaughanLambda3 N x : ℂ)‖ := Finset.sum_product _ _ _
+  have hc : S.card = N := by
+    rw [hS, Nat.card_Icc]
+    omega
+  calc (∑ p ∈ S.product S, ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖)
+      ≤ ∑ p ∈ S.product S, ‖(vaughanLambda3 N p.1 : ℂ)‖ * 1 := Finset.sum_le_sum hterm
+    _ = ∑ p ∈ S.product S, ‖(vaughanLambda3 N p.1 : ℂ)‖ := by simp
+    _ = ∑ x ∈ S, ∑ _y ∈ S, ‖(vaughanLambda3 N x : ℂ)‖ := hprod
+    _ = ∑ x ∈ S, (S.card : ℝ) * ‖(vaughanLambda3 N x : ℂ)‖ := by
+        refine Finset.sum_congr rfl fun x _ => ?_
+        simp [Finset.sum_const]
+    _ = (S.card : ℝ) * ∑ x ∈ S, ‖(vaughanLambda3 N x : ℂ)‖ := (Finset.mul_sum _ _ _).symm
+    _ = (N : ℝ) * lambda3AbsSum N := by
+        rw [hc]
+        rfl
+
+/-- The bridge to the repository's pointwise bound `|Λ₃(n)| ≤ d(n) · log(n+1)`. -/
+lemma lambda3AbsSum_le_divisorLogSum (N : ℕ) :
+    lambda3AbsSum N ≤
+      ∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ) * Real.log ((p + 1 : ℕ) : ℝ) := by
+  unfold lambda3AbsSum
+  refine Finset.sum_le_sum fun p _ => ?_
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  exact vaughanLambda3_bound N p
+
+theorem exists_paperHorizCrudeBound_le_absSum :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
+      paperHorizCrudeBound N ≤ C * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1) := by
+  have hlog1 : ∀ᶠ N : ℕ in atTop, 1 ≤ logN N := by
+    have h := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
+      (Filter.eventually_ge_atTop (1 : ℝ))
+    exact h.mono fun N hN => hN
+  have hpair : ∀ᶠ N : ℕ in atTop,
+      (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+        ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) ≤ (N : ℝ) * lambda3AbsSum N := by
+    filter_upwards [eventually_ge_atTop (2 : ℕ)] with N hN
+    exact doubleSum_le_card_mul_lambda3AbsSum N (by omega)
+  refine ⟨max (max tildeD31BoxConst 1) 1, lt_of_lt_of_le zero_lt_one (le_max_right _ 1), ?_⟩
+  filter_upwards [hlog1, hpair] with N hL1 h2
+  have hnn : 0 ≤ (N : ℝ) * lambda3AbsSum N :=
+    mul_nonneg (Nat.cast_nonneg N) (zero_le_lambda3AbsSum N)
+  have hC1 : tildeD31BoxConst ≤ max (max tildeD31BoxConst 1) 1 :=
+    le_trans (le_max_left _ _) (le_max_left _ _)
+  have hC2 : (1 : ℝ) ≤ max (max tildeD31BoxConst 1) 1 := le_max_right _ _
+  have hbox := tildeD31BoxBound_le N hL1
+  unfold paperHorizCrudeBound
+  calc (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+          ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) + tildeD31BoxBound N
+      ≤ (N : ℝ) * lambda3AbsSum N + tildeD31BoxConst * ((⌈paramP N⌉₊ : ℝ) + 1) :=
+        add_le_add h2 hbox
+    _ ≤ (N : ℝ) * lambda3AbsSum N * max (max tildeD31BoxConst 1) 1
+        + max (max tildeD31BoxConst 1) 1 * ((⌈paramP N⌉₊ : ℝ) + 1) := by
+        refine add_le_add ?_ (mul_le_mul_of_nonneg_right hC1 (by positivity))
+        calc (N : ℝ) * lambda3AbsSum N = (N : ℝ) * lambda3AbsSum N * 1 := by ring
+          _ ≤ (N : ℝ) * lambda3AbsSum N * max (max tildeD31BoxConst 1) 1 :=
+            mul_le_mul_of_nonneg_left hC2 hnn
+    _ = max (max tildeD31BoxConst 1) 1
+          * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1) := by ring
+
+/-- The decay estimate against an arbitrary nonnegative bound `B` on `paperHorizCrudeBound`. -/
+lemma abs_paperHorizDiffDecayEstimate_le_of_bound (N : ℕ) (B : ℝ) (hB : 0 ≤ B)
+    (hL : 0 < logN N) (hH : 0 < paperHorizHeight N)
+    (hCrude : paperHorizCrudeBound N ≤ B)
+    (hK : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+        ≤ 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) :
+    |paperHorizDiffDecayEstimate paperHorizCrudeBound N|
+      ≤ B * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+        / paperHorizHeight N := by
+  unfold paperHorizDiffDecayEstimate
+  have hC0 : 0 ≤ paperHorizCrudeBound N := paperHorizCrudeBound_nonneg N hL
+  have hK0 : 0 ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| :=
+    Finset.sum_nonneg fun k _ => abs_nonneg _
+  have hfac : 0 ≤ 2 * (4 * (N : ℝ)) ^ (3 : ℝ) := by positivity
+  rw [abs_div, abs_of_pos hH, abs_mul, abs_of_nonneg hC0,
+    abs_of_nonneg (mul_nonneg hfac hK0)]
+  have hmul : paperHorizCrudeBound N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+        * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+      ≤ B * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) :=
+    mul_le_mul hCrude (mul_le_mul_of_nonneg_left hK hfac) (mul_nonneg hfac hK0) hB
+  exact div_le_div_of_nonneg_right hmul hH.le
+
+theorem perronDiffPaperHoriz_decay_sup_o_of_bound (B : ℕ → ℝ)
+    (hB0 : ∀ᶠ N : ℕ in atTop, 0 ≤ B N)
+    (hCrude : ∀ᶠ N : ℕ in atTop, paperHorizCrudeBound N ≤ B N)
+    (hK : ∀ᶠ N : ℕ in atTop, 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hasy : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+        * (2 * (B N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+          / paperHorizHeight N)) / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound := by
+  unfold perronDiffPaperHoriz_decay_sup_o perronDiffPaperHoriz_sup_o
+  have hlog1 : ∀ᶠ N : ℕ in atTop, 1 ≤ logN N := by
+    have h := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
+      (Filter.eventually_ge_atTop (1 : ℝ))
+    exact h.mono fun N hN => hN
+  have hHpos : ∀ᶠ N : ℕ in atTop, 0 < paperHorizHeight N := by
+    filter_upwards [eventually_ge_atTop (3 : ℕ), eventually_perronEps_pos] with N hN heps
+    have := paperHorizHeight_ge_81 N hN heps
+    linarith
+  have hbound : ∀ᶠ N : ℕ in atTop,
+      |paperHorizDiffDecayEstimate paperHorizCrudeBound N|
+        ≤ B N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+          / paperHorizHeight N := by
+    filter_upwards [hlog1, hHpos, hB0, hCrude, hK] with N hL hH hB1 hC1 hK1
+    exact abs_paperHorizDiffDecayEstimate_le_of_bound N (B N) hB1 (by linarith) hH hC1
+      (sum_abs_kappa_Icc_le N hK1)
+  refine squeeze_zero'
+    (f := fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+      * (2 * |paperHorizDiffDecayEstimate paperHorizCrudeBound N|) / ((N : ℝ) / logN N))
+    ?_ ?_ hasy
+  · filter_upwards [hlog1] with N hL
+    exact div_nonneg (mul_nonneg (norm_nonneg _) (mul_nonneg (by norm_num) (abs_nonneg _)))
+      (div_nonneg (Nat.cast_nonneg N) (by linarith))
+  · filter_upwards [hbound, hlog1] with N hB hL
+    have hnn : 0 ≤ (N : ℝ) / logN N := div_nonneg (Nat.cast_nonneg N) (by linarith)
+    have h1 : 2 * |paperHorizDiffDecayEstimate paperHorizCrudeBound N|
+        ≤ 2 * (B N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+          / paperHorizHeight N) := by linarith
+    have h2 : ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+          * (2 * |paperHorizDiffDecayEstimate paperHorizCrudeBound N|)
+        ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+          * (2 * (B N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+              * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+            / paperHorizHeight N)) :=
+      mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
+    exact div_le_div_of_nonneg_right h2 hnn
+
+/-- **§2gg12: gap B in the paper's own quantities.**  `perronDiffPaperHoriz_o` follows from one
+`Tendsto` about `N · ∑_{p ≤ N} |Λ₃(p)|`, `paramP N`, `perronEps N` and `logN N`. -/
+theorem perronDiffPaperHoriz_o_of_absSum_asymptotic (C : ℝ) (hC : 0 < C)
+    (hCrude : ∀ᶠ N : ℕ in atTop, paperHorizCrudeBound N ≤
+      C * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1))
+    (hK : ∀ᶠ N : ℕ in atTop, 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hasy : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+        * (2 * ((C * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1))
+            * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+              * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+          / paperHorizHeight N)) / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    perronDiffPaperHoriz_o :=
+  perronDiffPaperHoriz_o_of_crude_box
+    (perronDiffPaperHoriz_decay_sup_o_of_bound
+      (fun N : ℕ => C * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1))
+      (by
+        filter_upwards [eventually_ge_atTop (2 : ℕ)] with N _
+        exact mul_nonneg hC.le (add_nonneg
+          (add_nonneg (mul_nonneg (Nat.cast_nonneg N) (zero_le_lambda3AbsSum N)) (Nat.cast_nonneg _))
+          zero_le_one))
+      hCrude hK hasy)
+
 end Goldbach.TypeIReduction
