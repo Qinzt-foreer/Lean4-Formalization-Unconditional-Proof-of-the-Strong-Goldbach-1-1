@@ -12731,3 +12731,58 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 全量 `lake build` 8803 jobs 通过、日志 `sorryAx` = 0（本轮探针里曾出现部分应用导致
 `#print axioms` 打印出 `sorryAx` 的假信号，已按正确的三条假设重写后再未出现）；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7169 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；无推送。
+
+---
+
+## §2zZBG 幂次界靶心 ⟹ 主缺口（`Goldbach/PerronTypeIHorizontal.lean` 7008–7023）
+
+### 本节新增声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 7020 | `theorem majorArcResidueGap_of_exists_circleD31DiffPow` | `[pnt_effective, propext, choice, Quot.sound]` | §2zZL(2) 的唯一解析靶心（`∃ A > 11/2, circleD31DiffPow A`）⟹ 主缺口 `typeI_majorArcResidueGap_o` |
+
+### 为什么只有一条声明
+
+原计划本节写三条：`circleD31DiffPow` 去 `hZ` 版、存在性版、以及接到主缺口上。
+前两条在 grep 后发现**仓库早已证过**：
+
+- `Vmin_31_perron_of_circleD31DiffPow_hc` / `..._of_exists_circleD31DiffPow_hc`
+  （本模块 :5089 一带，§2zZL(2)）已经消掉了 `hZ` 并给出单假设靶心；
+  `hZ` 由 `zeta_zeros_critical_strip`（Chapter19_ZeroResidual.lean:582，是定理）供给这一事实，
+  §2zZL 的标题就叫"极点位置假设其实是定理"。
+- §2zZK(3) 的 `Vmin_31_perron_of_exists_circleD31DiffPow`（:4969）是带 `hZ` 的同形定理。
+
+因此只保留第一条**真正新**的边。这是本会话第三次靠 grep 拦下重复劳动
+（前两次：§2zZA 的 `perronWeightedDirichletFormula_of_N_le_X`、§2zZBC 的 `PerronD31` 可见性误判）。
+
+### 本会话最终状态（§2zZBB–§2zZBG，5 次提交）
+
+已消除的内容：
+1. 围道不再出现在缺口陈述里（§2zZX–§2zZBB）；
+2. 几何前提 `rectStrictsPoles31` 从"疑似无实例"变成"有一族实例 + 扩张单调性"
+   （§2zZZY→§2zZY、§2zZBD）；
+3. 论文里的 `hZ` 侧条件是定理，不需要假设（§2zZY、§2zZL）；
+4. 缺口被收成**一个无参名字** `typeI_majorArcResidueGap_o`（:6745），
+   并有两条有限展开：κ-谱和（:6783）与 `D31Coeff` 对角卷积+大弧积分（:6819）；
+5. 它与仓库其余具名缺口的序关系被完全查清：与 `typeI_Vmin_eq_paperPerron_o` **等价**，
+   被围道版缺口与算术侧三假设**推出**（§2zZBE/§2zZBF/§2zZBG）。
+
+仍未消除的内容（唯一）：
+- `Vmin_31_perron_axiom`（Chapter19_ZeroResidual.lean:644）原样保留，仍被 :703、
+  `Chapter20b_TypeITargets.lean` :2483/:2664 消费；
+- 它的等价靶心是 `∃ A : ℝ, 11/2 < A ∧ circleD31DiffPow A`（本模块 :4678 定义），
+  这是一条**真正的解析估计**（半径 `perronEps N / 4` 的圆周上
+  `D31 N − tildeD31 N` 一致 `≤ N^(-A)`），不是可以靠改写陈述得到的小常数；
+- 主缺口 ⟹ 该靶心**没有**定理支撑，即"存在好的衰减指数"严格强于公理结论的当前形式。
+
+复现方式：`cd 仓库根目录 && HOME=$HOME ~/.elan/bin/lake build`，
+尾部 `#print axioms` 逐条列出所有新声明的公理依赖，
+其中不含 `Vmin_31_perron_axiom`，也不含 `sorryAx`。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；`^axiom ` 总数 = 15；`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+全量 `lake build` 8803 jobs 通过、日志 `sorryAx` = 0；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7186 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
+四个非本任务创建的未跟踪文件保持未跟踪；无推送。

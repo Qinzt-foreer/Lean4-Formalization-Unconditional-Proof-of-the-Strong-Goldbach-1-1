@@ -7005,6 +7005,22 @@ theorem majorArcResidueGap_of_arith_o (h : typeI_Vmin_eq_arith_o)
     (hT : d31PerronEndpoint_o) : typeI_majorArcResidueGap_o :=
   majorArcResidueGap_of_Vmin_31_perron (Vmin_31_perron_of_arith_o h hE hT)
 
+/-! ## §2zZBG 幂次界靶心 ⟹ 主缺口
+
+§2zZE–§2zZL 那条线把公理归约到"存在 `A > 11/2` 使圆周幂次界成立"，
+§2zZBB–§2zZBF 那条线把公理归约到具名主缺口。两条线此前互不引用，
+本节补上它们之间的一条边，使整个仓库的剩余内容只有**一个**上游靶心。 -/
+
+/-- §2zZBG(1)：把 §2zZL(2) 的靶心（唯一未证解析输入：存在 `A > 11/2` 使圆周幂次界成立）
+接到今天新命名的主缺口上。
+WHY：§2zZL(2) 当时只知道它⟹公理结论与⟹`typeI_Vmin_eq_paperPerron_o`；
+本条说明它同样⟹主缺口 `typeI_majorArcResidueGap_o`，
+于是 §2zZBB–§2zZBF 的具名缺口族与 §2zZE–§2zZL 的幂次界靶心被连成一张图：
+靶心在主缺口之下，主缺口与纸面 Perron 缺口等价。 -/
+theorem majorArcResidueGap_of_exists_circleD31DiffPow
+    (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) : typeI_majorArcResidueGap_o :=
+  majorArcResidueGap_of_Vmin_31_perron (Vmin_31_perron_of_exists_circleD31DiffPow_hc h)
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -7167,3 +7183,4 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_iff_paperPerron_o
 #print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_rectInversion
 #print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_arith_o
+#print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_exists_circleD31DiffPow
