@@ -11529,3 +11529,68 @@ axiomPerronStmt_of_any_route          [pnt_effective, propext, choice, Quot.soun
 本阶段不变量：模块 build 0 error、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5328 行。
+
+
+## §2zZP（PerronTypeIHorizontal.lean）——留数定理内核：第一次把围道推过极点线
+
+§2zZI 的消失定理形如「整张圆盘在 `Re > 2` ⟹ `∮ = 0`」，因此**无法跨越** `s = 2`，
+只覆盖了 Appendix B 中「围道在极点右侧」的一半。本轮改用 Mathlib 绕数内核
+（`circleIntegral.integral_sub_inv_of_mem_ball`、`integral_sub_zpow_of_ne`、
+`circleIntegral.norm_integral_le_of_norm_le_const`）补齐留数定理侧。
+
+| 行号 | 声明 | 数学内容 |
+|---|---|---|
+| 5292 | `circleIntegral_sub_zpow_neg_two_eq_zero` | 任意圆上 `∮ (z−a)^(−2) dz = 0`（二阶极点不贡献留数） |
+| 5298 | `circleIntegral_sub_inv_eq_two_pi_I` | `a` 在圆内 ⟹ `∮ (z−a)⁻¹ = 2πI`（圆对内部点绕数为 1） |
+| 5305 | `circleIntegral_mul_sub_inv_eq_zero` | `a ∉ closedBall` ⟹ `∮ b·(z−a)⁻¹ = 0`（**无 `Re` 限制**） |
+| 5320 | `circleIntegral_mul_sub_inv_eq_two_pi_I_mul` | `Res(b/(s−a); a) = b` 的围道形式 |
+| 5330 | `circleIntegral_D31_eq_zero` | `D31 N` 是整函数 ⟹ **任何**圆上 `∮ D31 N = 0` |
+| 5341 | `circleIntegral_D31_sub_mul_sub_inv_eq` | 跨越极点：`∮ (D31 N z − b·(z−a)⁻¹) dz = −(2πI)·b` |
+| 5368 | `norm_two_pi_I_mul_le_of_pole_circle_bound` | 定量障碍：`‖b‖ ≤ R · sup_圆周‖D31 − b·(s−a)⁻¹‖` |
+
+### 为什么这是 Appendix B 的实质推进
+`Vmin_31_perron_axiom` 的文档注释（`Chapter19_ZeroResidual.lean:643-645`）写明它是
+「truncated Perron formula **plus the residue theorem**」这一整块论文输入。
+本轮把其中**留数定理**那一半对模型函数所需的部件逐个证出：
+5330 给出「Dirichlet 多项式部分在全平面消失」，5320/5341 给出「极点部分贡献纯代数留数」，
+5292 说明 `tildeD31` 的两个二阶极点项（`M1U/((logN)(s−2)²)`、`−constC3·M1U/(s−1)²`）
+**不进入留数**，5368 给出「若逐点界在含极点的圆上成立则留数必为 0」的定量障碍。
+这一组是后续把 `R1 = Σ 留数` 从公理化输入改为定理的最小工具集。
+
+### 顺带修正的审查认识（重要）
+`5368` 的直接推论是：**路线 I 的逐点界假设只能对不含极点的圆提出**——
+`circleD31DiffPow` 的圆心在 `Re = 2 + perronEps N`、半径 `perronEps N / 4`，
+确实避开了 `s = 2`（`perronEps N = log log N/(log N)^{3/4} → 0`，
+见 `PerronD31.lean:7401`），因此该假设在形式上是**自洽**的，
+但它的强度也由此被精确界定：它对极点处的留数没有任何约束能力，
+所以路线 I 与论文「穿过 `s = 2` 取留数」的论证并非同一件事的复述，
+而是对**极点右侧逼近质量**的一个可单独成立/失败的命题。这一点此前未记录。
+
+### 踩到的坑
+- 我的文件里没有 `open scoped Real`，写 `π` 会被 `autoImplicit` 变成一个新的 ℂ 变量
+  （报错形如 `unsolved goals ... π b a c : ℂ`）。必须写 `Real.pi`。
+- `norm_integral_le_of_norm_le_const` 被 Bochner 版同名引理遮蔽（其首参是 a.e. 界），
+  必须写全称 `circleIntegral.norm_integral_le_of_norm_le_const`。
+- 错误恢复态的声明会**虚假出现在 `#print axioms` 里**并带上 `sorryAx`
+  （本轮第一次尝试即出现 `depends on axioms: [propext, sorryAx, choice, Quot.sound]`）。
+  因此「日志 `sorryAx` 计数 = 0」这一不变量是必要的，不能只看 `#print axioms`。
+
+### `#print axioms` 记录（本次运行 0 error、日志 `sorryAx` = 0）
+```
+circleIntegral_sub_zpow_neg_two_eq_zero      [propext, choice, Quot.sound]
+circleIntegral_sub_inv_eq_two_pi_I           [propext, choice, Quot.sound]
+circleIntegral_mul_sub_inv_eq_zero           [propext, choice, Quot.sound]
+circleIntegral_mul_sub_inv_eq_two_pi_I_mul   [propext, choice, Quot.sound]
+circleIntegral_D31_eq_zero                   [propext, choice, Quot.sound]
+circleIntegral_D31_sub_mul_sub_inv_eq        [propext, choice, Quot.sound]
+norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
+```
+**七条全部是纯复分析定理**：既不含 `Vmin_31_perron_axiom`，也不含 `pnt_effective`。
+
+### 仍未证
+`∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A` 仍未证明；本轮没有把它变弱或变强，
+只是界定了它的适用范围。`Vmin_31_perron_axiom` 原样保留，`^axiom ` 计数仍为 15。
+
+本阶段不变量：模块 build 0 error、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5433 行。

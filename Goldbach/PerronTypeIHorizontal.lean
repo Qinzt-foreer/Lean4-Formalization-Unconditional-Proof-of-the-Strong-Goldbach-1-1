@@ -5275,6 +5275,106 @@ theorem axiomPerronStmt_of_any_route
   · exact axiomPerronStmt_of_exists_circleD31DiffPow hc
   exact axiomPerronStmt_of_named_gaps hshift hmajor
 
+/-!
+### §2zZP：留数定理的内核（可跨越极点线的围道计算）
+
+§2zZI 的消失定理只在「整张圆盘位于 `Re > 2`」时成立，因此**不能**跨越 `s = 2`。
+本节改用 Mathlib 的绕数内核（`circleIntegral.integral_sub_inv_of_mem_ball`、
+`integral_sub_zpow_of_ne`）与 §2zZI 的消失定理，得到不依赖 `Re` 位置的留数计算：
+一阶极点贡献 `2πI·b`，二阶极点贡献 `0`，被积函数若在圆盘内全纯则积分消失。
+这正是论文 Appendix B「truncated Perron formula + residue theorem」中留数定理那一半的内核，
+且第一次对 `D31` 本身（整函数）在任何圆上给出消失性。
+-/
+
+/-- **§2zZP(1) 二阶极点不贡献留数**（任意圆心、任意半径，无需先排除奇点）：
+`∮ (z − a)^(−2) dz = 0`。对应 `tildeD31` 的 `M1U/((logN N)(s−2)²)` 与
+`−constC3·M1U/(s−1)²` 两项：二阶极点项在**留数**（`1/(s−a)` 的系数）中不出现。 -/
+theorem circleIntegral_sub_zpow_neg_two_eq_zero {a c : ℂ} {R : ℝ} :
+    ∮ (z : ℂ) in C(c, R), (z - a) ^ (-2 : ℤ) = 0 :=
+  circleIntegral.integral_sub_zpow_of_ne (by decide : (-2 : ℤ) ≠ (-1 : ℤ)) c a R
+
+/-- **§2zZP(2) 一阶极点的绕数内核**：`a` 严格在圆内 ⟹ `∮ (z − a)⁻¹ dz = 2πI`。
+这是「圆对内部点绕数为 1」的留数内容，不需要 `a` 是圆心。 -/
+theorem circleIntegral_sub_inv_eq_two_pi_I {a c : ℂ} {R : ℝ} (ha : a ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), (z - a)⁻¹ = (2 * (Real.pi : ℂ) * I : ℂ) :=
+  circleIntegral.integral_sub_inv_of_mem_ball ha
+
+/-- **§2zZP(3) 极点在闭圆盘之外 ⟹ 积分消失**（圆心任意，分子为常数）：
+`∮ b·(z − a)⁻¹ dz = 0`。与 §2zZI 的消失定理相比，这里**不要求**圆盘位于 `Re > 2`，
+只要求该圆盘不含奇点 `a`。 -/
+theorem circleIntegral_mul_sub_inv_eq_zero {b a c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (ha : a ∉ Metric.closedBall c R) :
+    ∮ (z : ℂ) in C(c, R), b * (z - a)⁻¹ = 0 := by
+  classical
+  have hne : ∮ (z : ℂ) in C(c, R), (z - a)⁻¹ = 0 :=
+    circleIntegral_eq_zero_of_holomorphic_on_ball (fun z => (z - a)⁻¹) c hR
+      (fun z hz => DifferentiableAt.inv (differentiableAt_id.sub (differentiableAt_const a))
+        (sub_ne_zero.mpr (fun h : z = a =>
+          ha (Metric.mem_closedBall.mpr (le_of_lt (by rw [← h]; exact Metric.mem_ball.mp hz))))))
+      ((continuousOn_id.sub continuousOn_const).inv₀
+        (fun z hz => sub_ne_zero.mpr (fun (h : z = a) => ha (h ▸ hz))))
+  rw [circleIntegral.integral_const_mul, hne, mul_zero]
+
+/-- **§2zZP(4) 一阶极点的留数（带常数分子）**：`a` 在圆内 ⟹
+`∮ b·(z − a)⁻¹ dz = (2πI)·b`，即 `Res( b/(s−a); a ) = b` 的围道形式。 -/
+theorem circleIntegral_mul_sub_inv_eq_two_pi_I_mul {b a c : ℂ} {R : ℝ}
+    (ha : a ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), b * (z - a)⁻¹ = (2 * (Real.pi : ℂ) * I : ℂ) * b := by
+  classical
+  rw [circleIntegral.integral_const_mul, circleIntegral_sub_inv_eq_two_pi_I ha]
+  exact mul_comm _ _
+
+/-- **§2zZP(5) `D31` 在任何圆上消失**：`D31 N` 是有限 Dirichlet 多项式，故为整函数
+（`differentiable_D31`），于是**任意**圆心、任意半径的围道积分都是 `0`。
+这把 §2zZI 的「`Re > 2` 圆盘」限制彻底去掉，是跨越 `s = 2` 的前提。 -/
+theorem circleIntegral_D31_eq_zero {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R) :
+    ∮ (z : ℂ) in C(c, R), D31 N z = 0 :=
+  circleIntegral_eq_zero_of_holomorphic_on_ball (D31 N) c hR
+    (fun z _ => (differentiable_D31 N).differentiableAt)
+    ((differentiable_D31 N).continuous.continuousOn)
+
+/-- **§2zZP(6) 跨越极点的围道计算（留数定理的最小可用形式）**：设 `a` 在圆内，
+`D31 N − b·(s − a)⁻¹` 是「把 `a` 处留数减掉」后的函数，则
+`∮ (D31 N z − b·(z − a)⁻¹) dz = −(2πI)·b`。
+左端只依赖被积函数，右端是纯代数留数——这就是论文 §18.4 中
+`V^{(3,1)} = R₁ + （消失的围道）` 的机制内核，也是本文件第一次真正把围道**推过极点**。 -/
+theorem circleIntegral_D31_sub_mul_sub_inv_eq {N : ℕ} {b a c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (ha : a ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), (D31 N z - b * (z - a)⁻¹) = -((2 * (Real.pi : ℂ) * I : ℂ) * b) := by
+  classical
+  have h1 : ∮ (z : ℂ) in C(c, R), D31 N z = 0 := circleIntegral_D31_eq_zero hR
+  have h2 : ∮ (z : ℂ) in C(c, R), b * (z - a)⁻¹ = (2 * (Real.pi : ℂ) * I : ℂ) * b :=
+    circleIntegral_mul_sub_inv_eq_two_pi_I_mul ha
+  have hi : CircleIntegrable (D31 N) c R :=
+    (differentiable_D31 N).continuous.continuousOn.circleIntegrable hR.le
+  have hj : CircleIntegrable (fun z : ℂ => b * (z - a)⁻¹) c R := by
+    refine ContinuousOn.circleIntegrable hR.le ?_
+    refine ContinuousOn.mul continuousOn_const ?_
+    exact (continuousOn_id.sub continuousOn_const).inv₀
+      (fun z hz => sub_ne_zero.mpr (fun h : z = a => by
+        have h1 : dist a c = R := Metric.mem_sphere.mp (by rw [← h]; exact hz)
+        have h2 : dist a c < R := Metric.mem_ball.mp ha
+        linarith))
+  show ∮ (z : ℂ) in C(c, R), ((fun w : ℂ => D31 N w) z - (fun w : ℂ => b * (w - a)⁻¹) z) = _
+  rw [circleIntegral.integral_sub hi hj, h1, h2]
+  simp
+
+/-- **§2zZP(7) 留数的定量障碍**：若 `a` 在圆内，且 `D31 N − b·(s − a)⁻¹` 在该圆周上一致 `≤ B`，
+则 `‖(2πI)·b‖ ≤ 2π·R·B`，即 **`‖b‖ ≤ R·B`**。
+因此「`D31` 与模型之差在**包围奇点**的圆上一致 `≤ N^(−A)`」这类假设会强制该奇点留数
+`≤ R·N^(−A)`；半径可任取（只要不碰到别的极点），故该类假设等价于「留数为零」。
+这解释了路线 I 的圆周为何**必须避开极点**：逐点界只能在极点之外被有意义地提出，
+`circleD31DiffPow` 的圆（心在 `Re = 2 + perronEps N`、半径 `perronEps N / 4`）正是不含极点的圆。 -/
+theorem norm_two_pi_I_mul_le_of_pole_circle_bound {N : ℕ} {b a c : ℂ} {R B : ℝ}
+    (hR : (0 : ℝ) < R) (ha : a ∈ Metric.ball c R)
+    (hB : ∀ z ∈ Metric.sphere c R, ‖D31 N z - b * (z - a)⁻¹‖ ≤ B) :
+    ‖(2 * (Real.pi : ℂ) * I : ℂ) * b‖ ≤ 2 * Real.pi * R * B := by
+  classical
+  have h : ‖∮ (z : ℂ) in C(c, R), (D31 N z - b * (z - a)⁻¹)‖ ≤ 2 * Real.pi * R * B :=
+    circleIntegral.norm_integral_le_of_norm_le_const hR.le hB
+  rw [circleIntegral_D31_sub_mul_sub_inv_eq hR ha] at h
+  rwa [norm_neg] at h
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -5325,3 +5425,9 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_named_gaps
 #print axioms Goldbach.TypeIReduction.T31h.V31_sub_R1_o_of_pole_and_smooth
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_sub_zpow_neg_two_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_sub_inv_eq_two_pi_I
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_mul_sub_inv_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_D31_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_D31_sub_mul_sub_inv_eq
+#print axioms Goldbach.TypeIReduction.T31h.norm_two_pi_I_mul_le_of_pole_circle_bound
