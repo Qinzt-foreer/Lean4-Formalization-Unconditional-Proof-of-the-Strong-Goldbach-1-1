@@ -6012,6 +6012,210 @@ theorem resSumTilde31_eq_zero_of_quad_decay {N : ℕ} {c : ℂ} {R : ℝ}
   intro R' hR' z hz
   exact hE R' hR' z hz
 
+/-! ## §2zZU 矩形几何上的留数提取
+把 §2zZS 的「圆版模型留数定理」搬到论文自己的矩形 `□_{a,b,T}` 上：
+先建立单极点核沿四条边的可积性与边界积分可加性，再证明
+一阶极点贡献 `(2πi)·c`、二阶极点贡献 `0`。 -/ 
+
+/-- **§2zZU(1)** 矩形 `□_{a,b,T} = [a,b] × [-T,T]` 四条边上的可积性打包。 -/
+def rectEdgesIntegrable (f : ℂ → ℂ) (a b T : ℝ) : Prop :=
+  IntervalIntegrable (fun x : ℝ => f (x + (-T) * I)) volume a b ∧
+  IntervalIntegrable (fun x : ℝ => f (x + T * I)) volume a b ∧
+  IntervalIntegrable (fun t : ℝ => f (b + t * I)) volume (-T) T ∧
+  IntervalIntegrable (fun t : ℝ => f (a + t * I)) volume (-T) T
+
+theorem rectEdgesIntegrable.add {f g : ℂ → ℂ} {a b T : ℝ}
+    (hf : rectEdgesIntegrable f a b T) (hg : rectEdgesIntegrable g a b T) :
+    rectEdgesIntegrable (f + g) a b T :=
+  ⟨hf.1.add hg.1, hf.2.1.add hg.2.1, hf.2.2.1.add hg.2.2.1, hf.2.2.2.add hg.2.2.2⟩
+
+theorem rectEdgesIntegrable.sum {ι : Type*} (S : Finset ι) (f : ι → ℂ → ℂ) {a b T : ℝ}
+    (hf : ∀ i ∈ S, rectEdgesIntegrable (f i) a b T) :
+    rectEdgesIntegrable (fun s => ∑ i ∈ S, f i s) a b T := by
+  classical
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have h1 : (fun x : ℝ => ∑ i ∈ S, (fun s : ℂ => f i s) (x + (-T) * I))
+      = (∑ i ∈ S, fun x : ℝ => (fun s : ℂ => f i s) (x + (-T) * I)) := by
+      funext x; rw [Finset.sum_apply]
+    rw [h1]
+    exact IntervalIntegrable.sum S (fun i hi => (hf i hi).1)
+  · have h1 : (fun x : ℝ => ∑ i ∈ S, (fun s : ℂ => f i s) (x + T * I))
+      = (∑ i ∈ S, fun x : ℝ => (fun s : ℂ => f i s) (x + T * I)) := by
+      funext x; rw [Finset.sum_apply]
+    rw [h1]
+    exact IntervalIntegrable.sum S (fun i hi => (hf i hi).2.1)
+  · have h1 : (fun t : ℝ => ∑ i ∈ S, (fun s : ℂ => f i s) (b + t * I))
+      = (∑ i ∈ S, fun t : ℝ => (fun s : ℂ => f i s) (b + t * I)) := by
+      funext t; rw [Finset.sum_apply]
+    rw [h1]
+    exact IntervalIntegrable.sum S (fun i hi => (hf i hi).2.2.1)
+  · have h1 : (fun t : ℝ => ∑ i ∈ S, (fun s : ℂ => f i s) (a + t * I))
+      = (∑ i ∈ S, fun t : ℝ => (fun s : ℂ => f i s) (a + t * I)) := by
+      funext t; rw [Finset.sum_apply]
+    rw [h1]
+    exact IntervalIntegrable.sum S (fun i hi => (hf i hi).2.2.2)
+
+/-- **§2zZU(2)** 用打包形式写出的矩形边界积分可加性。 -/
+theorem rectBoundary_add' {f g : ℂ → ℂ} {a b T : ℝ}
+    (hf : rectEdgesIntegrable f a b T) (hg : rectEdgesIntegrable g a b T) :
+    rectBoundary (f + g) a b T = rectBoundary f a b T + rectBoundary g a b T :=
+  rectBoundary_add f g a b T hf.1 hf.2.1 hf.2.2.1 hf.2.2.2 hg.1 hg.2.1 hg.2.2.1 hg.2.2.2
+
+theorem rectBoundary_sum_five {f g h i j : ℂ → ℂ} {a b T : ℝ}
+    (hf : rectEdgesIntegrable f a b T) (hg : rectEdgesIntegrable g a b T)
+    (hh : rectEdgesIntegrable h a b T) (hi : rectEdgesIntegrable i a b T)
+    (hj : rectEdgesIntegrable j a b T) :
+    rectBoundary (f + (g + (h + (i + j)))) a b T
+      = rectBoundary f a b T
+        + (rectBoundary g a b T + (rectBoundary h a b T
+          + (rectBoundary i a b T + rectBoundary j a b T))) := by
+  classical
+  rw [rectBoundary_add' (f := f) (g := g + (h + (i + j))) (a := a) (b := b) (T := T)
+    hf (hg.add (hh.add (hi.add hj)))]
+  rw [rectBoundary_add' (f := g) (g := h + (i + j)) (a := a) (b := b) (T := T)
+    hg (hh.add (hi.add hj))]
+  rw [rectBoundary_add' (f := h) (g := i + j) (a := a) (b := b) (T := T) hh (hi.add hj)]
+  rw [rectBoundary_add' (f := i) (g := j) (a := a) (b := b) (T := T) hi hj]
+
+/-- **§2zZU(3)** 单极点核沿矩形边的可积性（只需极点不在该边上）。 -/
+theorem intervalIntegrable_mul_inv_sub_real {c w : ℂ} {t : ℝ} (ht : t ≠ w.im) (a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ => c * (x + t * I - w)⁻¹) volume a b := by
+  classical
+  have hne : ∀ x : ℝ, (x : ℂ) + t * I ≠ w := by
+    intro x h
+    apply ht
+    have h1 : Complex.im (↑x + t * I) = t := by simp
+    rw [h] at h1
+    exact h1.symm
+  have hc : Continuous (fun x : ℝ => (x : ℂ) + t * I - w) := by continuity
+  have hcont : Continuous (fun x : ℝ => c * ((x : ℂ) + t * I - w)⁻¹) :=
+    continuous_const.mul (hc.inv₀ (fun x => sub_ne_zero.mpr (hne x)))
+  exact hcont.intervalIntegrable a b
+
+theorem intervalIntegrable_mul_inv_sub_im {c w : ℂ} {r : ℝ} (hr : r ≠ w.re) (S T : ℝ) :
+    IntervalIntegrable (fun t : ℝ => c * (r + t * I - w)⁻¹) volume S T := by
+  classical
+  have hne : ∀ t : ℝ, (r : ℂ) + t * I ≠ w := by
+    intro t h
+    apply hr
+    have h1 : Complex.re (↑r + t * I) = r := by simp
+    rw [h] at h1
+    exact h1.symm
+  have hc : Continuous (fun t : ℝ => (r : ℂ) + t * I - w) := by continuity
+  have hcont : Continuous (fun t : ℝ => c * ((r : ℂ) + t * I - w)⁻¹) :=
+    continuous_const.mul (hc.inv₀ (fun t => sub_ne_zero.mpr (hne t)))
+  exact hcont.intervalIntegrable S T
+
+theorem intervalIntegrable_mul_inv_sub_real_two {c w : ℂ} {t : ℝ} (ht : t ≠ w.im) (a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ => c * (x + t * I - w) ^ (-2 : ℤ)) volume a b := by
+  classical
+  have hne : ∀ x : ℝ, (x : ℂ) + t * I ≠ w := by
+    intro x h
+    apply ht
+    have h1 : Complex.im (↑x + t * I) = t := by simp
+    rw [h] at h1
+    exact h1.symm
+  have hc : Continuous (fun x : ℝ => (x : ℂ) + t * I - w) := by continuity
+  have hconv : (fun x : ℝ => c * ((x : ℂ) + t * I - w) ^ (-2 : ℤ)) =
+      (fun x : ℝ => c * (((x : ℂ) + t * I - w)⁻¹ * ((x : ℂ) + t * I - w)⁻¹)) := by
+    funext x
+    rw [zpow_neg, zpow_ofNat, ← inv_pow, pow_two]
+  rw [hconv]
+  have hcont : Continuous (fun x : ℝ => c * (((x : ℂ) + t * I - w)⁻¹ * ((x : ℂ) + t * I - w)⁻¹)) :=
+    continuous_const.mul
+      ((hc.inv₀ (fun x => sub_ne_zero.mpr (hne x))).mul (hc.inv₀ (fun x => sub_ne_zero.mpr (hne x))))
+  exact hcont.intervalIntegrable a b
+
+theorem intervalIntegrable_mul_inv_sub_im_two {c w : ℂ} {r : ℝ} (hr : r ≠ w.re) (S T : ℝ) :
+    IntervalIntegrable (fun t : ℝ => c * (r + t * I - w) ^ (-2 : ℤ)) volume S T := by
+  classical
+  have hne : ∀ t : ℝ, (r : ℂ) + t * I ≠ w := by
+    intro t h
+    apply hr
+    have h1 : Complex.re (↑r + t * I) = r := by simp
+    rw [h] at h1
+    exact h1.symm
+  have hc : Continuous (fun t : ℝ => (r : ℂ) + t * I - w) := by continuity
+  have hconv : (fun t : ℝ => c * ((r : ℂ) + t * I - w) ^ (-2 : ℤ)) =
+      (fun t : ℝ => c * (((r : ℂ) + t * I - w)⁻¹ * ((r : ℂ) + t * I - w)⁻¹)) := by
+    funext t
+    rw [zpow_neg, zpow_ofNat, ← inv_pow, pow_two]
+  rw [hconv]
+  have hcont : Continuous (fun t : ℝ => c * (((r : ℂ) + t * I - w)⁻¹ * ((r : ℂ) + t * I - w)⁻¹)) :=
+    continuous_const.mul
+      ((hc.inv₀ (fun t => sub_ne_zero.mpr (hne t))).mul (hc.inv₀ (fun t => sub_ne_zero.mpr (hne t))))
+  exact hcont.intervalIntegrable S T
+
+/-- **§2zZU(4) 矩形上的留数提取**：极点严格在矩形内部时 `c/(s-w)` 的边界积分是
+`(2πi)·c`；二阶极点项为零。这是 §2zZS 圆版留数定理在论文矩形几何 `□_{ε,T}` 中的对应物。 -/
+theorem rectBoundary_mul_inv_sub_eq_two_pi_I {c w : ℂ} {a b T : ℝ}
+    (ha : a < w.re) (hb : w.re < b) (hT1 : -T < w.im) (hT2 : w.im < T) :
+    rectBoundary (fun s => c * (s - w)⁻¹) a b T = (2 * (Real.pi : ℂ) * I : ℂ) * c := by
+  classical
+  have hbase : rectBoundary (fun s : ℂ => (s - w)⁻¹) a b T = (2 * (Real.pi : ℂ) * I : ℂ) := by
+    rw [show (fun s : ℂ => (s - w)⁻¹) = (fun s : ℂ => 1 / (s - w)) from by
+      funext s
+      rw [one_div]]
+    convert rectBoundary_inv_sub_complex_eq_two_pi_I w ha hb hT1 hT2 using 1
+  have hsmul : rectBoundary (fun s : ℂ => c * (s - w)⁻¹) a b T
+      = c * rectBoundary (fun s : ℂ => (s - w)⁻¹) a b T := by
+    rw [show (fun s : ℂ => c * (s - w)⁻¹) = (fun s : ℂ => c • (s - w)⁻¹) from rfl]
+    rw [rectBoundary_smul, smul_eq_mul]
+  rw [hsmul, hbase, mul_comm]
+
+theorem rectBoundary_mul_inv_sub_zpow_neg_two_eq_zero {c w : ℂ} {a b T : ℝ}
+    (ha : a < w.re) (hb : w.re < b) (hT1 : -T < w.im) (hT2 : w.im < T) :
+    rectBoundary (fun s => c * (s - w) ^ (-2 : ℤ)) a b T = 0 := by
+  classical
+  have hbase : rectBoundary (fun s : ℂ => (s - w) ^ (-2 : ℤ)) a b T = 0 := by
+    rw [show (fun s : ℂ => (s - w) ^ (-2 : ℤ)) = (fun s : ℂ => 1 / (s - w) ^ 2) from by
+      funext s
+      rw [zpow_neg, zpow_ofNat, ← one_div]]
+    exact rectBoundary_inv_sub_sq_eq_zero w ha hb hT1 hT2
+  have hsmul : rectBoundary (fun s : ℂ => c * (s - w) ^ (-2 : ℤ)) a b T
+      = c * rectBoundary (fun s : ℂ => (s - w) ^ (-2 : ℤ)) a b T := by
+    rw [show (fun s : ℂ => c * (s - w) ^ (-2 : ℤ)) = (fun s : ℂ => c • (s - w) ^ (-2 : ℤ)) from rfl]
+    rw [rectBoundary_smul, smul_eq_mul]
+  rw [hsmul, hbase, mul_zero]
+
+/-- **§2zZU(6)** 矩形严格包住 §2zZS 的全部一阶极点集
+`{2, 1} ∪ {ρ, 1+ρ | ρ ∈ zetaZeros}`。 -/
+def rectStrictsPoles31 (a b T : ℝ) : Prop :=
+  (a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    ∧ (a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    ∧ (∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    ∧ (∀ ρ ∈ zetaZeros, a < ((1 : ℂ) + ρ).re ∧ ((1 : ℂ) + ρ).re < b
+      ∧ -T < ((1 : ℂ) + ρ).im ∧ ((1 : ℂ) + ρ).im < T)
+
+theorem rectBoundary_princTwo31_eq {N : ℕ} {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T) :
+    rectBoundary (princTwo31 N) a b T
+      = (2 * (Real.pi : ℂ) * I : ℂ) * (-(res31Two N)) := by
+  classical
+  rw [show (princTwo31 N : ℂ → ℂ) = (fun s : ℂ => (-(res31Two N)) * (s - (2 : ℂ))⁻¹) from rfl]
+  exact rectBoundary_mul_inv_sub_eq_two_pi_I h2.1 h2.2.1 h2.2.2.1 h2.2.2.2
+
+theorem rectBoundary_princOne31_eq {N : ℕ} {a b T : ℝ}
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T) :
+    rectBoundary (princOne31 N) a b T = (2 * (Real.pi : ℂ) * I : ℂ) * (g0 : ℂ) := by
+  classical
+  rw [show (princOne31 N : ℂ → ℂ) = (fun s : ℂ => (g0 : ℂ) * (s - (1 : ℂ))⁻¹) from rfl]
+  exact rectBoundary_mul_inv_sub_eq_two_pi_I h1.1 h1.2.1 h1.2.2.1 h1.2.2.2
+
+/-- **§2zZU(7)** 五项主部留数之和的代数展开。 -/
+theorem two_pi_I_mul_resSumTilde31_eq (N : ℕ) :
+    (2 * (Real.pi : ℂ) * I : ℂ) * resSumTilde31 N
+      = (2 * (Real.pi : ℂ) * I : ℂ) * (-(res31Two N))
+        + ((2 * (Real.pi : ℂ) * I : ℂ) * (g0 : ℂ)
+          + ((2 * (Real.pi : ℂ) * I : ℂ) * ∑ ρ ∈ zetaZeros,
+              (zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)
+            + (2 * (Real.pi : ℂ) * I : ℂ) * ∑ ρ ∈ zetaZeros,
+                (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)))) := by
+  classical
+  unfold resSumTilde31
+  simp only [mul_add, Finset.mul_sum, Finset.sum_add_distrib]
+  try ring
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -6113,3 +6317,17 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.g0_eq_of_resSumTilde31_eq_zero
 #print axioms Goldbach.TypeIReduction.T31h.circleIntegral_tildeD31_eq_zero_of_resSum_eq_zero
 #print axioms Goldbach.TypeIReduction.T31h.resSumTilde31_eq_zero_of_quad_decay
+-- §2zZU
+#print axioms Goldbach.TypeIReduction.T31h.rectEdgesIntegrable.add
+#print axioms Goldbach.TypeIReduction.T31h.rectEdgesIntegrable.sum
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_add'
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_sum_five
+#print axioms Goldbach.TypeIReduction.T31h.intervalIntegrable_mul_inv_sub_real
+#print axioms Goldbach.TypeIReduction.T31h.intervalIntegrable_mul_inv_sub_im
+#print axioms Goldbach.TypeIReduction.T31h.intervalIntegrable_mul_inv_sub_real_two
+#print axioms Goldbach.TypeIReduction.T31h.intervalIntegrable_mul_inv_sub_im_two
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_mul_inv_sub_eq_two_pi_I
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_mul_inv_sub_zpow_neg_two_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_princTwo31_eq
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_princOne31_eq
+#print axioms Goldbach.TypeIReduction.T31h.two_pi_I_mul_resSumTilde31_eq

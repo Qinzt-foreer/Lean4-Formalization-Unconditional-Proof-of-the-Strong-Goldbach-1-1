@@ -11939,3 +11939,105 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
 五条 §2zZT 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`，
 采集自该 0 error 日志。文件长度 6115 行。
+
+## §2zZU 矩形几何上的留数提取（`Goldbach/PerronTypeIHorizontal.lean` 6016–6219）
+
+### 声明
+
+| 行号 | 声明 | `#print axioms` |
+|---|---|---|
+| 6021 | `def rectEdgesIntegrable (f : ℂ → ℂ) (a b T : ℝ) : Prop` | —（Prop 打包） |
+| 6027 | `rectEdgesIntegrable.add` | `[propext, choice, Quot.sound]` |
+| 6032 | `rectEdgesIntegrable.sum` | `[propext, choice, Quot.sound]` |
+| 6059 | `rectBoundary_add'` | `[propext, choice, Quot.sound]` |
+| 6064 | `rectBoundary_sum_five` | `[propext, choice, Quot.sound]` |
+| 6081 | `intervalIntegrable_mul_inv_sub_real` | `[propext, choice, Quot.sound]` |
+| 6095 | `intervalIntegrable_mul_inv_sub_im` | `[propext, choice, Quot.sound]` |
+| 6109 | `intervalIntegrable_mul_inv_sub_real_two` | `[propext, choice, Quot.sound]` |
+| 6129 | `intervalIntegrable_mul_inv_sub_im_two` | `[propext, choice, Quot.sound]` |
+| 6151 | `rectBoundary_mul_inv_sub_eq_two_pi_I` | `[propext, choice, Quot.sound]` |
+| 6166 | `rectBoundary_mul_inv_sub_zpow_neg_two_eq_zero` | `[propext, choice, Quot.sound]` |
+| 6183 | `def rectStrictsPoles31 (a b T : ℝ) : Prop` | — |
+| 6190 | `rectBoundary_princTwo31_eq` | `[propext, choice, Quot.sound]` |
+| 6198 | `rectBoundary_princOne31_eq` | `[propext, choice, Quot.sound]` |
+| 6206 | `two_pi_I_mul_resSumTilde31_eq` | `[propext, choice, Quot.sound]` |
+
+### 这一节在公理消除路线上的位置
+
+1. **几何换了：从圆到论文自己的矩形。** §2zZS/§2zZT 的模型留数定理都沿圆
+   `C(c,R)` 积分，而论文 Appendix B 与仓库既有缺口 `typeI_perronRectInversion_o`
+   （§2yy，:774）用的是矩形 `□_{a,b,T} = [a,b] × [-T,T]` 的边界积分
+   `rectBoundary`。本节给出矩形一侧的**留数提取**：
+   `rectBoundary_mul_inv_sub_eq_two_pi_I` 证明极点严格在矩形内时
+   `∮_{□} c/(s−w) = (2πi)·c`，`rectBoundary_mul_inv_sub_zpow_neg_two_eq_zero`
+   证明二阶极点项 `c·(s−w)^{−2}` 的边界积分为 `0`。
+2. **接上了 §2zZS 的分解。** `rectBoundary_princTwo31_eq` /
+   `rectBoundary_princOne31_eq` 把 §2zZS(5) 的主部分解里 `s=2`、`s=1`
+   两个一阶极点项在矩形上的积分算成 `(2πi)·(−res31Two N)` 与 `(2πi)·g0`；
+   `two_pi_I_mul_resSumTilde31_eq` 则把 `(2πi)·resSumTilde31 N` 展开成五项和，
+   这正是"矩形版模型留数定理"目标的右端形状。
+3. **可复用底座。** `rectEdgesIntegrable`（四边可积性打包）、`.add`/`.sum`、
+   `rectBoundary_add'`、`rectBoundary_sum_five` 与四条
+   `intervalIntegrable_mul_inv_sub*` 是后续把五项主部**逐项相加**所需要的全部
+   线性化管道；本节它们已编译通过并可引用。
+4. **`rectStrictsPoles31`** 把 §2zZS 圆版假设"`2,1,ρ,1+ρ` 都在圆内"翻译成矩形版
+   "严格在矩形内部"（`a < w.re < b`，`−T < w.im < T`），与
+   `typeI_perronRectInversion_o` 的缺口假设形状一致，为的是将来能直接引用。
+
+### 诚实说明
+
+- 本节**没有**完成矩形版模型留数定理的装配（五项求和的合成），也**没有**得到
+  围道移动引理 `rectBoundary_tildeD31_independent_of_rect`。原因不是数学障碍而是
+  Lean 工程障碍：把 `rectEdgesIntegrable (fun s => c*(s−w)⁻¹) a b T` 这样的
+  "定义 + λ-红ex"目标和我已有的"展平形式"可积性引理对接时，
+  `isDefEq` 会在 `IntervalIntegrable → IntegrableOn → AEStronglyMeasurable /
+  Measure.restrict` 的展开链上爆炸，`set_option maxHeartbeats 2000000` 仍不够。
+  下一步应改用仓库里已验证的写法（`Goldbach/PerronCenteredContour.lean:11`
+  的 `centeredKernel_edge_integrable`：把四条边的可积性写成**内联展平合取式**，
+  再在 `rw [rectBoundary_add f g a b T h.1 h.2.1 ...]` 里逐项供给假设）。
+- 矩形仍然只是**模型 `D̃_{3,1}`** 上的几何量，与实际 Perron 围道（竖线 + 横线 +
+  `perronKernel` 核）之间没有新桥梁；`typeI_perronRectInversion_o` 里的被积函数是
+  `tildeD31 N s * centeredResiduePhiExt N s`（带 `Φ` 权），本节的两个留数定理是
+  **不带 `Φ`** 的裸 `1/(s−w)` 形状。带权版本需要
+  `rectBoundary_div_sub_eq_two_pi_I_mul`（`PerronContour.lean:1065`，要求
+  `Differentiable ℂ f`）以及 `centeredResiduePhiExt` 的可微性，仍待后续。
+- `zetaZeros` 依旧是截断集（`zetaTruncRadius = 20`），`res31Two`、`g0`、
+  `constC3`、`M1U`、`zetaZeroMult` 依旧 `opaque`。
+- **`Vmin_31_perron_axiom` 未被使用、未被削弱、未被删除**；15 条 `^axiom ` 计数不变，
+  `Chapter19_ZeroResidual.lean:644` 原样为 `axiom Vmin_31_perron_axiom :`。
+  本节 13 条声明的 `#print axioms` 全部不含该公理。
+- 唯一缺失的解析输入依旧是
+  `∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A`。
+
+### 工具链补充
+
+- **docstring 与 `set_option ... in` 不能相邻**：`/-- … -/` 后紧跟
+  `set_option maxHeartbeats 2000000 in theorem …` 会报
+  `unexpected token 'set_option'; expected 'lemma'`。要么把 docstring 放到
+  `set_option` 之后（附着在内层声明上），要么去掉行级 `set_option` 改用文件级。
+- `set f : ℂ → ℂ := (c : ℂ) * (fun s : ℂ => …)` 报
+  `failed to synthesize HMul ℂ (ℂ → ℂ)`——标量乘 lambda 时 Pi 实例不会自动点火，
+  应写成 `fun s : ℂ => c * (…)`。
+- `obtain ⟨h2, h1, hρ, h1ρ⟩ := h` 对 `… ∧ (∀ ρ ∈ S, P ρ) ∧ …` 这类合取会**继续**
+  把 `∀ ρ ∈ S` 展成 `ρ`/`hρ : ρ ∈ S`，导致后面 `hρ ρ hρ` 报
+  `Function expected at hρ`；稳妥写法是 `have hρ : ∀ ρ ∈ zetaZeros, … := h.2.2.1`。
+- `rw [← h]` 是把 `h` 的**右端**换成左端；要把 `resSumTilde31 N` 展开成五项和，
+  方向应是 `rw [h]`（h : 展开式 = 缩写式 的反向），搞反会得到
+  `Did not find an occurrence of the pattern`。
+- `convert rectBoundary_inv_sub_complex_eq_two_pi_I w ha hb hT1 hT2 using 1`
+  之后**不要**再写 `push_cast`：库内 `(2 * π * I : ℂ)` 与我的
+  `(2 * (Real.pi : ℂ) * I : ℂ)` 在这里被判为同形，多余 tactic 报
+  `No goals to be solved`。
+- 与 `rectBoundary` 顶层（值为 `ℂ`）的改写是便宜的；**昂贵的是**在
+  `IntervalIntegrable` 之下比较两个只差 β/δ 归约的函数。规避办法是让整个
+  装配过程中两边**字面同形**（内联合取 + 显式供给 `rw` 参数）。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过
+（`Build completed successfully (8803 jobs)`），日志 `^error` = 0、`sorryAx` = 0；
+`grep -rn "by sorry" Goldbach/*.lean | wc -l` = 0；
+`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
+13 条 §2zZU 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`
+（日志 6320–6333 行，采集自该 0 error 日志）。文件长度 6333 行。
