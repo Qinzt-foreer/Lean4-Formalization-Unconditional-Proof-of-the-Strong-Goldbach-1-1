@@ -12326,12 +12326,12 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
   (iii) `typeI_perronRectInversion_o` 本身（Appendix B.1+B.3）仍未证。
 - 顺带发现（未在本节展开）：`PerronContour.lean` §2abu–§2abx 已经有
   **矩形版**的 Perron 表示 `rectBoundary_perronWeightedDirichletKernel_eq`
-  （:2437 处使用），以及单加权核的 `perronWeightedVert_tendsto_max`（:2689+，
-  证明 `y ≤ 1` 时为 0、`y > 1` 时趋于 `max(0,1-1/y)`）。也就是说
-  Appendix B.1 的"截断求和"机制在竖线代表元上已经建好；
-  与本节的矩形代表元之间的桥梁（`T → ∞` 时限段消失、竖线段的
-  `A`-求和与 `VminComp` 的识别）仍缺，这正是 §2abx 末尾自己写明
-  "Not done here" 的部分。
+  （:2437 处使用），以及单加权核的 `perronWeightedVert_tendsto_max`（:2807，
+  证明 `y ≤ 1` 时为 0、`y > 1` 时趋于 `max(0,1-1/y)`）。
+  > **修订记录**：本条末尾"桥梁仍缺（`T → ∞` 时限段消失）"的判断**过时**——
+  > 那是 §2abx 自己的措辞，而紧随其后的 **§2abz**（`PerronContour.lean:2835+`）
+  > 已经把这座桥建好了，见下一节。仍然缺的只有"算术桥"
+  > （`VminComp (majorArcs N) N 3 1` 与 Dirichlet 多项式 Perron 积分的识别）。
 
 ### 工具链补充
 
@@ -12403,3 +12403,45 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`；
 模块行数 6872（`end Goldbach.TypeIReduction.T31h` 在 6729）。
+
+## §2zZA 未落地：独立重推 `T → ∞` 截断 Perron 表示后发现是重复劳动
+
+本轮按 Appendix B.1+B.2 的路线自己构造"有限 Dirichlet 多项式的截断 Perron 表示
+（`T → ∞`）"，在 `/tmp/probeZA.lean` 里完整证明并通过 `#print axioms` 检验：
+
+| 探针声明 | 内容 | `#print axioms` |
+|---|------|-----------------|
+| `tendsto_finset_sum_of` | 有限和与 `atTop` 极限可交换（Mathlib 无 `Filter.Tendsto.sum`，用 `Finset.induction` 自建） | `[propext, choice, Quot.sound]` |
+| `tendsto_perronWeightedVert_max_div` | 单项极限写成 `max(0, 1 − n/X)` 形状 | `[propext, choice, Quot.sound]` |
+| `perronWeightedDirichletVert_tendsto_sum_max` | 求和核竖线积分 `T → ∞` 趋于 `Σ_{n≤N} aₙ·max(0, 1 − n/X)` | `[propext, choice, Quot.sound]` |
+| `perronWeightedDirichletFormula_of_N_le_X` | §2abx 的名 gap 在 `N ≤ X` 时被证明 | `[propext, choice, Quot.sound]` |
+
+**没有并入仓库**，因为 `Goldbach/PerronContour.lean` 的 **§2abz**（:2835–2996）
+已经把这些内容全部建好了，而且多出一件我没想到要做的事：
+
+* `perronWeightedDirichletVert_tendsto_max`（:2863）＝ 上表第 3 行；
+* `perronWeightedSumFormula_paper`（:2901）＝ 论文形状；
+* `perronWeightedDirichletFormula_of_N_le_X`（:2915）＝ 上表第 4 行（**名 gap 已被消除**，
+  至少在 `N ≤ X` 这个论文实际使用的 regime 里）；
+* `not_perronWeightedDirichletFormula_one_two`（:2937）＝ **§2abx 的陈述在 `N > X` 时是假的**
+  （`X=1, N=2, A≡1`：带符号块是 `−1`，真实围道极限是 `0`）。
+
+结论与对路线的影响：
+
+1. Appendix B.1+B.2 的"Perron 表示 + 围道极限"在**求和核**这一侧已经是仓库定理，
+   不需要我再构造。这一点也修正了 §2zZY 里那条过时的"桥梁仍缺"记录。
+2. 更重要的修正：`perronWeightedDirichletFormula` 不再是"未证的开口"，
+   而是**在 `N ≤ X` 时已证、在 `N > X` 时被否证**的陈述。
+   也就是说 §2abx 当初定位的这条缺口，其"论文真正要的"版本已被证明。
+3. 于是 `Vmin_31_perron_axiom` 剩余的、且**目前仓库里确实还没有**的内容只剩一件事，
+   §2abz 末尾自己也这么写：把主弧上的
+   `VminComp (majorArcs N) N 3 1 = ∫_𝔐 F_i(N,α)·E_j(N,α)·e(−Nα) dα`
+   认成某个 Dirichlet 多项式的 Perron 积分（"算术桥"）。
+   下一步应当从这里入手，而不是再造围道机器。
+
+工具链补充（本轮踩点，写下来避免以后重复劳动）：
+`Filter.Tendsto.sum` 在本仓库的 Mathlib 版本里**不存在**；
+`Finset.induction` 的 motive 只约化求和号、不约化 `nhds` 里的极限点，
+且 `rw [Finset.sum_insert h]` 在 `fun T => …` 约束体里可能匹配不上——
+先把函数等式写成 `have heq : (fun T => …) = (fun T => …)` 再 `rw [heq]`，
+极限点单独 `rw [Finset.sum_insert hat]`。
