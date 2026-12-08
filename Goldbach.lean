@@ -68,3 +68,4 @@ import Goldbach.Chapter14c_Lambda3Prefix
 import Goldbach.Chapter14d_MertensAbel
 import Goldbach.PerronTypeIReduction
 import Goldbach.PerronTypeIEnvelope
+import Goldbach.PerronTypeIHorizontal
