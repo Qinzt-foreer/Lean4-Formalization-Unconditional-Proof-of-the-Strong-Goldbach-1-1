@@ -10004,3 +10004,47 @@ Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N
 Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 (3) `‖(2πi)·d31ArithMainTerm N‖ = o(N / logN N)`（即 `d31PerronEndpoint_o`）。
 这三条中的任何一条被证明，都是对公理的**实质**削弱；三条齐全则公理可被删除。
+
+### §2zF（公理的解析内容全部定理化：剩余内容等价于纯算术断言，已完成）
+
+**关键观察**：§2zz 已经在**无公理**条件下证明了真实截断 Perron 积分与端点留数和的差
+`o(N / logN N)`（`D31_phi_perron_truncation_endpoint_o`，本文件 1242 行，
+`#print axioms = [propext, choice, Quot.sound]`，1264 处打印）。把它与 §2zD 的
+`d31PerronEndpoint_eq_arith` 串联，§2zE(1) 里列出的第 (1) 项**不再是待证事项**。
+本阶段据此完成归约（`Goldbach/PerronTypeIHorizontal.lean` 现 2286 行）：
+
+* `typeI_Vmin_eq_arith_o`（2178）：**纯算术**命题 —— `VminComp (majorArcs N) N 3 1`
+  与有限和 `(2πi)·d31ArithMainTerm N` 之差是 `o(N / logN N)`。不含积分、不含围道、
+  不含零点信息，只有 `κ N k`、`D31Coeff N p`、`Finset.filter` 与有理数
+  `y_kp = (N+k)/(p₁+p₂)` 的大小比较。
+* `d31PerronTruncVert_sub_arith_o`（2183）：
+  `‖d31PerronTruncVert N − (2πi)·d31ArithMainTerm N‖ = o(N / logN N)`。
+  仅由 `D31_phi_perron_truncation_endpoint_o` + `d31PerronEndpoint_eq_arith` 得到。
+* `typeI_Vmin_eq_d31PerronVert_iff_arith`（2194）：**等价**
+  `typeI_Vmin_eq_d31PerronVert_o ↔ typeI_Vmin_eq_arith_o`。
+  证明为双向 `squeeze_zero'` + `abel` 分解 + `norm_sub_le`/`norm_add_le` +
+  `div_le_div_of_nonneg_right` + `simp only [div_eq_mul_inv, add_mul]`。
+  该声明加了 `set_option maxHeartbeats 4000000`（2191）：`d31ArithMainTerm` 展开后是
+  一个巨大的 `Finset.sum`/`Finset.filter` 项，`whnf` 在默认 2·10⁵ heartbeats 下超时；
+  这一写法与仓库既有的 `Chapter10_SingularSeries.lean:1324`、`Chapter11c_EFBound.lean:141`
+  等处一致，**不是**用 `sorry`/公理糊过去的。
+* `Vmin_31_perron_of_arith_only`（2271）：**`Vmin_31_perron_axiom` 的陈述**
+  `‖VminComp (majorArcs N) N 3 1 − R1 N‖ = o(N / logN N)` 现在只由两个纯算术假设推出：
+  `typeI_Vmin_eq_arith_o` 与 `‖(2πi)·d31ArithMainTerm N‖ = o(N / logN N)`
+  （后者经 `d31PerronEndpoint_o_iff_arith` 等价于 `d31PerronEndpoint_o`）。
+  截断 Perron 公式、围道移动、残数定理、横坐标可任选 —— 这些解析内容**已经全部是定理**，
+  不再以假设形式出现。该证明不使用 `Vmin_31_perron_axiom`、不使用 `pnt_effective`、
+  不使用 RH 型假设 `zeta_zeros_critical_strip`。
+
+三条新定理的 `#print axioms`（2282/2283/2284）均为 **[propext, choice, Quot.sound]**。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；`by sorry` = **0**，`^axiom ` = **15**，
+`lake build` 全绿（8803 jobs）。之所以仍需要它（或 §2zF(3) 的两个算术假设），
+是因为 `d31ArithMainTerm` 是一个带 `κ`、`ρ` 权重的二维有限和，
+把它化为 `R1`/`VminComp` 的算术主项属于论文 Appendix B 的**算术**部分
+（Ramanujan 和求值 + `D31Coeff` 的组合恒等式），仓库里尚无该恒等式。
+换言之：公理现在的**唯一**剩余内容是
+`typeI_Vmin_eq_arith_o`（+ 主项可忽略），这是一个可以在不改任何解析定义的前提下
+直接攻击的有限和命题。下一步真实目标：证明
+`d31ArithMainTerm N` 与仓库已有的 `R1 N` / `sumRamanujanN` 表达式之间的显式恒等式。

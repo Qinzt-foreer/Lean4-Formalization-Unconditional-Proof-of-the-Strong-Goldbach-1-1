@@ -2171,4 +2171,116 @@ theorem Vmin_31_perron_of_arith_o
 #print axioms d31PerronEndpoint_o_iff_arith
 #print axioms Vmin_31_perron_of_arith_o
 
+
+/-- **§2zF**：把 §2zz 已证的截断误差 `o()`（`D31_phi_perron_truncation_endpoint_o`，无公理）
+  与 §2zD 的 `d31PerronEndpoint_eq_arith` 合并，得到 §2zA 缺口的**纯算术**改写：
+  `VminComp` 与有限算术主项 `(2πi)·d31ArithMainTerm N` 之差为 `o(N / logN N)`。 -/
+noncomputable def typeI_Vmin_eq_arith_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+theorem d31PerronTruncVert_sub_arith_o :
+    Tendsto (fun N : ℕ => ‖d31PerronTruncVert N
+        - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  convert D31_phi_perron_truncation_endpoint_o using 1
+  · funext N
+    rw [d31PerronEndpoint_eq_arith N]
+
+set_option maxHeartbeats 4000000 in
+/-- **§2zF(2)**：`typeI_Vmin_eq_d31PerronVert_o` 与纯算术断言 `typeI_Vmin_eq_arith_o`
+  **等价**（双向 `squeeze_zero'` + 三角不等式；不用 `Vmin_31_perron_axiom`）。 -/
+theorem typeI_Vmin_eq_d31PerronVert_iff_arith :
+    typeI_Vmin_eq_d31PerronVert_o ↔ typeI_Vmin_eq_arith_o := by
+  have ho := d31PerronTruncVert_sub_arith_o
+  unfold typeI_Vmin_eq_arith_o
+  have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    exact div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  have htri1 : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          / ((N : ℝ) / logN N)
+        + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          / ((N : ℝ) / logN N) := by
+    filter_upwards [hnn] with N hN
+    have htr : VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N
+        = (VminComp (majorArcs N) N 3 1
+            - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N)
+          - (d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N) := by
+      abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ := by
+      rw [htr]
+      exact norm_sub_le _ _
+    calc ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        ≤ (‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖)
+          / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hle hN
+        _ = ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            / ((N : ℝ) / logN N)
+          + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            / ((N : ℝ) / logN N) := by simp only [div_eq_mul_inv, add_mul]
+  have htri2 : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+        / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          / ((N : ℝ) / logN N) := by
+    filter_upwards [hnn] with N hN
+    have htr : VminComp (majorArcs N) N 3 1
+        - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N
+        = (VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+          + (d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N) := by
+      abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+          + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ := by
+      rw [htr]
+      exact norm_add_le _ _
+    calc ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          / ((N : ℝ) / logN N)
+        ≤ (‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+            + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖)
+          / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hle hN
+        _ = ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+          + ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            / ((N : ℝ) / logN N) := by simp only [div_eq_mul_inv, add_mul]
+  constructor
+  · intro h
+    refine squeeze_zero'
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) htri2 ?_
+    simpa using Tendsto.add h ho
+  · intro h
+    refine squeeze_zero'
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) htri1 ?_
+    simpa using Tendsto.add h ho
+
+/-- **§2zF(3)**：`Vmin_31_perron_axiom` 的**陈述**现在只由两个**纯算术**假设推出 ——
+  `h`（`VminComp` 与 `(2πi)·d31ArithMainTerm` 之差可忽略）与
+  `hE`（该算术主项本身可忽略）。截断 Perron 表示、围道移动、残数定理这些解析内容
+  已全部是定理，不再作为假设出现。本定理不使用 `Vmin_31_perron_axiom`、
+  不使用 `pnt_effective`、不使用 RH 型假设。 -/
+theorem Vmin_31_perron_of_arith_only
+    (h : typeI_Vmin_eq_arith_o)
+    (hE : Tendsto (fun N : ℕ =>
+        ‖(2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_Vmin_eq_d31PerronVert
+    (typeI_Vmin_eq_d31PerronVert_iff_arith.mpr h)
+    (d31PerronEndpoint_o_iff_arith.mpr hE)
+
+#print axioms d31PerronTruncVert_sub_arith_o
+#print axioms typeI_Vmin_eq_d31PerronVert_iff_arith
+#print axioms Vmin_31_perron_of_arith_only
+
 end Goldbach.TypeIReduction.T31h
