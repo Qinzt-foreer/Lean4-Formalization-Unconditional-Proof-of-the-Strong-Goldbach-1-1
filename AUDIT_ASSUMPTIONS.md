@@ -12885,3 +12885,81 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
 不含 `Vmin_31_perron_axiom`；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7338 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
 四个非本任务创建的未跟踪文件保持未跟踪；无推送。
+
+---
+
+## §2zZBI 消公理所需的幂次门槛从 `A > 11/2` 降到 `A > 5`（`Goldbach/PerronTypeIHorizontal.lean` 7167–7405）
+
+### 声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 7182 | `theorem pow_rate_tendsto_of_delta` | `[propext, choice, Quot.sound]` | **δ-参数化的速率引理**：把 `pow_rate_tendsto`（:3636）里 `perronEps N < 1/3` 这条粗界换成任意 `δ > 0`，指数账从 `13/3 + 7/6 = 11/2` 变成 `4 + δ + 1 + δ/2 = 5 + 3δ/2` |
+| 7350 | `theorem Vmin_31_perron_of_pow_rate_of_delta` | `[pnt_effective, propext, choice, Quot.sound]` | 纸面线幂次界 `A > 5 + 3δ/2` ⟹ 公理的陈述，不引用公理 |
+| 7358 | `theorem Vmin_31_perron_of_paperLineD31DiffPow_gt5` | 同上 | **纸面线版本门槛 `A > 5`**（取 `δ = min ((A-5)/3) 1`） |
+| 7375 | `theorem Vmin_31_perron_of_circleD31DiffPow_of_delta` | 同上 | 圆周版本（带 δ 松弛量），仍不引用公理 |
+| 7387 | `theorem Vmin_31_perron_of_exists_circleD31DiffPow_gt5` | 同上 | **靶心形式**：`∃ A, 5 < A ∧ circleD31DiffPow A` ⟹ 公理的陈述，无 `hZ`（用 `zeta_zeros_critical_strip`） |
+
+### 为什么 `11/2` 是松弛量而不是数学常数
+
+`11/2` 在整个归约链上只被 `pow_rate_tendsto`（:3636）消费一次，而它在那里只是
+`13/3 + 7/6` 的和：`N^(4+ε)` 用 `N^(13/3)` 控（即 `ε ≤ 1/3`），
+`(4N)^(1+ε/2)` 用 `(4N)^(7/6)` 控（即 `ε/2 ≤ 1/6`）。
+但 `perronEps N = log log N / (log N)^(3/4)` 满足 `perronEps_tendsto_zero`
+（PerronD31.lean:7401/7404），所以 `∀ δ > 0, ∀ᶠ N, perronEps N < δ`。
+用参数 `δ` 取代那条 `1/3` 后，放大式的指数是
+`(4 + δ) + (-A) + (1 + δ/2)`，除以 `N / logN N` 再代入 `B_N ≤ 18 N (logN N)²`
+得 `≤ 1728 (logN N)³ / N^(A - (5 + 3δ/2))`，于是趋零条件是 **`A > 5 + 3δ/2`**，
+对任意 `δ ∈ (0, 2]` 成立。令 `δ → 0` 得到下确界门槛 `A > 5`。
+
+### 这条链的结构性上限（为什么不是 `A > 4`）
+
+门槛里的 `5 = 4 + 1` 不是常数松弛量，而是两个**放大指数**之和：
+
+- `4`：`centeredPerronErrorPaperSingle N`（PerronTypeIReduction.lean:8754）里竖线段的
+  截断高度 `T = N^(4 + perronEps N)`，放大成 `‖∫‖ ≤ 2T · sup`
+  （`norm_vertSeg_le_twoT_csup`，本模块 :3082）；
+- `1`：`‖Φ N s‖` 在同一条线上的均匀界 `3 (4N)^(1 + perronEps N / 2) · B_N`
+  （`phiExt_norm_le_paperLine`，本模块 :3061）。
+
+所以要再往下降门槛，必须动这两处之一——把截断高度从 `N^4` 压低（代价是 B.3 的
+截断误差变大），或者不用逐点上确界而用均值/`L²` 放大。**只改 `δ` 已经改不动了**：
+`δ` 只吃掉 `perronEps` 那部分对数量级，吃不掉 `4` 和 `1` 这两个多项式指数。
+
+### 诚实说明
+
+1. **本节没有证明 `Vmin_31_perron_axiom`**，也没有删除、削弱或绕过它；
+   它在 `Chapter19_ZeroResidual.lean:644` 原样保留，仍被 :703、
+   `Chapter20b_TypeITargets.lean` :2483/:2664 消费。
+2. 本节也没有对 `circleD31DiffPow A` / `paperLineD31DiffPow A` 给出任何 `A` 的证明
+   （那是 §2zZBH 之后唯一的解析靶心）。
+3. 本节的实际内容是把"要多强的圆周衰减"这个**前提削弱 `1/2`**（`5.5 → 5 + η`），
+   属于 §2zZBH 记录的"等价化归已经到头"之后，仍然可做的**削弱充分条件**方向；
+   与 §2zW（`A > 11/2` 的第一次量化）是同一条轴的推进。
+4. 与 §2zZBH 的等价定理对照：`∃ A, 5 < A ∧ circleD31DiffPow A` **严格弱于**
+   原来的 `∃ A, 11/2 < A ∧ circleD31DiffPow A`（前者的假设集包含后者），
+   因此本节给出的是一条**更容易满足**的消除路线，而不是新等价类。
+
+### 工具链补充
+
+- `Real.rpow_le_rpow_of_exponent_le` 要求底数 `1 ≤ x`；`4 * (N : ℝ)` 这种乘积底数
+  要单独证 `(1 : ℝ) ≤ 4 * (N : ℝ)`，不能从 `1 ≤ (N : ℝ)` 自动推出。
+- `(4 * N : ℝ) ^ (1 + δ/2)` 拆成 `4^(1+δ/2) * N^(1+δ/2)` 用
+  `Real.mul_rpow`（需要两边的非负性），再用 `4^(1+δ/2) ≤ 4^2` 收掉 δ 依赖；
+  直接 `norm_num` 处理不了变指数。
+- `mul3_le`（本模块私有）是把 `a ≤ b → c ≤ d → e ≤ f → 非负性 ×3 → a*c*e ≤ b*d*f`
+  一次用完的包装；本仓库的放大链普遍是三项乘积，手写 `mul_le_mul_of_nonneg_*`
+  嵌套容易在 `calc` 里失配。
+- `div_div_eq_mul_div`、`rpow_div_aux`、`rpow_mul_aux`、`rpow_neg_div`（:3633 私有）
+  是实数幂次除法账目的四个常用改写。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；`^axiom ` 总数 = 15（未新增、未删除）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+全量 `lake build` 通过（exit 0，8803 jobs）、日志 `sorryAx` = 0；
+五条新声明的 `#print axioms` 只打印 `[propext, choice, Quot.sound]`
+或 `[pnt_effective, propext, choice, Quot.sound]`，不含 `Vmin_31_perron_axiom`；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7582 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
+四个非本任务创建的未跟踪文件（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、
+`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪；无推送。
