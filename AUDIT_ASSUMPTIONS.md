@@ -9682,3 +9682,21 @@ Goldbach.TypeIReduction.T31h.vertSegAsym_model_line_perronChalf_o_uncond
 对 `‖V^(3,1) − R₁‖` 的贡献是 `o(N/logN N)`"现在是一条定理，只吃文献输入
 `pnt_effective`（经由既有的 `perronConvRight_o`），**不吃** `Vmin_31_perron_axiom`。
 这是 §2gg20b 自评"缺口形状"之后第一个真正被填掉的解析环节。
+
+### §2hh5：模型侧移动围道的总预算（一条定理）
+
+`modelMovedContourL1_o`（PTIH:700）＝ §2hh3（上、下两条水平段的 `L¹` 质量）
++ §2hh4（模型竖线）之和 `= o(N / logN N)`，
+`#print axioms` 同样是 `[pnt_effective, propext, Classical.choice, Quot.sound]`。
+这条就是论文 Appendix B 中"围道从 `Re = perronC N` 移到 `Re = perronChalf N`
+不产生额外质量"的**模型侧**完整形式。
+
+**仍未闭合的解析环节（如实记录，公理保留的理由）**：
+`genuineHSegL1_o`（PTI:6995，真实 `d31PerronIntegrand N M s` 在 `[perronC N, 3]` 上四条水平段）、
+`vlineL1Gap_o`（PTI:6979，真实 `+`／`−` 积分与模型积分之差在移动竖线上的 `L¹`）
+以及由此推出的 `modelLineReplace_o`（PTI:6737）、`genuineHSeg_o`（PTI:6726）——
+它们要的是**真实**被积函数（`Λ₃` 型 Dirichlet 多项式生成的 `d31PerronIntegrand`）
+在 `Re s ≥ perronC N > 2` 条带上的衰减，也就是零点无关区域 / Vinogradov–Korobov 型输入。
+Mathlib 与本仓库都没有这类 `L^∞` 估计，§2hh 的 `1/|Im s|` 衰减只覆盖模型侧
+（`tildeD31` 是六个极点/零点项的有理 ansatz）。因此 `axiom Vmin_31_perron_axiom`
+（`Chapter19_ZeroResidual.lean:644`）按目标要求原样保留，未被削弱、未被替换。

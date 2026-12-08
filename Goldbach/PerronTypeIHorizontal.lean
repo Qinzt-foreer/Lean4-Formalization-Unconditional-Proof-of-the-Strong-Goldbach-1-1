@@ -692,4 +692,28 @@ theorem vertSegAsym_model_line_perronChalf_o_uncond :
             (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
   T31g.vertSegAsym_model_line_perronChalf_o perronHSegL1_seq_o_perronChalf
 
+/-- **§2hh5（模型侧移动围道的总预算）**：§2hh3 的两条水平段 + §2hh4 的模型竖线合成一句——
+    把矩形围道的左边界从 `perronC N` 移到 `perronChalf N` 之后，**模型被积函数**
+    `tildeD31 N s · residuePhi N s` 在新围道三条边（上水平、下水平、模型竖线）上的
+    质量之和是 `o(N / logN N)`。这是论文 Appendix B 里"围道移动不产生额外质量"这一步的
+    模型侧完整形式。
+
+    真实被积函数一侧的对应陈述（`genuineHSegL1_o` PTI:6995、`vlineL1Gap_o` PTI:6979、
+    `modelLineReplace_o` PTI:6737）还需要真实 `d31PerronIntegrand` 的零点无关区域型
+    `L^∞`/`L¹` 输入，Mathlib 与本仓库都没有——所以 `Vmin_31_perron_axiom` 仍保留为公理。 -/
+theorem modelMovedContourL1_o :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (T31g.perronChalf N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)
+        + ((∫ x : ℝ in T31g.perronChalf N..perronC N,
+                ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+            + (∫ x : ℝ in T31g.perronChalf N..perronC N,
+                ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)))
+      atTop (nhds 0) := by
+  classical
+  simpa using Tendsto.add vertSegAsym_model_line_perronChalf_o_uncond
+    (perronHSegL1_seq_o_perronChalf : T31g.perronHSegL1_seq_o T31g.perronChalf)
+
 end Goldbach.TypeIReduction.T31h
