@@ -10948,11 +10948,11 @@ zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量�
 
 | 声明 | 行 | 内容 |
 |---|---|---|
-| `theorem circleIntegral_D31_sub_tildeD31` | 4344 | 若 `2 < c.re − R`（闭圆盘 `̄B(c,R)` 整体位于 `{Re > 2}` 内），则 `∮ z in C(c,R), (z − c)⁻¹ • (D31 N z − tildeD31 N z) = (2πi) • (D31 N c − tildeD31 N c)` |
+| `theorem circleIntegral_D31_sub_tildeD31` | 4344 | 若 `2 < c.re − R`（闭圆盘 `Metric.closedBall c R` 整体位于 `{Re > 2}` 内），则 `∮ z in C(c,R), (z − c)⁻¹ • (D31 N z − tildeD31 N z) = (2πi) • (D31 N c − tildeD31 N c)` |
 
 **这是 Appendix B 路线上第一个真正的围道表示定理**：差 `D31 N − tildeD31 N` 在极点之外的圆盘上满足 Cauchy 积分公式，右端**不含任何极点残差**。与 `PerronCenteredContour.lean:1798` 的 `centeredD31_sub_tildeD31_residue`（跨越极点时必须补残差）互为镜像：两者合起来给出「在 `{Re > 2}` 内平移积分线 ⟹ 不产生残差；跨过 `2, 1, ρ, 1+ρ` ⟹ 残差恰好是 `tildeD31` 的六项」。
 
-**构造**：用仓库自己在 `PerronContour.lean:54` 已验证可用的 Mathlib 引理 `Complex.circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable`（签名：`0 < R → s.Countable → ContinuousOn f (Metric.closedBall c R) → (∀ z ∈ Metric.ball c R \ s, DifferentiableAt ℂ f z) → ∮ z in C(c,R), (z − c)⁻¹ • f z = (2πi) • f c`）。两个前提由 §2zZB 的 `ContinuousOn` / §2zZA 的逐点全纯经 `ContinuousOn.mono` 得到；关键几何引理是 `‖w − c” ≤ R → 2 < w.re`，由 `Complex.abs_re_le_norm` + `abs_le.mp`（linarith 无法自行拆开 `∣⋅∣`，必须先 `abs_le.mp` 再 `rw [(w − c).re = w.re − c.re]`）与 `dist_eq_norm` 得到；`Metric.closedBall` 那一侧的 `w ∈ {s | 2 < s.re}` 集合成员目标必须先 `have hk : (2 : ℝ) < w.re` 钉成不等式，否则 linarith 看不见。
+**构造**：用仓库自己在 `PerronContour.lean:54` 已验证可用的 Mathlib 引理 `Complex.circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable`（签名：`0 < R → s.Countable → ContinuousOn f (Metric.closedBall c R) → (∀ z ∈ Metric.ball c R \ s, DifferentiableAt ℂ f z) → ∮ z in C(c,R), (z − c)⁻¹ • f z = (2πi) • f c`）。两个前提由 §2zZB 的 `ContinuousOn` / §2zZA 的逐点全纯经 `ContinuousOn.mono` 得到；关键几何引理是 `‖w − c‖ ≤ R → 2 < w.re`，由 `Complex.abs_re_le_norm` + `abs_le.mp`（linarith 无法自行拆开 `∣⋅∣`，必须先 `abs_le.mp` 再 `rw [(w − c).re = w.re − c.re]`）与 `dist_eq_norm` 得到；`Metric.closedBall` 那一侧的 `w ∈ {s | 2 < s.re}` 集合成员目标必须先 `have hk : (2 : ℝ) < w.re` 钉成不等式，否则 linarith 看不见。
 注意本文件的 `π` 未被 `open Real` 绑定（会触发 autoImplicit 得到 `π : ℂ`），故右端写作 `(2 * (Real.pi : ℂ) * I : ℂ)`。
 
 **不变量**：全量构建通过（8803 jobs，0 errors）；`by sorry` = 0；日志 `sorryAx` = 0；`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 未削弱；新定理 `#print axioms` 为 `[propext, Classical.choice, Quot.sound]`。仍未证 `paperLineD31DiffPow A`：Cauchy 表示给出的是「点上取值 = 圆周积分」，把它的模控制住仍需竖线上的盒界（§2zY）与差本身的衰减，这是下一步的硬分析。文件现共 4424 行。
