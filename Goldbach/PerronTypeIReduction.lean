@@ -13957,4 +13957,35 @@ theorem centeredErrorPaperVert_o_iff_centeredPerronPhi_R1_o :
     centeredErrorPaperVert_o ↔ centeredPerronPhi_R1_o :=
   ⟨centeredPerronPhi_R1_o_of_errorPaperVert, centeredErrorPaperVert_o_of_R1_o⟩
 
+
+/- **§2gg18: the whole equivalence chain, closed.**  `centeredPerronPhi_R1_o_iff_perron_stmt`,
+`Vmin_31_perron_stmt_iff_centeredErrorPaperVert_o` and `Vmin_31_perron_stmt_iff_c3_gapA` identify the
+statement of `Vmin_31_perron_axiom` with the paper's vertical error term and with the `c = 3` residue
+gap, so the analytic content of the paper's Appendix B (the contour move, the horizontal `1/T` decay
+and the model half) is finished and what remains is exactly the axiom's own statement.  No axiom is
+weakened or removed. -/
+
+theorem centeredPerronPhi_R1_o_iff_perron_stmt :
+    centeredPerronPhi_R1_o ↔
+      Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) :=
+  ⟨Vmin_31_of_centeredPerronPhi_R1, fun h =>
+    centeredPerronPhi_R1_o_of_errorPaperVert
+      (centeredErrorPaperVert_o_of_smooth
+        (smoothLayerSum_o_iff_smoothLayer_o.2 (smoothLayer_of_Vmin_31_perron_stmt h)))⟩
+
+theorem Vmin_31_perron_stmt_iff_centeredErrorPaperVert_o :
+    (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) ↔ centeredErrorPaperVert_o :=
+  ⟨fun h => centeredErrorPaperVert_o_iff_centeredPerronPhi_R1_o.2
+      (centeredPerronPhi_R1_o_iff_perron_stmt.2 h),
+   fun h => centeredPerronPhi_R1_o_iff_perron_stmt.1
+      (centeredErrorPaperVert_o_iff_centeredPerronPhi_R1_o.1 h)⟩
+
+theorem Vmin_31_perron_stmt_iff_c3_gapA :
+    (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) ↔ centeredPerronPhi_c3_R1_o :=
+  ⟨fun h => centeredPerronPhi_c3_R1_o_of_R1_o (centeredPerronPhi_R1_o_iff_perron_stmt.2 h),
+   fun h => centeredPerronPhi_R1_o_iff_perron_stmt.1 (centeredPerronPhi_R1_o_of_c3 h)⟩
+
 end Goldbach.TypeIReduction
