@@ -5375,6 +5375,128 @@ theorem norm_two_pi_I_mul_le_of_pole_circle_bound {N : ℕ} {b a c : ℂ} {R B :
   rw [circleIntegral_D31_sub_mul_sub_inv_eq hR ha] at h
   rwa [norm_neg] at h
 
+/-!
+### §2zZQ：把 §2zZP 的留数内核作用到仓库自己的模型函数 `tildeD31` 上
+
+§2zZP 给出的是抽象留数工具；本节把它作用到 `Chapter18_PoleCancellation.lean:68` 的模型函数
+`tildeD31`，第一次在 Lean 里**算出**该模型在 `s = 2` 处的留数
+`res31Two N = M₁(U(P N)) + c₀/logN N`（论文 Lemma 18.4a 中 `D̃_{3,1}` 的一阶极点系数），
+并给出对应的模约束。这正是 `Vmin_31_perron_axiom` 文档注释所说「residue theorem」那一半的具体化。
+-/
+
+/-- **§2zZQ(0)** 形状引理：把 `b /(ℓ·(s−a)²)` 写成 `b·ℓ⁻¹·(s−a)^(−2)`，
+以便套用 §2zZP(1)（`circleIntegral` 的那组引理只认 `zpow` 形状）。 -/
+theorem div_mul_sub_pow_two_eq_mul_zpow_neg_two (b l a s : ℂ) :
+    b / (l * (s - a) ^ 2) = b * l⁻¹ * (s - a) ^ (-2 : ℤ) := by
+  classical
+  rw [div_eq_mul_inv, mul_inv_rev, ← zpow_negSucc (a := s - a) (n := 1),
+    show (Int.negSucc 1 : ℤ) = (-2 : ℤ) from by decide, mul_comm _ l⁻¹, ← mul_assoc]
+
+/-- **§2zZQ(0')** 圆上的点不等于圆内的点（`R > 0` 时），用于极点项的圆周连续性。 -/
+theorem sub_ne_zero_of_mem_ball_of_mem_sphere {a c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (ha : a ∈ Metric.ball c R) {z : ℂ} (hz : z ∈ Metric.sphere c R) : z - a ≠ 0 := by
+  refine sub_ne_zero.mpr fun h => ?_
+  rw [h] at hz
+  linarith [Metric.mem_ball.mp ha, Metric.mem_sphere.mp hz]
+
+/-- **§2zZQ(1) 一般化的一阶极点跨越引理**：`f` 在圆盘内全纯、`a` 在圆内，则
+`∮ (f z − b·(z − a)⁻¹) dz = −(2πI)·b`（全纯部分由 §2zZI 消失，极点部分由 §2zZP(4) 给出）。
+`§2zZP(6)` 是 `f = D31 N` 的特例。 -/
+theorem circleIntegral_sub_mul_sub_inv_eq_of_holo {f : ℂ → ℂ} {b a c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (ha : a ∈ Metric.ball c R)
+    (hf : ∀ z ∈ Metric.ball c R, DifferentiableAt ℂ f z)
+    (hfc : ContinuousOn f (Metric.closedBall c R)) :
+    ∮ (z : ℂ) in C(c, R), (f z - b * (z - a)⁻¹) = -((2 * (Real.pi : ℂ) * I : ℂ) * b) := by
+  classical
+  have hfs : ContinuousOn f (Metric.sphere c R) :=
+    hfc.mono (fun z hz => Metric.mem_closedBall.mpr (le_of_eq (Metric.mem_sphere.mp hz)))
+  have hi : CircleIntegrable f c R := hfs.circleIntegrable hR.le
+  have hj : CircleIntegrable (fun z : ℂ => b * (z - a)⁻¹) c R :=
+    ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+      ((continuousOn_id.sub continuousOn_const).inv₀
+        (fun z hz => sub_ne_zero_of_mem_ball_of_mem_sphere hR ha hz)))
+  rw [circleIntegral.integral_sub hi hj,
+    circleIntegral_eq_zero_of_holomorphic_on_ball f c hR hf hfc,
+    circleIntegral_mul_sub_inv_eq_two_pi_I_mul ha]
+  simp
+
+/-- **§2zZP(1) 的带分子版本**：`∮ b·(z − a)^(−2) dz = 0`，任意圆、任意圆心。 -/
+theorem circleIntegral_const_mul_sub_zpow_neg_two_eq_zero {b a c : ℂ} {R : ℝ} :
+    ∮ (z : ℂ) in C(c, R), b * (z - a) ^ (-2 : ℤ) = 0 := by
+  classical
+  rw [circleIntegral.integral_const_mul, circleIntegral_sub_zpow_neg_two_eq_zero, mul_zero]
+
+/-- **§2zZQ(2)** 模型 `D̃_{3,1}` 在 `s = 2` 的留数（论文 Lemma 18.4a 的第一个极点系数）。 -/
+noncomputable def res31Two (N : ℕ) : ℂ :=
+  (M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)
+
+/-- **§2zZQ(3)** `D̃_{3,1}` 去掉 `s = 2` 处**两个**极点项之后的剩余部分（在 `s = 2` 全纯）。 -/
+noncomputable def tildeD31Hol2 (N : ℕ) (s : ℂ) : ℂ :=
+  tildeD31 N s + res31Two N / (s - 2)
+    - (M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * (s - 2) ^ 2)
+
+/-- **§2zZQ(4) 逐点分解**：`D̃_{3,1} = 剩余 − 留数·(s−2)⁻¹ + 二阶项·(s−2)^(−2)`。 -/
+theorem tildeD31_eq_tildeD31Hol2_sub (N : ℕ) (s : ℂ) :
+    tildeD31 N s
+      = tildeD31Hol2 N s - res31Two N * (s - (2 : ℂ))⁻¹
+        + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (s - (2 : ℂ)) ^ (-2 : ℤ) := by
+  classical
+  rw [show ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (s - (2 : ℂ)) ^ (-2 : ℤ)
+        = (M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * (s - 2) ^ 2) from
+      (div_mul_sub_pow_two_eq_mul_zpow_neg_two _ _ _ _).symm]
+  simp only [tildeD31Hol2, div_eq_mul_inv]
+  abel
+
+/-- **§2zZQ(5) 模型函数在 `s = 2` 的留数定理**：若剩余部分 `tildeD31Hol2 N` 在圆盘内全纯
+（等价于该圆盘不含 `1`、`ρ`、`1 + ρ` 这几族极点）且 `2` 在圆内，则
+`∮ D̃_{3,1}(z) dz = −(2πI)·res31Two N`。
+二阶极点项按 §2zQ(2) 不贡献留数，一阶极点项按 §2zZP(4) 贡献 `−(2πI)·res31Two N`。
+**诚实说明**：「其余极点不在圆内」在本定理里是抽象假设 `hhd`/`hhc`；
+按 `tildeD31` 的六项定义逐点验证它需要一长串 `fun_prop` 式拆解，本轮未做。
+这里没有 `sorry`，只是结论的前提较强。 -/
+theorem circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two {N : ℕ} {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R)
+    (hhd : ∀ z ∈ Metric.ball c R, DifferentiableAt ℂ (tildeD31Hol2 N) z)
+    (hhc : ContinuousOn (tildeD31Hol2 N) (Metric.closedBall c R)) :
+    ∮ (z : ℂ) in C(c, R), tildeD31 N z = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) := by
+  classical
+  have hpt : (fun z : ℂ => tildeD31 N z) = (fun z : ℂ =>
+      tildeD31Hol2 N z - res31Two N * (z - (2 : ℂ))⁻¹
+        + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ)) := by
+    funext z; exact tildeD31_eq_tildeD31Hol2_sub N z
+  have hfs : ContinuousOn (tildeD31Hol2 N) (Metric.sphere c R) :=
+    hhc.mono (fun z hz => Metric.mem_closedBall.mpr (le_of_eq (Metric.mem_sphere.mp hz)))
+  have hI : CircleIntegrable (tildeD31Hol2 N) c R := hfs.circleIntegrable hR.le
+  have hp : CircleIntegrable (fun z : ℂ => res31Two N * (z - (2 : ℂ))⁻¹) c R :=
+    ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+      ((continuousOn_id.sub continuousOn_const).inv₀
+        (fun z hz => sub_ne_zero_of_mem_ball_of_mem_sphere hR h2 hz)))
+  have hIf : CircleIntegrable
+      (fun z : ℂ => tildeD31Hol2 N z - res31Two N * (z - (2 : ℂ))⁻¹) c R := hI.sub hp
+  have hd : CircleIntegrable
+      (fun z : ℂ => ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ)) c R :=
+    ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+      ((continuousOn_id.sub continuousOn_const).zpow₀ (-2)
+        (fun z hz => Or.inl (sub_ne_zero_of_mem_ball_of_mem_sphere hR h2 hz))))
+  have hA : ∮ (z : ℂ) in C(c, R), (tildeD31Hol2 N z - res31Two N * (z - (2 : ℂ))⁻¹)
+      = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) :=
+    circleIntegral_sub_mul_sub_inv_eq_of_holo hR h2 hhd hhc
+  have hd0 : ∮ (z : ℂ) in C(c, R),
+      ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ) = 0 :=
+    circleIntegral_const_mul_sub_zpow_neg_two_eq_zero
+  calc ∮ (z : ℂ) in C(c, R), tildeD31 N z
+      _ = ∮ (z : ℂ) in C(c, R),
+            (tildeD31Hol2 N z - res31Two N * (z - (2 : ℂ))⁻¹
+              + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ)) :=
+        congrArg (fun F : ℂ → ℂ => ∮ (z : ℂ) in C(c, R), F z) hpt
+      _ = (∮ (z : ℂ) in C(c, R), (tildeD31Hol2 N z - res31Two N * (z - (2 : ℂ))⁻¹))
+          + ∮ (z : ℂ) in C(c, R),
+            ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ) :=
+        circleIntegral.integral_add hIf hd
+      _ = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) + 0 := by rw [hA, hd0]
+      _ = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) := add_zero _
+
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -5431,3 +5553,11 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.circleIntegral_D31_eq_zero
 #print axioms Goldbach.TypeIReduction.T31h.circleIntegral_D31_sub_mul_sub_inv_eq
 #print axioms Goldbach.TypeIReduction.T31h.norm_two_pi_I_mul_le_of_pole_circle_bound
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_sub_mul_sub_inv_eq_of_holo
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_const_mul_sub_zpow_neg_two_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two
+#print axioms Goldbach.TypeIReduction.T31h.div_mul_sub_pow_two_eq_mul_zpow_neg_two
+#print axioms Goldbach.TypeIReduction.T31h.sub_ne_zero_of_mem_ball_of_mem_sphere
+#print axioms Goldbach.TypeIReduction.T31h.res31Two
+#print axioms Goldbach.TypeIReduction.T31h.tildeD31Hol2
+#print axioms Goldbach.TypeIReduction.T31h.tildeD31_eq_tildeD31Hol2_sub

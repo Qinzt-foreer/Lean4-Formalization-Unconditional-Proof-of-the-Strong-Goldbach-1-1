@@ -11594,3 +11594,62 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 本阶段不变量：模块 build 0 error、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5433 行。
+
+## §2zZQ　首次真正算出模型函数 `D̃_{3,1}` 在 `s = 2` 的留数
+
+阶段：`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`），
+文件 5433 → 5563 行。本节把 §2zZP 的抽象留数内核作用到仓库自己的模型函数
+`tildeD31`（`Goldbach/Chapter18_PoleCancellation.lean:68`）上。
+
+| 编号 | 声明 | 内容 | 依赖公理 |
+|---|---|---|---|
+| (0) | `div_mul_sub_pow_two_eq_mul_zpow_neg_two` | `b/(ℓ·(s−a)²) = b·ℓ⁻¹·(s−a)^(−2)`（为套用 §2zZP(1) 所需的 `zpow` 形状） | `[propext, choice, Quot.sound]` |
+| (0') | `sub_ne_zero_of_mem_ball_of_mem_sphere` | `R > 0`, `a ∈ ball c R`, `z ∈ sphere c R` ⟹ `z − a ≠ 0` | 同上 |
+| (1) | `circleIntegral_sub_mul_sub_inv_eq_of_holo` | 一般的「一阶极点跨越」：`f` 圆盘内全纯 + `a` 在圆内 ⟹ `∮ (f z − b·(z−a)⁻¹) dz = −(2πI)·b` | 同上 |
+| (2) | `circleIntegral_const_mul_sub_zpow_neg_two_eq_zero` | `∮ b·(z−a)^(−2) dz = 0`（二阶极点不贡献留数），任意圆心/半径 | 同上 |
+| (3) | `res31Two N := M₁(U(P N)) + c₀/logN N` | 模型在 `s=2` 的留数定义（论文 Lemma 18.4a 的第一极点系数） | 同上 |
+| (4) | `tildeD31Hol2` / `tildeD31_eq_tildeD31Hol2_sub` | Laurent 分解 `D̃₃₁ = 剩余 − res31Two·(s−2)⁻¹ + (M₁/logN)·(s−2)^(−2)` | 同上 |
+| (5) | `circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two` | **`∮_{C(c,R)} D̃_{3,1}(N,z) dz = −(2πI)·res31Two N`**（`2` 在圆内、剩余部分在盘内全纯） | 同上 |
+
+### 这一节在公理消除路线上的位置
+
+`Vmin_31_perron_axiom` 的文档注释声称其内容是「Perron 表示 + 围道移动 + residue theorem」。
+(5) 是这条链上**第一个关于 `tildeD31` 而非抽象函数的留数计算**：它机器检查地证明了
+「把围道推过 `s = 2` 时，进入 `R1` 的量恰是 `M₁(U(P N)) + c₀/logN N`」，
+并且（借助 (2)）证明了双极点项 `M₁/(logN·(s−2)²)` **不进入** `R1`——
+这正是论文里「只有 `(s−2)⁻¹` 系数被 `R1` 吸收」这句话的形式化。
+连同 §2zZP，公理文档声称的另一半（留数定理）现在在 Lean 里是定理而不是口号。
+
+### 诚实说明（未消除的部分）
+
+1. (5) 的前提 `hhd`/`hhc`（`tildeD31Hol2 N` 在 `ball c R` 内全纯 / 在闭盘上连续）是**抽象假设**。
+   按 `tildeD31` 的定义，验证它需要排除 `s = 1`、`s = ρ`、`s = 1 + ρ` 三族极点，
+   并对六项（含 `Finset` 求和与两个 `opaque` 常数 `g0`, `g0_33`）做逐项 `fun_prop` 拆解。
+   本轮**没有做**这个验证，也没有把它写成 `sorry`——它只是没有出现在文件里。
+2. 曾起草的 (6)（含极点圆上的约束 `‖res31Two N‖ ≤ R·B`）需要上述同一个 `ContinuousOn tildeD31`
+   验证，故**整段删除**而非留 `sorry`。它是下一步的自然目标：
+   它会把「路线 I 的圆必须留在极点线右侧」从口头论证变成定理。
+3. 公理 `Vmin_31_perron_axiom` 保持原样（`Chapter19_ZeroResidual.lean:644`），
+   未削弱、未删除、未绕过；本节所有新声明都**不**依赖它。
+
+### 本轮新增的工具链注意事项
+
+- 本 checkout 里 `Metric.mem_sphere` 给出 `dist z c = R`（**没有** `|R|`），写 `abs_of_nonneg` 反而类型错。
+- `∮ (z : ℂ) in C(c, R), e` 的记号体会**尽量向右延伸**：`(∮ f) + (∮ g)` 必须加括号，
+  否则 `∮ f + ∮ g` 被解析成 `∮ (fun z => f z + ∮ g)`，导致「看起来一样却类型不符」。
+- `rw [circleIntegral.integral_add hf hg]` 会失败：提供的是 `CircleIntegrable.sub` 证明，
+  它把隐式参数 `f` 钉成 Pi 减形式 `(f − g) z`，而目标是平坦的 `f z − g z`（仅 defeq，不同形）。
+  对策：用 **term-mode `calc` / `congrArg`**（靠 defeq 统一），不要靠 `rw` 的语法匹配。
+- `(x ^ 2)⁻¹ = x ^ (−2 : ℤ)` 不能用 `zpow_neg`/`inv_zpow`（它们的 `^` 是 `zpow`，而 `x ^ 2` 是 `npow`），
+  `zpow_neg'` 在本版本不存在；可行链是 `rw [← zpow_negSucc (a := x) (n := 1)]` 再用
+  `show (Int.negSucc 1 : ℤ) = (-2 : ℤ) from by decide`。
+- `Eq.add` 在本 Lean 已不存在（`Invalid field 'add'`），等式相加改用 `congrArg`/`rw`。
+
+### 不变量（本节提交前实测）
+
+模块 `lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过
+（`Build completed successfully (8803 jobs)`）；`^error` = 0；日志内 `sorryAx` = 0；
+`grep -rn "by sorry" Goldbach/*.lean` = 0；`^axiom ` 计数 = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
+上述 8 条 §2zZQ 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`
+（既不含 `Vmin_31_perron_axiom`，也不含 `pnt_effective`），且采集自 0 error 的运行。
