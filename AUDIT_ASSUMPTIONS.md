@@ -8449,3 +8449,116 @@ all still present and unweakened.
   让统一器按 defeq 接受。
 - 结尾 `calc` 的最后一步里，`set A := (⌈paramP N⌉₊ : ℝ) + 1` 会让 `ring` 看到一个原子 `A`，
   与目标里的 `↑⌈paramP N⌉₊ + 1` 不匹配；改成全部写出 `⌈paramP N⌉₊` 后 `ring` 通过。
+
+## §2gg11 — gap B 缩成一条关于 `paperHorizDecayMajorant` 的实数 `Tendsto`
+
+### 做了什么（提交 `a2adc79`）
+
+在 §2gg10 已经得到 `paperHorizCrudeBound N ≤ C (N² · lambda3Sup N + ⌈paramP N⌉₊ + 1)`（最终成立）之后，
+本阶段把 `perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound` 归约成**一条**只含实数列的 `Tendsto`：
+
+- `PerronTypeIReduction.lean:13149` `tildeD31BoxBound_nonneg`、`13164` `paperHorizCrudeBound_nonneg`：
+  证明 §2gg9 (3) 的框界是**非负**的（`squeeze_zero'` 需要被夹的量非负）。
+- `PerronTypeIReduction.lean:13173` `paperHorizDecayMajorant (C : ℝ) (N : ℕ) : ℝ`：显式写出
+  `C (N² · lambda3Sup N + ⌈paramP N⌉₊ + 1) · (2 (4N)³ · (1 + paramP N · (2/π) · (1 + log(N+1))²)) / paperHorizHeight N`。
+  这里 `(1 + P · (2/π) · (1 + log(N+1))²)` 就是仓库 `Chapter18c_TypeIPerron.lean:947`
+  `sum_abs_kappa_Icc_le` 给出的 `∑|κ(k)|` 界，即论文 Corollary 17.2 的 `∑|κ(k)| ≪ P L²`；
+  `paperHorizHeight N = N^(4 + perronEps N)` 提供论文 Appendix B.3 里的 `1/T`。
+- `PerronTypeIReduction.lean:13179` `abs_paperHorizDiffDecayEstimate_le`：
+  `|paperHorizDiffDecayEstimate paperHorizCrudeBound N| ≤ paperHorizDecayMajorant C N`。
+- `PerronTypeIReduction.lean:13207` `perronDiffPaperHoriz_decay_sup_o_of_majorant`：
+  由 `hCrude`、`hK : 2 · paramP N · paramP N ≤ N`（最终成立）与一条
+  `Tendsto (fun N => ‖(1/(2π i))‖ · (2 · paperHorizDecayMajorant C N) / (N / logN N)) atTop (nhds 0)`
+  推出 `perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound`。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_nn1.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；PTI 中 `sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`error:`=0，`declaration uses 'sorry'`=0，
+  `Build completed successfully (8801 jobs)`。
+- `Check.lean`：`CHECK_EXIT=0`，`error:`=0，`sorryAx`=0；
+  `tildeD31BoxBound_nonneg`、`paperHorizCrudeBound_nonneg`、`abs_paperHorizDiffDecayEstimate_le`、
+  `perronDiffPaperHoriz_decay_sup_o_of_majorant` 的 `#print axioms` 均为
+  `[propext, Classical.choice, Quot.sound]`。
+
+### 仍然没有证明的东西（如实记录）
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 仍是条件命题；条件已缩到上面那一条 `Tendsto`。
+- `Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）仍是公理，本阶段没碰。
+- `smoothLayer_o`（`PerronTypeIReduction.lean:1927`）、`centeredErrorPaperVertSingle_o` 未动。
+- 公理/不透明常量计数仍为 21。
+- `lambda3Sup N`（`PerronTypeIReduction.lean:7217` 的 `sup'`）在仓库里**没有**现成的增长界；
+  若它不是多对数增长，本路线在这一步会停下。这一观察直接导致了 §2gg12 的改写。
+
+### 死路与修正
+
+- `squeeze_zero'` 需要显式 `(f := ...)`，并且要求下界函数恒为 `0`、上界函数非负，
+  所以先补了 `paperHorizCrudeBound_nonneg` / `tildeD31BoxBound_nonneg`，而不是在主定理里现推。
+- `Real.rpow_pos_of_pos` 在这个 Mathlib 快照里指数是**显式**参数：
+  `Real.rpow_pos_of_pos hNpos (4 + perronEps N)`，写成 `Real.rpow_pos_of_pos hNpos` 会报类型不匹配。
+
+## §2gg12 — 换回论文自己的量 `∑|a_n| = ∑_{p ≤ N} |Λ₃(p)|`
+
+### 做了什么（提交 `c561721`）
+
+§2gg10 用 `N² · lambda3Sup N` 做主项，这个量在仓库里没有增长界，而且**不是论文的量**。
+论文 Appendix B.3 的主项是 `N^c · P L²`，其中 `N^c` 来自 `∑|a_n|`。本阶段把主项换回论文的量：
+
+- `PerronTypeIReduction.lean:13256` `lambda3AbsSum (N : ℕ) : ℝ := ∑ p ∈ Finset.Icc 1 N, ‖(vaughanLambda3 N p : ℂ)‖`，
+  即论文的 `∑_{1 ≤ p ≤ N} |a_p| = ∑ |Λ₃(p)|`。
+- `PerronTypeIReduction.lean:13262` `doubleSum_le_card_mul_lambda3AbsSum (N) (hN : 1 < N)`：
+  `∑_{(p,q) ∈ [1,N]²} ‖Λ₃(N,p)‖ · ‖rhoWeight N q‖ ≤ N · lambda3AbsSum N`。
+  证明方式：先用 `abs_rhoWeight_le_one` 把 `‖rhoWeight N q‖` 放成 `1`，
+  再用 `have hprod := Finset.sum_product _ _ _`（**作为项**使用，靠 defeq 统一，而不是 `rw`）把双重和拆成
+  `∑_x ∑_y ‖Λ₃(N,x)‖`，内层用 `Finset.sum_const` 与 `Nat.card_Icc` 算出基数 `= N`。
+  这绕开了长期卡住的 `Finset.mul_sum` / `Finset.sum_product` 因子分解问题。
+- `PerronTypeIReduction.lean:13292` `lambda3AbsSum_le_divisorLogSum`：
+  `lambda3AbsSum N ≤ ∑ p ∈ Icc 1 N, (p.divisors.card : ℝ) · log(p+1)`，
+  桥到仓库 `Chapter15_TypeIEstimate.lean:207` 的 `vaughanLambda3_bound`。
+- `PerronTypeIReduction.lean:13300` `exists_paperHorizCrudeBound_le_absSum`：
+  `∃ C > 0`，最终成立 `paperHorizCrudeBound N ≤ C (N · lambda3AbsSum N + ⌈paramP N⌉₊ + 1)`。
+  （§2gg10 的 `N² · lambda3Sup N` 版本被取代。）
+- `PerronTypeIReduction.lean:13345` 起 `abs_paperHorizDiffDecayEstimate_le_of_bound`：
+  对**任意**界 `B ≥ 0`（不必是 `C · (…)` 形状）给出
+  `|paperHorizDiffDecayEstimate paperHorizCrudeBound N| ≤ B · (2 (4N)³ · (1 + P (2/π) (1+log(N+1))²)) / paperHorizHeight N`。
+- `perronDiffPaperHoriz_decay_sup_o_of_bound`：把 §2gg11 的常数 `C` 换成一般函数 `B : ℕ → ℝ`。
+- `perronDiffPaperHoriz_o_of_absSum_asymptotic`：
+  `perronDiffPaperHoriz_o` 归约成**一条** `Tendsto`，其中只出现
+  `N`、`lambda3AbsSum N`、`paramP N`、`perronEps N`（经 `paperHorizHeight N`）与 `logN N`。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_pp1.lean`：`PROBE_EXIT=0`，`error:`=0（一次通过）。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；PTI 13428 行，`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`error:`=0，`declaration uses 'sorry'`=0，
+  `Build completed successfully (8801 jobs)`。
+- `Check.lean`：`CHECK_EXIT=0`，`error:`=0，`sorryAx`=0；
+  `doubleSum_le_card_mul_lambda3AbsSum`、`lambda3AbsSum_le_divisorLogSum`、
+  `exists_paperHorizCrudeBound_le_absSum`、`perronDiffPaperHoriz_decay_sup_o_of_bound`、
+  `perronDiffPaperHoriz_o_of_absSum_asymptotic` 的 `#print axioms` 均为
+  `[propext, Classical.choice, Quot.sound]`。
+- 提交后：`HEAD=c561721`，`dirty=0`，`untracked=4`（四个约定保留的未跟踪文件）。
+
+### 仍然没有证明的东西（如实记录）
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 仍是条件命题。
+- `Vmin_31_perron_axiom` 仍是公理；`smoothLayer_o`、`centeredErrorPaperVertSingle_o` 未动。
+- 公理/不透明常量计数仍为 21。
+- **缺口本身**：`lambda3AbsSum N ≤ ∑_{p ≤ N} τ(p) log(p+1) ≲ N log² N` 这一步**没有证明**，
+  仓库里也没有现成定理。下一个真正的解析输入就是它（`Chapter14_Vaughan.lean:383` 的
+  `sum_divisors_swap` 在 `AxerM1U.lean:71`、`Chapter14b_Lambda1Mean.lean:28` 已被用来做除数和交换，
+  应当可以复用）。
+- 数值上要小心：即使有了 `N log² N`，目标 `o(N/L²)` 需要 `N^{-ε} · P · L^6 → 0`，
+  而 `N^ε = e^{L^{1/4} log L} = P^{log L}`（`ε = log L / L^{3/4}`、`P = e^{L^{1/4}}`），
+  **支配** `P · L^6`。也就是说，论文 Appendix B.3 的常数 `c = 2 + ε'` 与本仓库的
+  `paperHorizHeight N = N^{4+ε}` 之间还差一个指数，需要重新核对；
+  这一点必须在下阶段之前与论文原文逐行对齐，不能靠调参掩盖。
+
+### 死路与修正
+
+- `Finset.product` 是 `protected def` 加 `SProd` 实例，`s.product t` 与 `s ×ˢ t` 可定义相等但**不能 `rw`**；
+  本阶段再次验证了 §2gg10 的做法：`have h := Finset.sum_product _ _ _` / `Finset.card_product _ _`。
+- `Finset.card_Icc` 在这个快照里不存在，用 `Nat.card_Icc`（`@[simp]`）+ `omega`。
+- 术语层面：`∑|Λ₃(p)|`（`lambda3AbsSum`）比 `sup' |Λ₃|`（`lambda3Sup`）更接近论文，
+  且能直接接 `vaughanLambda3_bound`，所以放弃了 §2gg10 的 `lambda3Sup` 主项。
