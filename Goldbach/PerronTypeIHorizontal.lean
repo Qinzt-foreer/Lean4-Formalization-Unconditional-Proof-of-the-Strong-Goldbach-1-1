@@ -3822,7 +3822,95 @@ theorem pow_rate_suffices {A : ℝ} (hA : (11 / 2 : ℝ) < A) (h : paperLineD31D
   paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_pow_rate hA h)
 
 
+/-! ### §2zX：系数侧（ℓ¹）充分条件参数化 + 更紧的 `rpow` 指数
+
+§2zU(4) 给的系数侧充分条件写死了 `1/(m+n)²`，并且 §2zW 说明真正需要的只是
+**任意** `A > 11/2` 的幂次。本节把两侧同时改好：
+
+* 用 `‖perronNum (1/M) s‖ = (1/M)^(re s)` 的**等式**（仓库已有的
+  `norm_perronNum_eq_rpow`）替代 §2zU(1) 的 `≤ 1/M²` 粗界——在纸面线
+  `re s = 2 + perronEps N / 2 > 2` 上右端严格更小；
+* 把系数假设写成带参数 `A` 的 `coeffRpowBoundPow A`，并证明它 ⟹
+  `paperLineD31DiffPow A`，再接 §2zW 的速率链。
+
+于是整条阶梯变成：
+
+```
+coeffRpowBoundPow A   (A > 11/2)
+  ⟹ paperLineD31DiffPow A          (§2zX)
+  ⟹ Tendsto ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N/logN N) = 0   (§2zR + §2zW)
+  ⟹ Vmin_31_perron_axiom 的陈述
+  ⟹ typeI_Vmin_eq_paperPerron_o ↔ smoothLayer(Sum)_o                 (§2zP/§2zQ)
+```
+
+诚实性说明：本节同样只提供**充分**条件（三角不等式看不见 `D31` 与 `tildeD31` 之间的
+相消），且没有证明 `coeffRpowBoundPow A`；公理 `Vmin_31_perron_axiom` 原样保留。 -/
+
+/-- **§2zX(1)** 纸面线指数下的逐点 `rpow` 上界（比 §2zU(1) 的 `÷(m+n)²` 更紧）。 -/
+theorem norm_D31_le_sum_coeff_rpow (N : ℕ) {s : ℂ} (hs : (2 : ℝ) ≤ s.re) :
+    ‖D31 N s‖ ≤ ∑ p ∈ D31Idx N,
+      ‖D31Coeff N p‖ * ((1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ)) ^ s.re := by
+  classical
+  rw [D31_eq_perron_series]
+  refine le_trans (norm_sum_le _ _) (Finset.sum_le_sum (fun p hp => ?_))
+  have hM : (1 : ℕ) ≤ p.1 + p.2 := by
+    have hbox : p ∈ (Finset.Icc 1 N).product (Finset.Icc 1 N) := by simpa [D31Idx] using hp
+    obtain ⟨h1, _⟩ := Finset.mem_product.mp hbox
+    obtain ⟨hl, _⟩ := Finset.mem_Icc.mp h1
+    omega
+  have hx0 : (0 : ℝ) < (1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) := by positivity
+  refine le_trans (norm_mul_le _ _) (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  exact le_of_eq (norm_perronNum_eq_rpow _ hx0 s)
+
+/-- **§2zX(2)** 由此得到 `D31 − tildeD31` 的系数侧上界。 -/
+theorem norm_D31_sub_tildeD31_le_rpow (N : ℕ) {s : ℂ} (hs : (2 : ℝ) ≤ s.re) :
+    ‖D31 N s - tildeD31 N s‖
+      ≤ (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * ((1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ)) ^ s.re)
+        + ‖tildeD31 N s‖ := by
+  refine le_trans (norm_sub_le _ _) ?_
+  exact add_le_add (norm_D31_le_sum_coeff_rpow N hs) (le_refl _)
+
+/-- **§2zX(3)** 带参数的系数侧（ℓ¹ 型）充分假设。 -/
+noncomputable def coeffRpowBoundPow (A : ℝ) : Prop :=
+  ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+      (∑ p ∈ D31Idx N, ‖D31Coeff N p‖
+          * ((1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ)) ^ (2 + perronEps N / 2))
+        + ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-A)
+
+/-- **§2zX(4)** 系数假设 ⟹ 纸面线 sup 假设。 -/
+theorem paperLineD31DiffPow_of_coeffRpowBound {A : ℝ} (h : coeffRpowBoundPow A) :
+    paperLineD31DiffPow A := by
+  have h' : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+      (∑ p ∈ D31Idx N, ‖D31Coeff N p‖
+          * ((1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ)) ^ (2 + perronEps N / 2))
+        + ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-A) := h
+  unfold paperLineD31DiffPow
+  filter_upwards [h', eventually_ge_atTop 9] with N hN hN9 t
+  refine le_trans (norm_D31_sub_tildeD31_le_rpow N ?_) ?_
+  · rw [paperLine_re]
+    linarith [perronEps_nonneg_ofNine N hN9]
+  · rw [paperLine_re]
+    exact hN t
+
+/-- **§2zX(5)** 串起来：系数侧幂节约束（`A > 11/2`）已足够推出公理的陈述。 -/
+theorem Vmin_31_perron_of_coeffRpowBound {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : coeffRpowBoundPow A) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_pow_rate hA (paperLineD31DiffPow_of_coeffRpowBound h)
+
+/-- **§2zX(6)** 同样直接给出缺口 (A)。 -/
+theorem coeffRpowBound_suffices {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : coeffRpowBoundPow A) : typeI_Vmin_eq_paperPerron_o :=
+  paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_coeffRpowBound hA h)
+
+
+
 end Goldbach.TypeIReduction.T31h
+#print axioms Goldbach.TypeIReduction.T31h.norm_D31_le_sum_coeff_rpow
+#print axioms Goldbach.TypeIReduction.T31h.paperLineD31DiffPow_of_coeffRpowBound
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_coeffRpowBound
+#print axioms Goldbach.TypeIReduction.T31h.coeffRpowBound_suffices
 #print axioms Goldbach.TypeIReduction.T31h.pow_rate_tendsto
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_pow_rate
 #print axioms Goldbach.TypeIReduction.T31h.pow_rate_suffices

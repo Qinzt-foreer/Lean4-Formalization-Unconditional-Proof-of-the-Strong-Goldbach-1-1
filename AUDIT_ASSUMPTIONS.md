@@ -10753,3 +10753,48 @@ namespace `Goldbach.TypeIReduction.T31h` 内，全部**无条件**）：
 与全量 `lake build` 通过（8780 / 8803 jobs）；仅本地提交、未推送；四个非本次创建的未跟踪文件
 （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
 `Goldbach/_frag_remainder.lean`）未暂存、未改动。
+
+### §2zX：系数侧（ℓ¹）充分条件参数化，并把指数换成纸面线上的 `rpow`
+
+文件：`Goldbach/PerronTypeIHorizontal.lean`（现 3940 行），命名空间
+`Goldbach.TypeIReduction.T31h`。
+
+| 行 | 声明 | 作用 |
+|---|---|---|
+| 3825 | §2zX 区块头 | 说明本节的定位与更新后的阶梯 |
+| 3850 | `norm_D31_le_sum_coeff_rpow` | `re s ≥ 2` 时 `‖D31 N s‖ ≤ Σ_p ‖D31Coeff N p‖ · (1/(m+n))^(re s)` |
+| 3866 | `norm_D31_sub_tildeD31_le_rpow` | 同上的 `‖D31 − tildeD31‖` 版本 |
+| 3874 | `coeffRpowBoundPow A` | 带参数 `A` 的系数侧充分假设（用 `2 + perronEps N/2` 作指数） |
+| 3881 | `paperLineD31DiffPow_of_coeffRpowBound` | `coeffRpowBoundPow A ⟹ paperLineD31DiffPow A` |
+| 3896 | `Vmin_31_perron_of_coeffRpowBound` | 加上 `A > 11/2` ⟹ 公理的陈述（`o(N/logN N)`） |
+| 3903 | `coeffRpowBound_suffices` | 同样 ⟹ `typeI_Vmin_eq_paperPerron_o`，即缺口 (A) 关闭 |
+
+两处**严格改进**（相对 §2zU/§2zW）：
+
+1. §2zU(1) 用粗界 `‖perronNum (1/M) s‖ ≤ 1/M²`；本节直接用仓库已有的等式
+   `norm_perronNum_eq_rpow : ‖perronNum x s‖ = x ^ s.re`（`0 < x`）。在纸面线
+   `re s = 2 + perronEps N / 2 > 2` 且 `1/(m+n) ≤ 1` 时，
+   `(1/(m+n))^(2+ε/2) ≤ (1/(m+n))²`，所以新假设 `coeffRpowBoundPow A` 比
+   §2zU 的 `pow6_of_coeffBound` 前提**更弱**（更容易成立），而结论更强（任意 `A`）。
+2. §2zU 的系数假设只对接 `A = 6`；本节把它接到 §2zW 的参数化阶梯上，
+   于是「系数侧 ℓ¹ 约束 ⟹ 纸面线 sup 约束 ⟹ 速率 ⟹ 公理陈述」在同一个 `A` 下贯通。
+
+证明内容都是实的：`D31_eq_perron_series`（有限 Perron 和）+ `norm_sum_le` +
+`norm_mul_le` + `norm_perronNum_eq_rpow`，以及 `norm_sub_le` 与纸面线的
+`2 ≤ 2 + perronEps N / 2`（用 `perronEps_nonneg_ofNine`）。
+`#print axioms`：`norm_D31_le_sum_coeff_rpow`、`paperLineD31DiffPow_of_coeffRpowBound`
+= `[propext, choice, Quot.sound]`；`Vmin_31_perron_of_coeffRpowBound`、
+`coeffRpowBound_suffices` = `[pnt_effective, propext, choice, Quot.sound]`（无 `sorryAx`）。
+
+诚实性说明：本节仍是**充分**条件路线（三角不等式看不见 `D31` 与 `tildeD31` 的相消），
+`coeffRpowBoundPow A` 本身没有被证明，而且它的右端含 `‖tildeD31 N s‖`——该项在纸面线上
+因为离 `s = 2` 的极点只有 `perronEps N / 2` 距离而**不衰减**，所以 ℓ¹ 形式几乎必然无法成立；
+真正的证明必须走 `D31 − tildeD31` 的相消/围道移动（如
+`Goldbach/PerronCenteredContour.lean:1798` 的 `centeredD31_sub_tildeD31_residue` 路线）。
+`Vmin_31_perron_axiom` 原样保留，未被削弱或删除。
+
+阶段不变量：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom` 仍在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；`lake build Goldbach.PerronTypeIHorizontal`
+与全量 `lake build` 通过（8780 / 8803 jobs）；仅本地提交、未推送；四个非本次创建的未跟踪文件
+（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean`）未暂存、未改动。
