@@ -1997,4 +1997,178 @@ theorem d31PerronTruncVertAtH_endpoint_le (N : ℕ) {c T : ℝ} (hc : 0 < c) (hT
 #print axioms d31PerronTruncVertAtH_tendsto_endpoint
 #print axioms d31PerronTruncVertAtH_endpoint_le
 
+
+/-- **§2zD(1)**：Appendix B.3 的**有限算术主项** —— Perron 端点权重 `1 / 1⁄2 / 0` 分解后
+  在 `d31` 指标集上的显式和（`y > 1` 全记、`y = 1` 半记、`y < 1` 不记）。 -/
+noncomputable def d31ArithMainTerm (N : ℕ) : ℂ :=
+  Finset.sum
+    (Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+        (1 : ℝ) < ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)))
+    (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+    + (1 / 2 : ℂ)
+      * Finset.sum
+        (Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+            ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ) = 1)
+          ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)))
+        (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+
+/-- 端点留数和**恰好**等于该有限算术主项。这是残数定理那一步在 `d31` 层级的精确内容，
+  只用 `PerronContour` 的 `perron_endpointWeight_sum`（无附加假设、无公理）。 -/
+theorem d31PerronEndpoint_eq_arith (N : ℕ) :
+    d31PerronEndpoint N = (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N := by
+  rw [d31PerronEndpoint_unfold N, d31ArithMainTerm]
+  refine congr_arg (fun w : ℂ => (2 * (Real.pi : ℂ) * I : ℂ) * w) ?_
+  exact perron_endpointWeight_sum
+    (s := (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N))
+    (a := fun (kp : ℤ × (ℕ × ℕ)) =>
+      (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+    (y := fun (kp : ℤ × (ℕ × ℕ)) =>
+      ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+
+/-- 固定 `N`、`0 < c` 时，高度族 `T ↦ d31PerronTruncVertAtH N c T` 收敛到算术主项。 -/
+theorem d31PerronTruncVertAtH_tendsto_arith (N : ℕ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => d31PerronTruncVertAtH N c T) atTop
+      (𝓝 ((2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N)) := by
+  have h := d31PerronTruncVertAtH_tendsto_endpoint N hc
+  rw [d31PerronEndpoint_eq_arith N] at h
+  exact h
+
+/-- **§2zD(2)**：真实（非模型）的截断 Perron 表示 + 显式误差项。在论文的取参
+  `c = perronC N`、`T = paperImHeight N` 处，
+  `‖d31PerronTruncVert N − (2πi)·d31ArithMainTerm N‖` 被逐指标截断误差和所控制。 -/
+theorem d31PerronTruncVert_arith_error_le (N : ℕ) (hN : (9 : ℕ) ≤ N) :
+    ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+      ≤ ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+          ‖((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)‖
+            * perronEndpointErrorMinC (perronC N) (paperImHeight N)
+                (((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ)) := by
+  have hc0 : (0 : ℝ) < perronC N := by
+    have hL : (1 : ℝ) ≤ logN N := logN_ge_one N hN
+    have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+    unfold perronC
+    have : (0 : ℝ) ≤ Real.log (logN N) / logN N :=
+      div_nonneg (Real.log_nonneg hL) (le_of_lt hLp)
+    linarith
+  have hEps : (0 : ℝ) ≤ perronEps N := by
+    have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := logN_ge_one N hN
+    have hLp : (0 : ℝ) < Real.log (N : ℝ) := by linarith
+    unfold perronEps
+    refine div_nonneg (Real.log_nonneg hL) (Real.rpow_nonneg (le_of_lt hLp) _)
+  have hT1 : (1 : ℝ) ≤ paperImHeight N := by
+    unfold paperImHeight
+    refine Real.one_le_rpow (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)) ?_
+    exact add_nonneg (by norm_num : (0 : ℝ) ≤ (4 : ℝ)) hEps
+  have h := d31PerronTruncVertAtH_endpoint_le N hc0 hT1
+  rw [← d31PerronTruncVertAtH_at N (perronC N), ← d31PerronTruncVert_at N,
+      d31PerronEndpoint_eq_arith N] at h
+  exact h
+
+#print axioms d31PerronEndpoint_eq_arith
+#print axioms d31PerronTruncVertAtH_tendsto_arith
+#print axioms d31PerronTruncVert_arith_error_le
+
+
+/-- **§2zE(1)**：论文取参（`c = perronC N`、`T = paperImHeight N`）下的逐指标截断误差和。 -/
+noncomputable def d31TruncErrSum (N : ℕ) : ℝ :=
+  ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+    ‖((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)‖
+      * perronEndpointErrorMinC (perronC N) (paperImHeight N)
+          (((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+
+theorem d31PerronTruncVert_arith_error_le_sum (N : ℕ) (hN : (9 : ℕ) ≤ N) :
+    ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+      ≤ d31TruncErrSum N := by
+  unfold d31TruncErrSum
+  exact d31PerronTruncVert_arith_error_le N hN
+
+/-- **§2zE(2) 公理归约**：`Vmin_31_perron_axiom` 中「截断 Perron 表示」那一段的内容，
+  在此被完全归约为两个**显式**、可在仓库内检验的分析断言：
+
+  * `h1`：`VminComp (majorArcs N) N 3 1` 与 §2zD 的**有限算术主项**
+    `(2πi)·d31ArithMainTerm N` 之差是 `o(N / logN N)`；
+  * `h2`：截断误差和 `d31TruncErrSum N` 也是 `o(N / logN N)`。
+
+  由此 `typeI_Vmin_eq_d31PerronVert_o` 成立。**本定理不引入任何新公理，也不弱化
+  `Vmin_31_perron_axiom`**；它只是把剩余的公理内容改写为可攻击的形式。 -/
+theorem typeI_Vmin_eq_d31PerronVert_of_arith_o
+    (h1 : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (h2 : Tendsto (fun N : ℕ => d31TruncErrSum N / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    typeI_Vmin_eq_d31PerronVert_o := by
+  have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    exact div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  have hbound : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        ≤ ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            / ((N : ℝ) / logN N)
+          + d31TruncErrSum N / ((N : ℝ) / logN N) := by
+    filter_upwards [eventually_ge_atTop 9, hnn] with N hN hden
+    have key : ‖d31PerronTruncVert N - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+        ≤ d31TruncErrSum N := d31PerronTruncVert_arith_error_le_sum N hN
+    have hdecomp : VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N
+        = (VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N)
+          + ((2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N - d31PerronTruncVert N) := by
+      abel
+    have h2nd : ‖(2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N
+        - d31PerronTruncVert N‖ ≤ d31TruncErrSum N := by
+      refine le_trans (le_of_eq (norm_sub_rev _ _)) key
+    have hnum : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          + d31TruncErrSum N := by
+      rw [hdecomp]
+      exact le_trans (norm_add_le _ _) (add_le_add_right h2nd _)
+    have hdiv : (‖VminComp (majorArcs N) N 3 1
+          - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ + d31TruncErrSum N)
+          / ((N : ℝ) / logN N)
+        = ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            / ((N : ℝ) / logN N) + d31TruncErrSum N / ((N : ℝ) / logN N) := by
+      simp only [div_eq_mul_inv, add_mul]
+    exact le_trans (div_le_div_of_nonneg_right hnum hden) (le_of_eq hdiv)
+  unfold typeI_Vmin_eq_d31PerronVert_o
+  refine squeeze_zero'
+    (by
+      filter_upwards [hnn] with N hN
+      exact div_nonneg (norm_nonneg _) hN) hbound ?_
+  convert Tendsto.add h1 h2 using 1
+  all_goals first | rfl | norm_num
+
+#print axioms d31PerronTruncVert_arith_error_le_sum
+#print axioms typeI_Vmin_eq_d31PerronVert_of_arith_o
+
+
+/-- `d31PerronEndpoint_o` 与「算术主项可忽略」是**同一个**命题（纯有限和陈述，无复分析）。 -/
+theorem d31PerronEndpoint_o_iff_arith : d31PerronEndpoint_o ↔
+    Tendsto (fun N : ℕ =>
+        ‖(2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have heq : (fun N : ℕ => ‖d31PerronEndpoint N‖ / ((N : ℝ) / logN N))
+      = (fun N : ℕ =>
+          ‖(2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [d31PerronEndpoint_eq_arith N]
+  unfold d31PerronEndpoint_o
+  rw [heq]
+
+/-- **§2zE(4)**：`Vmin_31_perron_axiom` 的**陈述**由三个纯算术 / 显式估计的断言推出
+  （不使用该公理，也不依赖 `pnt_effective` 或 RH）：
+  `h1` = `VminComp` 与算术主项之差可忽略；`h2` = 截断误差和可忽略；
+  `hE` = 算术主项本身可忽略（等价于 `d31PerronEndpoint_o`）。 -/
+theorem Vmin_31_perron_of_arith_o
+    (h1 : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (h2 : Tendsto (fun N : ℕ => d31TruncErrSum N / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (hE : d31PerronEndpoint_o) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_Vmin_eq_d31PerronVert
+    (typeI_Vmin_eq_d31PerronVert_of_arith_o h1 h2) hE
+
+#print axioms d31PerronEndpoint_o_iff_arith
+#print axioms Vmin_31_perron_of_arith_o
+
 end Goldbach.TypeIReduction.T31h

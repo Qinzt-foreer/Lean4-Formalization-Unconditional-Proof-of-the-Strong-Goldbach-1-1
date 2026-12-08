@@ -9958,3 +9958,49 @@ Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N
 `D31_coeff_norm_sum_inv_sq_le` / `sum_kappa_Icc_le_P` 只给带权 ℓ²/ℓ¹ 混合界 —— 
 因此该归约**尚未闭合**，仍属真实待证内容。下一阶段目标是在 `c = perronC N`、
 `T = paperImHeight N` 处把上述和式实例化并给出可用的 `o()` 界。
+
+### §2zD / §2zE（端点 → 有限算术主项，以及公理的显式归约，已完成）
+
+`Goldbach/PerronTypeIHorizontal.lean`（现 2174 行）新增：
+
+* `d31ArithMainTerm`（2003）：**Appendix B.3 的有限算术主项** —— 端点权重 `1 / 1⁄2 / 0`
+  分解后在 `d31` 指标集上的显式和：`y_kp > 1` 的指标全记、`y_kp = 1` 的指标半记、
+  `y_kp < 1` 不记。`y_kp = ((N:ℝ) + kp.1) / (kp.2.1 + kp.2.2 : ℝ)`。
+* `d31PerronEndpoint_eq_arith`（2018）：`d31PerronEndpoint N = (2πi) · d31ArithMainTerm N`，
+  **无附加假设**。这是「残数定理」那一步在真实 `d31` 层级的精确形式，
+  仅用 `PerronContour.lean:1325` 的 `perron_endpointWeight_sum`。
+* `d31PerronTruncVertAtH_tendsto_arith`（2030）：固定 `N`、`0 < c` 时
+  `d31PerronTruncVertAtH N c T → (2πi) · d31ArithMainTerm N`（`T → ∞`）。
+* `d31PerronTruncVert_arith_error_le`（2040）：**真实（非模型）截断 Perron 表示 + 显式误差**。
+  `9 ≤ N` 时（用以推出 `0 < perronC N` 与 `1 ≤ paperImHeight N`）
+  `‖d31PerronTruncVert N − (2πi)·d31ArithMainTerm N‖
+   ≤ ∑ kp, ‖κ/(N+k)·D31Coeff‖ · perronEndpointErrorMinC (perronC N) (paperImHeight N) y_kp`。
+* `d31TruncErrSum`（2073）／`d31PerronTruncVert_arith_error_le_sum`（2079）：把上面的右端
+  命名为 `d31TruncErrSum N`。
+* `typeI_Vmin_eq_d31PerronVert_of_arith_o`（2094）：**归约定理**。
+  `h1 : ‖VminComp (majorArcs N) N 3 1 − (2πi)·d31ArithMainTerm N‖ = o(N / logN N)` 且
+  `h2 : d31TruncErrSum N = o(N / logN N)` ⟹ `typeI_Vmin_eq_d31PerronVert_o`。
+  （`abel` 分解 + `norm_add_le` + `div_le_div_of_nonneg_right` + `squeeze_zero'`。）
+* `d31PerronEndpoint_o_iff_arith`（2144）：`d31PerronEndpoint_o` **等价**于
+  `(2πi)·d31ArithMainTerm` 可忽略 —— 即公理中的全部解析内容已经变成一个
+  纯有限和（算术）命题。
+* `Vmin_31_perron_of_arith_o`（2160）：**`Vmin_31_perron_axiom` 的陈述**
+  （`‖VminComp (majorArcs N) N 3 1 − R1 N‖ = o(N / logN N)`）由三个显式断言
+  `h1`（Vmin 与算术主项之差可忽略）、`h2`（截断误差和可忽略）、
+  `hE`（算术主项可忽略，即 `d31PerronEndpoint_o`）推出；
+  该定理**不使用** `Vmin_31_perron_axiom`，也**不使用** `pnt_effective`／RH。
+
+六条新定理（2067/2068/2069、2139/2140、2171/2172 的 `#print axioms`）均为
+**[propext, choice, Quot.sound]**。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样留在
+`Goldbach/Chapter19_ZeroResidual.lean:644`，`^axiom ` 计数 **15**，`by sorry` 计数 **0**，
+`lake build` 全绿（8803 jobs）。§2zE 的作用是给出一个**可审计的归约清单**：
+要消除该公理，只需在仓库内证明下面三件事 —— 
+(1) `d31TruncErrSum N = o(N / logN N)`（解析／振荡，但完全显式：
+`perronEndpointErrorMinC c T y = if y = 1 then π else perronMinConst c · 2y^c · min 1 (1/(T|log y|))`，
+在 `T = (N:ℝ)^(4 + perronEps N)`、`c ≤ 3` 下约化为 `∑ ‖a_kp‖ y_kp^c / N^(4+ε)` 的 ℓ¹ 控制）；
+(2) `‖VminComp (majorArcs N) N 3 1 − (2πi)·d31ArithMainTerm N‖ = o(N / logN N)`（把 §18/§19 的
+Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
+(3) `‖(2πi)·d31ArithMainTerm N‖ = o(N / logN N)`（即 `d31PerronEndpoint_o`）。
+这三条中的任何一条被证明，都是对公理的**实质**削弱；三条齐全则公理可被删除。
