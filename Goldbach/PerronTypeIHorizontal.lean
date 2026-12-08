@@ -8287,6 +8287,88 @@ theorem D31_eq_sum_convDiag (N : ℕ) (s : ℂ) :
   intro p hp
   rw [← (Finset.mem_filter.mp hp).2]
 
+/-! ### §2zZBM(2)(a)(b) Bohr 均值提取的核：非零频率在 `[−T,T]` 上的均值衰减
+
+这是把 §2zZBM(1) 的必要条件继续压到 `convDiag` 系数上的**唯一**缺失机器：
+仓库此前只有 `[0,1]` 上的正交性（`Definitions.lean:460`），没有 `T → ∞` 的均值估计。
+-/
+
+private lemma integral_exp_mul (z : ℂ) (hz : z ≠ 0) (a b : ℝ) :
+    ∫ t in a..b, Complex.exp (z * (t : ℂ))
+      = z⁻¹ * Complex.exp (z * (b : ℂ)) - z⁻¹ * Complex.exp (z * (a : ℂ)) := by
+  refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun t : ℝ => z⁻¹ * Complex.exp (z * (t : ℂ)))
+    (f' := fun t : ℝ => Complex.exp (z * (t : ℂ))) (fun t _ => ?_) ?_
+  · have hlin : HasDerivAt (fun s : ℝ => z * (s : ℂ)) (z * 1) t :=
+      (Complex.ofRealCLM.hasDerivAt).const_mul z
+    have hF : HasDerivAt (fun s : ℝ => z⁻¹ * Complex.exp (z * (s : ℂ)))
+        (z⁻¹ * (Complex.exp (z * (t : ℂ)) * (z * 1))) t := hlin.cexp.const_mul z⁻¹
+    refine hF.congr_deriv ?_
+    calc z⁻¹ * (Complex.exp (z * (t : ℂ)) * (z * 1))
+        = Complex.exp (z * (t : ℂ)) * (z⁻¹ * z) * 1 := by ring
+      _ = Complex.exp (z * (t : ℂ)) := by rw [inv_mul_cancel₀ hz]; ring
+  · exact (Complex.continuous_exp.comp
+      (continuous_const.mul Complex.continuous_ofReal)).intervalIntegrable a b
+
+/-- **§2zZBM(2)(a)** 非零频率的区间均值衰减（Bohr 提取的核）：
+    `‖(1/2T)∫_{-T}^{T} e^{iωt} dt‖ ≤ 1/(T·|ω|)`（`ω ≠ 0`, `T > 0`）。
+    仓库此前只有 `[0,1]` 上的正交性（`Definitions.lean:460`），没有 `[−T,T]` 上的均值估计。 -/
+theorem norm_mean_exp_le (ω : ℝ) (hω : ω ≠ 0) (T : ℝ) (hT : 0 < T) :
+    ‖(1 / (2 * (T : ℂ))) * ∫ t in (-T)..T, Complex.exp (↑ω * I * ↑t)‖ ≤ 1 / (T * |ω|) := by
+  have hz : (ω : ℂ) * I ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.mpr hω) Complex.I_ne_zero
+  have hint : ∫ t in (-T)..T, Complex.exp (↑ω * I * ↑t)
+      = ((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑T)
+        - ((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑(-T)) := by
+    simpa [mul_assoc] using integral_exp_mul ((ω : ℂ) * I) hz (-T) T
+  rw [hint]
+  have hT1 : ‖Complex.exp (↑ω * I * ↑T)‖ = 1 := by
+    have : (↑ω * I * ↑T : ℂ) = ↑(ω * T) * I := by push_cast; ring
+    rw [this, Complex.norm_exp_ofReal_mul_I]
+  have hT2 : ‖Complex.exp (↑ω * I * ↑(-T))‖ = 1 := by
+    have : (↑ω * I * ↑(-T) : ℂ) = ↑(ω * (-T)) * I := by push_cast; ring
+    rw [this, Complex.norm_exp_ofReal_mul_I]
+  have hzinv : ‖((ω : ℂ) * I)⁻¹‖ = 1 / |ω| := by
+    rw [norm_inv, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+    ring
+  have hdiff : ‖((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑T)
+        - ((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑(-T))‖ ≤ 2 / |ω| := by
+    calc ‖((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑T)
+          - ((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑(-T))‖
+        ≤ ‖((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑T)‖
+          + ‖((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑(-T))‖ := norm_sub_le _ _
+      _ = ‖((ω : ℂ) * I)⁻¹‖ * ‖Complex.exp (↑ω * I * ↑T)‖
+          + ‖((ω : ℂ) * I)⁻¹‖ * ‖Complex.exp (↑ω * I * ↑(-T))‖ := by rw [norm_mul, norm_mul]
+      _ = 1 / |ω| + 1 / |ω| := by rw [hT1, hT2, hzinv]; ring
+      _ = 2 / |ω| := by ring
+  have hmean : ‖(1 / (2 * (T : ℂ))) * (((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑T)
+        - ((ω : ℂ) * I)⁻¹ * Complex.exp (↑ω * I * ↑(-T)))‖
+      ≤ (1 / (2 * T)) * (2 / |ω|) := by
+    rw [norm_mul, norm_div, norm_one, norm_mul, Complex.norm_ofNat, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos hT]
+    exact mul_le_mul_of_nonneg_left hdiff (by positivity)
+  refine hmean.trans_eq ?_
+  have hT0 : (T : ℝ) ≠ 0 := ne_of_gt hT
+  have hw0 : |ω| ≠ 0 := ne_of_gt (abs_pos.mpr hω)
+  field_simp [hT0, hw0]
+
+/-- **§2zZBM(2)(b)** 于是非零频率的区间均值随 `T → ∞` 趋于 `0`。 -/
+theorem tendsto_mean_exp_zero (ω : ℝ) (hω : ω ≠ 0) :
+    Tendsto (fun T : ℝ => (1 / (2 * (T : ℂ))) * ∫ t in (-T)..T, Complex.exp (↑ω * I * ↑t))
+      atTop (𝓝 0) := by
+  have h0 : Tendsto (fun T : ℝ => 1 / (T * |ω|)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (Filter.Tendsto.atTop_mul_const (abs_pos.mpr hω) tendsto_id)
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨T0, hT0⟩ := Metric.tendsto_atTop.1 h0 ε hε
+  refine ⟨max T0 1, fun T hT => ?_⟩
+  have hT1 : (0 : ℝ) < T := lt_of_lt_of_le zero_lt_one (le_trans (le_max_right _ _) hT)
+  have hb := norm_mean_exp_le ω hω T hT1
+  have hlt : 1 / (T * |ω|) < ε := by
+    have h := hT0 T (le_trans (le_max_left _ _) hT)
+    rwa [dist_zero_right, Real.norm_eq_abs, abs_of_pos (by positivity)] at h
+  rw [dist_zero_right]
+  exact lt_of_le_of_lt hb hlt
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -8489,3 +8571,5 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_tendsto_atImTop
 #print axioms Goldbach.TypeIReduction.T31h.norm_D31_paperLine_le_pow_add_eps_atImTop
 #print axioms Goldbach.TypeIReduction.T31h.eventually_norm_D31_paperLine_le_pow_of_paperLine
+#print axioms Goldbach.TypeIReduction.T31h.norm_mean_exp_le
+#print axioms Goldbach.TypeIReduction.T31h.tendsto_mean_exp_zero

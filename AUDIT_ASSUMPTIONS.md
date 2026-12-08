@@ -13528,6 +13528,32 @@ a_{M₀} = lim_{T→∞} (1/2T) ∫_{-T}^{T} P(t)·M₀^{it} dt            （�
 四个非本任务创建的未跟踪文件保持未跟踪。
 
 
+### §2zZBM(2)(a)(b) Bohr 均值提取的核（`PerronTypeIHorizontal.lean:8?`，已 build 通过）
+
+新增三条无条件声明（`integral_exp_mul` 为 private）：
+
+* `integral_exp_mul (z : ℂ) (hz : z ≠ 0) (a b : ℝ)`：`∫_a^b exp(z·t) dt = z⁻¹e^{zb} − z⁻¹e^{za}`
+  （`intervalIntegral.integral_eq_sub_of_hasDerivAt` + `HasDerivAt.cexp`）。
+* **`norm_mean_exp_le (ω : ℝ) (hω : ω ≠ 0) (T : ℝ) (hT : 0 < T)`：
+  `‖(1/2T)·∫_{-T}^{T} e^{iωt} dt‖ ≤ 1/(T·|ω|)`**，`#print axioms` = `[propext, choice, Quot.sound]`。
+* `tendsto_mean_exp_zero (ω ≠ 0)`：该均值随 `T → ∞` 趋于 `0`，同一公理集。
+
+意义：仓库此前**只有** `[0,1]` 上的正交性（`Definitions.lean:460`），没有 `T → ∞` 的均值机器；
+这条补上后，§2zZBM(2) 剩下的只是「把有限和提出积分号 + 用
+`‖tildeD31‖ ≤ C/(|t|−26)` 控制模型项的均值（由 §2zZBM(1)(b) 的 `o(1)` 极限给出）+
+对 `M ≠ M₀` 用 `norm_mean_exp_le`」，即可得到系数级必要条件
+`‖convDiag N M₀‖ ≤ N^{-A}·(2N)^{2+perronEps N/2}`（**尚未形式化**，本节只落了核）。
+
+诚实说明：这一节**不是**论文 Appendix B 的步骤，而是本路线自加的「缺口自检」机器；
+`Vmin_31_perron_axiom` 仍未消除，缺口 Prop 仍无任何无条件实例（普查 22 / 11 未变）。
+
+### 不变量核对（§2zZBM(2) 提交时）
+
+`lake build` exit 0（8803 jobs）、`error:` = 0、`sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 未动；新增声明 `#print axioms` 均 `[propext, choice, Quot.sound]`，
+不含 `Vmin_31_perron_axiom`；文件 `PerronTypeIHorizontal.lean` 8491 → 8575。
+
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：
