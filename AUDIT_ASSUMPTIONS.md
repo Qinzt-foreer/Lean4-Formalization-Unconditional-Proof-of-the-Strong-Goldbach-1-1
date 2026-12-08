@@ -13315,6 +13315,72 @@ PR **#20**（base `Qinzt-foreer/main`，11 files / +40466 / −5）；
 PR 描述逐字声明「`Vmin_31_perron_axiom` 未被消除、`circleD31DiffPow` 无无条件实例、
 门槛仍是 `A > 4`」。
 
+## §2zZBL — 把「高度 = 4」从速率侧和围道两侧摘掉（`4` → 任意 `h`）
+
+目标：§2zZBK 只把**截断误差**（ Perron 端点截断）从 `h = 4` 参数化到任意 `h > 2`，
+但主链里还有三处把高度写死成 `4`：速率估计里的 `2·N^(4+ε)`、左侧竖边的
+`centeredVertical_left_truncation_tendsto_div_NL`、上下横边的
+`centeredHorizontal_general_{positive,negative}_tendsto_div_NL`（现 :1731/:1749）。
+本节把这三处参数化。**没有**触碰任何公理，**没有**降低门槛。
+
+### 新增声明
+
+| 编号 | 文件:行 | 声明 | 语义 | `#print axioms` |
+|---|---|---|---|---|
+| (0) | `PerronTypeIHorizontal.lean:7758` | `T31h.pow_rate_tendsto_of_delta_pow_of_height` | 速率 `2·N^(h+ε)·(N^-A·3·(4N)^(1+ε/2)·(1+P·(2/π)(1+log)²))/(N/logN) → 0`，条件 `h + 5δ/2 < A` | `[propext, Classical.choice, Quot.sound]` |
+| (1a) | `PerronCenteredHorizontal.lean:1446` | `centeredPerronHeight_ge_Nlog_of_height` | `N·logN N ≤ N^(h + perronEps N)`，只需 `2 ≤ h` | `[propext, Classical.choice, Quot.sound]` |
+| (1b) | `PerronCenteredContour.lean:1982` | `centeredVertical_left_truncation_tendsto_div_NL_of_height` | 左竖边 `‖vertSeg(tildeD31·Φ) 0 (N^(h+ε))‖/(N/logN) → 0`，条件 `2 < h < 5` | `[pnt_effective, propext, Classical.choice, Quot.sound]` |
+| (2)×8 | `PerronCenteredHorizontal.lean:2153,2187,2224,2267,2310,2346,2382,2400` | `centeredHorizontal_general_{positive,negative}_{bound,bound_div_NL,normalized}_…_of_height`、`…_tendsto_div_NL_of_height` | 上下横边四层链，全部以 `N^(h+ε)` 为高度 | 末端两条 `[pnt_effective, propext, Classical.choice, Quot.sound]` |
+
+(1b) 的公理足迹与它的一般化对象 `centeredVertical_left_truncation_tendsto_div_NL`（:1563，`h=4`）
+**逐字相同**；(2) 同理与 :1731/:1749 相同。`pnt_effective` 是既有的解析输入（来自
+`tendsto_paramP_log4_div_N` 那一支），本节没有新引入任何公理。
+
+### 演算：为什么 `4` 在这些位置是无关紧要的
+
+* 竖边：一般高度的 `centeredVertical_left_norm_le`（`PerronCenteredContour.lean:1188`）
+  的边条件只有 `N ≤ T`、`N·logN N ≤ T`、`log T ≤ 5·logN N`。取 `T = N^(h+ε)` 后
+  前两条由 `2 ≤ h` 给出（`logN ≤ N` ⟹ `N·logN ≤ N² ≤ N^(h+ε)`），
+  第三条等价于 `h + ε ≤ 5`，由 `h < 5` 与 `perronEps N → 0` 给出。
+  得到的界 `≤ (5·centeredVerticalLeftConst/2)·paramP N·(log N)³` **完全不含 `h`**，
+  所以收尾的极限步骤与高度无关。
+* 横边：`centeredHorizontal_bound_of_height_general`（`PerronCenteredHorizontal.lean:841`）
+  本来就把横边虚部当参数；归一化后的指数是
+  `1 + ε/2 − 1 − (h + ε) = −h − ε/2 ≤ −ε/2`（只需 `h ≥ 0`），
+  于是衰减由 `paramP N · N^(−ε/2) · (log N)³ ≤ exp(−¼ (log N)^(1/4) log log N)` 接管，
+  与 `h` 无关。`h = 4` 只是这条链的一个取值。
+* 速率侧：把 (0) 里 `N^(4+ε)` 换成 `N^(h+ε)` 后，指数表从
+  `4 + 5δ/2 < A` 变成 `h + 5δ/2 < A`；`h = 4` 退回 §2zZBK 的 `A > 4`。
+
+### 诚实说明
+
+* **门槛没有下降**：主链的定理（`T31h.Vmin_31_perron_of_paperLineD31DiffPow_gt4` :7692、
+  `axiomPerronStmt_of_any_route_gt4` :7720）仍然要求 `A > 4`，因为**模型侧**
+  （`PerronTypeIReduction` 的 `paper_contour_conditions_eventually` :8330 及其
+  `centeredPerronTildePaper_R1_o` :8548）与 `paperImHeight`（`T31h:1035`）仍把高度钉死为 `4`。
+  本节只是把「摘掉 `4`」所需的围道引理准备好，属于**准备性重写**。
+* 本节全部声明都是既有证明的**参数化**（同一批引理、同一批常数），不是新数学；
+  唯一新增的推理是 `2 ≤ h` 与 `h < 5` 两个边条件的验算。
+* `Vmin_31_perron_axiom` **原样保留**，未被使用也未被削弱；`circleD31DiffPow A` /
+  `paperLineD31DiffPow A` 仍然没有任何无条件实例。
+* 本节在 `PerronCenteredHorizontal.lean:1446` 插入了 22 行（(1a) 那条引理），
+  因此该文件 :1441 之后的行号整体 **+22**；早期审计条目里引用的
+  `PerronCenteredHorizontal.lean:1484/1551/1637/1709/1727` 现在是
+  `:1506/1573/1659/1731/1749`，内容未变。
+* 把 `centeredPerronHeight_ge_Nlog_of_height` 放在 `PerronCenteredHorizontal.lean`
+  而不是 `PerronCenteredContour.lean`，是因为依赖方向是 PCC → PCH；这是位置选择，不是数学内容。
+
+### 不变量核对（本节提交时）
+
+全量 `lake build` 通过（exit 0，8803 jobs）；构建日志里 `sorryAx` 出现 **0** 次；
+`by sorry` = 0；`^axiom ` 总数 = 15（未新增、未删除，语义公理仍为 7 条）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+所有新增 `…_of_height` 声明的 `#print axioms` **不含** `Vmin_31_perron_axiom`；
+被修改的文件：`Goldbach/PerronTypeIHorizontal.lean`（7927 → 8164）、
+`Goldbach/PerronCenteredHorizontal.lean`（2121 → 2422）、
+`Goldbach/PerronCenteredContour.lean`（1970 → 2038）、`AUDIT_ASSUMPTIONS.md`；
+四个非本任务创建的未跟踪文件保持未跟踪。
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：
