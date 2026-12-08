@@ -10073,3 +10073,35 @@ Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 §2zF+§2zG 之后，消除该公理**只需要**两个纯算术命题
 （`typeI_Vmin_eq_arith_o` 与 `‖d31ArithMainTerm N‖ = o(N / logN N)`）；
 本阶段没有证明其中任何一个，因此公理必须保留。
+
+### §2zH（常数因子脱除：公理剩余内容化到最简算术形式，已完成）
+
+- `Goldbach/PerronTypeIHorizontal.lean:2337` `norm_twoPiI_mul_arith_o_iff`：
+  `Tendsto (fun N => ‖(2πi)·d31ArithMainTerm N‖ / (N/logN N)) atTop (𝓝 0)`
+  **↔** `Tendsto (fun N => ‖d31ArithMainTerm N‖ / (N/logN N)) atTop (𝓝 0)`。
+  证明只用 `norm_mul`、`inv_mul_cancel₀`（`0 < ‖(2πi : ℂ)‖`，由
+  `norm_pos_iff.mpr` + `mul_ne_zero`/`Complex.I_ne_zero`/`Real.pi_pos` 得到）、
+  `div_le_div_of_nonneg_right`、`squeeze_zero'`（显式给出被控函数 `g`，否则
+  `g` 的隐式实参无法合成）、以及 `Tendsto.mul tendsto_const_nhds`。
+  这是**等价**改写，不是弱化。
+- `Goldbach/PerronTypeIHorizontal.lean:2383` `Vmin_31_perron_of_arith_min`：
+  由两条**纯算术**假设
+  (1) `typeI_Vmin_eq_arith_o`，
+  (2) `‖d31ArithMainTerm N‖ = o(N/logN N)`（无 `2πi` 常数因子）
+  推出 `Vmin_31_perron_axiom` 的**逐字陈述**
+  `Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (N/logN N)) atTop (𝓝 0)`。
+- `#print axioms`（文件内打印于 2390/2391 行）对两条新定理均为
+  `[propext, choice, Quot.sound]` —— 不含 `Vmin_31_perron_axiom`，不含 `sorryAx`。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；全仓 `by sorry` 计数 0，
+`^axiom ` 计数 15，`lake build` 全量通过（8803 jobs）。
+复分析/Perron/围道内容至此已全部定理化：剩余的两条假设中，
+(1) 是 `Vmin`（含 `D31` 型 Perron 积分）与有限算术和 `d31ArithMainTerm` 的比较，
+(2) 是该有限算术和（`κ`、`D31Coeff`、权重 `1/(N+k)`，筛选条件为整数比较
+`p₁+p₂ ≶ N+k`，见 §2zG）本身的大小估计 —— 这正是论文 Appendix B 中
+需要由奇异级数/主弧算术估计完成的部分（衔接点：
+`Goldbach/PerronD31.lean:3131`、`Goldbach/Chapter19b_V31Major.lean:109`）。
+下一步真实目标：把 `d31ArithMainTerm N` 与
+`Σ_{m+n=N} D31Coeff N (m,n)`（以及 `R1 N` 的 `κ`-卷积形式）显式联系起来，
+攻击 `typeI_Vmin_eq_arith_o` 与 `‖d31ArithMainTerm N‖ = o(N/logN N)`。

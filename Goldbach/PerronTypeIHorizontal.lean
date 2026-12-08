@@ -2331,4 +2331,63 @@ theorem d31ArithMainTerm_filters (N : ℕ) :
 
 #print axioms d31ArithMainTerm_filters
 
+
+/-- **§2zH**：常数因子可脱掉：`‖(2πi)·d31ArithMainTerm N‖ = o(N / logN N)`
+  **等价于** `‖d31ArithMainTerm N‖ = o(N / logN N)`。 -/
+theorem norm_twoPiI_mul_arith_o_iff :
+    (Tendsto (fun N : ℕ =>
+        ‖(2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) ↔
+      Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  set k : ℂ := 2 * (Real.pi : ℂ) * I with hkdef
+  have hk : (k : ℂ) ≠ 0 :=
+    mul_ne_zero
+      (mul_ne_zero (by norm_num : (2 : ℂ) ≠ 0)
+        (Complex.ofReal_ne_zero.mpr (ne_of_gt Real.pi_pos))) Complex.I_ne_zero
+  have hpos : (0 : ℝ) < ‖k‖ := norm_pos_iff.mpr hk
+  have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    exact div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  constructor
+  · intro h
+    have hle : ∀ N : ℕ, ‖d31ArithMainTerm N‖ ≤ ‖k‖⁻¹ * ‖k * d31ArithMainTerm N‖ := by
+      intro N
+      have h1 : ‖k * d31ArithMainTerm N‖ = ‖k‖ * ‖d31ArithMainTerm N‖ := norm_mul k _
+      have h2 : ‖k‖⁻¹ * (‖k‖ * ‖d31ArithMainTerm N‖) = ‖d31ArithMainTerm N‖ := by
+        rw [← mul_assoc, inv_mul_cancel₀ (ne_of_gt hpos), one_mul]
+      rw [h1, h2]
+    have hb : Tendsto (fun N : ℕ =>
+        ‖k * d31ArithMainTerm N‖ / ((N : ℝ) / logN N) * ‖k‖⁻¹) atTop (nhds 0) := by
+      simpa using h.mul tendsto_const_nhds
+    refine squeeze_zero'
+      (g := fun N : ℕ => ‖k * d31ArithMainTerm N‖ / ((N : ℝ) / logN N) * ‖k‖⁻¹)
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) ?_ hb
+    filter_upwards [hnn] with N hN
+    refine le_trans (div_le_div_of_nonneg_right (hle N) hN) (le_of_eq ?_)
+    simp only [div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm]
+  · intro h
+    have heq : (fun N : ℕ => ‖k * d31ArithMainTerm N‖ / ((N : ℝ) / logN N))
+        = (fun N : ℕ => ‖k‖ * (‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N))) := by
+      funext N
+      rw [norm_mul]
+      simp only [div_eq_mul_inv, mul_assoc]
+    rw [heq]
+    simpa using tendsto_const_nhds.mul h
+
+/-- **§2zH(2)**：`Vmin_31_perron_axiom` 的陈述由两个**最简形式的纯算术命题**推出 ——
+  `typeI_Vmin_eq_arith_o`（`Vmin` 与算术主项之差可忽略）与
+  `‖d31ArithMainTerm N‖ = o(N / logN N)`（算术主项本身可忽略）。 -/
+theorem Vmin_31_perron_of_arith_min
+    (h : typeI_Vmin_eq_arith_o)
+    (hE : Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_arith_only h (norm_twoPiI_mul_arith_o_iff.mpr hE)
+
+#print axioms norm_twoPiI_mul_arith_o_iff
+#print axioms Vmin_31_perron_of_arith_min
+
 end Goldbach.TypeIReduction.T31h
