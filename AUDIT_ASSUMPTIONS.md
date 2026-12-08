@@ -9151,3 +9151,86 @@ prop184bEnvelope c C A B N = C · (L^A · N^{1−δ_c(N)} + L^B · |M_1(P)|)
   `mul_add` 之后两侧结合顺序不同，补 `simp only [mul_assoc]` 再
   `le_add_of_nonneg_right (by positivity)`。
 - `field_simp` 已经把 `h4` 闭合，再写 `ring` 得到 "No goals to be solved"。
+
+## §2gg19d — 18.4b 骨架的渐近比较，以及 `constC0` 障碍的形式化
+
+commit `f639259`，新增在 `Goldbach/PerronTypeIReduction.lean:14637-14759`
+（段头注释 `:14637`，全部在 `namespace Goldbach.TypeIReduction` 内），+128 行 / 0 删除。
+
+### 做了什么
+
+| 声明 | 行号 | 陈述（口语） | 用了未证明的公理/假设？ |
+| --- | --- | --- | --- |
+| `eventually_prop184bQ_lt` | :14654 | §2gg19a 的归一化量 `prop184bQ k c N` 最终小于任意 `a > 0` | 否（只接 `tendsto_prop184b_vk`） |
+| `pole_div_logN_pos` (private) | :14661 | `N ≥ 3 ⟹ 0 < N/logN N` | 否 |
+| `pole_hWD` (private) | :14666 | `(N/L)·prop184bQ k c N = P·L^k·N^{1−δ_c(N)}`（骨架恒等式） | 否 |
+| `pole_le_mul_Q` (private) | :14678 | `C·L^k·N^{1−δ} ≤ C·(N/L)·prop184bQ k c N` | 否 |
+| `eventually_Psaved_lt_div_logN` | :14697 | `C·P·L^k·N^{1−δ_c(N)} < N/L` 最终成立（连 `P=arcCutoff` 放大因子都吃掉） | 否 |
+| `poleTerm_eq_mul_div_logN` | :14727 | `|constC0|/L·N = |constC0|·(N/L)` | 否 |
+| `eventually_poleTerm_gt_savedShape` | :14738 | **障碍**：`constC0 ≠ 0` ⟹ 对任意 `k`、`C ≥ 0`、`c > 0`，最终 `C·L^k·N^{1−δ_c(N)} < |constC0|·N/L` | 唯一假设是 `hC0 : constC0 ≠ 0`（`constC0` 是 `Chapter18_PoleCancellation.lean:56` 的 `opaque`，既未证为 0 也未证非 0） |
+
+数学内核（对齐论文 `Goldbach.txt` Appendix B.2/B.3 与 Prop 18.4b `:2452-2517`）：
+18.4b 的节省来自 Vinogradov–Korobov 指数
+`deltaFac L = L^{1/3}/(log L)^{1/3} ≫ (log L)^{1/4} = log P`，
+所以 `N^{δ_c(N)} = e^{c·vkCore N}` 高于 `L` 的任何幂，`N/L` 一侧
+`C·P·L^{k+1}·e^{−c·vkCore L}` 一致趋于 0（这正是 `eventually_Psaved_lt_div_logN`）。
+反过来 `difference_term_coefficient_bound`
+（`Chapter18_PoleCancellation.lean:2793`）的右端含 pole layer 那一格
+`|constC0|/logN N·M`，在 `M = N` 处是 `|constC0|·(N/L)` —— 与归一化尺度**同阶**，
+比 18.4b 形状高出整整 `N^{δ_c(N)}/L^{k−1}` 的量级。
+
+### 门禁（提交前实测）
+
+* `lake env lean Goldbach/PerronTypeIReduction.lean`：`: error` = 0，`sorry` = 0。
+* `lake build`：`Build completed successfully (8801 jobs)`（日志 `~/tmp/build_2gg19d.log`）。
+* `lake env lean Check.lean`：`: error` = 0，`sorryAx` = 0，
+  `depends on axioms` 行数 491 → **495**（新增 4 条公开定理），
+  4 条全部是 `[propext, Classical.choice, Quot.sound]`，
+  **不含** `Vmin_31_perron_axiom`。
+* 三条 `private lemma` 从 `Check.lean` 里不可见（private 名字在模块外被 name-mangle），
+  所以它们的 `#print axioms` 只在 PTI 单文件那次运行里成立；`Check.lean:636` 留了一行注释说明。
+* `grep -hc '^axiom\|^opaque' Goldbach/*.lean` 合计 **28**，与提交前一致（未删、未削弱）。
+* `git status --porcelain` 恰好 4 个 untracked：
+  `Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`。
+
+### 仍然没有证明的东西（如实记录）
+
+* **本阶段没有消去任何公理**，`Vmin_31_perron_axiom`
+  （`Chapter19_ZeroResidual.lean:644`）、`smoothCoeff_o`、`smoothLayer_o`、
+  `smoothCumSaving_o`、`prop184b_smoothLayer(_paper)`、`prop184bPointwise`
+  等仍全部未证；§2gg19c 的 `Vmin_31_perron_stmt_of_prop184bEnvelope`
+  依旧是"条件式"归约。目标没有前进一格。
+* 障碍引理的**限度**要说清楚：它约束的是
+  `difference_term_coefficient_bound` 右端那一格（一个**上界**的形状），
+  不是 `‖epsilonMPole N M‖` 的下界。`|constC0|·N/L ≤ RHS` 只说明"这套逐格
+  三角形不等式产生的界太松"，并**不**构成
+  `prop184bPointwise` 的不可能性证明 —— 真实的 `epsilonMPole` 可能因为
+  `residuePhi N 2` 的形状而远小于那一格。所以正确的结论是：
+  "若要用 §2gg19c 的 `prop184bEnvelope` 形状拿下 18.4b，就不能只靠
+  `difference_term_coefficient_bound`，必须显式用到 pole layer 的相消"
+  —— 这是对我们自己证明策略的限制，不是对定理的限制。
+* `constC0` 是 `opaque`（`Chapter18_PoleCancellation.lean:56`），仓库里没有任何
+  等式刻画它，因此 `constC0 = 0` 与 `constC0 ≠ 0` 都不可证；`eventually_poleTerm_gt_savedShape`
+  只能以 `hC0` 为条件。论文 `Goldbach.txt` 在 B.3 处是把 `s = 2` 的留数与
+  `zeroResidue`/主项一起做相消来处理，仓库里对应的相消陈述
+  （`Chapter18_PoleCancellation.lean` 的 pole cancellation 主线）仍未接进
+  `smoothDiffCoeff = convDiag − zeroResidueCoeff − epsilonMPole`
+  （`Chapter19c_V31Difference.lean:31`）这一层。
+
+### 死路和修正
+
+* `sed -i 's/\ble_mul_Q\bpole_le_mul_Q/g'` 少了一个 `/` 定界符 ⟹
+  `sed: unknown option to 's'`，整条 `&&` 链（重命名 + 扫描）静默没执行。
+  教训：批量重命名一律用 python `re.sub`，且把扫描和改写分成两条命令。
+* `field_simp [ne_of_gt hD]`（只给 `(N:ℝ)/logN N ≠ 0`）留下
+  `logN N * P * L^k / logN N = P * L^k` ⟹ 必须同时喂 `logN N ≠ 0`：
+  `have hL : (logN N : ℝ) ≠ 0 := (logN_pos_of_two_le _).ne'`。
+* 本快照里是 `div_le_div_iff₀`（正分母版），`div_le_div_iff` 不存在
+  （`error(lean.unknownIdentifier)`）。
+* `mul_le_mul_of_nonneg_left` 第二参是"乘子非负"（`0 ≤ C`），不是"整个乘积非负"；
+  传 `0 ≤ C·W` 报 type mismatch。乘子方向也要看清楚：`W ≤ P·W` 用
+  `le_mul_of_one_le_left hW hp`（`1 ≤ paramP N`），直接传 `0 ≤ W` 会得到错误目标。
+* 最后一步想要严格 `<`，但 `|constC0|/(C+1)` 的估计只给 `≤`，且 `C = 0` 时严格性会崩；
+  改成把 `prop184bQ` 的阈值取 `|constC0|/(2·(C+1))`，得到
+  `≤ (|constC0|/2)·(N/L) < |constC0|·(N/L)`（用 `half_lt_self` + `mul_lt_mul_of_pos_right`），
+  对 `C = 0` 也成立。
