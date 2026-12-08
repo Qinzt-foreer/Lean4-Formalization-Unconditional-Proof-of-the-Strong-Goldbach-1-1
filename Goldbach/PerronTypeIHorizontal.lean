@@ -972,4 +972,32 @@ theorem typeI_Vmin_eq_paperPerron_iff :
         atTop (nhds 0) :=
   ⟨Vmin_31_perron_of_Vmin_eq_paperPerron, vminEqPaperPerron_of_Vmin_31_perron⟩
 
+/-- **§2yy3(1)**：把 §2yy2 的缺口接到论文 Theorem 19.6 的目标
+（`Vmin_31_target` 只额外吃 `zeta_zeros_critical_strip`，用于 `R₁ = o(N/L)`；
+围道机制完全不参与）。 -/
+theorem Vmin_31_target_of_Vmin_eq_paperPerron
+    (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
+    (hgap : typeI_Vmin_eq_paperPerron_o) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target hZ (Vmin_31_perron_of_Vmin_eq_paperPerron hgap)
+
+/-- **§2yy3(2)**：§2yy 与 §2yy2 的两个具名缺口互相等价——
+所定位的缺口与"选哪个围道代表元"（矩形边界 vs. 纸面竖线）无关。
+这是把公理**替换**成 Perron 反转陈述的可靠性检验。 -/
+theorem typeI_perronRectInversion_o_iff {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      a < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T) :
+    typeI_perronRectInversion_o a b T ↔ typeI_Vmin_eq_paperPerron_o := by
+  refine ⟨fun hh => ?_, fun hh => perronRectInversion_of_Vmin_31_perron h2 h1 hρ h1ρ
+    (Vmin_31_perron_of_Vmin_eq_paperPerron hh)⟩
+  exact vminEqPaperPerron_of_Vmin_31_perron
+    (Vmin_31_perron_of_perronRectInversion h2 h1 hρ h1ρ hh)
+
+#print axioms Vmin_31_target_of_Vmin_eq_paperPerron
+#print axioms typeI_perronRectInversion_o_iff
+
 end Goldbach.TypeIReduction.T31h
