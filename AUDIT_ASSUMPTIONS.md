@@ -13310,4 +13310,7 @@ eventually_paramP_le_rpow {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ N : ℕ in atTop, p
 `Goldbach/PerronCenteredTruncation.lean`（664 → 876）、`AUDIT_ASSUMPTIONS.md`；
 四个非本任务创建的未跟踪文件（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、
 `Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪。
-**本节的推送/PR 决定权在用户，尚未执行。**
+本节提交（`52eaba3`）之后，`perron-typei-on-main` 已推到 `fork` 并开
+PR **#20**（base `Qinzt-foreer/main`，11 files / +40466 / −5）；
+PR 描述逐字声明「`Vmin_31_perron_axiom` 未被消除、`circleD31DiffPow` 无无条件实例、
+门槛仍是 `A > 4`」。
