@@ -698,4 +698,76 @@ theorem perronHSegL1_seq_o_of_pointwise_bound {B : ℕ → ℝ}
   rw [abs_of_nonneg (add_nonneg (div_nonneg h01 hden.le) (div_nonneg h02 hden.le))]
   exact add_le_add hd1 hd2
 
+/-- **§2hh2（§2gg20b 主定理的"最终"形式）**：逐点界只需对充分大的 `N` 成立就能推出
+    `perronHSegL1_seq_o perronChalf`——把同一条证明里的 `filter_upwards` 假设列表换成
+    `∀ᶠ` 即可，小 `N` 的截面根本不进入极限。这条加强是必要的：§2hh 的水平段衰减
+    `1/(|T| − 26)` 只在 `|T| ≥ 27` 才有意义（仓库零点模型的盒子 `|Im| ≤ 24` 之内无衰减），
+    而 `T = N·logN N` 恰好只对充分大的 `N` 越过 27。 -/
+theorem perronHSegL1_seq_o_of_eventually_pointwise_bound {B : ℕ → ℝ}
+    (hT : Tendsto (fun N : ℕ =>
+        B N * (Real.log (logN N) / (2 * logN N)) / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (h1 : ∀ᶠ N : ℕ in atTop, ∀ x ∈ Set.Icc (perronChalf N) (perronC N),
+        ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ ≤ B N)
+    (h2 : ∀ᶠ N : ℕ in atTop, ∀ x ∈ Set.Icc (perronChalf N) (perronC N),
+        ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ ≤ B N) :
+    perronHSegL1_seq_o perronChalf := by
+  classical
+  set q : ℕ → ℝ := fun N : ℕ =>
+    B N * (Real.log (logN N) / (2 * logN N)) / ((N : ℝ) / logN N) with hq_def
+  have hq : Tendsto q atTop (nhds 0) := by
+    simpa [q, hq_def] using hT
+  have hq2 : Tendsto (fun N : ℕ => q N + q N) atTop (nhds 0) := by simpa using hq.add hq
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ =>
+          (∫ x : ℝ in perronChalf N..perronC N,
+              ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+            + (∫ x : ℝ in perronChalf N..perronC N,
+                ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N))
+      (a := fun N : ℕ => q N + q N) ?_ hq2
+  filter_upwards [eventually_ge_atTop 3, h1, h2] with N hN h1N h2N
+  have hab : perronChalf N ≤ perronC N := (perronChalf_admissible N hN).2
+  have hL : (1 : ℝ) < logN N := one_lt_logN hN
+  have hden : (0 : ℝ) < (N : ℝ) / logN N :=
+    div_pos (by exact_mod_cast (by omega : (0 : ℕ) < N)) (by linarith)
+  have hw_eq : perronC N - perronChalf N = Real.log (logN N) / (2 * logN N) :=
+    perronChalf_width N
+  have hI1 : ∫ x : ℝ in perronChalf N..perronC N,
+        ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+      ≤ B N * (Real.log (logN N) / (2 * logN N)) := by
+    refine le_trans (intervalIntegral_nonneg_le_width hab
+        (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _)) h1N) ?_
+    rw [← hw_eq]
+  have hI2 : ∫ x : ℝ in perronChalf N..perronC N,
+        ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+      ≤ B N * (Real.log (logN N) / (2 * logN N)) := by
+    refine le_trans (intervalIntegral_nonneg_le_width hab
+        (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _)) h2N) ?_
+    rw [← hw_eq]
+  have h01 : (0 : ℝ) ≤ ∫ x : ℝ in perronChalf N..perronC N,
+      ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+        * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ :=
+    intervalIntegral.integral_nonneg hab (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  have h02 : (0 : ℝ) ≤ ∫ x : ℝ in perronChalf N..perronC N,
+      ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+        * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ :=
+    intervalIntegral.integral_nonneg hab (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  have hd1 : (∫ x : ℝ in perronChalf N..perronC N,
+          ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+            * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+      ≤ q N := div_le_div_of_nonneg_right hI1 hden.le
+  have hd2 : (∫ x : ℝ in perronChalf N..perronC N,
+          ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+            * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+      ≤ q N := div_le_div_of_nonneg_right hI2 hden.le
+  rw [Real.norm_eq_abs]
+  rw [abs_of_nonneg (add_nonneg (div_nonneg h01 hden.le) (div_nonneg h02 hden.le))]
+  exact add_le_add hd1 hd2
+
+
 end Goldbach.TypeIReduction.T31g
