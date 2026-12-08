@@ -11354,3 +11354,46 @@ f z = (z − c)⁻¹ • ((z − c) • f z)      （只在圆周上成立）
 本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 `^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5140 行。
+
+### §2zZM（靶心接到定理 19.6 + 反向必要条件）
+
+§2zQ 已证缺口 (A) `typeI_Vmin_eq_paperPerron_o` 与公理的陈述双向等价，且
+`Vmin_31_target_of_paperPerron` 只靠缺口 (A) 就得到定理 19.6 的形态。本节把 §2zZL 的
+单一假设接上去，于是**公理在下游的全部作用**都被无公理路径复刻：
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 5116 | `paperPerron_o_of_exists_circleD31DiffPow_hc` | `∃ A > 11/2, circleD31DiffPow A` ⟹ 缺口 (A) |
+| 5123 | `Vmin_31_target_of_exists_circleD31DiffPow_hc` | **定理 19.6 的无公理形式**：同一假设 ⟹ `‖VminComp (majorArcs N) N 3 1‖ = o(N / logN N)` |
+| 5132 | `norm_tildeD31_le_of_diff_le` | 必要条件：`‖D31 N z − tildeD31 N z‖ ≤ N^{-A}`（`2 ≤ z.re`）⟹ `‖tildeD31 N z‖ ≤ N^{-A} + (1/4)·‖D31Coeff N‖₁` |
+| 5145 | `eventually_norm_tildeD31_paperCircle_le_of_circleD31DiffPow` | 同上的纸面线圆周 `eventually` 版本 |
+
+现在的完整阶梯（除最后一条外全部是本仓库定理）：
+
+```
+∃ A > 11/2, circleD31DiffPow A                      ← 唯一未证（论文硬分析）
+  ⟹ Vmin_31_perron_axiom 的陈述          (§2zZL Vmin_31_perron_of_circleD31DiffPow_hc)
+  ⟺ 缺口 (A) typeI_Vmin_eq_paperPerron_o (§2zP/§2zQ 双向等价)
+  ⟹ 定理 19.6  ‖VminComp (majorArcs N) N 3 1‖ = o(N/logN N)   (§2zZM(2))
+```
+
+必要条件（§2zZM(3)(4)）说明为什么「分别估计两侧」这条路不可能成功：任何圆周上的
+`N^{-A}` 界都会推出 `‖tildeD31 N‖ ≤ N^{-A} + (1/4)·‖D31Coeff N‖₁`，而右边被系数 ℓ¹ 质量
+支配；只要 `∑ ‖D31Coeff N p‖` 不衰减（§2zZJ(5) 的系数侧），这条必要条件就自动成立、
+因此**不含信息**——真正有信息的是把两侧放在同一个范数里相消，正是论文要做的事。
+
+踩到的坑：`re_circleMap_ge_sub` 的隐式 `R` 必须用 `(R := perronEps N / 4)` 指定，
+且 `hR : 0 ≤ perronEps N / 4` 不能由 `le_of_lt hε`（类型是 `0 ≤ perronEps N`）提供，
+用 `by positivity`；`have h := norm_sub_le _ _` 里 `E` 会退化成未决 metavar 而卡在
+`SeminormedAddGroup`，改成显式 `norm_sub_le (D31 N z) (D31 N z - tildeD31 N z)` +
+`rwa [key] at h` 即可；把纸面线大项重复写三遍会触发 `isDefEq` 心跳超时（200000），
+所以 §2zZM(3) 写成一般点 `z` 的形式，再由 (4) 特化。
+
+`#print axioms`：`paperPerron_o_of_exists_circleD31DiffPow_hc`、
+`Vmin_31_target_of_exists_circleD31DiffPow_hc` = `[pnt_effective, propext, choice, Quot.sound]`；
+`norm_tildeD31_le_of_diff_le`、`eventually_norm_tildeD31_paperCircle_le_of_circleD31DiffPow`
+= `[propext, choice, Quot.sound]`。**均不含 `Vmin_31_perron_axiom`。**
+
+本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+`^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5201 行。

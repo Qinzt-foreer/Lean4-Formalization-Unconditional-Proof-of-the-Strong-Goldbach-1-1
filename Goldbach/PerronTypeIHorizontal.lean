@@ -5102,6 +5102,67 @@ theorem Vmin_31_perron_of_exists_circleD31DiffPow_hc
 #print axioms Vmin_31_perron_of_strip_le_hc
 #print axioms Vmin_31_perron_of_exists_circleD31DiffPow_hc
 
+/-! ### §2zZM：单一假设直通通向定理 19.6（全程不用公理），以及必要条件的一侧估计
+
+§2zQ 已经证明 `typeI_Vmin_eq_paperPerron_o`（缺口 (A)）与公理的陈述**双向等价**，
+且 `Vmin_31_target_of_paperPerron` 只靠缺口 (A) 就给出定理 19.6 的形态
+（`‖VminComp (majorArcs N) N 3 1‖ = o(N / logN N)`）。本节把 §2zZL 的靶心接上去：
+一条存在性假设 ⟹ 缺口 (A) ⟹ 定理 19.6，中间**不出现** `Vmin_31_perron_axiom`。
+
+另外给出反方向的**必要条件**：圆周上的幂次估计会自动压低留数侧 `tildeD31`，
+其代价正是系数 ℓ¹ 质量 `∑ ‖D31Coeff N p‖`——这说明「相消」不可能被绕过。 -/
+
+/-- **§2zZM(1)** 靶心 ⟹ 缺口 (A)（= 公理的陈述的等价形式），不使用公理。 -/
+theorem paperPerron_o_of_exists_circleD31DiffPow_hc
+    (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) : typeI_Vmin_eq_paperPerron_o :=
+  paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_exists_circleD31DiffPow_hc h)
+
+/-- **§2zZM(2) 定理 19.6（无公理形式）**：只要存在 `A > 11/2` 的圆周幂次估计，
+`‖VminComp (majorArcs N) N 3 1‖ = o(N / logN N)` 就成立，证明里不用
+`Vmin_31_perron_axiom`。 -/
+theorem Vmin_31_target_of_exists_circleD31DiffPow_hc
+    (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target_of_paperPerron (paperPerron_o_of_exists_circleD31DiffPow_hc h)
+
+/-- **§2zZM(3) 必要条件（一般形式）**：点 `z` 上的幂次估计迫使留数侧满足
+`‖tildeD31 N z‖ ≤ N^{-A} + (1/4) · ‖D31Coeff N‖₁`——系数 ℓ¹ 质量 unavoidable 地出现在右边，
+这正是「三角不等式看不见相消」的形式化表述。 -/
+theorem norm_tildeD31_le_of_diff_le {N : ℕ} {A : ℝ} {z : ℂ} (hz : (2 : ℝ) ≤ z.re)
+    (h : ‖D31 N z - tildeD31 N z‖ ≤ (N : ℝ) ^ (-A)) :
+    ‖tildeD31 N z‖ ≤ (N : ℝ) ^ (-A) + ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ := by
+  classical
+  have h2 : ‖D31 N z‖ ≤ ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ :=
+    norm_D31_le_quarter_mul_sum_coeff N z hz
+  have key : D31 N z - (D31 N z - tildeD31 N z) = tildeD31 N z := by abel
+  have h3 : ‖tildeD31 N z‖ ≤ ‖D31 N z‖ + ‖D31 N z - tildeD31 N z‖ := by
+    have h := norm_sub_le (D31 N z) (D31 N z - tildeD31 N z)
+    rwa [key] at h
+  linarith [h3, h2, h]
+
+/-- **§2zZM(4)** 把必要条件写成 `circleD31DiffPow` 的 `eventually` 推论。 -/
+theorem eventually_norm_tildeD31_paperCircle_le_of_circleD31DiffPow {A : ℝ}
+    (h : circleD31DiffPow A) :
+    ∀ᶠ N : ℕ in atTop, ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖
+          ≤ (N : ℝ) ^ (-A) + ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ := by
+  classical
+  unfold circleD31DiffPow at h
+  filter_upwards [h, eventually_perronEps_pos, eventually_ge_atTop 2] with N hN hε _ t θ hθ
+  have hre : (2 : ℝ)
+      ≤ (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ).re := by
+    refine le_trans ?_ (re_circleMap_ge_sub ((2 + perronEps N / 2 : ℝ) + t * I)
+      (R := perronEps N / 4) (by positivity) θ)
+    rw [paperLine_re N t]
+    linarith [hε]
+  exact norm_tildeD31_le_of_diff_le hre (hN t θ hθ)
+
+#print axioms paperPerron_o_of_exists_circleD31DiffPow_hc
+#print axioms Vmin_31_target_of_exists_circleD31DiffPow_hc
+#print axioms norm_tildeD31_le_of_diff_le
+#print axioms eventually_norm_tildeD31_paperCircle_le_of_circleD31DiffPow
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
