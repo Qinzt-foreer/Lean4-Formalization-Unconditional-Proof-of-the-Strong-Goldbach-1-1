@@ -682,4 +682,14 @@ private lemma horizSegProdBound_o : Tendsto (fun N : ℕ => horizSegProdBound N
 theorem perronHSegL1_seq_o_perronChalf : T31g.perronHSegL1_seq_o T31g.perronChalf :=
   perronHSegL1_seq_o_of_horizSegProdBound_o horizSegProdBound_o
 
+/-- **§2hh4**：§2gg20a 的唯一非平凡假设 `perronHSegL1_seq_o perronChalf` 已被 §2hh3 证明，
+    于是**模型竖线**（横坐标 `perronChalf N`、高度 `± N·logN N` 的竖直段减去留点项）
+    的贡献是 `o(N / logN N)`——本定理剩下的非常规输入只有 `perronConvRight_o`
+    继承的文献输入 `pnt_effective`（见 `#print axioms`）。 -/
+theorem vertSegAsym_model_line_perronChalf_o_uncond :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (T31g.perronChalf N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  T31g.vertSegAsym_model_line_perronChalf_o perronHSegL1_seq_o_perronChalf
+
 end Goldbach.TypeIReduction.T31h

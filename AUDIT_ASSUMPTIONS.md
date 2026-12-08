@@ -9666,3 +9666,19 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
   filter 合成一律用 `filter_upwards [h1, h2, h3] with N h1 h2 h3`。
 * `tildeD31BoxConst` 是 `noncomputable def`（`2 + ‖c₀‖ + ‖g₀‖ + …`），`positivity` 不会自己展开它：
   先 `unfold tildeD31BoxConst; positivity` 存成 `tildeD31BoxConst_nonneg` 再用。
+
+### §2hh4（同日夜）：模型竖线的 `o(N/L)` 被无条件承接
+
+`vertSegAsym_model_line_perronChalf_o_uncond`（PTIH:686）＝ §2gg20a 的推论在
+`c = perronChalf` 处的实例化，其假设 `perronHSegL1_seq_o perronChalf` 由 §2hh3 提供。
+实测 `#print axioms`：
+
+```
+Goldbach.TypeIReduction.T31h.vertSegAsym_model_line_perronChalf_o_uncond
+  → [pnt_effective, propext, Classical.choice, Quot.sound]
+```
+
+即"矩形围道里**模型竖线**（`Re s = perronChalf N`，`Im s ∈ [−N·logN N, N·logN N]`）
+对 `‖V^(3,1) − R₁‖` 的贡献是 `o(N/logN N)`"现在是一条定理，只吃文献输入
+`pnt_effective`（经由既有的 `perronConvRight_o`），**不吃** `Vmin_31_perron_axiom`。
+这是 §2gg20b 自评"缺口形状"之后第一个真正被填掉的解析环节。
