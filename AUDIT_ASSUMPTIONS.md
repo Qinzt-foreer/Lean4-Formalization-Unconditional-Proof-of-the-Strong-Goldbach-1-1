@@ -10999,3 +10999,22 @@ Cauchy/留数结构。
 `AUDIT_ASSUMPTIONS.md`；四个并非本会话创建的未跟踪文件
 （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）
 保持未跟踪、不动；不削弱/删除 `Vmin_31_perron_axiom`。
+
+#### §2zZE-roadmap 附录：暂停时用 `#check`（在项目根目录内）实测的 API 事实
+
+实测方式：在 `QINZT-mathematica-OPEN-source-` 目录内运行
+`HOME=/home/zhoujifeng $HOME/.elan/bin/lake env lean /tmp/probeML2.lean`。
+
+- **可用（签名完整打印成功，根命名空间）**：
+  `circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable`
+  （§2zZD 用的就是它；在本文件里加 `Complex.` 前缀也能解析）。
+- **在本 Mathlib 中不存在（报 Unknown constant / Unknown identifier）**：
+  `Complex.circleIntegral`、`Complex.norm_circleIntegral_le`、`Complex.circleIntegral_norm_le`、
+  `Complex.norm_sub_circle`、`Complex.norm_circle_sub_center`、`Complex.norm_circle_eq`、
+  `Complex.norm_deriv_circle`、`Complex.contourIntegral_circle`、
+  `MeasureTheory.lintegral_norm`（以及根命名空间 `lintegral_norm`、`norm_lintegral`）。
+  也就是说：ML 估计所需的「积分取范数 ≤ 范数的积分」这类名字需要重新逐个试探，
+  圆周几何（`‖z − c‖ = R`、`deriv` 的模）也很可能要自建引理而不是引用现成的。
+- **另一个实操结论**：本 checkout 的 `.lake/packages/mathlib` 下**没有 `src` 目录**，
+  所以无法用 grep Mathlib 源码来找引理名；找名字只能靠项目根目录内的 `#check` 试探
+  （在 `goldbach-ch122` 目录里试探会把所有名字都误报成 unknown，包括肯定存在的名字）。
