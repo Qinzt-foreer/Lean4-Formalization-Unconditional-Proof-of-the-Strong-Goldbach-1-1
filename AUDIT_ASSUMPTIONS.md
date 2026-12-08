@@ -11206,3 +11206,46 @@ f z = (z − c)⁻¹ • ((z − c) • f z)      （只在圆周上成立）
 本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 `^error` = 0、日志内 `sorryAx` = 0、`Goldbach/*.lean` 内 `by sorry` = 0、
 `^axiom ` 行数 = 15、文件 4846 行。
+
+### §2zZJ（速率记账 + 把缺口拆成两条可分别陈述的估计）
+
+§2zZH 把「不用公理」的入口收缩到唯一一条假设 `circleD31DiffPow A`。本节把这条假设做成
+可用接口，并把它**拆成两条互相独立的估计**，从而把「形式化能做的事」与「论文硬分析」
+的边界钉死：
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 4829 | `re_circleMap_ge_sub`（private） | `0 ≤ R` ⟹ `c.re − R ≤ (circleMap c R θ).re` |
+| 4844 | `norm_D31_circle_le_quarter_mul_sum_coeff` | §2zZF 的圆周版本：闭球落在 `{Re ≥ 2}` 内 ⟹ 圆周上每点 `‖D31 N‖ ≤ (1/4)·‖D31Coeff N‖₁` |
+| 4851 | `circleD31DiffPow.mono` | `A ≤ A'` ⟹ `circleD31DiffPow A' → circleD31DiffPow A`（用 `Real.rpow_le_rpow_of_exponent_le`） |
+| 4860 | `circleD31DiffPow_of_bound` | 抽象误差函数接口：`‖差‖ ≤ E N` 且 `E N ≤ N^{-A}` ⟹ `circleD31DiffPow A` |
+| 4872 | `circleD31DiffPow_of_coeff_sum_and_tilde_le` | **拆分**：`(1/4)·‖D31Coeff N‖₁ ≤ F N`、`‖tildeD31 N（圆周）‖ ≤ F N`、`2·F N ≤ N^{-A}` ⟹ `circleD31DiffPow A` |
+| 4892 | `Vmin_31_perron_of_circle_bound` | 主接口：上面三条 + §2zZH ⟹ 公理的**陈述**被证明，`#print axioms` 不含 `Vmin_31_perron_axiom` |
+
+这样缺口变成两个可分别攻击的目标：
+
+1. **系数侧** `((1 : ℝ)/4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ ≤ F N`：纯 ℓ¹ 记账，
+   `D31` 的解析衰减（`(1/(m+n))^{2+ε}`，§2zZF/§2zX(1)）已经吃掉，剩下的只是
+   `D31Coeff` 随 `N` 的增长；
+2. **留数侧** `‖tildeD31 N（纸面线圆周）‖ ≤ F N`：`tildeD31` 由
+   `Chapter18_PoleCancellation.lean:68` 的不动点 `constC0, constC3, g0, g0_33,
+   zetaZeroMult, M1U` 定义，它**不含任何相消**，所以要求它以 `N^{-A}`（`A > 11/2`）衰减
+   本质上就是要求 `D31 N` 与留数主项同号抵消——这正是论文的定理内容，形式化无法替代。
+   （注意 §2zX 的 `coeffRpowBoundPow A` 是同一条要求的另一种写法，两者都不是已证事实。）
+
+踩到的坑：本 checkout 没有 `Complex.neg_norm_le_re`；从 `‖circleMap 0 R θ‖ = R` 得到实部下界要走
+`abs_le.mp ((Complex.abs_re_le_norm _).trans (le_of_eq h1))`。另外 `simp` 会把
+`(circleMap c R θ - c).re` 化简成 `(circleMap 0 R θ).re`，所以实部恒等式不要靠 `by simp`，
+直接用 `circleMap c R θ = c + circleMap 0 R θ`（`show` 展开 + `zero_add`）配 `Complex.add_re`。
+
+`#print axioms`：`re_circleMap_ge_sub`、`norm_D31_circle_le_quarter_mul_sum_coeff`、
+`circleD31DiffPow.mono`、`circleD31DiffPow_of_bound`、
+`circleD31DiffPow_of_coeff_sum_and_tilde_le` 只有 `propext, choice, Quot.sound`；
+`Vmin_31_perron_of_circle_bound` 只有 `pnt_effective, propext, choice, Quot.sound`
+（`pnt_effective` 来自 §2zW/§2zR 既有链条，与本节无关）。
+
+仍未证：上面两条估计本身。`Vmin_31_perron_axiom` 原样保留在
+`Goldbach/Chapter19_ZeroResidual.lean:644`。
+
+本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+`^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、文件 4946 行。

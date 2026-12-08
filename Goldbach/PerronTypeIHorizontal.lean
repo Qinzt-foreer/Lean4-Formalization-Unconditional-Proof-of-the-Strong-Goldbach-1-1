@@ -4808,6 +4808,106 @@ theorem circleIntegral_D31_sub_tildeD31_congr {N : ℕ} (hN : 1 < N)
 #print axioms circleIntegral_D31_sub_tildeD31_eq_zero
 #print axioms circleIntegral_D31_sub_tildeD31_congr
 
+/-! ### §2zZJ：速率记账与「把缺口拆成两条可分别陈述的估计」
+
+§2zZH 说明：只要 `circleD31DiffPow A`（`A > 11/2`）成立，公理的陈述就可在**不使用公理**的
+前提下被证出。本节把这条假设做成可用的接口：
+
+* (1)(2) 圆盘上的实部下界与 `D31` 的圆周版本衰减（§2zZF 的圆周化）；
+* (3) 速率单调性：`A ≤ A'` 时 `circleD31DiffPow A' → circleD31DiffPow A`；
+* (4) 抽象误差函数接口 `circleD31DiffPow_of_bound`：给出 `E N` 并同时控制「圆周 sup ≤ E N」
+  与「E N ≤ N^{-A}」即可；
+* (5) **拆分**：把 `E N` 的具体来源写成两条独立的估计——`D31` 侧（由 §2zZF 化为系数 ℓ¹ 范数）
+  与 `tildeD31` 侧（留数侧），各自 ≤ `F N`，再由 `2 * F N ≤ N^{-A}` 合成；
+* (6) 主接口 `Vmin_31_perron_of_circle_bound`：(5) + §2zZH ⟹ 公理陈述，全程不引用公理。
+
+诚实性说明：本节不证 (5) 里的任何一条估计。`D31` 侧化为 `∑ ‖D31Coeff N p‖` 的增长控制，
+`tildeD31` 侧化为留数侧本身的幂次衰减；论文的硬分析内容正在这里。
+`Vmin_31_perron_axiom` 原样保留。 -/
+
+/-- 圆盘上的点实部不小于 `c.re − R`。 -/
+private lemma re_circleMap_ge_sub (c : ℂ) {R : ℝ} (hR : (0 : ℝ) ≤ R) (θ : ℝ) :
+    c.re - R ≤ (circleMap c R θ).re := by
+  have h1 : ‖circleMap 0 R θ‖ = R := by
+    have h := norm_circleMap_sub_center (0 : ℂ) R θ
+    rw [sub_zero, norm_coe_real_nonneg hR] at h
+    exact h
+  have h2 : circleMap c R θ = c + circleMap 0 R θ := by
+    show c + (R : ℂ) * cexp (↑θ * I) = c + (0 + (R : ℂ) * cexp (↑θ * I))
+    rw [zero_add]
+  rw [h2, Complex.add_re]
+  have h3 := abs_le.mp ((Complex.abs_re_le_norm (circleMap 0 R θ)).trans (le_of_eq h1))
+  linarith
+
+/-- **§2zZJ(2)** §2zZF 的圆周版本：只要闭球落在 `{Re ≥ 2}` 内，`D31 N` 在圆周上就有
+`(1/4) · ‖D31Coeff N‖₁` 的一致上界。 -/
+theorem norm_D31_circle_le_quarter_mul_sum_coeff (N : ℕ) {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) ≤ R) (hc : (2 : ℝ) ≤ c.re - R) (θ : ℝ) :
+    ‖D31 N (circleMap c R θ)‖ ≤ ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ :=
+  norm_D31_le_quarter_mul_sum_coeff N (circleMap c R θ)
+    (le_trans hc (re_circleMap_ge_sub c hR θ))
+
+/-- **§2zZJ(3)** 速率单调性。 -/
+theorem circleD31DiffPow.mono {A A' : ℝ} (h : A ≤ A') (hd : circleD31DiffPow A') :
+    circleD31DiffPow A := by
+  classical
+  unfold circleD31DiffPow
+  filter_upwards [hd, eventually_ge_atTop 1] with N hN hN1 t θ hθ
+  refine le_trans (hN t θ hθ) ?_
+  exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hN1) (neg_le_neg h)
+
+/-- **§2zZJ(4)** 抽象误差函数接口。 -/
+theorem circleD31DiffPow_of_bound {A : ℝ} (E : ℕ → ℝ)
+    (hE : ∀ᶠ N : ℕ in atTop, ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖D31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)
+          - tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖
+          ≤ E N)
+    (hA : ∀ᶠ N : ℕ in atTop, E N ≤ (N : ℝ) ^ (-A)) : circleD31DiffPow A := by
+  classical
+  unfold circleD31DiffPow
+  filter_upwards [hE, hA] with N h1 h2 t θ hθ
+  exact (h1 t θ hθ).trans h2
+
+/-- **§2zZJ(5)** 拆分：`D31` 侧与 `tildeD31` 侧各被 `F N` 控制，且 `2 * F N ≤ N^{-A}`。 -/
+theorem circleD31DiffPow_of_coeff_sum_and_tilde_le {A : ℝ} (F : ℕ → ℝ)
+    (hF : ∀ᶠ N : ℕ in atTop, (2 : ℝ) * F N ≤ (N : ℝ) ^ (-A))
+    (hD : ∀ᶠ N : ℕ in atTop,
+        ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ ≤ F N)
+    (hT : ∀ᶠ N : ℕ in atTop, ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖ ≤ F N) :
+    circleD31DiffPow A := by
+  classical
+  unfold circleD31DiffPow
+  filter_upwards [hF, hD, hT, eventually_perronEps_pos] with N h1 h2 h3 hε t θ hθ
+  have hd : ‖D31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖ ≤ F N :=
+    (norm_D31_circle_le_quarter_mul_sum_coeff N (by linarith [hε])
+      (by rw [paperLine_re N t]; linarith [hε]) θ).trans h2
+  have ht := h3 t θ hθ
+  refine le_trans (norm_sub_le _ _) ?_
+  refine le_trans (add_le_add hd ht) ?_
+  linarith [h1]
+
+/-- **§2zZJ(6) 主接口**：圆周上的幂次估计（经由 (5) 的两条分量估计）直接给出公理的陈述，
+全程不使用 `Vmin_31_perron_axiom`。 -/
+theorem Vmin_31_perron_of_circle_bound {A : ℝ} (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ))
+    (hA : (11 / 2 : ℝ) < A) {F : ℕ → ℝ}
+    (hF : ∀ᶠ N : ℕ in atTop, (2 : ℝ) * F N ≤ (N : ℝ) ^ (-A))
+    (hD : ∀ᶠ N : ℕ in atTop,
+        ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ ≤ F N)
+    (hT : ∀ᶠ N : ℕ in atTop, ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖ ≤ F N) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_circleD31DiffPow hZ hA
+    (circleD31DiffPow_of_coeff_sum_and_tilde_le F hF hD hT)
+
+#print axioms re_circleMap_ge_sub
+#print axioms norm_D31_circle_le_quarter_mul_sum_coeff
+#print axioms Goldbach.TypeIReduction.T31h.circleD31DiffPow.mono
+#print axioms circleD31DiffPow_of_bound
+#print axioms circleD31DiffPow_of_coeff_sum_and_tilde_le
+#print axioms Vmin_31_perron_of_circle_bound
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
