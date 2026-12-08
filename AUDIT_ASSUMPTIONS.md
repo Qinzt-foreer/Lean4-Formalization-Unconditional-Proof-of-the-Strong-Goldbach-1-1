@@ -10956,3 +10956,46 @@ zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量�
 注意本文件的 `π` 未被 `open Real` 绑定（会触发 autoImplicit 得到 `π : ℂ`），故右端写作 `(2 * (Real.pi : ℂ) * I : ℂ)`。
 
 **不变量**：全量构建通过（8803 jobs，0 errors）；`by sorry` = 0；日志 `sorryAx` = 0；`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 未削弱；新定理 `#print axioms` 为 `[propext, Classical.choice, Quot.sound]`。仍未证 `paperLineD31DiffPow A`：Cauchy 表示给出的是「点上取值 = 圆周积分」，把它的模控制住仍需竖线上的盒界（§2zY）与差本身的衰减，这是下一步的硬分析。文件现共 4424 行。
+
+### §2zZE-roadmap：本阶段收尾（自动暂停前）与恢复入口
+
+**当前仓库状态（已提交、已验证）**：`PerronTypeIHorizontal.lean` 共 4424 行；`lake build` =
+Build completed successfully (8803 jobs)，`^error` = 0，日志内 `sorryAx` = 0，`by sorry` = 0，
+`^axiom` 声明 = 15；`axiom Vmin_31_perron_axiom :` 仍在 `Chapter19_ZeroResidual.lean:644` 原样保留
+（未削弱、未删除、未绕过）。本节之后的 9 个提交构成本条线：§2zX → §2zY → §2zY(5-6) → §2zZ →
+§2zZA → §2zZB → §2zZC → §2zZD（+ 一次审计文字修复）。
+
+**已建成的围道移动适用性链条（均为 `[propext, Classical.choice, Quot.sound]`）**：
+`differentiableAt_D31`（有限 Perron 和整函数）→ `differentiableAt_tildeD31`（避开 `2, 1, ρ, 1+ρ`
+四族极点）→ `paperLine_ne_poles` / `differentiableAt_*_paperLine`（纸面竖线避开极点）→
+`*_of_re_gt_two`（整个半平面 `{Re s > 2}` 避开极点）→ `differentiableOn_/continuousOn_*_halfPlane`
+→ `contourMoveData_eventually` → §2zZC 两个 `_of_strip` 包装（输入 `ρ.re ≤ 1` 严格弱于公理自带的
+临界带假设）→ §2zZD `circleIntegral_D31_sub_tildeD31`（ disks 落在 `{Re > 2}` 内时，差的 Cauchy
+表示**无极点留数项**，与 `PerronCenteredContour.lean:1798` 的「跨极点 ⇒ 六个留数」互补）。
+
+**唯一真正未证的解析估计（下一阶段目标）**：`paperLineD31DiffPow A`（等价地 `coeffRpowBoundPow A`），
+即 `D31 N − tildeD31 N` 沿纸面竖线的衰减；它给出 `o(N / logN N)`，从而可消掉
+`Vmin_31_perron_axiom`。三角不等式路线已由 §2zY 证明不够用（`1 / perronEps N ^ 2` 发散），必须用
+Cauchy/留数结构。
+
+**下一步的具体入口（按顺序）**：
+1. 把 §2zZD 的 `∮ z in C(c, R), (z − c)⁻¹ • (D31 N z − tildeD31 N z)` 取范数做 ML 估计：
+   `circleIntegral` 展开成区间 Bochner 积分，用 `MeasureTheory` 的积分范数不等式 +
+   `Complex.norm_circle_sub_center_eq`（圆周上 `‖z − c‖ = R`）与 `deriv (fun t => c + R * exp (2πI t))`
+   的模 `= 2πR`，得到 `R` 相消后的 `2π · sup` 型界。
+2. 圆周上的 `sup`：`tildeD31` 侧用 §2zY 的 `tildeD31PaperBound` / `norm_tildeD31_paperLine_le_box`；
+   `D31` 侧用 §2zX 的 `coeffRpowBoundPow` 假设族（这正是需要硬分析的地方，不是形式工作）。
+3. 注意本工具链**没有** `ciSup`、`norm_le_ciSup_of_analyticOn`、`norm_le_ciSup_of_differentiableOn`，
+   因此「最大模原理 ⇒ sup 界」的标准打包不可用；须自建有限覆盖或直接在积分上估计。
+
+**操作注意事项（本条线踩过的坑，恢复时照此执行）**：事实探测（`#check @Name`）必须在项目根目录内运行
+—— 在 `goldbach-ch122` 里跑 `lake env lean /tmp/probe*.lean` 会把所有名字都报成 unknown；
+`open scoped CircleIntegral` 在本文件是错的（unknown namespace，记号已在作用域内）；本文件未 `open Real`，
+`π` 会被 autoImplicit 变成新常量，须写 `(2 * (Real.pi : ℂ) * I : ℂ)`；`differentiableAt_const` 需要显式
+常量参数；`fun_prop` 在求和号下用不了逐点非零假设（用私有 `differentiableAt_sum`）；
+本 Mathlib 的 `DifferentiableOn` 展开为 `DifferentiableWithinAt`。
+
+**收尾约束**：所有提交仅本地，不 push；暂存区只放 `Goldbach/PerronTypeIHorizontal.lean` 与
+`AUDIT_ASSUMPTIONS.md`；四个并非本会话创建的未跟踪文件
+（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）
+保持未跟踪、不动；不削弱/删除 `Vmin_31_perron_axiom`。
