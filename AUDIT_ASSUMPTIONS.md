@@ -9234,3 +9234,6 @@ commit `f639259`，新增在 `Goldbach/PerronTypeIReduction.lean:14637-14759`
   改成把 `prop184bQ` 的阈值取 `|constC0|/(2·(C+1))`，得到
   `≤ (|constC0|/2)·(N/L) < |constC0|·(N/L)`（用 `half_lt_self` + `mul_lt_mul_of_pos_right`），
   对 `C = 0` 也成立。
+
+> 更正：上一条文档 commit（`acd6cf8`）的 message 里写 "9153 → 9246" 是错的，
+> 实测 `AUDIT_ASSUMPTIONS.md` 为 **9236** 行（+83）。代码 commit `f639259` 的数字无问题。
