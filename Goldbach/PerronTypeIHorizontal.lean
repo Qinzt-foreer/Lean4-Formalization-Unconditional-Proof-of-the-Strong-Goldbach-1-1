@@ -7419,34 +7419,10 @@ theorem Vmin_31_perron_of_exists_circleD31DiffPow_gt5
 
 /-- §2zZBJ(0) **`paramP` 是 sub-power 的**：对任意 `δ > 0`，`paramP N ≤ (N:ℝ)^δ` 最终成立。
 证明只用 `paramP N = exp((log N)^{1/4})`（`Definitions.arcCutoff`）与
-`(log N)^{1/4} = (log N)/(log N)^{3/4} ≤ δ·log N`。 -/
+`(log N)^{1/4} = (log N)/(log N)^{3/4} ≤ δ·log N`。
+规范证明在 `Goldbach/PerronD31.lean` 末尾（§2zZBK(0)），此处只做别名以免重复劳动。 -/
 theorem eventually_paramP_le_rpow {δ : ℝ} (hδ : (0 : ℝ) < δ) :
-    ∀ᶠ (N : ℕ) in atTop, paramP N ≤ (N : ℝ) ^ δ := by
-  have hcp : Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)) atTop atTop :=
-    (tendsto_rpow_atTop (show (0 : ℝ) < (3 / 4 : ℝ) by norm_num)).comp
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [hcp.eventually_ge_atTop (1 / δ), eventually_ge_atTop 3] with N hx hN3
-  have hN0 : (0 : ℝ) < (N : ℝ) := by
-    have : (0 : ℕ) < N := by omega
-    exact_mod_cast this
-  have hL0 : (0 : ℝ) < Real.log (N : ℝ) :=
-    lt_of_lt_of_le (Real.log_pos (by norm_num : (1 : ℝ) < (3 : ℝ)))
-      (Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : (3 : ℕ) ≤ N)))
-  have he14 : (Real.log (N : ℝ)) ^ (1 / 4 : ℝ)
-      = Real.log (N : ℝ) / (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by
-    have hsub : (1 : ℝ) - (3 / 4 : ℝ) = (1 / 4 : ℝ) := by norm_num
-    rw [← hsub, Real.rpow_sub hL0, Real.rpow_one]
-  have hdiv : Real.log (N : ℝ) / (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)
-      ≤ Real.log (N : ℝ) / (1 / δ) :=
-    div_le_div_of_nonneg_left (le_of_lt hL0) (by positivity) hx
-  have hfin : Real.log (N : ℝ) / (1 / δ) = δ * Real.log (N : ℝ) := by
-    field_simp [hδ.ne']
-  have hle : (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) ≤ δ * Real.log (N : ℝ) := by
-    rw [he14]; rw [← hfin]; exact hdiv
-  have hunfold : paramP N = Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) := rfl
-  rw [hunfold, Real.rpow_def_of_pos hN0]
-  refine Real.exp_le_exp.mpr ?_
-  rw [mul_comm]; exact hle
+    ∀ᶠ (N : ℕ) in atTop, paramP N ≤ (N : ℝ) ^ δ := _root_.eventually_paramP_le_rpow hδ
 
 /-- §2zZBJ(1) 把 §2zZBI 的 `paramP N ≤ N` 换成 §2zZBJ(0) 的 `paramP N ≤ N^δ`：
 `B_N ≤ 18·N^δ·log²N`，于是同一条速率链给出

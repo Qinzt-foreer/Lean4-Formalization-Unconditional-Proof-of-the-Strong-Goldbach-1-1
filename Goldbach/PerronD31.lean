@@ -8367,3 +8367,47 @@ lemma arc_integral_f31_eq_interval (N q a : ℕ) (hN : 2 * paramP N * paramP N �
       = ∫ β in ((a : ℝ) / (q : ℝ) - paramDelta N q)..((a : ℝ) / (q : ℝ) + paramDelta N q),
           F3 N β * E1 N β * e (-(N : ℝ) * β) :=
   majorArc_integral_eq_interval N q a hN hq ha1 haq (fun α => F3 N α * E1 N α * e (-(N : ℝ) * α))
+
+/-! ## §2zZBK(0) 主弧截断 `P` 是 sub-power 的（Def 7.1）
+
+`paramP N = arcCutoff N = exp((log N)^{1/4})` 趋于 `∞`，但比**任何** `N` 的幂慢。
+这条初等事实是论文把 `P` 折进 `N^{ε'−ε}·P·L²` 这类 slack 的根据；放在 `PerronD31`
+是因为它同时被 `PerronCenteredTruncation`（§2zZBK：任意高度的 B.3 截断）与
+`PerronTypeIHorizontal`（§2zZBJ：围道移动侧的速率账）使用。 -/
+
+/-- `paramP N` 的闭式（Def 7.1，`Definitions.lean` 的 `arcCutoff`）。 -/
+theorem paramP_eq_exp_log_rpow (N : ℕ) :
+    paramP N = Real.exp ((Real.log (N : ℝ)) ^ ((1 : ℝ) / 4)) := rfl
+
+/-- **§2zZBK(0)** 对任意 `δ > 0`，`paramP N ≤ (N : ℝ) ^ δ` 最终成立。
+只用 `(log N)^{1/4} = (log N)/(log N)^{3/4}` 与 `(log N)^{3/4} → ∞`。 -/
+theorem eventually_paramP_le_rpow {δ : ℝ} (hδ : (0 : ℝ) < δ) :
+    ∀ᶠ (N : ℕ) in atTop, paramP N ≤ (N : ℝ) ^ δ := by
+  have hcp : Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ ((3 : ℝ) / 4)) atTop atTop :=
+    (tendsto_rpow_atTop (show (0 : ℝ) < (3 : ℝ) / 4 by norm_num)).comp
+      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  filter_upwards [hcp.eventually_ge_atTop (1 / δ), eventually_ge_atTop 3] with N hx hN3
+  have hN0 : (0 : ℝ) < (N : ℝ) := by
+    have : (0 : ℕ) < N := by omega
+    exact_mod_cast this
+  have hL0 : (0 : ℝ) < Real.log (N : ℝ) :=
+    lt_of_lt_of_le (Real.log_pos (by norm_num : (1 : ℝ) < (3 : ℝ)))
+      (Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : (3 : ℕ) ≤ N)))
+  have hsub : (1 : ℝ) - ((3 : ℝ) / 4) = ((1 : ℝ) / 4) := by norm_num
+  have he14 : (Real.log (N : ℝ)) ^ ((1 : ℝ) / 4)
+      = Real.log (N : ℝ) / (Real.log (N : ℝ)) ^ ((3 : ℝ) / 4) := by
+    rw [← hsub, Real.rpow_sub hL0, Real.rpow_one]
+  have hdiv : Real.log (N : ℝ) / (Real.log (N : ℝ)) ^ ((3 : ℝ) / 4)
+      ≤ Real.log (N : ℝ) / (1 / δ) :=
+    div_le_div_of_nonneg_left (le_of_lt hL0) (by positivity) hx
+  have hfin : Real.log (N : ℝ) / (1 / δ) = δ * Real.log (N : ℝ) := by
+    field_simp [hδ.ne']
+  rw [paramP_eq_exp_log_rpow, Real.rpow_def_of_pos hN0]
+  refine Real.exp_le_exp.mpr ?_
+  rw [mul_comm]
+  rw [← hfin]
+  rw [he14]
+  exact hdiv
+
+#print axioms paramP_eq_exp_log_rpow
+#print axioms eventually_paramP_le_rpow

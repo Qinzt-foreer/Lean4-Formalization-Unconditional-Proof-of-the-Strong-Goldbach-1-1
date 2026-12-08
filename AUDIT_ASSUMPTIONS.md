@@ -13219,3 +13219,95 @@ eventually_paramP_le_rpow {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ N : ℕ in atTop, p
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7582 → 7951 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
 四个非本任务创建的未跟踪文件（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、
 `Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪；无推送。
+
+---
+
+## §2zZBK — 截断误差侧的高度参数化（`h = 4` → 任意 `h > 2`）
+
+### 本节做了什么
+
+§2zZBJ 之后门槛 `4` **完全**来自被钉死的围道高度 `T = N^{4+perronEps N}`：
+`PerronCenteredTruncation.lean` 里带 `o`-陈述的只有高度 `= 4` 的那一条（:430/:548），
+尽管它依赖的 `(c,T)`-一致界 `centeredPerronPhi_truncation_endpoint_uniform`（:253）
+本来就是高度参数化的。本节把 §2zZBJ 的 sub-power 事实代进同一条算术，对**任何**固定
+`h > 2` 得到截断侧的 `o(1)`，即把「高度 4」这个 pin 从 Perron 表示侧拔掉。
+
+顺带做了一件结构性的事：`eventually_paramP_le_rpow` 的**规范证明**搬到
+`Goldbach/PerronD31.lean` 末尾（根 namespace），因为
+`PerronCenteredTruncation` 不能 import `PerronTypeIHorizontal`（会成环），
+但能经 `PerronCenteredR1` 看到 `PerronD31`。T31h 里 §2zZBJ(0) 改成一行别名
+`_root_.eventually_paramP_le_rpow hδ`（该文件净减 24 行）。
+**这是去重，不是新数学。**
+
+### 新的指数账目
+
+以 `N/logN` 归一化、`c = 2 + perronEps N/2`、`P ≤ N^δ`（§2zZBK(0)）：
+
+```
+‖centeredPerronPhi N (2 + ε/2) (N^{h+ε}) − V31 N‖ / (N/logN)
+    ≤ 2097152 · N^{2−h} · (1 + P(1+log(N+1))²) · log⁵N
+    ≤ 2097152 · N^{2−h} · (10·N^δ·log²N) · log⁵N
+    = 20971520 · log⁷N / N^{(h−2)/2}  =  o(1)      (任意 h > 2)
+```
+
+`h > 2` 是这条界的**真实下限**（`(N+1)·(4N)^c/T` 的幂次 `1 + c − h`，除以 `N/logN` 后剩
+`c − h`，`c → 2`）。对照 §2zZBJ 的账目：那里的 `4` 就是这里取 `h = 4` 的特例。
+
+### 新声明
+
+| 文件 | 行号 | 声明 | `#print axioms` |
+|---|---|---|---|
+| `PerronD31.lean` | 8379 | `paramP_eq_exp_log_rpow` | `[propext, choice, Quot.sound]` |
+| `PerronD31.lean` | 8384 | `eventually_paramP_le_rpow`（规范证明） | `[propext, choice, Quot.sound]` |
+| `PerronTypeIHorizontal.lean` | 7424 | `T31h.eventually_paramP_le_rpow`（别名） | `[propext, choice, Quot.sound]` |
+| `PerronCenteredTruncation.lean` | 683 | `centeredPerronPhi_truncation_endpoint_of_height_eventually` | `[propext, choice, Quot.sound]` |
+| `PerronCenteredTruncation.lean` | 843 | `centeredPerronPhi_truncation_endpoint_div_NL_tendsto_of_height` | `[propext, choice, Quot.sound]` |
+
+§2zZBJ 表的行号因上面的别名**整体前移 24 行**：`7454 → 7430`、`7676 → 7652`、
+`7684 → 7660`、`7702 → 7678`、`7716 → 7692`、`7737 → 7713`、`7744 → 7720`、`7756 → 7732`。
+
+### 诚实性说明（**这一节没有证明公理，也没有删除公理**）
+
+- `Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 原样声明，没有任何定理证明它。
+- **本节没有降低 `A` 门槛。** 门槛仍是 §2zZBJ 的 `A > 4`，因为整条链的瓶颈在**模型侧**：
+  `centeredPerronTildePaper_R1_o`（`PerronTypeIReduction.lean:8548`）与
+  `centeredVertical_left_truncation_*`（`PerronCenteredContour.lean:1563`）仍钉死在高度 `4`。
+  本节只是 §2zZBL 的必要前置，单独不构成门槛放松——写清楚这一点，是为了不把
+  「可参数化」当成「已参数化」。
+- `circleD31DiffPow A` / `paperLineD31DiffPow A` **仍然没有任何无条件实例**（§2zZBJ 的同一条说明继续有效）。
+- 截断侧的 `o(1)` 是「围道矩形的上下两条水平线之外那部分」的估计，它变强不代表缺口变小；
+  真正的剩余数学内容仍是 `D31 − tildeD31` 在 `Re = 2 + perronEps/2` 上的负幂一致衰减。
+
+### 下一步（§2zZBL）
+
+把模型侧也高度参数化：`centeredHorizontal_bound_of_height_general`
+（`PerronCenteredHorizontal.lean:841`）**已经**是任意高度的（需 `h > 1`），
+留数清单与高度无关（`zetaZeros = zetaZerosUpTo 20`，witness `rectStrictsPoles31 (-1) 3 21`）。
+若 `centeredPerronTildePaper_R1_o` 能从 `N^{4+ε}` 推广到 `N^{h+ε}`，
+则两侧对同一个 `h ∈ (2, A)` 成立 ⟹ 门槛降到 **`A > 2 + η`（任意 `η > 0`）**。
+
+### 工具链注记
+
+- `isLittleO_log_rpow_rpow_atTop (r : ℝ) (hs : 0 < s) : (fun x => log x ^ r) =o[atTop] fun x => x ^ s`
+  配 `.tendsto_div_nhds_zero` + `.comp tendsto_natCast_atTop_atTop` 是本仓库处理
+  `log^k N / N^s → 0` 的标准三件套。
+- `2097152 * (l^7 / n^s) = 2097152 * l^7 / n^s` 这种纯结合律等式，
+  `rw [mul_div_assoc]` 在 `convert … using 1` 生成的目标上**不收敛**；
+  `simp only [div_eq_mul_inv, mul_assoc]` 可以。
+- `(N : ℝ) / Real.log (N : ℝ) ≥ 0` 对**全部** `N : ℕ` 成立（`N = 0` 时 `log 0 = 0`，
+  除法按 `GroupWithZero` 约定为 `0`），所以 `squeeze_zero'` 的非负假设可以用
+  `Filter.Eventually.of_forall` 全局提供，不必再 filter。
+
+### 不变量（本节落地后重新核对）
+
+全量 `lake build` 通过（exit 0，8803 jobs）；构建日志里 `sorryAx` 出现 **0** 次；
+`by sorry` = 0；`^axiom ` 总数 = 15（未新增、未删除，语义公理仍为 7 条）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+本节五条声明的 `#print axioms` 全部只有 `[propext, Classical.choice, Quot.sound]`，
+**不含** `Vmin_31_perron_axiom`；
+被修改的文件：`Goldbach/PerronD31.lean`（8369 → 8413）、
+`Goldbach/PerronTypeIHorizontal.lean`（7951 → 7927）、
+`Goldbach/PerronCenteredTruncation.lean`（664 → 876）、`AUDIT_ASSUMPTIONS.md`；
+四个非本任务创建的未跟踪文件（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、
+`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪。
+**本节的推送/PR 决定权在用户，尚未执行。**
