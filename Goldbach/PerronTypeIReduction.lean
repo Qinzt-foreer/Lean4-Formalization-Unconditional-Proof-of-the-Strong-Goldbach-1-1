@@ -14422,4 +14422,216 @@ theorem tendsto_prop184b_sum (k : ℕ) {c : ℝ} (hc : 0 < c) :
   simpa using (tendsto_prop184b_vk k hc).add (tendsto_prop184b_m1u k)
 
 
+
+/-! ## §2gg19c  Prop 18.4b 的显式归一化包络接入 `smoothCoeff_o` 链
+
+Appendix B `:3673` "Derivation (explicit)" 与 `:3675-3685` 的 `N^c P L^2/T = o(N/L^2)` 行
+需要一个具体包络 `E`。本节把 §2gg19a/§2gg19b 的归一化量装成论文形式的
+`E(N) = C·(L^A·N^{1−δ_c(N)} + L^B·|M_1(P)|)`，**无条件**证明
+`kappaL1Major·E = o(N/L)`（即 `smoothCoeff_o` 的 `∀ C₀` 那一格），
+于是剩下的缺口只剩点态界 `prop184bPointwise` 一条；并证明既有 paperShape
+点态界 ⟹ 该条，说明这次改写不增加假设强度。 -/
+
+/-- **论文 Prop 18.4b 的显式归一化包络**（Appendix B `:3675-3685` 里的 `E`）：
+    `E(N) = C · (L^A · N^{1−δ_c(N)} + L^B · |M_1(P)|)`，
+    `P = paramP N = e^{L^{1/4}}`，`L = logN N`，
+    `δ_c(N) = c / (L^{2/3} (log L)^{1/3})` 是 Vinogradov–Korobov 零点无关区宽度。 -/
+noncomputable def prop184bEnvelope (c C : ℝ) (A B : ℕ) (N : ℕ) : ℝ :=
+  C * ((logN N) ^ A * ((N : ℝ) ^ (1 - vkDeltaN c N))
+    + (logN N) ^ B * |M1U (paramP N)|)
+
+/-- §2gg19a 的 `vkCore` 就是仓库既有 `deltaFac` 在 `L = logN N` 处的取值。 -/
+lemma vkCore_eq_deltaFac_logN (N : ℕ) : vkCore N = deltaFac (logN N) := rfl
+
+lemma prop184bEnvelope_nonneg (c C : ℝ) (A B : ℕ) (hC : 0 ≤ C) (N : ℕ) :
+    0 ≤ prop184bEnvelope c C A B N := by
+  unfold prop184bEnvelope
+  refine mul_nonneg hC (add_nonneg ?_ ?_)
+  · exact mul_nonneg (pow_nonneg (log_nat_nonneg N) A)
+      (Real.rpow_nonneg (Nat.cast_nonneg N) _)
+  · exact mul_nonneg (pow_nonneg (log_nat_nonneg N) B) (abs_nonneg _)
+
+/-- `N^{1−δ_c(N)} = N·e^{−c·v(N)}`：把幂形式换回仓库既有的指数形式。 -/
+lemma rpow_one_sub_vkDeltaN_eq (c : ℝ) {N : ℕ} (hN : 1 ≤ N) :
+    (N : ℝ) ^ (1 - vkDeltaN c N)
+      = (N : ℝ) * Real.exp (-(c * vkCore N)) := by
+  have hpos : (0 : ℝ) < N := Nat.cast_pos.mpr (by omega : 0 < N)
+  have hid := vkDeltaN_mul_logN c N
+  have hlog : Real.log (N : ℝ) = logN N := rfl
+  rw [show (1 : ℝ) - vkDeltaN c N = (1 : ℝ) + (-(vkDeltaN c N)) from by ring,
+    Real.rpow_add hpos, Real.rpow_one]
+  rw [Real.rpow_def_of_pos hpos, hlog, ← hid]
+  ring
+
+/-- `κ` 的 ℓ¹ 质量被 `P·L²` 控制（论文 `Σ_{|k|≤N}|κ(k)| ≪ P L²` 的形式化，常数显式）。 -/
+lemma kappaL1Major_le_ten_mul (N : ℕ) (hN : 3 ≤ N) :
+    kappaL1Major N ≤ (10 : ℝ) * paramP N * (logN N) ^ 2 := by
+  unfold kappaL1Major
+  have hP : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hL : (1 : ℝ) ≤ logN N := one_le_logN N hN
+  have hpi : (2 : ℝ) / Real.pi ≤ 1 :=
+    (div_le_one (Real.pi_pos)).mpr Real.two_le_pi
+  have hlog : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * logN N :=
+    log_add_one_le_two_logN (by omega : 2 ≤ N)
+  have hlg : 0 ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+    Real.log_nonneg (by norm_cast; omega)
+  have ha : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by linarith
+  have hab : 1 + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * logN N := by linarith
+  have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (3 * logN N) ^ 2 := by
+    have := mul_le_mul hab hab ha (by positivity)
+    linarith
+  have hsq9 : (3 * logN N) ^ 2 = (9 : ℝ) * (logN N) ^ 2 := by ring
+  have hcore : (2 : ℝ) / Real.pi
+      * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (9 : ℝ) * (logN N) ^ 2 := by
+    have h1 : (2 : ℝ) / Real.pi * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ 1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+      mul_le_mul_of_nonneg_right hpi (by positivity)
+    have h2 : 1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ (9 : ℝ) * (logN N) ^ 2 := by
+      rw [one_mul, ← hsq9]
+      exact hsq
+    linarith
+  have hPL : (1 : ℝ) ≤ paramP N * (logN N) ^ 2 := by
+    have h2 : (1 : ℝ) ≤ (logN N) ^ 2 := by
+      have := mul_le_mul hL hL (by positivity) (by positivity)
+      linarith
+    nlinarith
+  have hbig : paramP N * ((2 : ℝ) / Real.pi
+      * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+      ≤ paramP N * ((9 : ℝ) * (logN N) ^ 2) :=
+    mul_le_mul_of_nonneg_left hcore (by positivity)
+  linarith
+
+/-- **衰减部分（无条件定理）**：显式归一化包络满足 `kappaL1Major · E = o(N/L)`。
+    主项由 §2gg19a 的 `tendsto_prop184b_vk`、余项由 §2gg19b 的 `tendsto_prop184b_m1u` 吃掉。 -/
+theorem tendsto_kappaL1_mul_prop184bEnvelope (c : ℝ) (hc : 0 < c) (C : ℝ) (hC : 0 ≤ C)
+    (A B : ℕ) :
+    Tendsto (fun N : ℕ =>
+        (kappaL1Major N * prop184bEnvelope c C A B N) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have heq : ∀ᶠ N : ℕ in atTop,
+      (kappaL1Major N * prop184bEnvelope c C A B N) / ((N : ℝ) / logN N)
+        ≤ (10 : ℝ) * C * (prop184bQ (A + 2) c N + prop184bQ2 (B + 2) N) := by
+    filter_upwards [eventually_ge_atTop 3] with N hN
+    have hE0 : 0 ≤ prop184bEnvelope c C A B N :=
+      prop184bEnvelope_nonneg c C A B hC N
+    have hkl := kappaL1Major_le_ten_mul N hN
+    have h1 : kappaL1Major N * prop184bEnvelope c C A B N
+        ≤ ((10 : ℝ) * paramP N * (logN N) ^ 2) * prop184bEnvelope c C A B N :=
+      mul_le_mul_of_nonneg_right hkl hE0
+    unfold prop184bEnvelope at h1
+    have h2 : ((10 : ℝ) * paramP N * (logN N) ^ 2)
+        * (C * ((logN N) ^ A * (N : ℝ) ^ (1 - vkDeltaN c N)
+          + (logN N) ^ B * |M1U (paramP N)|))
+        = (10 : ℝ) * C * (paramP N * (logN N) ^ (A + 2)
+            * (N : ℝ) ^ (1 - vkDeltaN c N)
+          + paramP N * (logN N) ^ (B + 2) * |M1U (paramP N)|) := by
+      ring
+    rw [h2] at h1
+    have hpos : 0 ≤ (N : ℝ) / logN N := div_N_logN_nonneg N
+    have h3 : (kappaL1Major N * prop184bEnvelope c C A B N) / ((N : ℝ) / logN N)
+        ≤ ((10 : ℝ) * C * (paramP N * (logN N) ^ (A + 2)
+            * (N : ℝ) ^ (1 - vkDeltaN c N)
+          + paramP N * (logN N) ^ (B + 2) * |M1U (paramP N)|)) / ((N : ℝ) / logN N) :=
+      div_le_div_of_nonneg_right h1 hpos
+    have h4 : ((10 : ℝ) * C * (paramP N * (logN N) ^ (A + 2)
+            * (N : ℝ) ^ (1 - vkDeltaN c N)
+          + paramP N * (logN N) ^ (B + 2) * |M1U (paramP N)|)) / ((N : ℝ) / logN N)
+        = (10 : ℝ) * C * (prop184bQ (A + 2) c N + prop184bQ2 (B + 2) N) := by
+      have hL0 : logN N ≠ 0 := ne_of_gt (logN_pos_of_two_le (by omega : 2 ≤ N))
+      have hN0 : (N : ℝ) ≠ 0 := by
+        have : (2 : ℝ) ≤ N := by exact_mod_cast (by omega : 2 ≤ N)
+        linarith
+      unfold prop184bQ prop184bQ2
+      field_simp
+    rw [h4] at h3
+    exact h3
+  have hgeo : ∀ᶠ N : ℕ in atTop,
+      0 ≤ (kappaL1Major N * prop184bEnvelope c C A B N) / ((N : ℝ) / logN N) := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    exact div_nonneg (mul_nonneg (le_of_lt (kappaL1Major_pos N))
+      (prop184bEnvelope_nonneg c C A B hC N)) (div_N_logN_nonneg N)
+  have hR : Tendsto (fun N : ℕ =>
+      (10 : ℝ) * C * (prop184bQ (A + 2) c N + prop184bQ2 (B + 2) N))
+      atTop (nhds 0) := by
+    have h := (tendsto_prop184b_vk (A + 2) hc).add (tendsto_prop184b_m1u (B + 2))
+    simpa using h.const_mul ((10 : ℝ) * C)
+  refine squeeze_zero' hgeo heq hR
+
+/-- 论文 Prop 18.4b 的 **点态** 内容（本仓库里只作为陈述出现，**未被证明**）：
+    `|smoothDiffCoeff N M| ≤ E(N)` 对全部 `M = N+j`、`|j| ≤ N−2` 成立。 -/
+def prop184bPointwise (c C : ℝ) (A B : ℕ) : Prop :=
+  ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+    ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ ≤ prop184bEnvelope c C A B N
+
+/-- **§2gg19c 主定理**：归一化点态界 ⟹ `smoothCoeff_o`。
+    `smoothCoeff_o` 的 `∀ C₀` 那一格由 `tendsto_kappaL1_mul_prop184bEnvelope`
+    **无条件**提供；缺口只剩 `prop184bPointwise` 一条。 -/
+theorem smoothCoeff_o_of_prop184bEnvelope (c : ℝ) (hc : 0 < c) (C : ℝ) (hC : 0 ≤ C) (A B : ℕ)
+    (h : prop184bPointwise c C A B) : smoothCoeff_o := by
+  refine ⟨prop184bEnvelope c C A B, ?_, prop184bEnvelope_nonneg c C A B hC, h⟩
+  intro C₀
+  have hX := tendsto_kappaL1_mul_prop184bEnvelope c hc C hC A B
+  have h2 : Tendsto (fun N : ℕ => C₀ * ((kappaL1Major N * prop184bEnvelope c C A B N)
+      / ((N : ℝ) / logN N))) atTop (nhds (C₀ * 0)) := hX.const_mul C₀
+  have h3 : (fun N : ℕ => C₀ * ((kappaL1Major N * prop184bEnvelope c C A B N)
+      / ((N : ℝ) / logN N)))
+      = (fun N : ℕ => C₀ * (kappaL1Major N * prop184bEnvelope c C A B N)
+        / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [mul_div_assoc']
+  rw [h3, mul_zero] at h2
+  exact h2
+
+/-- **不增加假设强度**：仓库既有的 paperShape 点态界（`smoothCoeff_o_of_paperShape`、
+    `hpt_of_prop184b` 用的那条）⟹ §2gg19c 的归一化点态界。 -/
+theorem prop184bPointwise_of_paperShape (c₀ : ℝ) (s C₁ : ℝ) (hC₁ : 0 < C₁)
+    (h : ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+          ≤ C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) :
+    prop184bPointwise c₀ C₁ (Nat.ceil s) 0 := by
+  filter_upwards [h, eventually_ge_atTop 3] with N hN h3
+  intro j hj
+  have hL : (1 : ℝ) ≤ logN N := one_le_logN N h3
+  have hceil : s ≤ (Nat.ceil s : ℝ) := Nat.le_ceil s
+  have hrpow : (logN N) ^ s ≤ (logN N) ^ (Nat.ceil s : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le hL hceil
+  have hrpow_nat : (logN N) ^ (Nat.ceil s : ℝ) = (logN N) ^ (Nat.ceil s) :=
+    Real.rpow_natCast _ _
+  rw [hrpow_nat] at hrpow
+  have hexp : (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+      = (N : ℝ) ^ (1 - vkDeltaN c₀ N) := by
+    rw [← vkCore_eq_deltaFac_logN N,
+      ← rpow_one_sub_vkDeltaN_eq c₀ (by omega : 1 ≤ N)]
+  have h1 : C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+      = C₁ * (logN N) ^ s * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) := by ring
+  rw [h1, hexp] at hN
+  have hNpow : 0 ≤ (N : ℝ) ^ (1 - vkDeltaN c₀ N) :=
+    Real.rpow_nonneg (Nat.cast_nonneg N) _
+  have h2 : C₁ * (logN N) ^ s * (N : ℝ) ^ (1 - vkDeltaN c₀ N)
+      ≤ C₁ * (logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N) := by
+    rw [mul_assoc, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hrpow hNpow)
+      (le_of_lt hC₁)
+  have hE : 0 ≤ |M1U (paramP N)| := abs_nonneg _
+  have h3' : (logN N) ^ (0 : ℕ) = (1 : ℝ) := by norm_num
+  calc ‖smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
+      ≤ C₁ * (logN N) ^ s * (N : ℝ) ^ (1 - vkDeltaN c₀ N) := hN j hj
+    _ ≤ C₁ * (logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N) := h2
+    _ ≤ C₁ * ((logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N)
+          + (logN N) ^ 0 * |M1U (paramP N)|) := by
+        rw [mul_add]
+        simp only [mul_assoc]
+        exact le_add_of_nonneg_right (by positivity)
+    _ = prop184bEnvelope c₀ C₁ (Nat.ceil s) 0 N := by
+        unfold prop184bEnvelope
+        rw [h3', one_mul]
+
+/-- 归约链：归一化点态界 ⟹ 公理 `Vmin_31_perron_axiom` 的结论语句，全程无未证明公理。 -/
+theorem Vmin_31_perron_stmt_of_prop184bEnvelope (c : ℝ) (hc : 0 < c) (C : ℝ) (hC : 0 ≤ C)
+    (A B : ℕ) (h : prop184bPointwise c C A B) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_smoothCoeff_o (smoothCoeff_o_of_prop184bEnvelope c hc C hC A B h)
+
 end Goldbach.TypeIReduction
