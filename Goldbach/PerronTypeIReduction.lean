@@ -13136,4 +13136,110 @@ theorem exists_paperHorizCrudeBound_le :
     _ = max (max tildeD31BoxConst 1) 1
           * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1) := by ring
 
+
+/- **§2gg11: gap B is now one real asymptotic.**  The decay estimate
+`paperHorizDiffDecayEstimate paperHorizCrudeBound N` is bounded in absolute value by the explicit
+`paperHorizDecayMajorant C N`, built from §2gg10's majorant of `paperHorizCrudeBound`, the strip size
+`2 (4N)^3` and the repository's `sum_abs_kappa_Icc_le` (the paper's Corollary 17.2
+`∑|κ(k)| ≪ P L²`).  So `perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound` — and with it
+`perronDiffPaperHoriz_o` — follows from the single `Tendsto` statement about
+`paperHorizDecayMajorant C N` and `N / logN N`, which involves only the real sequences
+`lambda3Sup N`, `paramP N`, `perronEps N` and `logN N`.  No axiom is weakened or removed. -/
+
+lemma tildeD31BoxBound_nonneg (N : ℕ) (hL : 0 < logN N) : 0 ≤ tildeD31BoxBound N := by
+  unfold tildeD31BoxBound
+  have h1 : 0 ≤ ‖(constC0 : ℂ)‖ / logN N := div_nonneg (norm_nonneg _) hL.le
+  have h2 : 0 ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ / logN N := div_nonneg (norm_nonneg _) hL.le
+  have h3 : 0 ≤ ∑ ρ ∈ zetaZeros,
+      (‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) + ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖) :=
+    Finset.sum_nonneg fun ρ _ =>
+      add_nonneg (div_nonneg (norm_nonneg _) (mul_nonneg hL.le (norm_nonneg _)))
+        (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  have h4 : 0 ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ := norm_nonneg _
+  have h5 : 0 ≤ ‖(g0 : ℂ)‖ := norm_nonneg _
+  have h6 : 0 ≤ ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖ :=
+    mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  linarith
+
+lemma paperHorizCrudeBound_nonneg (N : ℕ) (hL : 0 < logN N) : 0 ≤ paperHorizCrudeBound N := by
+  unfold paperHorizCrudeBound
+  have h1 : 0 ≤ ∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+      ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖ :=
+    Finset.sum_nonneg fun p _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  linarith [h1, tildeD31BoxBound_nonneg N hL]
+
+/-- **§2gg11: the explicit majorant of the decay estimate**, i.e. §2gg10's majorant of
+`paperHorizCrudeBound` times the strip size `2 (4N)^3` times `sum_abs_kappa_Icc_le`'s bound. -/
+noncomputable def paperHorizDecayMajorant (C : ℝ) (N : ℕ) : ℝ :=
+  C * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1)
+    * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+    / paperHorizHeight N
+
+lemma abs_paperHorizDiffDecayEstimate_le (C : ℝ) (hC : 0 < C) (N : ℕ)
+    (hL : 0 < logN N) (hH : 0 < paperHorizHeight N)
+    (hCrude : paperHorizCrudeBound N ≤
+      C * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1))
+    (hK : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+        ≤ 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) :
+    |paperHorizDiffDecayEstimate paperHorizCrudeBound N| ≤ paperHorizDecayMajorant C N := by
+  unfold paperHorizDiffDecayEstimate paperHorizDecayMajorant
+  have hC0 : 0 ≤ paperHorizCrudeBound N := paperHorizCrudeBound_nonneg N hL
+  have hK0 : 0 ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| :=
+    Finset.sum_nonneg fun k _ => abs_nonneg _
+  have hfac : 0 ≤ 2 * (4 * (N : ℝ)) ^ (3 : ℝ) := by positivity
+  have hB0 : 0 ≤ C * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1) :=
+    mul_nonneg hC.le (add_nonneg
+      (add_nonneg (mul_nonneg (by positivity) (zero_le_lambda3Sup N)) (Nat.cast_nonneg _))
+      zero_le_one)
+  rw [abs_div, abs_of_pos hH, abs_mul, abs_of_nonneg hC0,
+    abs_of_nonneg (mul_nonneg hfac hK0)]
+  have hmul : paperHorizCrudeBound N * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+        * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+      ≤ (C * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1))
+        * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) :=
+    mul_le_mul hCrude (mul_le_mul_of_nonneg_left hK hfac) (mul_nonneg hfac hK0) hB0
+  exact div_le_div_of_nonneg_right hmul hH.le
+
+/-- **§2gg11: gap B reduced to a single real asymptotic** about `lambda3Sup`, `paramP`,
+`perronEps` and `logN`. -/
+theorem perronDiffPaperHoriz_decay_sup_o_of_majorant (C : ℝ) (hC : 0 < C)
+    (hCrude : ∀ᶠ N : ℕ in atTop, paperHorizCrudeBound N ≤
+      C * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1))
+    (hK : ∀ᶠ N : ℕ in atTop, 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hasy : Tendsto (fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+        * (2 * paperHorizDecayMajorant C N) / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound := by
+  unfold perronDiffPaperHoriz_decay_sup_o perronDiffPaperHoriz_sup_o
+  have hlog1 : ∀ᶠ N : ℕ in atTop, 1 ≤ logN N := by
+    have h := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
+      (Filter.eventually_ge_atTop (1 : ℝ))
+    exact h.mono fun N hN => hN
+  have hHpos : ∀ᶠ N : ℕ in atTop, 0 < paperHorizHeight N := by
+    filter_upwards [eventually_ge_atTop (3 : ℕ), eventually_perronEps_pos] with N hN heps
+    have := paperHorizHeight_ge_81 N hN heps
+    linarith
+  have hbound : ∀ᶠ N : ℕ in atTop,
+      |paperHorizDiffDecayEstimate paperHorizCrudeBound N| ≤ paperHorizDecayMajorant C N := by
+    filter_upwards [hlog1, hHpos, hCrude, hK] with N hL hH hC1 hK1
+    exact abs_paperHorizDiffDecayEstimate_le C hC N (by linarith) hH hC1
+      (sum_abs_kappa_Icc_le N hK1)
+  refine squeeze_zero'
+    (f := fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+      * (2 * |paperHorizDiffDecayEstimate paperHorizCrudeBound N|) / ((N : ℝ) / logN N))
+    ?_ ?_ hasy
+  · filter_upwards [hlog1] with N hL
+    exact div_nonneg (mul_nonneg (norm_nonneg _) (mul_nonneg (by norm_num) (abs_nonneg _)))
+      (div_nonneg (Nat.cast_nonneg N) (by linarith))
+  · filter_upwards [hbound, hlog1] with N hB hL
+    have hnn : 0 ≤ (N : ℝ) / logN N := div_nonneg (Nat.cast_nonneg N) (by linarith)
+    have h1 : 2 * |paperHorizDiffDecayEstimate paperHorizCrudeBound N|
+        ≤ 2 * paperHorizDecayMajorant C N := by linarith
+    have h2 : ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+          * (2 * |paperHorizDiffDecayEstimate paperHorizCrudeBound N|)
+        ≤ ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * (2 * paperHorizDecayMajorant C N) :=
+      mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
+    exact div_le_div_of_nonneg_right h2 hnn
+
 end Goldbach.TypeIReduction
