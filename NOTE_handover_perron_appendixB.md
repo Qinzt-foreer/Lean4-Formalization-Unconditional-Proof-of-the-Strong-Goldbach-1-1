@@ -95,13 +95,27 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 | §2zZBI | `759376e` | `A > 11/2` → `A > 5` | 只用了 `P ≤ N`（来自 `2P² ≤ N`） |
 | §2zZBJ | `8dbe36a` | `A > 5` → **`A > 4`** | `eventually_paramP_le_rpow`：`P` 是 **sub-power** 的 |
 | §2zZBK | `52eaba3` | （仍 `A > 4`） | 截断侧高度参数化到任意 `h > 2`；**瓶颈移到模型侧** |
-| §2zZBL | 未做 | 目标 `A > 2 + η`（任意 `η > 0`） | 需把模型侧也高度参数化 |
+| §2zZBL(0) | `c0043ee` | （仍 `A > 4`） | 速率侧 `2·N^{4+ε}` → `2·N^{h+ε}`，条件变 `h + 5δ/2 < A` |
+| §2zZBL(1)+(2) | `a54fb8d` | （仍 `A > 4`） | 左竖边 `2 < h < 5`、上下横边 `2 ≤ h` 参数化 |
+| §2zZBL(3) | 本次 | （仍 `A > 4`） | 模型侧 `paper_contour_conditions` / `centeredPerronTildePaperAt_R1_o` 按 `h` 重写，入口 `Vmin_31_perron_of_errorPaperVertSingle_at`（`PerronTypeIReduction.lean:15128`） |
+| **§2zZBL(4)** | 本次 | `A > 4` → **`A > 2`** | `T31h:8134` `Vmin_31_perron_of_exists_circleD31DiffPow_gt2`；取 `h = min((2+A)/2) 3`、`δ = min((A−h)/3) 1` |
 
 §2zZBJ 的速率账目（把 §2zZBI 的 `hB: 18·N·log²N` 换成 `18·N^δ·log²N`）：
 
 ```
 2·N^{4+ε}·(N^{−A}·3·(4N)^{1+ε/2}·B_N) / (N/logN) ≤ 1728·(log N)³ / N^{A − (4 + 5δ/2)}
 (4+ε) + (1+ε/2) + δ − A − 1 = 4 + 3ε/2 + δ − A      （P 的贡献已归零）
+```
+
+§2zZBL(0)/(4) 把同一个式子里的 `4` 换成 `h`：`h + 3ε/2 + δ − A`，条件 `h + 5δ/2 < A`。
+四侧的下界取交集 ⟹ `inf_h (h + 5δ/2) = 2`：
+
+```
+速率侧    h + 5δ/2 < A                 （无下界）
+左竖边    2 < h < 5                    （N·logN ≤ T 与 log T ≤ 5·logN）
+横边      2 ≤ h                        （§2zZBL(2)）
+模型侧    2 < h < 5                    （§2zZBL(3)，与左竖边同）
+截断端点  h > 2                        （§2zBK(2)）
 ```
 
 §2zZBK 的截断账目（任意高度 `h`）：
@@ -119,7 +133,7 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 `PerronTypeIHorizontal.lean:6575`；witness `rectStrictsPoles31_witness :6588` =
 `rectStrictsPoles31 (-1) 3 21`，与 `N` 无关）。
 
-## 5. §2zZBL 的任务分解（下一位接手就做这个）
+## 5. §2zZBL 的任务分解（**已完成**，门槛 `A > 4` → `A > 2`）
 
 1. 把 `centeredPerronTildePaper_R1_o`（`Goldbach/PerronTypeIReduction.lean:8548`，目前零假设、
    高度钉死 `N^{4+ε}`）改成对任意 `h` 成立的版本（可能变成条件式：高度 `> 2` 且零点清单覆盖到 `h`）。
@@ -137,9 +151,33 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 `Im ≤ 20`、竖线只到 `Re = 2`），那么 `h` 的下限会卡在别处；这属于**结构性上限**，
 必须像 §2zZBI 末尾那样把它写进审计，而不是硬凑一个更强的假设当作「消除」。
 
+### 5.1 §2zZBL 的实际结果与「不算进展」的部分
+
+预告的那个风险**没有发生**：留数清单确实与高度无关，模型侧的 `2 < h < 5` 只来自
+左竖边的 `log T ≤ 5·logN`（即 `T = N^{h+ε} ≤ N⁵`），不是来自几何下限，所以
+`h` 可以任意接近 `2`。四侧交集的下界就是 `2`，于是门槛落到 **`A > 2`**。
+
+同样要说清楚的是：**这不是新的解析输入**。`circleD31DiffPow A` 的陈述（`T31h:4678`）
+本来就对所有 `t : ℝ` 量化，与围道高度无关；本节把「要证什么」变难了一点（更小的 `A`），
+但仓库里**仍然没有任何** `A` 使 `circleD31DiffPow A` 或 `paperLineD31DiffPow A` 成立。
+普查命中数从 19 → 22，新增三条全是 `…_of_height` / `…_gt2` 形式的条件式。
+
+### 5.2 下一步（§2zZBM 候选，按「是否真的动 axiom」排序）
+
+1. **真数学**：给 `D31 N − tildeD31 N` 在纸面线（或 §2zZH 的圆周）上任何一个
+   `N^{−A}`（`A > 2`）级别的界。这条路只有 §2zX/§2zY 的 `smoothDiffCoeff` 展开，
+   仓库目前连 `o(1)` 都没有；这是唯一能真正消除 `Vmin_31_perron_axiom` 的方向。
+2. **等价性收口**：把 §2zZBL(4) 的 `A > 2` 与 §2zZBH 的等价图（:999 一类）连起来，
+   写「`A > 2` 且 `circleD31DiffPow` 单调 ⟹ 与旧 `A > 4` 假设族可互相推出」，
+   注意 `circleD31DiffPow.mono`（:4851）方向是**越大越强**，别写反。
+3. **横边 `h > 1` 与竖边 `h > 2` 的差别**：`PCH` 的横边侧其实只要 `h > 1`
+   （归一化指数 `−h − ε/2`），真正的 `2` 来自竖边的 `N ≤ T` 与 `N·logN ≤ T`。
+   若把 `N ≤ T` 换成 `T ≥ N^{1+η}` 形式，可再降到 `A > 1 + η`——**但那要求重做竖边的
+   被积函数估计**（`centeredVertical_left_norm_le` 的边条件是硬编码的），不是换参数。
+
 ## 6. 锚点索引（全部已核对行号）
 
-`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，7927 行）：
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，8395 行）：
 
 | 行号 | 内容 |
 |---|---|
@@ -151,8 +189,13 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 | 7424 | `T31h.eventually_paramP_le_rpow`（**别名** → `_root_.eventually_paramP_le_rpow`） |
 | 7430 | `pow_rate_tendsto_of_delta_pow`（§2zZBJ 的速率引擎） |
 | 7652 / 7660 / 7678 / 7692 | `Vmin_31_perron_of_pow_rate_of_delta_pow` / `..._of_paperLineD31DiffPow_gt4` / `..._of_circleD31DiffPow_of_delta_pow` / `..._of_exists_circleD31DiffPow_gt4` |
-| 7713 / 7720 / 7732 | `axiomPerronStmt_of_exists_circleD31DiffPow_gt4` / `..._of_any_route_gt4` / `..._of_any_route_gt4_of_any_route` |
-| 7919–7927 | 该节 `#print axioms` 证书 |
+| 7713 / 7720 / 7732 | `axiomPerronStmt_of_exists_circleD31DiffPow_gt4` / `…_of_any_route_gt4` / `…_of_any_route_gt4_of_any_route` |
+| **7758** | `pow_rate_tendsto_of_delta_pow_of_height`（§2zZBL(0)：速率侧任意高度 `h`） |
+| **8001 / 8037 / 8059** | §2zR(1)/(2)/(3) 的高度版本：`norm_centeredPerronErrorPaperSingle_le_of_height` / `errorPaperVertSingleAt_of_paperLineD31Diff_of_height` / `Vmin_31_perron_of_paperLineD31Diff_of_height` |
+| **8076 / 8085** | `Vmin_31_perron_of_pow_rate_of_delta_pow_of_height` / `…_of_circleD31DiffPow_of_delta_pow_of_height` |
+| **8099 / 8134** | **门槛 `A > 2`**：`Vmin_31_perron_of_paperLineD31DiffPow_gt2` / `Vmin_31_perron_of_exists_circleD31DiffPow_gt2` |
+| **8170 / 8176 / 8188** | `axiomPerronStmt_of_exists_circleD31DiffPow_gt2` / `…_of_any_route_gt2` / `…_of_any_route_gt2_of_any_route_gt4` |
+| 7919–7927 / 8386–8395 | 各节 `#print axioms` 证书 |
 
 其它文件：`PerronD31.lean:8379`（`paramP_eq_exp_log_rpow`，`rfl` 级透明）、
 `PerronD31.lean:8384`（`eventually_paramP_le_rpow` **规范证明**）、
@@ -163,7 +206,7 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 `PerronTypeIHorizontal`（会成环），但经 `PerronCenteredR1` 能看到 `PerronD31`。
 
 `circleD31DiffPow` / `paperLineD31DiffPow` / `typeI_majorArcResidueGap_o` 等缺口 Prop
-**至今没有任何无条件实例**：全仓库 `theorem .*circleD31DiffPow` 的 19 条命中全部形如
+**至今没有任何无条件实例**：全仓库 `theorem .*circleD31DiffPow` 的 22 条命中（§2zZBL(4) 后，原 19 条）全部形如
 `(h : <某缺口>) → …` 或 `(E : ℕ → ℝ) (hE : …) → …`。这条检查请每阶段重跑一次：
 
 ```bash

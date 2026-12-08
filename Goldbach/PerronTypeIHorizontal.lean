@@ -7976,6 +7976,227 @@ theorem pow_rate_tendsto_of_delta_pow_of_height {A δ h : ℝ} (hδ0 : (0 : ℝ)
           lt_of_lt_of_le zero_lt_one (by simpa [logN] using hL))))
   refine squeeze_zero' hnonneg hmain hten
 
+/-! ## §2zZBL(4) 解析门槛 `A > 4` → `A > 2`（围道高度可以选在 `(2, A)` 内）
+
+§2zZBL(0)–(3) 之后，主链里已经**没有任何一处**把围道截断高度钉死为 `4`：
+
+| 侧 | 需要的条件 | 来源 |
+|---|---|---|
+| 速率侧 | `h + 5δ/2 < A` | §2zZBL(0) `pow_rate_tendsto_of_delta_pow_of_height` |
+| 左竖边截断 | `2 < h < 5` | §2zZBL(1)(b) `centeredVertical_left_truncation_tendsto_div_NL_of_height` |
+| 上下横边 | `2 ≤ h` | §2zZBL(2) 的八个 `…_of_height` |
+| 模型侧 `Φ` | `2 < h < 5` | §2zZBL(3) `centeredPerronTildePaperAt_R1_o` |
+| Perron 截断端点 | `h > 2` | §2zZBK(2) `centeredPerronPhi_truncation_endpoint_div_NL_tendsto_of_height` |
+
+`4` 之所以曾经是门槛，只是因为 §2zR 那条链把高度**写成**了 `N^{4+ε}`。
+现在高度是参数，于是只要 `A > 2`：取 `h := min ((2+A)/2) 3`（满足
+`2 < h ≤ 3 < 5` 且 `h < A`）与 `δ := min ((A−h)/3) 1`（满足 `h + 5δ/2 < A`）即可闭合。
+
+**诚实说明**：本节仍然**没有**证明 `circleD31DiffPow A` 或 `paperLineD31DiffPow A`
+在任何 `A` 上成立；`A > 2` 只是将**假设的强度**下降（`A > 4` 的每条实例都仍是特例）。
+`Vmin_31_perron_axiom` 原样保留，未被本节使用。 -/
+
+/-- **§2zZBL(4)(a)** §2zR(1) 的高度参数化：纸面单一积分的显式放大，
+把 `N^{4+ε}` 换成 `N^{h+ε}`（证明逐字相同，只换高度）。 -/
+theorem norm_centeredPerronErrorPaperSingle_le_of_height {h : ℝ} (N : ℕ) (hN9 : (9 : ℕ) ≤ N)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) (δ : ℕ → ℝ)
+    (hd : ∀ t : ℝ, ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+        - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ δ N) :
+    ‖centeredPerronErrorPaperSingleAt N h‖
+      ≤ 2 * (N : ℝ) ^ (h + perronEps N)
+          * (δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+              * (1 + paramP N * (2 / Real.pi)
+                  * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) := by
+  have hδ0 : (0 : ℝ) ≤ δ N := le_trans (norm_nonneg _) (hd 0)
+  have hT0 : (0 : ℝ) ≤ (N : ℝ) ^ (h + perronEps N) :=
+    Real.rpow_nonneg (Nat.cast_nonneg N) _
+  have hpint : ∀ t ∈ Set.Icc (-((N : ℝ) ^ (h + perronEps N))) ((N : ℝ) ^ (h + perronEps N)),
+      ‖(fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+          ((2 + perronEps N / 2 : ℝ) + t * I)‖
+        ≤ δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) := by
+    intro t _
+    refine le_trans (norm_mul_le _ _) ?_
+    refine le_trans (mul_le_mul_of_nonneg_right (hd t) (norm_nonneg _)) ?_
+    exact mul_le_mul_of_nonneg_left (phiExt_norm_le_paperLine N hN9 t hP) hδ0
+  have hseg := norm_vertSeg_le_twoT_csup (f := fun s =>
+      (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (c := (2 + perronEps N / 2 : ℝ)) (T := (N : ℝ) ^ (h + perronEps N))
+      (M := δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))
+      hT0 hpint
+  have hnorm := norm_mul_one_div_two_pi_I_le (vertSeg (fun s =>
+      (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (2 + perronEps N / 2) ((N : ℝ) ^ (h + perronEps N)))
+  show ‖(1 / (2 * Real.pi * Complex.I : ℂ))
+      * vertSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+        (2 + perronEps N / 2) ((N : ℝ) ^ (h + perronEps N))‖ ≤ _
+  exact le_trans hnorm hseg
+
+/-- **§2zZBL(4)(b)** §2zR(2) 的高度参数化：量化充分条件 ⟹ `centeredErrorPaperVertSingle_o_at h`。 -/
+theorem errorPaperVertSingleAt_of_paperLineD31Diff_of_height {h : ℝ} (δ : ℕ → ℝ)
+    (hd : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+          - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ δ N)
+    (hrate : Tendsto (fun N : ℕ =>
+        (2 * (N : ℝ) ^ (h + perronEps N)
+            * (δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+                * (1 + paramP N * (2 / Real.pi)
+                    * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))) / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    centeredErrorPaperVertSingle_o_at h := by
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) ?_ hrate
+  filter_upwards [hd, CrossTerm.eventually_two_paramP_sq_le_N,
+    eventually_ge_atTop 9, hden_eventually] with N hdt hPN hN9 hden
+  refine div_le_div_of_nonneg_right
+    (norm_centeredPerronErrorPaperSingle_le_of_height N hN9 hPN δ hdt) hden
+
+/-- **§2zZBL(4)(c)** §2zR(3) 的高度参数化：纸面线 sup 界 + 高度 `h` 的速率 ⟹ 公理的结论。
+对照 :3273（那里高度写死为 `4`，且经由 §2abc 的旧围道链）。 -/
+theorem Vmin_31_perron_of_paperLineD31Diff_of_height {h : ℝ} (hh2 : (2 : ℝ) < h)
+    (hh5 : h < (5 : ℝ)) (δ : ℕ → ℝ)
+    (hd : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+          - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ δ N)
+    (hrate : Tendsto (fun N : ℕ =>
+        (2 * (N : ℝ) ^ (h + perronEps N)
+            * (δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+                * (1 + paramP N * (2 / Real.pi)
+                    * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))) / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_errorPaperVertSingle_at hh2 hh5
+    (errorPaperVertSingleAt_of_paperLineD31Diff_of_height δ hd hrate)
+
+/-- **§2zZBL(4)(d)** 幂次假设 + 任意高度 `h ∈ (2, 5)` 的速率账目（对照 §2zZBJ(2) :7652）。 -/
+theorem Vmin_31_perron_of_pow_rate_of_delta_pow_of_height {A δ h : ℝ} (hδ0 : (0 : ℝ) < δ)
+    (hδ1 : δ ≤ (1 : ℝ)) (hh2 : (2 : ℝ) < h) (hh5 : h < (5 : ℝ))
+    (hrate : h + 5 * δ / 2 < A) (hb : paperLineD31DiffPow A) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_paperLineD31Diff_of_height hh2 hh5 (fun N => (N : ℝ) ^ (-A)) hb
+    (pow_rate_tendsto_of_delta_pow_of_height hδ0 hδ1 hrate)
+
+/-- **§2zZBL(4)(e)** 圆周版本（对照 §2zZBJ(4) :7678，把 `4` 换成参数 `h`）。 -/
+theorem Vmin_31_perron_of_circleD31DiffPow_of_delta_pow_of_height
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {A δ h : ℝ}
+    (hδ0 : (0 : ℝ) < δ) (hδ1 : δ ≤ (1 : ℝ)) (hh2 : (2 : ℝ) < h) (hh5 : h < (5 : ℝ))
+    (hA : h + 5 * δ / 2 < A) (hb : circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  classical
+  refine Vmin_31_perron_of_pow_rate_of_delta_pow_of_height hδ0 hδ1 hh2 hh5 hA ?_
+  unfold paperLineD31DiffPow
+  filter_upwards [hb, eventually_perronEps_pos, eventually_ge_atTop 2] with N hC hε hN2 t
+  exact norm_D31_sub_tildeD31_paperLine_le_of_circle_bound (by omega) hZ hε _ hC t
+
+/-- **§2zZBL(4)(f)** 纸面线形式的门槛下降：`A > 4` ⟶ **`A > 2`**。
+取 `h = min ((2+A)/2) 3`，`δ = min ((A−h)/3) 1`。 -/
+theorem Vmin_31_perron_of_paperLineD31DiffPow_gt2 {A : ℝ} (hA : (2 : ℝ) < A)
+    (hb : paperLineD31DiffPow A) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  set hgt := min ((2 + A) / 2) (3 : ℝ) with hgtdef
+  have hgt2 : (2 : ℝ) < hgt := by
+    rw [hgtdef]; exact lt_min (by linarith) (by norm_num)
+  have hgtA : hgt < A := by
+    rw [hgtdef]
+    rcases lt_or_ge ((2 + A) / 2) (3 : ℝ) with hc | hc
+    · rw [min_eq_left hc.le]
+      linarith
+    · rw [min_eq_right hc]
+      linarith
+  have hgt5 : hgt < (5 : ℝ) := by
+    rw [hgtdef]
+    have hle := min_le_right ((2 + A) / 2) (3 : ℝ)
+    linarith
+  set δ := min ((A - hgt) / 3) (1 : ℝ) with hδdef
+  have hδ0 : (0 : ℝ) < δ := by
+    rw [hδdef]; exact lt_min (by linarith [hgtA]) zero_lt_one
+  have hδb : δ ≤ (A - hgt) / 3 ∧ δ ≤ (1 : ℝ) := by
+    rw [hδdef]; exact ⟨min_le_left _ _, min_le_right _ _⟩
+  have hrate : hgt + 5 * δ / 2 < A := by
+    have hle : (5 : ℝ) * δ / 2 ≤ (5 : ℝ) * (A - hgt) / 6 := by
+      have := mul_le_mul_of_nonneg_right hδb.1 (by norm_num : (0 : ℝ) ≤ (5 : ℝ) / 2)
+      linarith
+    have : (5 : ℝ) * (A - hgt) / 6 < A - hgt := by linarith
+    linarith
+  exact Vmin_31_perron_of_pow_rate_of_delta_pow_of_height hδ0 hδb.2 hgt2 hgt5 hrate hb
+
+/-- **§2zZBL(4)(g) 靶心**：**`A > 5` → `A > 4` → `A > 2`** 的第三步。
+`∃ A, 2 < A ∧ circleD31DiffPow A` ⟹ 公理的结论（无额外零点假设，
+用 `zeta_zeros_critical_strip`，它本身是定理）。 -/
+theorem Vmin_31_perron_of_exists_circleD31DiffPow_gt2
+    (hb : ∃ A : ℝ, (2 : ℝ) < A ∧ circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  classical
+  obtain ⟨A, hA, hc⟩ := hb
+  set hgt := min ((2 + A) / 2) (3 : ℝ) with hgtdef
+  have hgt2 : (2 : ℝ) < hgt := by
+    rw [hgtdef]; exact lt_min (by linarith) (by norm_num)
+  have hgtA : hgt < A := by
+    rw [hgtdef]
+    rcases lt_or_ge ((2 + A) / 2) (3 : ℝ) with hc' | hc'
+    · rw [min_eq_left hc'.le]
+      linarith
+    · rw [min_eq_right hc']
+      linarith
+  have hgt5 : hgt < (5 : ℝ) := by
+    rw [hgtdef]
+    have hle := min_le_right ((2 + A) / 2) (3 : ℝ)
+    linarith
+  set δ := min ((A - hgt) / 3) (1 : ℝ) with hδdef
+  have hδ0 : (0 : ℝ) < δ := by
+    rw [hδdef]; exact lt_min (by linarith [hgtA]) zero_lt_one
+  have hδb : δ ≤ (A - hgt) / 3 ∧ δ ≤ (1 : ℝ) := by
+    rw [hδdef]; exact ⟨min_le_left _ _, min_le_right _ _⟩
+  have hrate : hgt + 5 * δ / 2 < A := by
+    have hle : (5 : ℝ) * δ / 2 ≤ (5 : ℝ) * (A - hgt) / 6 := by
+      have := mul_le_mul_of_nonneg_right hδb.1 (by norm_num : (0 : ℝ) ≤ (5 : ℝ) / 2)
+      linarith
+    have : (5 : ℝ) * (A - hgt) / 6 < A - hgt := by linarith
+    linarith
+  have hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ) := fun ρ hρ =>
+    (zeta_zeros_critical_strip ρ hρ).2.le
+  exact Vmin_31_perron_of_circleD31DiffPow_of_delta_pow_of_height hZ hδ0 hδb.2 hgt2 hgt5 hrate hc
+
+/-- **§2zZBL(4)(h)** 具名 Prop 层（对照 §2zZBJ(6) :7713）：第二条路线门槛 `4` → `2`。 -/
+theorem axiomPerronStmt_of_exists_circleD31DiffPow_gt2
+    (hb : ∃ A : ℝ, (2 : ℝ) < A ∧ circleD31DiffPow A) : axiomPerronStmt :=
+  Vmin_31_perron_of_exists_circleD31DiffPow_gt2 hb
+
+/-- **§2zZBL(4)(i)** 三线合一（门槛 `2` 版，对照 §2zZBJ(7) :7720）。
+同样**没有证明**三个分支中的任何一个。 -/
+theorem axiomPerronStmt_of_any_route_gt2
+    (hb : smoothLayer_o ∨ ((∃ A : ℝ, (2 : ℝ) < A ∧ circleD31DiffPow A) ∨
+        (contourShift_o ∧ v31MajorArc_o))) : axiomPerronStmt := by
+  classical
+  rcases hb with hs | hr
+  · exact axiomPerronStmt_of_smoothLayer_o hs
+  rcases hr with hc | ⟨hshift, hmajor⟩
+  · exact axiomPerronStmt_of_exists_circleD31DiffPow_gt2 hc
+  exact axiomPerronStmt_of_named_gaps hshift hmajor
+
+/-- **§2zZBL(4)(j)** §2zZBJ(7) 的 `A > 4` 是新门槛的**特例**（只用 `2 ≤ 4`）：
+把「放松」写成机器可检验的蕴含。 -/
+theorem axiomPerronStmt_of_any_route_gt2_of_any_route_gt4
+    (hb : smoothLayer_o ∨ ((∃ A : ℝ, (4 : ℝ) < A ∧ circleD31DiffPow A) ∨
+        (contourShift_o ∧ v31MajorArc_o))) : axiomPerronStmt := by
+  classical
+  rcases hb with hs | hr
+  · exact axiomPerronStmt_of_any_route_gt2 (Or.inl hs)
+  rcases hr with ⟨A, hA, hc⟩ | ⟨hshift, hmajor⟩
+  · exact axiomPerronStmt_of_any_route_gt2
+      (Or.inr (Or.inl ⟨A, lt_of_lt_of_le (by norm_num : (2 : ℝ) < (4 : ℝ)) (le_of_lt hA), hc⟩))
+  exact axiomPerronStmt_of_any_route_gt2 (Or.inr (Or.inr ⟨hshift, hmajor⟩))
+
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -8162,3 +8383,13 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_exists_circleD31DiffPow_gt4
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route_gt4
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route_gt4_of_any_route
+#print axioms Goldbach.TypeIReduction.T31h.norm_centeredPerronErrorPaperSingle_le_of_height
+#print axioms Goldbach.TypeIReduction.T31h.errorPaperVertSingleAt_of_paperLineD31Diff_of_height
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_paperLineD31Diff_of_height
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_pow_rate_of_delta_pow_of_height
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_circleD31DiffPow_of_delta_pow_of_height
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_paperLineD31DiffPow_gt2
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_exists_circleD31DiffPow_gt2
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_exists_circleD31DiffPow_gt2
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route_gt2
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route_gt2_of_any_route_gt4

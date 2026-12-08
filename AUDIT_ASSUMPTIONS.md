@@ -13317,6 +13317,10 @@ PR 描述逐字声明「`Vmin_31_perron_axiom` 未被消除、`circleD31DiffPow`
 
 ## §2zZBL — 把「高度 = 4」从速率侧和围道两侧摘掉（`4` → 任意 `h`）
 
+**状态**：(0)(1)(2)(3)(4) 全部落地，解析门槛从 `A > 4` 降到 **`A > 2`**
+（`T31h.Vmin_31_perron_of_exists_circleD31DiffPow_gt2`，:8134）。
+下面第一段写的是 (0)–(2) 当时的成绩，(3)(4) 见其后两节。
+
 目标：§2zZBK 只把**截断误差**（ Perron 端点截断）从 `h = 4` 参数化到任意 `h > 2`，
 但主链里还有三处把高度写死成 `4`：速率估计里的 `2·N^(4+ε)`、左侧竖边的
 `centeredVertical_left_truncation_tendsto_div_NL`、上下横边的
@@ -13370,15 +13374,84 @@ PR 描述逐字声明「`Vmin_31_perron_axiom` 未被消除、`circleD31DiffPow`
 * 把 `centeredPerronHeight_ge_Nlog_of_height` 放在 `PerronCenteredHorizontal.lean`
   而不是 `PerronCenteredContour.lean`，是因为依赖方向是 PCC → PCH；这是位置选择，不是数学内容。
 
-### 不变量核对（本节提交时）
+### §2zZBL(3) 模型侧参数化（`PerronTypeIReduction.lean`，14765 → 15144）
 
-全量 `lake build` 通过（exit 0，8803 jobs）；构建日志里 `sorryAx` 出现 **0** 次；
-`by sorry` = 0；`^axiom ` 总数 = 15（未新增、未删除，语义公理仍为 7 条）；
+上面「诚实说明」里点名的最后两处 `4` —— 纸面模型 `Φ` 侧的
+`paper_contour_conditions_eventually`（:8330）与 `centeredPerronTildePaper_R1_o`（:8548）——
+本节也参数化成带 `_at` / `At` 后缀的同名副本（**原声明一字未改**，仍是 `h = 4` 的版本）：
+
+| 行 | 声明 | 语义 |
+|---|---|---|
+| 14778 | `centeredPerronAltAt N h` | `centeredPerronPhi N (2+ε/2) (N^(h+ε))`：备选 Perron 积分，高度为参数 |
+| 14782 | `centeredPerronPhi_R1_o_at h` | 具名缺口 Prop 的高度版本 |
+| 14790 | `paper_contour_conditions_eventually_of_height` (`2 ≤ h`) | 矩形边条件：`N·logN ≤ N^(h+ε)` 由 (1a) 给出 |
+| 14839/14845/14954/14995 | `paperModelVert0At` / `centeredPerronTildePaperAt` / `centeredPerronErrorPaperAt` / `centeredPerronErrorPaperSingleAt` | 模型项、误差项及其「单一积分」形状，全部按 `N^(h+ε)` 截断 |
+| 14855 | `centeredPerronTildePaperAt_R1_o` (`2 < h < 5`) | 模型侧 `= o(N/logN)`；三条输入换成 (1b)、(2)、§2zZBK(2) 的 `_of_height` 版本 |
+| 14963/15001 | `centeredErrorPaperVert_o_at h` / `centeredErrorPaperVertSingle_o_at h` | §2abc / §2abd 缺口的高度版本 |
+| 15008/15041/15050/15057 | `centeredPerronErrorPaperAt_eq_singleAt` 及两条等价 | 两种形状在 `2 ≤ h` 下最终相等 |
+| 14969 | `centeredPerronPhiAt_R1_o_of_errorPaperVert_at` (`2 < h < 5`) | 误差 `o(N/logN)` ⟹ `Φ_at =o R1` |
+| 15066 | `convD31_sub_major_eq_centeredAltAt_o` (`2 < h`) | Perron 截断端点项可忽略（用 §2zZBK(2) 的 `h > 2` 版本） |
+| 15091/15119 | `Vmin_31_perron_of_centeredAltAt` / `Vmin_31_of_centeredPerronPhi_R1_at` | 表示层 ⟹ 公理结论 |
+| **15128** | `Vmin_31_perron_of_errorPaperVertSingle_at` (`2 < h < 5`) | **任意高度 `h` 的入口**：`centeredErrorPaperVertSingle_o_at h ⟹ 结论` |
+
+`#print axioms`：纯不等式/表示层的条目是 `[propext, Classical.choice, Quot.sound]`；
+用到 `tendsto_paramP_log4_div_N` 的（`centeredPerronTildePaperAt_R1_o`、
+`Vmin_31_perron_of_errorPaperVertSingle_at`）是 `[pnt_effective, propext, Classical.choice, Quot.sound]`
+—— 与它们各自 `h = 4` 的原版**逐字相同**，没有新公理，也**不含** `Vmin_31_perron_axiom`。
+
+### §2zZBL(4) 解析门槛 `A > 4` ⟶ **`A > 2`**（`PerronTypeIHorizontal.lean`，8164 → 8395）
+
+(0)–(3) 之后主链里再无一处把高度钉死为 `4`，于是 §2zR/§2zZBJ 的整条链可以按参数 `h` 重写：
+
+| 行 | 声明 | 条件 | `#print axioms` |
+|---|---|---|---|
+| 8001 | `T31h.norm_centeredPerronErrorPaperSingle_le_of_height` | 逐点 sup 界 `δ N` | `[propext, Classical.choice, Quot.sound]` |
+| 8037 | `T31h.errorPaperVertSingleAt_of_paperLineD31Diff_of_height` | ⟹ `centeredErrorPaperVertSingle_o_at h` | `[propext, Classical.choice, Quot.sound]` |
+| 8059 | `T31h.Vmin_31_perron_of_paperLineD31Diff_of_height` | `2 < h < 5` | `[pnt_effective, propext, Classical.choice, Quot.sound]` |
+| 8076 | `T31h.Vmin_31_perron_of_pow_rate_of_delta_pow_of_height` | `h + 5δ/2 < A` | 同上 |
+| 8085 | `T31h.Vmin_31_perron_of_circleD31DiffPow_of_delta_pow_of_height` | `circleD31DiffPow A` | 同上 |
+| 8099 | `T31h.Vmin_31_perron_of_paperLineD31DiffPow_gt2` | **`A > 2`**（纸面线） | 同上 |
+| **8134** | `T31h.Vmin_31_perron_of_exists_circleD31DiffPow_gt2` | **`∃ A > 2, circleD31DiffPow A`** | 同上 |
+| 8170/8176 | `axiomPerronStmt_of_exists_circleD31DiffPow_gt2` / `…_of_any_route_gt2` | 具名 Prop 层门槛 `4 → 2` | 同上 |
+| 8188 | `axiomPerronStmt_of_any_route_gt2_of_any_route_gt4` | 旧门槛 `A > 4` 是新门槛的**特例** | 同上 |
+
+取法（纸面线与圆周两处相同）：
+
+```
+h := min ((2 + A) / 2) 3      ⟹  2 < h ≤ 3 < 5 且 h < A
+δ := min ((A − h) / 3) 1      ⟹  0 < δ ≤ 1 且 h + 5δ/2 ≤ h + 5(A−h)/6 < A
+```
+
+`h < A` 在两个分支都成立：若 `(2+A)/2 < 3` 则 `h = (2+A)/2`（即 `A < 4`，此时
+`h − A = (2 − A)/2 < 0` 因 `2 < A`）；否则 `h = 3 ≤ (2+A)/2` 给出 `A ≥ 4 > 3 = h`。
+竖边要求 `h < 5` 由 `h ≤ 3` 满足；模型侧要求 `2 < h < 5` 同样满足；
+横边只要求 `2 ≤ h`；截断端点只要求 `h > 2`。**没有任何一侧要求 `h ≥ 4`。**
+
+### §2zZBL(4) 的诚实说明
+
+* 上一节「门槛没有下降」那句话对 (0)–(2) 成立，**已被 (3)+(4) 取代**：
+  现在解析门槛是 `A > 2`（原先 `11/2 → 5 → 4 → 2`）。
+* 下降的是**假设的强度**，不是已证的数学。仓库仍然**没有**证明
+  `circleD31DiffPow A` 或 `paperLineD31DiffPow A` 对**任何** `A`（更不必说 `A > 2`）成立；
+  §2abf 的普查结论未变：`D31 − tildeD31` 在纸面线上没有任何估计。
+* `A > 2` 也不是「随便选的高度」：`h` 是**存在量词的选择**（由 `A` 算出来），
+  而 `2` 这个数字来自围道几何的下界 `N·logN ≤ T` 与横边衰减 `2 ≤ h`，
+  即 `inf_h (h + 5δ/2) = 2`。要再往下就得动 `N ≤ T` 这一侧，那是别的事。
+* `Vmin_31_perron_axiom` **原样保留**（`Chapter19_ZeroResidual.lean:644`），
+  (4) 的每条定理都不依赖它；`h = 4` 的旧声明全部保留未改，两条链并存。
+* 本节新增的推理只有：`_of_height` 版本的调用、`min` 的两次取法与边条件验算；
+  积分与围道的估计都是既有引理。
+
+### 不变量核对（§2zZBL(3)+(4) 提交时）
+
+全量 `lake build` 通过（exit 0，8803 jobs；新增区块内 **0 条** `warning`）；
+构建日志里 `sorryAx` 出现 **0** 次；
+`error:` = 0；`by sorry` = 0；`^axiom ` 总数 = 15（未新增、未删除，语义公理仍为 7 条）；
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
-所有新增 `…_of_height` 声明的 `#print axioms` **不含** `Vmin_31_perron_axiom`；
-被修改的文件：`Goldbach/PerronTypeIHorizontal.lean`（7927 → 8164）、
-`Goldbach/PerronCenteredHorizontal.lean`（2121 → 2422）、
-`Goldbach/PerronCenteredContour.lean`（1970 → 2038）、`AUDIT_ASSUMPTIONS.md`；
+日志里出现 `Vmin_31_perron_axiom` 的只有两条**自我记录**（该公理的类型打印、
+以及它自身的 `#print axioms`），任何新增声明的 `#print axioms` 都**不含**它；
+被修改的文件：`Goldbach/PerronTypeIReduction.lean`（14765 → 15144）、
+`Goldbach/PerronTypeIHorizontal.lean`（8164 → 8395）、`AUDIT_ASSUMPTIONS.md`；
 四个非本任务创建的未跟踪文件保持未跟踪。
 
 ## 交接索引
