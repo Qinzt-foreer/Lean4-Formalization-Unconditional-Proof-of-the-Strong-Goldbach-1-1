@@ -3322,8 +3322,78 @@ theorem pow6_suffices (h : paperLineD31DiffPow6)
     typeI_Vmin_eq_paperPerron_o :=
   paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_pow6 h hrate)
 
+
+/-! ### §2zU：把 §2zT 的线估计改写回**系数语言**（`D31Coeff` 的加权 ℓ¹ + `tildeD31` 的显式值）
+
+§2zT 把义务写成竖线上的 `‖D31 N s − tildeD31 N s‖ ≤ N^(-6)`。本节说明这个线量本身可以
+被**完全有限地**放大：`D31 N s = Σ_{p ∈ D31Idx N} D31Coeff N p · perronNum (1/(m+n)) s`
+（`D31_eq_perron_series`），而在 `re s ≥ 2` 上
+`‖perronNum (1/M) s‖ = exp(re s · log(1/M)) ≤ 1/M²`（`M ≥ 1`），于是
+
+    `‖D31 N s − tildeD31 N s‖ ≤ (Σ_p ‖D31Coeff N p‖ / (m+n)²) + ‖tildeD31 N s‖`
+
+右侧第一项是仓库自己的 ℓ¹ 词汇（`convDiagL1_o` / `diagConvL1_o` 一族），
+第二项 `tildeD31` 是**显式亚纯函数**（`Chapter18_PoleCancellation.lean:68`：有限个
+有理极点 + 有限 `zetaZeros` 求和），可以逐点算。这样 §2zT 的具名假设就等价地变成
+「系数加权 ℓ¹ + 显式模型值」的有限不等式。 -/
+
+/-- **§2zU(1)** `perronNum` 在 `re s ≥ 2`、底数 `1/M`（`M ≥ 1`）上的衰减。 -/
+theorem norm_perronNum_inv_le (M : ℕ) (hM : (1 : ℕ) ≤ M) {s : ℂ} (hs : (2 : ℝ) ≤ s.re) :
+    ‖perronNum (1 / ((M : ℕ) : ℝ)) s‖ ≤ 1 / ((M : ℝ) ^ 2) := by
+  have hM0 : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < M)
+  have hx0 : (0 : ℝ) < (1 : ℝ) / (M : ℝ) := by positivity
+  have hx1 : (1 : ℝ) / (M : ℝ) ≤ (1 : ℝ) := (div_le_one hM0).mpr (by exact_mod_cast hM)
+  have h1 : ‖perronNum (1 / ((M : ℕ) : ℝ)) s‖ = ((1 : ℝ) / (M : ℝ)) ^ s.re :=
+    norm_perronNum_eq_rpow _ hx0 s
+  have h2 : ((1 : ℝ) / (M : ℝ)) ^ s.re ≤ ((1 : ℝ) / (M : ℝ)) ^ (2 : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_ge hx0 hx1 hs
+  have h3 : ((1 : ℝ) / (M : ℝ)) ^ (2 : ℝ) = 1 / (M : ℝ) ^ 2 := by
+    rw [Real.rpow_two]
+    field_simp
+  rw [h1, ← h3]
+  exact h2
+
+/-- **§2zU(2)** `D31` 的加权 ℓ¹ 上界（`re s ≥ 2`）。 -/
+theorem norm_D31_le_sum_coeff_div_sq (N : ℕ) {s : ℂ} (hs : (2 : ℝ) ≤ s.re) :
+    ‖D31 N s‖ ≤ ∑ p ∈ D31Idx N,
+      ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2) := by
+  classical
+  rw [D31_eq_perron_series]
+  refine le_trans (norm_sum_le _ _) (Finset.sum_le_sum (fun p hp => ?_))
+  have hM : (1 : ℕ) ≤ p.1 + p.2 := by
+    have hbox : p ∈ (Finset.Icc 1 N).product (Finset.Icc 1 N) := by simpa [D31Idx] using hp
+    obtain ⟨h1, _⟩ := Finset.mem_product.mp hbox
+    obtain ⟨hl, _⟩ := Finset.mem_Icc.mp h1
+    omega
+  refine le_trans (norm_mul_le _ _) ?_
+  exact mul_le_mul_of_nonneg_left (norm_perronNum_inv_le _ hM hs) (norm_nonneg _)
+
+/-- **§2zU(3)** 线估计 ⟸ 系数加权 ℓ¹ + 显式模型值（纯三角不等式，无条件）。 -/
+theorem norm_D31_sub_tildeD31_le (N : ℕ) {s : ℂ} (hs : (2 : ℝ) ≤ s.re) :
+    ‖D31 N s - tildeD31 N s‖
+      ≤ (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2))
+        + ‖tildeD31 N s‖ := by
+  refine le_trans (norm_sub_le _ _) ?_
+  exact add_le_add (norm_D31_le_sum_coeff_div_sq N hs) (le_refl _)
+
+/-- **§2zU(4)** §2zT 的具名假设由**系数侧**的有限不等式推出。 -/
+theorem pow6_of_coeffBound
+    (hcoeff : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2))
+          + ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-6 : ℝ)) :
+    paperLineD31DiffPow6 := by
+  unfold paperLineD31DiffPow6
+  filter_upwards [hcoeff, eventually_ge_atTop 9] with N hN hN9 t
+  refine le_trans (norm_D31_sub_tildeD31_le N ?_) (hN t)
+  rw [paperLine_re]
+  linarith [perronEps_nonneg_ofNine N hN9]
+
 end Goldbach.TypeIReduction.T31h
 
+#print axioms Goldbach.TypeIReduction.T31h.norm_perronNum_inv_le
+#print axioms Goldbach.TypeIReduction.T31h.norm_D31_le_sum_coeff_div_sq
+#print axioms Goldbach.TypeIReduction.T31h.norm_D31_sub_tildeD31_le
+#print axioms Goldbach.TypeIReduction.T31h.pow6_of_coeffBound
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_pow6
 #print axioms Goldbach.TypeIReduction.T31h.pow6_suffices
 

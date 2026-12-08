@@ -10614,3 +10614,40 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 **本阶段不变量**：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom`
 （`Chapter19_ZeroResidual.lean:644`）原样保留；模块与全量 `lake build` 通过（8780 / 8803 jobs）；
 仅本地提交，未 push。
+
+### §2zU（把 §2zT 的「线义务」翻译回系数语言：加权 ℓ¹ + 显式模型值，已完成）
+
+§2zT 之后新增四条 Lean 声明（`Goldbach/PerronTypeIHorizontal.lean`，均在
+namespace `Goldbach.TypeIReduction.T31h` 内，全部**无条件**）：
+
+| 声明 | 内容 | 行号 |
+|---|---|---|
+| `norm_perronNum_inv_le` | `M ≥ 1`、`re s ≥ 2` ⟹ `‖perronNum (1/M) s‖ ≤ 1/M²`（由 `norm_perronNum_eq_rpow` + `Real.rpow_le_rpow_of_exponent_ge` + `Real.rpow_two`） | 3341 |
+| `norm_D31_le_sum_coeff_div_sq` | `re s ≥ 2` ⟹ `‖D31 N s‖ ≤ Σ_{p ∈ D31Idx N} ‖D31Coeff N p‖ / (p.1+p.2)²`（`D31_eq_perron_series` + `norm_sum_le`） | 3357 |
+| `norm_D31_sub_tildeD31_le` | 纯三角不等式：`‖D31 N s − tildeD31 N s‖ ≤ (Σ_p ‖D31Coeff N p‖/(m+n)²) + ‖tildeD31 N s‖` | 3372 |
+| `pow6_of_coeffBound` | 系数侧有限不等式（逐 `N`、逐 `t` 的右边 `≤ N^(-6)`）**⟹** §2zT 的具名假设 `paperLineD31DiffPow6` | 3380 |
+
+`#print axioms`（3393–3396）= `[propext, choice, Quot.sound]`
+（无 `sorryAx`；这三条甚至不依赖 `pnt_effective`，因为它们只是有限和的估计）。
+
+**意义与边界**：至此「消除 `Vmin_31_perron_axiom`」的**充分**义务链完全落到仓库自己的
+有限词汇上：
+
+```
+Σ_p ‖D31Coeff N p‖/(m+n)² + ‖tildeD31 N s‖ ≤ N^(-6)   -- §2zU(4)
+        ⟹ paperLineD31DiffPow6                        -- §2zT
+        ⟹ Vmin_31_perron_axiom 的陈述                  -- §2zR（sup 界 + 显式速率）
+        ⟹ typeI_Vmin_eq_paperPerron_o ↔ smoothLayerSum_o ↔ …  -- §2zP/§2zQ
+        ⟹ Tendsto ‖VminComp (majorArcs N) N 3 1‖ / (N/logN N) = 0  -- §2zQ(5)
+```
+
+注意方向：§2zU(4) 是 **⟸（充分性）**，不是等价——线量 `D31 − tildeD31` 的取消可能来自
+系数之间的相消，而 ℓ¹ 界看不见相消。因此 `paperLineD31DiffPow6` 仍只是义务的**一种**
+充分写法；§2zS 表里的 `smoothLayerSum_o`（利用 `convDiag` 的相消）仍是更弱的替身。
+仓库里没有任何 `D31Coeff` 的逐点/带符号取消估计能把 ℓ¹ 版本降下来，这是真实的剩余缺口。
+
+**本阶段不变量**：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom`
+（`Chapter19_ZeroResidual.lean:644`）原样保留、未被削弱或绕过；模块与全量 `lake build`
+通过（8780 / 8803 jobs）；仅本地提交，未 push；四个先前遗留的未跟踪文件
+（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean`）未被触碰、未被暂存。
