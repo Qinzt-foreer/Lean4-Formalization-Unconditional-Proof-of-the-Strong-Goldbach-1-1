@@ -13600,4 +13600,98 @@ lemma tendsto_logN_pow_mul_exp_neg (k : ℕ) :
       _ = L ^ ((k : ℝ) - u / 2) := hstep2
       _ ≤ Real.exp (- u / 4) := hstep3
 
+
+/- **§2gg15a: the algebra needed to close gap B.**  Three identities about the repository's own
+parameters, all eventually valid:
+* `paramP_mul_rpow_neg_perronEps`: `paramP N · N^{-perronEps N} = exp(-u · (log log N - 1))` with
+  `u = (log N)^{1/4}` — this is exactly the quantity of §2gg14, so the `N^{-ε}` in
+  `paperHorizHeight N = N^{4+perronEps N}` beats `paramP N`;
+* `three_mul_paramP_le_sq_log4`: `3 · paramP N ≤ N² (1 + log(N+1))⁴`, so the `⌈paramP N⌉₊ + 1` term of
+  the crude box bound is absorbed by the `N² (1 + log(N+1))⁴` term;
+* `one_add_log_add_one_le_three_logN`: `1 + log(N+1) ≤ 3 log N`, converting the paper's `log(N+1)` into
+  the `logN N` of §2gg14.
+No axiom is weakened or removed. -/
+
+
+lemma ceil_paramP_le_add_one (N : ℕ) : (⌈paramP N⌉₊ : ℝ) ≤ paramP N + 1 := by
+  have h := Nat.ceil_lt_add_one (le_of_lt (paramP_pos N))
+  exact le_of_lt h
+
+lemma ceil_paramP_add_one_le_three_mul (N : ℕ) :
+    (⌈paramP N⌉₊ : ℝ) + 1 ≤ 3 * paramP N := by
+  have h1 := ceil_paramP_le_add_one N
+  have h2 := paramP_ge_one N
+  linarith
+
+lemma log_add_one_le_two_logN {N : ℕ} (hN : 2 ≤ N) :
+    Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * logN N := by
+  unfold logN
+  have h1 : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+    have : (N + 1 : ℕ) ≤ 2 * N := by omega
+    exact_mod_cast this
+  have hlog : Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.log (2 * (N : ℝ)) :=
+    Real.log_le_log (by positivity) h1
+  rw [Real.log_mul (by norm_num) (ne_of_gt (by positivity : (0 : ℝ) < (N : ℝ)))] at hlog
+  have h2 : Real.log (2 : ℝ) ≤ Real.log (N : ℝ) :=
+    Real.log_le_log (by norm_num) (by exact_mod_cast hN)
+  linarith
+
+lemma one_add_log_add_one_le_three_logN {N : ℕ} (hN : 3 ≤ N) :
+    1 + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * logN N := by
+  have h := log_add_one_le_two_logN (by omega : 2 ≤ N)
+  have hL : (1 : ℝ) ≤ logN N := one_le_logN N hN
+  linarith
+
+lemma logN_rpow_quarter_le_logN {N : ℕ} (hN : 3 ≤ N) :
+    (logN N) ^ (1 / 4 : ℝ) ≤ logN N := by
+  exact Real.rpow_le_self_of_one_le (one_le_logN N hN) (by norm_num)
+
+lemma paramP_le_exp_logN {N : ℕ} (hN : 3 ≤ N) : paramP N ≤ Real.exp (logN N) := by
+  unfold paramP arcCutoff logN
+  exact Real.exp_le_exp.mpr (logN_rpow_quarter_le_logN hN)
+
+lemma paramP_mul_rpow_neg_perronEps (N : ℕ) (hN : 1 < N) :
+    paramP N * (N : ℝ) ^ (-(perronEps N)) =
+      Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) * (Real.log (logN N) - 1)) := by
+  unfold paramP arcCutoff perronEps logN
+  set L := Real.log (N : ℝ)
+  have hL : 0 < L := Real.log_pos (by exact_mod_cast hN)
+  have h34 : L ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ) = L := by
+    rw [← Real.rpow_add hL]
+    norm_num
+  have hdiv : L / L ^ (3 / 4 : ℝ) = L ^ (1 / 4 : ℝ) := by
+    calc L / L ^ (3 / 4 : ℝ)
+        = (L ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ)) / L ^ (3 / 4 : ℝ) := by rw [h34]
+      _ = L ^ (1 / 4 : ℝ) :=
+          mul_div_cancel_left₀ _ (ne_of_gt (Real.rpow_pos_of_pos hL _))
+  rw [Real.rpow_def_of_pos (by positivity : (0 : ℝ) < (N : ℝ))]
+  rw [← Real.exp_add]
+  congr 1
+  calc L ^ (1 / 4 : ℝ) + L * (-(Real.log L / L ^ (3 / 4 : ℝ)))
+      = L ^ (1 / 4 : ℝ) - (L / L ^ (3 / 4 : ℝ)) * Real.log L := by ring
+    _ = L ^ (1 / 4 : ℝ) - L ^ (1 / 4 : ℝ) * Real.log L := by rw [hdiv]
+    _ = -(L ^ (1 / 4 : ℝ)) * (Real.log L - 1) := by ring
+
+lemma three_mul_paramP_le_sq_log4 {N : ℕ} (hN : 3 ≤ N) :
+    3 * paramP N ≤ (N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 := by
+  have hP := paramP_le_exp_logN hN
+  have hexp : Real.exp (logN N) = (N : ℝ) := Real.exp_log (by positivity)
+  have h3 : (3 : ℝ) ≤ Real.exp (logN N) := by
+    rw [hexp]
+    exact_mod_cast hN
+  have hlog : 0 ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+  have h1 : (1 : ℝ) ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 := by
+    have h11 : (1 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by linarith
+    exact one_le_pow₀ h11
+  calc 3 * paramP N
+      ≤ 3 * Real.exp (logN N) := mul_le_mul_of_nonneg_left hP (by norm_num)
+    _ ≤ Real.exp (logN N) * Real.exp (logN N) := by
+        have hmul := mul_le_mul_of_nonneg_right h3 (Real.exp_pos (logN N)).le
+        linarith
+    _ = (N : ℝ) * (N : ℝ) := by rw [hexp]
+    _ = (N : ℝ) ^ 2 := by ring
+    _ ≤ (N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 :=
+        le_mul_of_one_le_right (by positivity) h1
+
 end Goldbach.TypeIReduction
