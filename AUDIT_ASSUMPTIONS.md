@@ -10277,3 +10277,52 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
   替换和式右项要用 `add_le_add_right`（`add_le_add_left` 会加错一侧）。
 - 事件性引理若写成 `(2:ℝ) ≤ 3 ∧ 2 + eps/2 ≤ 3` 会把下界降级成平凡式，
   使后续 `⟨hb2, hb3⟩` 形状不匹配；下界应独立成 `eventually_paperLine_ge_two`。
+
+
+### §2zM（Φ-中心化缺口具名 + Appendix B 路线的完整逻辑装配，已完成）
+
+§2zL 吸收了**横坐标**差异后，纸面围道上唯一剩下的复分析内容就是**中心化残差因子**
+`Phi = centeredResiduePhiExt N`。本阶段把它具名并闭合整条路线的逻辑结构。
+全部在 `Goldbach/PerronTypeIHorizontal.lean`（`Goldbach.TypeIReduction.T31h`）：
+
+1. `typeI_paperPerron_eq_d31VertPaperLine_o`（2796）：**具名 Φ 缺口**
+   `‖centeredPerronTildePaper N − d31PerronTruncVertAt N (2 + perronEps N/2)‖ = o(N/logN N)`
+   （`centeredPerronTildePaper` 见 `Goldbach/PerronTypeIReduction.lean:8538`）。
+2. `d31VertPaperLine_o_of_paperPerron_and_phiGap`（2803）：
+   `typeI_Vmin_eq_paperPerron_o`（§2yy2 的无侧条件具名缺口）**且** Φ 缺口
+   ⟹ `‖VminComp (majorArcs N) N 3 1 − d31PerronTruncVertAt N (2 + perronEps N/2)‖ = o(·)`
+   （一次三角不等式 + `squeeze_zero'`，分母用 `hden_eventually`）。
+3. `arith_o_of_paperPerron_and_phiGap`（2840）：再经 §2zL(4)
+   `typeI_Vmin_eq_d31PerronVert_paperLine` 与 §2zF(2)
+   `typeI_Vmin_eq_d31PerronVert_iff_arith` 得**纯算术**断言 `typeI_Vmin_eq_arith_o`。
+   ⇒ 在纸面围道上，公理的解析半边被分解为「截断 Perron 公式」+「Φ 中心化」两项。
+4. `Vmin_31_perron_of_paperRoute`（2854）：**装配定理** ——
+   (A) `typeI_Vmin_eq_paperPerron_o` + (B) Φ 缺口 + (C) `‖d31ArithMainTerm N‖ = o(N/logN N)`
+   ⟹ `Vmin_31_perron_axiom` 的**原样**陈述（未弱化）。
+
+`#print axioms`（2863–2866）= `[propext, choice, Quot.sound]`：本节自身不引入任何公理依赖。
+（注意 (A) 本身是仓库既有具名缺口；§2yy2 中 `typeI_Vmin_eq_paperPerron_o ↔ 公理` 的
+`#print axioms` 额外含 `pnt_effective`，与本节无关。）
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留于 `Goldbach/Chapter19_ZeroResidual.lean:644`；
+`by sorry` = 0（模块 2869 行、全仓库）；`^axiom ` = 15；
+`lake build Goldbach.PerronTypeIHorizontal` = 8780 jobs、全量 `lake build` = 8803 jobs 全绿。
+
+**至此 Appendix B 路线的结构已完全显式化**：公理 ⟸ 三条彼此独立的缺口
+- (A) 论文正文的截断 Perron 公式 + 留数清单（`typeI_Vmin_eq_paperPerron_o`，§2yy2 已给出与之等价）；
+- (B) **Φ 中心化残差**（`typeI_paperPerron_eq_d31VertPaperLine_o`）—— 本审计识别出的唯一剩余围道引理，
+  即本目标（"独立构造缺失的复分析/Perron 表示与围道移动引理"）尚未闭合的那一块；
+- (C) 纯算术小性（等价形式 §2zJ，ℓ¹ 充分条件 §2zK）。
+
+**下一真实目标（证明 (B)）**：素材已在 `Goldbach/PerronCenteredContour.lean`
+（`differentiable_centeredResiduePhiExt`、`centeredResiduePhiExt_eq`、
+`centeredResiduePhiExt_one/two`、`residue_cancellation_at_one/two`）与本文件的核衰减
+（`kernel_horiz_le`、`horiz_pair_bound`）。需要的是竖线
+`s = (2 + perronEps N/2) + i t, |t| ≤ N^(4 + perronEps N)` 上 `‖Phi(s) − 1‖` 的加权积分估计。
+
+**tactic 记录**：
+- `Filter.Tendsto.add` 的结论写作 `𝓝 (0 + 0)`，与目标 `𝓝 0` **不** defeq（`0 + 0` 需 simp）；
+  必须 `simpa using Tendsto.add e1 e2`，`exact` 会报 type mismatch。
+- `h : A ↔ B` 时 `h.1 = Iff.mp : A → B`、`h.2 = Iff.mpr : B → A`。
+  `typeI_Vmin_eq_d31PerronVert_iff_arith : typeI_Vmin_eq_d31PerronVert_o ↔ typeI_Vmin_eq_arith_o`，
+  由左取右要用 **.1**（写成 `.2` 会得到反方向）。

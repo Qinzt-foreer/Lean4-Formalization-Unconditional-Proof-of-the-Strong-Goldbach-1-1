@@ -2783,4 +2783,87 @@ theorem typeI_Vmin_eq_d31PerronVert_paperLine :
 #print axioms typeI_Vmin_eq_d31PerronVert_paperLine
 
 
+/-! ### §2zM：Φ-中心化缺口具名 + Appendix B 路线的完整装配
+
+§2zL 已把**横坐标**差异吸收掉，因此 `centeredPerronTildePaper`（Φ-加权的纸面竖线积分）
+与 `d31PerronTruncVertAt N (2 + perronEps N / 2)` 之间的差，就是 Appendix B 路线里
+唯一剩下的复分析内容：中心化残差因子 `Φ = centeredResiduePhiExt N` 的 `‖Φ − 1‖` 估计。
+本节把它具名，并把「Appendix B.1 的截断 Perron 公式 + Φ 缺口 + 算术小性」装配成公理陈述。 -/
+
+/-- **§2zM(1) 具名 Φ-中心化缺口**：纸面竖线（`Re s = 2 + perronEps N / 2`）上
+中心化 Perron 积分 `centeredPerronTildePaper N` 与未中心化的 D31 截断 Perron 积分之差为
+`o(N / logN N)`。等价的其它说法：`‖centeredResiduePhiExt N s − 1‖` 在该竖线上的积分贡献可忽略。 -/
+noncomputable def typeI_paperPerron_eq_d31VertPaperLine_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖centeredPerronTildePaper N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2zM(2)**：Appendix B.1 缺口 + Φ 缺口 ⟹ `VminComp` 与**纸面竖线** D31 截断积分之差为
+`o(N / logN N)`（纯三角不等式；横坐标已由 §2zL 对齐）。 -/
+theorem d31VertPaperLine_o_of_paperPerron_and_phiGap
+    (h1 : typeI_Vmin_eq_paperPerron_o) (h2 : typeI_paperPerron_eq_d31VertPaperLine_o) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have e1 : Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := h1
+  have e2 : Tendsto (fun N : ℕ =>
+      ‖centeredPerronTildePaper N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := h2
+  have htri : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1
+        - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N)
+        + ‖centeredPerronTildePaper N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+          / ((N : ℝ) / logN N) := by
+    filter_upwards [hden_eventually] with N hN
+    have htr : VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N (2 + perronEps N / 2)
+        = (VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N)
+        + (centeredPerronTildePaper N - d31PerronTruncVertAt N (2 + perronEps N / 2)) := by abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖
+          + ‖centeredPerronTildePaper N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ := by
+      rw [htr]
+      exact norm_add_le _ _
+    refine le_trans (div_le_div_of_nonneg_right hle hN) (le_of_eq ?_)
+    simp only [div_eq_mul_inv, add_mul]
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) htri ?_
+  simpa using Tendsto.add e1 e2
+
+/-- **§2zM(3)**：Appendix B.1 缺口 + Φ 缺口 ⟹ 纯算术断言 `typeI_Vmin_eq_arith_o`。
+即：在纸面围道上，公理的**解析半边**恰好分解为「截断 Perron 公式」与「Φ 中心化」两项。 -/
+theorem arith_o_of_paperPerron_and_phiGap
+    (h1 : typeI_Vmin_eq_paperPerron_o) (h2 : typeI_paperPerron_eq_d31VertPaperLine_o) :
+    typeI_Vmin_eq_arith_o :=
+  typeI_Vmin_eq_d31PerronVert_iff_arith.1
+    (typeI_Vmin_eq_d31PerronVert_paperLine.mp
+      (d31VertPaperLine_o_of_paperPerron_and_phiGap h1 h2))
+
+/-- **§2zM(4) Appendix B 路线的装配定理**：
+(A) Appendix B.1 的截断 Perron 公式（`typeI_Vmin_eq_paperPerron_o`）、
+(B) Φ-中心化缺口（`typeI_paperPerron_eq_d31VertPaperLine_o`）、
+(C) 算术小性 `‖d31ArithMainTerm N‖ = o(N / logN N)`（其 ℓ¹ 充分条件见 §2zK
+`Vmin_31_perron_of_arithAbs_o`）⟹ `Vmin_31_perron_axiom` 的陈述。
+三条假设中 (A) 是论文正文的解析内容，(B) 是本次审计识别出的**唯一剩余围道引理**，
+(C) 是纯算术（奇异级数 / 有效 PNT）内容。 -/
+theorem Vmin_31_perron_of_paperRoute
+    (h1 : typeI_Vmin_eq_paperPerron_o)
+    (h2 : typeI_paperPerron_eq_d31VertPaperLine_o)
+    (hE : Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_arith_min (arith_o_of_paperPerron_and_phiGap h1 h2) hE
+
+#print axioms typeI_paperPerron_eq_d31VertPaperLine_o
+#print axioms d31VertPaperLine_o_of_paperPerron_and_phiGap
+#print axioms arith_o_of_paperPerron_and_phiGap
+#print axioms Vmin_31_perron_of_paperRoute
+
+
 end Goldbach.TypeIReduction.T31h
