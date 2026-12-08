@@ -10702,3 +10702,54 @@ namespace `Goldbach.TypeIReduction.T31h` 内，全部**无条件**）：
 `lake build` 均通过（8780 / 8803 jobs）；仅本地提交、未推送；
 `Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
 `Goldbach/_frag_remainder.lean` 四个非本次创建的未跟踪文件保持未暂存、未改动。
+
+### §2zW：把最后那条具名假设的门槛从 `N^(-6)` 降到任意 `N^(-A)`（`A > 11/2`）
+
+§2zV 之后，`Vmin_31_perron_axiom` 的消除只剩一条具名假设 `paperLineD31DiffPow6`
+（纸面竖线上 `‖D31 N s − tildeD31 N s‖ ≤ N^(-6)`）。本节说明**`-6` 这个数字并没有被证明用到**：
+§2zR 的速率前提对任何 `δ N = N^(-A)`（`A > 11/2 = 5.5`）都成立，因此假设可以削弱为
+`paperLineD31DiffPow A`。这是对剩余门槛的一次实质放宽（不改变任何已证事实，只让待证目标更弱）。
+
+新增声明（`Goldbach/PerronTypeIHorizontal.lean`，namespace `Goldbach.TypeIReduction.T31h`）：
+
+| 行 | 声明 | `#print axioms` |
+|---|---|---|
+| 3633 | `private rpow_neg_div (x) (hx : 0 < x) (y) : x ^ (-y) = (x ^ y)⁻¹` | `[propext, choice, Quot.sound]` |
+| 3636 | `pow_rate_tendsto {A} (hrate : 11/2 < A) : Tendsto (fun N => 2·N^(4+ε)·(N^(-A)·(3·(4N)^(1+ε/2)·B_N)) / (N/logN N)) atTop (𝓝 0)` | `[propext, choice, Quot.sound]` |
+| 3804 | `noncomputable def paperLineD31DiffPow (A : ℝ) : Prop`（参数化的纸面线 sup 假设） | — |
+| 3810 | `paperLineD31DiffPow6_le : paperLineD31DiffPow6 → paperLineD31DiffPow 6` | `[propext, choice, Quot.sound]` |
+| 3813 | `Vmin_31_perron_of_pow_rate (hA : 11/2 < A) (h : paperLineD31DiffPow A) : Tendsto ‖VminComp (majorArcs N) N 3 1 − R1 N‖/(N/logN N) → 0` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 3820 | `pow_rate_suffices (hA) (h) : typeI_Vmin_eq_paperPerron_o` | `[pnt_effective, propext, choice, Quot.sound]` |
+
+指数账目（`ε = perronEps N ≤ 1/3`、`L = logN N ≥ 1`、`B_N ≤ 18NL²`，全部沿用 §2zV）：
+
+```
+2·N^(4+ε)·N^(-A)·3·(4N)^(1+ε/2)·B_N / (N/L)
+  ≤ 96·N^(11/2−A)·B_N·L/N            (13/3 − A + 7/6 = 11/2 − A)
+  =  96·N^(9/2−A)·B_N·L
+  ≤ 96·18·N^(9/2−A)·N·L³ = 1728·L³/N^(A−11/2)  → 0  ⟺  A > 11/2
+```
+
+`pow6_rate_tendsto`（§2zV）现在是 `pow_rate_tendsto` 在 `A = 6` 处的特例（同一段算术，
+仅把常数指数换成 `11/2 − A` / `9/2 − A`）。注意此处易错：`N^(11/2−A)/(N) = N^(9/2−A)`
+（指数**减**一），不是 `N^(13/2−A)`。
+
+推论阶梯（更新版）：
+
+```
+∃ A > 11/2, paperLineD31DiffPow A
+  ⟹ Tendsto ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N/logN N) = 0   (§2zR + §2zW)
+  ⟹ Vmin_31_perron_axiom 的陈述
+  ⟹ typeI_Vmin_eq_paperPerron_o ↔ smoothLayer(Sum)_o                 (§2zP/§2zQ)
+```
+且由 §2zU：`Σ_p ‖D31Coeff N p‖/(m+n)² + ‖tildeD31 N s‖ ≤ N^(-A)` 是该假设的一个
+**充分**（ℓ¹ 型、看不见相消）形式。
+
+诚实性说明：`paperLineD31DiffPow A` 仍未被证明；`Vmin_31_perron_axiom` 原样保留；
+本节只把所需幂次从 `6` 降到「任意 `> 11/2`」。
+
+阶段不变量：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom` 仍在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；`lake build Goldbach.PerronTypeIHorizontal`
+与全量 `lake build` 通过（8780 / 8803 jobs）；仅本地提交、未推送；四个非本次创建的未跟踪文件
+（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean`）未暂存、未改动。
