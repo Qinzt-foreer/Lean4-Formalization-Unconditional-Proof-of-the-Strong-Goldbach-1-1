@@ -10218,3 +10218,62 @@ Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 （后者由 §2zB(2)(3) 的 `d31PerronTruncVertAt_shift_bound` 控制，需
 `perronEps N ≤ 1`，可由 `Real.log_div_rpow` + `Tendsto.eventually` 得到）。
 一旦此桥建成，§2zJ 的等价性使公理完全等价于单条 ℓ¹ 算术小性。
+
+
+### §2zL（迁移到**纸面横坐标** `2 + perronEps N / 2`：N 相关的围道移动，已完成）
+
+§2zB(3)(4) 的横坐标迁移只覆盖**固定** `c ∈ [2,3]`，而论文 Appendix B 的中心化围道用的是
+N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.lean:1487` 等）。
+本阶段把该迁移补齐。全部在 `Goldbach/PerronTypeIHorizontal.lean` 的
+`Goldbach.TypeIReduction.T31h` 中：
+
+1. `eventually_paperLine_ge_two`（2568）/ `eventually_paperLine_le_three`（2573）：
+   纸面横坐标事件性落入 `[2,3]`，直接由 `Goldbach/PerronD31.lean:7410/7420` 的
+   `eventually_perronEps_pos`、`eventually_perronEps_lt_one`（后者的源头是
+   `isLittleO_log_rpow_rpow_atTop`）得到，**无需**新证 `perronEps` 的解析界。
+2. `div_logN_ge_one_eventually`（2578，private）：`∀ᶠ N, 1 ≤ (N:ℝ)/logN N`
+   （`Real.log_le_sub_one_of_pos` + `logN N = Real.log (N:ℝ)` 的定义展开，
+   所以 `have h2 : logN N ≤ (N:ℝ) := by show Real.log (N:ℝ) ≤ (N:ℝ)` 可行）。
+3. `paperLine_shift_norm_le`（2593，private）：**定量**界
+   `‖d31PerronTruncVert N − d31PerronTruncVertAt N (2 + perronEps N/2)‖
+    ≤ 20480 · (paramP N · log⁶N / N)`。
+   沿用 §2zB(3) 的三段吸收：`shift_norm_le_of_interval`（对称形式，含 `|b−a|`）
+   + `N^(3:ℝ)/T ≤ 1/N`（`T = N^(4+perronEps N) ≥ N⁴`）
+   + `1 + paramP·(1+log(N+1))² ≤ 10·paramP·log²N`（`N ≥ 9`）。
+   新点在于 `|b − a| ≤ 1` 现在由「两条竖线实部同落 `[2,3]`」推出（`abs_sub_le_iff`），
+   不再依赖固定 `c` 的假设。
+4. `d31PerronTruncVert_sub_paperLine_o`（2679）：由 3 + `CrossTerm.tendsto_P_pow_mul_poly_div_N 1 6`
+   与 `1 ≤ N/logN N` 得 `‖d31PerronTruncVert N − d31PerronTruncVertAt N (2 + perronEps N/2)‖ = o(N/logN N)`。
+5. `typeI_Vmin_eq_d31PerronVert_paperLine`（2707）：
+   `(Tendsto ‖VminComp (majorArcs N) N 3 1 − d31PerronTruncVertAt N (2 + perronEps N/2)‖/(N/logN N) → 0)
+    ↔ typeI_Vmin_eq_d31PerronVert_o`。
+   即 **`Vmin` 缺口可以原样搬到纸面竖线上陈述**（§2zB(4) 的 N 相关推广，三角不等式双向 squeeze）。
+
+`#print axioms`（2781/2782/2783）= `[propext, choice, Quot.sound]`：本阶段**没有引入任何新公理**，
+且这五条对 `pnt_effective` 等解析假设也**无依赖**。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Chapter19_ZeroResidual.lean:644`
+（陈述未弱化）；`by sorry` 计数 0（模块与全仓库）；`^axiom ` 计数 15；
+`lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过（8780 / 8803 jobs）。
+
+**公理残余内容的精确位置**（§2zJ + §2zK + §2zL 之后）：
+- (a) 解析半边 `typeI_Vmin_eq_arith_o` —— 现在等价于「纸面竖线版本」`typeI_Vmin_eq_d31PerronVert_paperLine`，
+  其与 `centeredPerronTildePaper N`（`Goldbach/PerronTypeIReduction.lean:8548`）之间
+  **只剩下中心化残差因子 `Φ = centeredResiduePhiExt N` 的 `‖Φ(s) − 1‖` 估计**（横坐标差异已被本阶段吸收）。
+- (b) 算术半边 `Σ_{k,p} ‖κ N k /(N+k) · D31Coeff N p‖ = o(N/logN N)`（§2zK 的 ℓ¹ 充分条件，
+  等价形式见 §2zJ `arith_o_iff_Vmin_31_perron`）。
+
+**下一真实目标**：估计 `‖centeredResiduePhiExt N s − 1‖` 在线段
+`s = (2 + perronEps N/2) + i·t, |t| ≤ N^(4+perronEps N)` 上的积分贡献；
+这是 Appendix B 路线中最后一个未构造的复分析引理。
+
+**tactic 记录**（本阶段踩坑）：
+- `prod_bound` 需要「乘上系数后的」不等式：必须先用
+  `mul_le_mul_of_nonneg_left hlen (by norm_num : (0:ℝ) ≤ (2048:ℝ))` 造出 `hlen'`，
+  直接传 `hlen`（`|b−a| ≤ 1`）会与应用类型不匹配。
+- `convert tendsto_const_nhds.mul h using 1` 在 `Tendsto` 上会额外留下
+  `𝓝 0 = 𝓝 (20480 * 0)`，需补一条 `· norm_num`。
+- 本版本 `norm_sub_rev` 是**等式**，作 `≤` 参数前要 `le_of_eq`；
+  替换和式右项要用 `add_le_add_right`（`add_le_add_left` 会加错一侧）。
+- 事件性引理若写成 `(2:ℝ) ≤ 3 ∧ 2 + eps/2 ≤ 3` 会把下界降级成平凡式，
+  使后续 `⟨hb2, hb3⟩` 形状不匹配；下界应独立成 `eventually_paperLine_ge_two`。

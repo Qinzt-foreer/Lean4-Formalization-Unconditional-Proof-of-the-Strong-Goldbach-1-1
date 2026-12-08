@@ -2558,4 +2558,229 @@ theorem Vmin_31_perron_of_arithAbs_o (h1 : typeI_Vmin_eq_arith_o)
 #print axioms arith_o_of_arithAbsSum_o
 #print axioms Vmin_31_perron_of_arithAbs_o
 
+/-! ### §2zL：迁移到**纸面横坐标** `2 + perronEps N / 2`（N 相关的围道移动）
+
+§2zB(3)(4) 的横坐标迁移只对**固定** `c ∈ [2,3]` 成立；论文 Appendix B 的中心化围道用的
+是 N 相关实部 `2 + perronEps N / 2`（见 `PerronCenteredHorizontal.lean`）。本节把定量迁移界
+与等价性推广到该 N 相关横坐标：这是连接 `typeI_Vmin_eq_d31PerronVert_o` 与纸面围道的
+最后一类**纯围道几何**引理（中心化残差因子 `Φ = centeredResiduePhiExt N` 仍另需估计）。 -/
+
+theorem eventually_paperLine_ge_two :
+    ∀ᶠ N : ℕ in atTop, (2 : ℝ) ≤ 2 + perronEps N / 2 := by
+  filter_upwards [eventually_perronEps_pos] with N h
+  linarith
+
+theorem eventually_paperLine_le_three :
+    ∀ᶠ N : ℕ in atTop, 2 + perronEps N / 2 ≤ (3 : ℝ) := by
+  filter_upwards [eventually_perronEps_lt_one] with N h
+  linarith
+
+private theorem div_logN_ge_one_eventually :
+    ∀ᶠ N : ℕ in atTop, (1 : ℝ) ≤ (N : ℝ) / logN N := by
+  filter_upwards [eventually_ge_atTop 9] with N hN
+  have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < N)
+  have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+  have h2 : logN N ≤ (N : ℝ) := by
+    show Real.log (N : ℝ) ≤ (N : ℝ)
+    have := Real.log_le_sub_one_of_pos hN0
+    linarith
+  refine (le_div_iff₀ hLp).mpr ?_
+  rw [one_mul]
+  exact h2
+
+/-- **§2zL(2)** 定量迁移界：`perronC N → 2 + perronEps N / 2` 的竖线差为
+`O(paramP N · log⁶N / N)`（与 §2zB(3) 的固定横坐标同阶）。 -/
+private theorem paperLine_shift_norm_le (N : ℕ) (hN9 : (9 : ℕ) ≤ N)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hcN : (2 : ℝ) ≤ perronC N ∧ perronC N ≤ (3 : ℝ))
+    (hb : (2 : ℝ) ≤ 2 + perronEps N / 2 ∧ 2 + perronEps N / 2 ≤ (3 : ℝ)) :
+    ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+      ≤ 20480 * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ)) := by
+  obtain ⟨hcN2, hcN3⟩ := hcN
+  obtain ⟨hb2, hb3⟩ := hb
+  have hNpos : (0 : ℕ) < N := by omega
+  have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := logN_ge_one N hN9
+  have hL0 : (0 : ℝ) ≤ Real.log (N : ℝ) := by linarith
+  have hEps : (0 : ℝ) ≤ perronEps N := by
+    unfold perronEps
+    refine div_nonneg (Real.log_nonneg hL) ?_
+    exact Real.rpow_nonneg (by linarith) _
+  have hT : (0 : ℝ) < paperImHeight N := paperImHeight_pos N hNpos
+  have hT4 : (N : ℝ) ^ (4 : ℝ) ≤ paperImHeight N := by
+    unfold paperImHeight
+    exact Real.rpow_le_rpow_of_exponent_le hN1 (by linarith [hEps])
+  have h3T : (N : ℝ) ^ (3 : ℝ) / paperImHeight N ≤ 1 / (N : ℝ) := by
+    have h4 : (N : ℝ) ^ (3 : ℝ) * (N : ℝ) = (N : ℝ) ^ (4 : ℝ) := by
+      rw [show (4 : ℝ) = (3 : ℝ) + (1 : ℝ) by norm_num, Real.rpow_add hN0, Real.rpow_one]
+    refine (div_le_div_iff₀ hT hN0).mpr ?_
+    calc (N : ℝ) ^ (3 : ℝ) * (N : ℝ) = (N : ℝ) ^ (4 : ℝ) := h4
+      _ ≤ paperImHeight N := hT4
+      _ = 1 * paperImHeight N := by ring
+  have hLp2 : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * Real.log (N : ℝ) := by
+    have hp : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+    have hle : ((N + 1 : ℕ) : ℝ) ≤ (N : ℝ) ^ 2 := by
+      have h : (N : ℕ) + 1 ≤ N * N := by nlinarith
+      push_cast
+      rw [pow_two]
+      exact_mod_cast h
+    have h1 := Real.log_le_log hp hle
+    have h2 : Real.log ((N : ℝ) ^ 2) = 2 * Real.log (N : ℝ) := by
+      rw [Real.log_pow] <;> norm_num
+    linarith
+  have hP0 : (0 : ℝ) ≤ paramP N := (paramP_pos N).le
+  have hB : (1 : ℝ) + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ 10 * paramP N * (Real.log (N : ℝ)) ^ 2 := by
+    have hPl : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+    have h13 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    have hpos : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have h := Real.log_nonneg
+        (by exact_mod_cast (by omega : (1 : ℕ) ≤ N + 1) : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ))
+      linarith
+    have h3L : (0 : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    have hs : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (3 * Real.log (N : ℝ)) ^ 2 :=
+      by nlinarith [h13, hpos, h3L]
+    have h9 : (3 * Real.log (N : ℝ)) ^ 2 = 9 * (Real.log (N : ℝ)) ^ 2 := by ring
+    have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ 9 * (Real.log (N : ℝ)) ^ 2 :=
+      hs.trans (le_of_eq h9)
+    have hle : paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ paramP N * (9 * (Real.log (N : ℝ)) ^ 2) :=
+      mul_le_mul_of_nonneg_left hsq hP0
+    have h1P : (1 : ℝ) ≤ paramP N * (Real.log (N : ℝ)) ^ 2 := by nlinarith
+    nlinarith
+  have hlen : |(2 + perronEps N / 2) - perronC N| ≤ (1 : ℝ) := by
+    rw [abs_sub_le_iff]
+    exact ⟨by linarith, by linarith⟩
+  have hlen' : (2048 * |(2 + perronEps N / 2) - perronC N|) ≤ 2048 * 1 :=
+    mul_le_mul_of_nonneg_left hlen (by norm_num : (0 : ℝ) ≤ (2048 : ℝ))
+  have hX : (0 : ℝ) ≤ (N : ℝ) ^ (3 : ℝ) / paperImHeight N := div_nonneg
+    (le_of_lt (Real.rpow_pos_of_pos hN0 _)) (le_of_lt hT)
+  have hA0 : (0 : ℝ) ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    nlinarith [hP0, sq_nonneg (1 + Real.log ((N + 1 : ℕ) : ℝ))]
+  have hL4 : (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ 4 := pow_nonneg hL0 4
+  have h3 : (2048 * |(2 + perronEps N / 2) - perronC N|)
+      * ((N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+      * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+      ≤ (2048 * 1) * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2) :=
+    prod_bound (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2048) (abs_nonneg _)) hX hA0
+      hlen' h3T hB
+  have hnum : (2048 * 1) * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2)
+      * (Real.log (N : ℝ)) ^ 4 = 20480 * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ)) := by
+    field_simp
+    ring
+  rw [d31PerronTruncVert_at N]
+  have h := shift_norm_le_of_interval N (by omega) ⟨hcN2, hcN3⟩ ⟨hb2, hb3⟩ hP
+  refine le_trans (le_of_eq (norm_sub_rev _ _)) (le_trans h ?_)
+  exact le_trans (mul_le_mul_of_nonneg_right h3 hL4) (le_of_eq hnum)
+
+/-- **§2zL(3)**：`‖d31PerronTruncVert N − d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+= o(N / logN N)` —— 横坐标迁移到纸面竖线在 `Vmin` 尺度上无代价。 -/
+theorem d31PerronTruncVert_sub_paperLine_o :
+    Tendsto (fun N : ℕ =>
+        ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hlim : Tendsto (fun N : ℕ =>
+      (20480 : ℝ) * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ))) atTop (nhds 0) := by
+    have h := CrossTerm.tendsto_P_pow_mul_poly_div_N (1 : ℝ) (6 : ℝ)
+      (by norm_num) (by norm_num)
+    convert tendsto_const_nhds.mul h using 1
+    · ext N
+      rw [Real.rpow_one,
+        show (Real.log (N : ℝ)) ^ (6 : ℝ) = (Real.log (N : ℝ)) ^ 6 from
+          Real.rpow_natCast _ _]
+    · norm_num
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) ?_ hlim
+  filter_upwards [CrossTerm.eventually_two_paramP_sq_le_N, eventually_ge_atTop 9,
+    hc2_perronC_eventually, hc3_perronC_eventually, eventually_paperLine_ge_two,
+    eventually_paperLine_le_three, div_logN_ge_one_eventually] with
+      N hPN hN9 hcN2 hcN3 hb2 hb3 hden1
+  refine le_trans (div_le_div_of_nonneg_left (norm_nonneg _) (by norm_num) hden1) ?_
+  rw [div_one]
+  exact paperLine_shift_norm_le N hN9 hPN ⟨hcN2, hcN3⟩ ⟨hb2, hb3⟩
+
+/-- **§2zL(4)**：把 `typeI_Vmin_eq_d31PerronVert_o` 中的竖线换成**纸面竖线**
+`Re s = 2 + perronEps N / 2` 后，`o(N / logN N)` 断言不变（等价）。 -/
+theorem typeI_Vmin_eq_d31PerronVert_paperLine :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) ↔ typeI_Vmin_eq_d31PerronVert_o := by
+  have ho := d31PerronTruncVert_sub_paperLine_o
+  have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    exact div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  have htri1 : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1
+          - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+        + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+          / ((N : ℝ) / logN N) := by
+    filter_upwards [hnn] with N hN
+    have htr : VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N
+        = (VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N (2 + perronEps N / 2))
+        + (d31PerronTruncVertAt N (2 + perronEps N / 2) - d31PerronTruncVert N) := by abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ := by
+      rw [htr]
+      refine le_trans (norm_add_le _ _) (add_le_add_right ?_ _)
+      exact le_of_eq (norm_sub_rev _ _)
+    calc ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        ≤ (‖VminComp (majorArcs N) N 3 1
+              - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+            + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖)
+          / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hle hN
+        _ = ‖VminComp (majorArcs N) N 3 1
+              - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+            / ((N : ℝ) / logN N) := by simp only [div_eq_mul_inv, add_mul]
+  have htri2 : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1
+        - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+          / ((N : ℝ) / logN N) := by
+    filter_upwards [hnn] with N hN
+    have htr : VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N (2 + perronEps N / 2)
+        = (VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+        + (d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)) := by abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ := by
+      rw [htr]
+      exact norm_add_le _ _
+    calc ‖VminComp (majorArcs N) N 3 1
+          - d31PerronTruncVertAt N (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+        ≤ (‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+            + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖)
+          / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hle hN
+        _ = ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+            / ((N : ℝ) / logN N) := by simp only [div_eq_mul_inv, add_mul]
+  constructor
+  · intro h
+    refine squeeze_zero'
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) htri1 ?_
+    convert Tendsto.add h ho using 1
+    all_goals first | rfl | norm_num
+  · intro h
+    refine squeeze_zero'
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) htri2 ?_
+    convert Tendsto.add h ho using 1
+    all_goals first | rfl | norm_num
+
+#print axioms eventually_paperLine_le_three
+#print axioms d31PerronTruncVert_sub_paperLine_o
+#print axioms typeI_Vmin_eq_d31PerronVert_paperLine
+
+
 end Goldbach.TypeIReduction.T31h
