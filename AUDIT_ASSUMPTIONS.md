@@ -11142,3 +11142,67 @@ Cauchy/留数结构。
 `sorryAx` = 0；`by sorry` = 0；`^axiom` = 15；`Vmin_31_perron_axiom` 仍在
 `Chapter19_ZeroResidual.lean:644`；文件现共 4735 行。（本阶段曾写出一条同义反复的
 `circleD31DiffPow.le_paperLine`，因其无任何内容且注释误导，已在提交前删除。）
+
+### §2zZI（Cauchy 定理圆盘版 + 真正的围道移动不变性）
+
+上一节 §2zZG(1) 只做到「同圆心改半径」。本节补上 Appendix B 里真正需要的那一步：
+差 `D31 N − tildeD31 N` 在极点自由半平面 `{Re > 2}` 内全纯，所以它沿**任意**落在半平面里的
+圆盘的边界积分恒为 0； Consequently 两条不同圆心、不同半径的围道积分相等（都等于 0）。
+换句话说，在这个区域里挪围道**不会产生任何新的留数项**——这正是论文里「竖线推到竖线，
+途中只有已经算过的极点贡献」的形式化对应物（这里连极点都没有）。
+
+新增声明（`Goldbach/PerronTypeIHorizontal.lean`，namespace `Goldbach.TypeIReduction.T31h`）：
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 4712 | `circleIntegral_sub_center_inv_smul_eq` | 通用 Cauchy 表示：`f` 在 `ball c R` 内全纯、闭球上连续 ⟹ `∮ (z−c)⁻¹ • f z = (2πi) • f c`（直接转发 Mathlib 的 `circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable`，`s := ∅`） |
+| 4722 | `re_gt_two_of_closedBall`（private） | 几何：`0 ≤ R`、`2 < c.re − R`、`w ∈ closedBall c R` ⟹ `2 < w.re` |
+| 4735 | `circleIntegral_eq_zero_of_holomorphic_on_ball` | **Cauchy 定理（圆盘版）**：同样假设 ⟹ `∮ z in C(c,R), f z = 0` |
+| 4781 | `circleIntegral_D31_sub_tildeD31_eq_zero` | 应用到差：`hN`、`hZ`、`0 < R`、`2 < c.re − R` ⟹ `∮ (D31 N z − tildeD31 N z) = 0` |
+| 4796 | `circleIntegral_D31_sub_tildeD31_congr` | 围道移动不变性：两个圆盘（圆心、半径都可不同）都在半平面内 ⟹ 两个围道积分相等 |
+
+证明要点（`circleIntegral_eq_zero_of_holomorphic_on_ball`）：不用任何新的分析定理，
+只用 §2zZD 已经用的那条 Cauchy 表示。把 `f` 改写成
+
+```
+f z = (z − c)⁻¹ • ((z − c) • f z)      （只在圆周上成立）
+```
+
+对 `g := (z − c) • f z` 用 Cauchy 表示得到 `∮ (z−c)⁻¹ • g = (2πi) • g c`，而
+`g c = (c − c) • f c = 0` ⟹ 右边为 0。关键合法性检查：
+
+* 圆周上 `z ≠ c`：由 §2zZE 的 `norm_circleMap_sub_center` + `norm_coe_real_nonneg`
+  得 `‖circleMap c R θ − c‖ = R > 0`，再用 `norm_eq_zero` 取逆否；因此
+  `inv_smul_smul₀`（`a ≠ 0 → a⁻¹ • (a • b) = b`）逐点成立。
+* 圆心 `c` 本身**不在**圆周上，所以「逐点相等」只需要在圆周上成立——因此不能用
+  函数外延式的整体改写（在 `z = c` 处两边不等），而是把 `∮` 用 `show` 展开成
+  `∫ θ in (0)..(2π), deriv (circleMap c R) θ • · (circleMap c R θ)` 后用
+  `intervalIntegral.integral_congr`（要求 `Set.EqOn … (Set.uIcc 0 (2π))`，
+  用 `fun θ _ => hpt θ` 提供）。
+
+踩到的坑（记下来省事）：
+
+* Mathlib 该 Cauchy 表示引理的假设是 `∀ z ∈ ball \ s, DifferentiableAt ℂ f z`，
+  传 `Set.countable_empty` 时需要 `(fun z hz => hf z hz.1)` 做 `diff ∅` 的投影，
+  直接传 `hf` 会类型不匹配。
+* 本 checkout 里没有 `ContinuousOn.mul` 需要的 `ContinuousOn (fun z => z − c)` 自动匹配：
+  `continuousOn_id` 是 `ContinuousOn id ?m`，要写成 `(continuousOn_id.sub continuousOn_const).mul hfc`。
+* `r • x` 与 `r * x`（`SMul ℂ ℂ` 来自 `Algebra.id`）不是语法相等，先用
+  `funext` + `smul_eq_mul` 把函数体改成 `*` 形式，再套 `DifferentiableAt.mul` /
+  `ContinuousOn.mul`，比硬凑 `DifferentiableAt.smul` 稳。
+
+`#print axioms`（全部只有 `propext, choice, Quot.sound`，**没有** `pnt_effective`、
+**没有** `sorryAx`、**没有** `Vmin_31_perron_axiom`）：
+`circleIntegral_sub_center_inv_smul_eq`、`re_gt_two_of_closedBall`、
+`circleIntegral_eq_zero_of_holomorphic_on_ball`、`circleIntegral_D31_sub_tildeD31_eq_zero`、
+`circleIntegral_D31_sub_tildeD31_congr`。
+
+仍未证的东西（不变）：本节的 0 是「差在全平面无极点 ⟹ 围道积分为 0」，它**不能**给出
+`D31 N − tildeD31 N` 的点态上界；缺口仍然是 `circleD31DiffPow A`
+（等价于 `paperLineD31DiffPow A`，充分条件是 `coeffRpowBoundPow A`），即论文里
+`D31 N` 与由 `constC0/constC3/g0/zetaZeroMult/M1U` 构成的 `tildeD31 N` 之间的
+硬解析抵消。`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Chapter19_ZeroResidual.lean:644`。
+
+本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+`^error` = 0、日志内 `sorryAx` = 0、`Goldbach/*.lean` 内 `by sorry` = 0、
+`^axiom ` 行数 = 15、文件 4846 行。

@@ -4697,6 +4697,117 @@ theorem Vmin_31_perron_of_circleD31DiffPow (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤
 #print axioms circleD31DiffPow
 #print axioms Vmin_31_perron_of_circleD31DiffPow
 
+/-! ### §2zZI：Cauchy 定理（圆盘版）与「移动围道不改变积分」
+
+§2zZG(1) 只能对**同一圆心**改变半径。本节给出真正的围道移动不变性：差
+`D31 N − tildeD31 N` 在半平面 `{Re > 2}` 内全纯，故它在**任意**落在该半平面内的圆盘边界上的
+围道积分都是 **0**；于是两个不同圆心、不同半径的围道积分也相等。
+这是 Appendix B 中「把围道从一条竖线推到另一条竖线，途中不产生新的留数项」的形式化对应物。
+
+证明不需要新的分析：把 `f` 写成 `(z − c)⁻¹ • ((z − c) • f z)`，对 `g := (z − c) • f z`
+用 §2zZD 同款 Cauchy 表示；`g c = 0`，所以积分为 0。圆周上 `z ≠ c`（`‖z − c‖ = R > 0`）
+保证 `(z − c)⁻¹ • ((z − c) • f z) = f z`。 -/
+
+/-- **§2zZI(1)** 通用 Cauchy 表示（圆盘内在极点外全纯、闭球上连续）。 -/
+theorem circleIntegral_sub_center_inv_smul_eq (f : ℂ → ℂ) (c : ℂ) {R : ℝ}
+    (hR : (0 : ℝ) < R)
+    (hf : ∀ z ∈ Metric.ball c R, DifferentiableAt ℂ f z)
+    (hfc : ContinuousOn f (Metric.closedBall c R)) :
+    ∮ (z : ℂ) in C(c, R), (z - c)⁻¹ • f z = (2 * (Real.pi : ℂ) * I : ℂ) • f c :=
+  Complex.circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable
+    (E := ℂ) hR (Set.countable_empty : Set.Countable (∅ : Set ℂ)) hfc
+    (fun z hz => hf z hz.1)
+
+/-- 几何：`2 < c.re − R` 蕴示闭球 `closedBall c R` 整块落在半平面 `{Re > 2}` 内。 -/
+private lemma re_gt_two_of_closedBall (c : ℂ) {R : ℝ} (_hR : (0 : ℝ) ≤ R)
+    (hc : (2 : ℝ) < c.re - R) {w : ℂ} (hw : w ∈ Metric.closedBall c R) :
+    (2 : ℝ) < w.re := by
+  have h1 : ‖w - c‖ ≤ R := by
+    have := Metric.mem_closedBall.mp hw
+    rwa [dist_eq_norm] at this
+  have hnr : |(w - c).re| ≤ ‖w - c‖ := Complex.abs_re_le_norm (w - c)
+  have hsplit := abs_le.mp (hnr.trans h1)
+  rw [show (w - c).re = w.re - c.re from by simp] at hsplit
+  linarith [hc, hsplit.1, hsplit.2]
+
+/-- **§2zZI(2) Cauchy 定理（圆盘版）**：`f` 在开球内全纯、闭球上连续 ⟹
+`∮ z in C(c,R), f z = 0`。 -/
+theorem circleIntegral_eq_zero_of_holomorphic_on_ball (f : ℂ → ℂ) (c : ℂ) {R : ℝ}
+    (hR : (0 : ℝ) < R)
+    (hf : ∀ z ∈ Metric.ball c R, DifferentiableAt ℂ f z)
+    (hfc : ContinuousOn f (Metric.closedBall c R)) :
+    ∮ (z : ℂ) in C(c, R), f z = 0 := by
+  classical
+  have hRc : ‖(R : ℂ)‖ = R := norm_coe_real_nonneg hR.le
+  have hne : ∀ θ : ℝ, circleMap c R θ - c ≠ 0 := by
+    intro θ hh
+    rw [← norm_eq_zero] at hh
+    rw [norm_circleMap_sub_center, hRc] at hh
+    exact ne_of_gt hR hh
+  have hpt : ∀ θ : ℝ,
+      deriv (circleMap c R) θ • ((circleMap c R θ - c)⁻¹ • ((circleMap c R θ - c) • f (circleMap c R θ)))
+        = deriv (circleMap c R) θ • f (circleMap c R θ) := by
+    intro θ
+    rw [inv_smul_smul₀ (hne θ)]
+  have hgc : ContinuousOn (fun z => (z - c) • f z) (Metric.closedBall c R) := by
+    have heq : (fun z : ℂ => (z - c) • f z) = (fun z : ℂ => (z - c) * f z) := by
+      funext z
+      rw [smul_eq_mul]
+    rw [heq]
+    exact (continuousOn_id.sub continuousOn_const).mul hfc
+  have hgd : ∀ z ∈ Metric.ball c R, DifferentiableAt ℂ (fun z => (z - c) • f z) z := by
+    intro z hz
+    have heq : (fun w : ℂ => (w - c) • f w) = (fun w : ℂ => (w - c) * f w) := by
+      funext w
+      rw [smul_eq_mul]
+    rw [heq]
+    exact DifferentiableAt.mul (DifferentiableAt.sub differentiableAt_id (differentiableAt_const c))
+      (hf z hz)
+  have h1 := circleIntegral_sub_center_inv_smul_eq (fun w => (w - c) • f w) c hR hgd hgc
+  have h2 : ∮ (z : ℂ) in C(c, R), (z - c)⁻¹ • ((z - c) • f z) = ∮ (z : ℂ) in C(c, R), f z := by
+    show ∫ θ in (0 : ℝ)..(2 * Real.pi),
+        deriv (circleMap c R) θ •
+          ((circleMap c R θ - c)⁻¹ • ((circleMap c R θ - c) • f (circleMap c R θ)))
+      = ∫ θ in (0 : ℝ)..(2 * Real.pi), deriv (circleMap c R) θ • f (circleMap c R θ)
+    refine intervalIntegral.integral_congr ?_
+    exact fun θ _ => hpt θ
+  rw [h2] at h1
+  have h3 : (2 * (Real.pi : ℂ) * I : ℂ) • ((fun w : ℂ => (w - c) • f w) c) = 0 := by
+    show (2 * (Real.pi : ℂ) * I : ℂ) • ((c - c) • f c) = 0
+    rw [sub_self, zero_smul, smul_zero]
+  exact h1.trans h3
+
+/-- **§2zZI(3)** 差 `D31 N − tildeD31 N` 在极点自由半平面内任一圆盘边界上的围道积分为 0。 -/
+theorem circleIntegral_D31_sub_tildeD31_eq_zero {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (hc : (2 : ℝ) < c.re - R) :
+    ∮ (z : ℂ) in C(c, R), (D31 N z - tildeD31 N z) = 0 := by
+  classical
+  refine circleIntegral_eq_zero_of_holomorphic_on_ball (fun z => D31 N z - tildeD31 N z) c hR ?_ ?_
+  · intro z hz
+    exact differentiableAt_D31_sub_tildeD31_of_re_gt_two hN hZ
+      (re_gt_two_of_closedBall c hR.le hc (Metric.ball_subset_closedBall hz))
+  · refine ContinuousOn.mono (continuousOn_D31_sub_tildeD31_halfPlane hN hZ) ?_
+    intro w hw
+    exact re_gt_two_of_closedBall c hR.le hc hw
+
+/-- **§2zZI(4) 围道移动不变性**：两个圆盘（可不同圆心、不同半径）只要都落在
+`{Re > 2}` 内，差的围道积分相等（都等于 0）。 -/
+theorem circleIntegral_D31_sub_tildeD31_congr {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {c₁ c₂ : ℂ} {R₁ R₂ : ℝ}
+    (hR₁ : (0 : ℝ) < R₁) (hR₂ : (0 : ℝ) < R₂)
+    (hc₁ : (2 : ℝ) < c₁.re - R₁) (hc₂ : (2 : ℝ) < c₂.re - R₂) :
+    ∮ (z : ℂ) in C(c₁, R₁), (D31 N z - tildeD31 N z)
+      = ∮ (z : ℂ) in C(c₂, R₂), (D31 N z - tildeD31 N z) := by
+  rw [circleIntegral_D31_sub_tildeD31_eq_zero hN hZ hR₁ hc₁,
+    circleIntegral_D31_sub_tildeD31_eq_zero hN hZ hR₂ hc₂]
+
+#print axioms circleIntegral_sub_center_inv_smul_eq
+#print axioms re_gt_two_of_closedBall
+#print axioms circleIntegral_eq_zero_of_holomorphic_on_ball
+#print axioms circleIntegral_D31_sub_tildeD31_eq_zero
+#print axioms circleIntegral_D31_sub_tildeD31_congr
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
