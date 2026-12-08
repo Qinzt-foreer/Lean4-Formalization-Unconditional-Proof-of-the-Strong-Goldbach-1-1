@@ -4980,6 +4980,128 @@ theorem Vmin_31_perron_of_exists_circleD31DiffPow (hZ : ∀ ρ ∈ zetaZeros, ρ
 #print axioms Vmin_31_perron_of_strip_le
 #print axioms Vmin_31_perron_of_exists_circleD31DiffPow
 
+/-! ### §2zZL：极点位置假设其实**是定理**——把 §2zZE–§2zZK 全链条的 `hZ` 参数消掉
+
+§2zZD 起，本文件每一条围道引理都带着一个形如
+`hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)` 的参数，看起来像「需要 RH 级别输入」。
+**它不是假设。** `zetaZeros` 在 `Chapter18_PoleCancellation.lean:50` 被定义为
+方框 `{−1 ≤ Re ≤ 2, |Im| ≤ zetaTruncRadius}` 内的 ζ 零点集，而 `ZetaZeros.lean` 已经证明
+`zetaZerosUpTo_subset_strip : ∀ ρ ∈ zetaZerosUpTo T, 0 < ρ.re ∧ ρ.re < 1`：
+框内没有平凡零点（平凡零点是 `−2, −4, …`，全在 `Re ≤ −2`，落在框外），
+且 `Re ≤ 0`、`Re = 1`、`Re > 1` 三处由经典无零点区排除。
+于是本节的 `_hc` 版本把 `hZ` 变成内部证明，整条阶梯只剩**一条**外部假设。
+
+结果形式（`Vmin_31_perron_of_exists_circleD31DiffPow_hc`）：
+
+```
+(∃ A : ℝ, (11/2 : ℝ) < A ∧ circleD31DiffPow A)
+  ⟹ Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N / logN N)) atTop (nhds 0)
+```
+
+右端与 `Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 类型逐字相同，
+而证明里不出现该公理。换言之：**要消除公理，只剩证出左端的存在性命题**，
+不再需要任何额外的解析数论输入（极点位置已经内建为定理）。
+
+诚实性说明：本节不改变「左端未证」这一事实，也不删改公理；它只是把公理的依赖面
+从「极点位置 + 围道估计」压缩到「围道估计」一条。 -/
+
+/-- **§2zZL(1)** `hZ` 是定理：截断零点集落在开临界带内。 -/
+theorem hZ_zetaZeros : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ) := fun ρ hρ =>
+  (Goldbach.zetaZerosUpTo_subset_strip zetaTruncRadius ρ hρ).2.le
+
+/-- §2zZD 的无 `hZ` 版本。 -/
+theorem circleIntegral_D31_sub_tildeD31_hc {N : ℕ} (hN : 1 < N) {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (hc : (2 : ℝ) < c.re - R) :
+    ∮ (z : ℂ) in C(c, R), (z - c)⁻¹ • (D31 N z - tildeD31 N z)
+      = (2 * (Real.pi : ℂ) * I : ℂ) • (D31 N c - tildeD31 N c) :=
+  circleIntegral_D31_sub_tildeD31 hN hZ_zetaZeros hR hc
+
+/-- §2zZI(3) 的无 `hZ` 版本。 -/
+theorem circleIntegral_D31_sub_tildeD31_eq_zero_hc {N : ℕ} (hN : 1 < N) {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (hc : (2 : ℝ) < c.re - R) :
+    ∮ (z : ℂ) in C(c, R), (D31 N z - tildeD31 N z) = 0 :=
+  circleIntegral_D31_sub_tildeD31_eq_zero hN hZ_zetaZeros hR hc
+
+/-- §2zZI(4) 的无 `hZ` 版本：围道移动不变性不需要任何极点假设。 -/
+theorem circleIntegral_D31_sub_tildeD31_congr_hc {N : ℕ} (hN : 1 < N) {c₁ c₂ : ℂ} {R₁ R₂ : ℝ}
+    (hR₁ : (0 : ℝ) < R₁) (hR₂ : (0 : ℝ) < R₂)
+    (hc₁ : (2 : ℝ) < c₁.re - R₁) (hc₂ : (2 : ℝ) < c₂.re - R₂) :
+    ∮ (z : ℂ) in C(c₁, R₁), (D31 N z - tildeD31 N z)
+      = ∮ (z : ℂ) in C(c₂, R₂), (D31 N z - tildeD31 N z) :=
+  circleIntegral_D31_sub_tildeD31_congr hN hZ_zetaZeros hR₁ hR₂ hc₁ hc₂
+
+/-- §2zZE(3) 的无 `hZ` 版本。 -/
+theorem norm_D31_sub_tildeD31_le_of_bound_circle_hc {N : ℕ} (hN : 1 < N) {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (hc : (2 : ℝ) < c.re - R) (B : ℝ)
+    (hB : ∀ θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi),
+      ‖D31 N (circleMap c R θ) - tildeD31 N (circleMap c R θ)‖ ≤ B) :
+    ‖D31 N c - tildeD31 N c‖ ≤ B :=
+  norm_D31_sub_tildeD31_le_of_bound_circle hN hZ_zetaZeros hR hc B hB
+
+/-- §2zZG(2) 的无 `hZ` 版本。 -/
+theorem norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two_hc {N : ℕ} (hN : 1 < N) (B : ℝ)
+    (hB : ∀ (c : ℂ) (hc : (2 : ℝ) < c.re) (θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖D31 N (circleMap c ((c.re - (2 : ℝ)) / 2) θ)
+          - tildeD31 N (circleMap c ((c.re - (2 : ℝ)) / 2) θ)‖ ≤ B)
+    {s : ℂ} (hs : (2 : ℝ) < s.re) : ‖D31 N s - tildeD31 N s‖ ≤ B :=
+  norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two hN hZ_zetaZeros B hB hs
+
+/-- §2zZG(3) 的无 `hZ` 版本。 -/
+theorem norm_D31_sub_tildeD31_paperLine_le_of_circle_bound_hc {N : ℕ} (hN : 1 < N)
+    (hε : (0 : ℝ) < perronEps N) (B : ℝ)
+    (hB : ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖D31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)
+          - tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖ ≤ B)
+    (t : ℝ) :
+    ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+      - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ B :=
+  norm_D31_sub_tildeD31_paperLine_le_of_circle_bound hN hZ_zetaZeros hε B hB t
+
+/-- §2zZH 的无 `hZ` 版本。 -/
+theorem Vmin_31_perron_of_circleD31DiffPow_hc {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_circleD31DiffPow hZ_zetaZeros hA h
+
+/-- §2zZJ(6) 的无 `hZ` 版本。 -/
+theorem Vmin_31_perron_of_circle_bound_hc {A : ℝ} (hA : (11 / 2 : ℝ) < A) {F : ℕ → ℝ}
+    (hF : ∀ᶠ N : ℕ in atTop, (2 : ℝ) * F N ≤ (N : ℝ) ^ (-A))
+    (hD : ∀ᶠ N : ℕ in atTop,
+        ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ ≤ F N)
+    (hT : ∀ᶠ N : ℕ in atTop, ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖ ≤ F N) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_circle_bound hZ_zetaZeros hA hF hD hT
+
+/-- §2zZK(2) 的无 `hZ` 版本。 -/
+theorem Vmin_31_perron_of_strip_le_hc {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : ∀ᶠ N : ℕ in atTop, ∀ s : ℂ, (2 : ℝ) ≤ s.re →
+        s.re ≤ (2 : ℝ) + perronEps N →
+        ‖D31 N s - tildeD31 N s‖ ≤ (N : ℝ) ^ (-A)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_strip_le hZ_zetaZeros hA h
+
+/-- **§2zZL(2) 靶心（最终形态）**：只剩一条假设——存在 `A > 11/2` 的圆周幂次估计。
+结论的类型与 `Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 逐字相同。 -/
+theorem Vmin_31_perron_of_exists_circleD31DiffPow_hc
+    (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  classical
+  obtain ⟨A, hA, hD⟩ := h
+  exact Vmin_31_perron_of_circleD31DiffPow_hc hA hD
+
+#print axioms hZ_zetaZeros
+#print axioms circleIntegral_D31_sub_tildeD31_hc
+#print axioms circleIntegral_D31_sub_tildeD31_congr_hc
+#print axioms norm_D31_sub_tildeD31_paperLine_le_of_circle_bound_hc
+#print axioms Vmin_31_perron_of_circleD31DiffPow_hc
+#print axioms Vmin_31_perron_of_strip_le_hc
+#print axioms Vmin_31_perron_of_exists_circleD31DiffPow_hc
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box

@@ -11300,3 +11300,57 @@ f z = (z − c)⁻¹ • ((z − c) • f z)      （只在圆周上成立）
 * 逻辑侧补齐：三条**不使用公理**的消除路径（§2zZH / §2zZJ(6) / §2zZK(2)(3)），
   以及把它们互相关联的速率单调性与误差函数接口。
 * 仍缺：竖带/圆周上 `D31 N − tildeD31 N` 的幂次衰减本身（论文定理内容）。
+
+### §2zZL（关键进展：极点位置假设 `hZ` 其实是定理，全链条消参）
+
+自 §2zZD 起每条围道引理都带参数 `hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)`，读起来像「需要 RH 级输入」。
+**核查仓库后确认它不是假设**：
+
+* `Chapter18_PoleCancellation.lean:46` `zetaTruncRadius = 20`，`:50`
+  `zetaZeros = Goldbach.zetaZerosUpTo zetaTruncRadius`；
+* `ZetaZeros.lean:262` `zetaZerosUpTo T` 是方框 `{−1 ≤ Re ≤ 2, |Im| ≤ T}` 内的 ζ 零点有限集；
+* `ZetaZeros.lean:280` **`zetaZerosUpTo_subset_strip : ∀ T, ∀ ρ ∈ zetaZerosUpTo T,
+  0 < ρ.re ∧ ρ.re < 1`** 是定理（由 `riemannZeta_nontrivial_zero_in_strip` + 「框内无平凡零点
+  `−2,−4,…`」构成；注意它是 `∀ T`，所以对任意 N 相关截断 `T(N)` 同样成立）。
+
+新增声明（全部 `_hc` = hypothesis-free on the critical strip）：
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 5009 | `hZ_zetaZeros` | `∀ ρ ∈ zetaZeros, ρ.re ≤ 1`，**定理** |
+| 5013 | `circleIntegral_D31_sub_tildeD31_hc` | §2zZD 消参版 |
+| 5020 | `circleIntegral_D31_sub_tildeD31_eq_zero_hc` | §2zZI(3) 消参版 |
+| 5026 | `circleIntegral_D31_sub_tildeD31_congr_hc` | §2zZI(4) 围道移动不变性消参版 |
+| 5034 | `norm_D31_sub_tildeD31_le_of_bound_circle_hc` | §2zZE(3) 消参版 |
+| 5042 | `norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two_hc` | §2zZG(2) 消参版 |
+| 5050 | `norm_D31_sub_tildeD31_paperLine_le_of_circle_bound_hc` | §2zZG(3) 消参版 |
+| 5061 | `Vmin_31_perron_of_circleD31DiffPow_hc` | §2zZH 消参版 |
+| 5068 | `Vmin_31_perron_of_circle_bound_hc` | §2zZJ(6) 消参版 |
+| 5079 | `Vmin_31_perron_of_strip_le_hc` | §2zZK(2) 消参版 |
+| 5089 | `Vmin_31_perron_of_exists_circleD31DiffPow_hc` | **靶心**：`∃ A > 11/2, circleD31DiffPow A` ⟹ 公理陈述 |
+
+于是消除 `Vmin_31_perron_axiom` 的剩余工作量被压缩为**单一命题**
+
+```
+∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A
+```
+
+（等价地可用 §2zZK(1) 的竖带版本、或 §2zZJ(5) 的 ℓ¹+留数拆分版本）。极点位置、
+`perronEps > 0`（`eventually_perronEps_pos`）、`1 < N`（`eventually_ge_atTop`）这些原本看似
+「论文输入」的东西，现在全部是本仓库里的定理。
+
+`#print axioms`：`hZ_zetaZeros`、`circleIntegral_D31_sub_tildeD31_hc`、
+`circleIntegral_D31_sub_tildeD31_congr_hc`、`norm_D31_sub_tildeD31_paperLine_le_of_circle_bound_hc`
+只有 `propext, choice, Quot.sound`；`Vmin_31_perron_of_circleD31DiffPow_hc`、
+`Vmin_31_perron_of_strip_le_hc`、`Vmin_31_perron_of_exists_circleD31DiffPow_hc` 只有
+`pnt_effective, propext, choice, Quot.sound`（`pnt_effective` 来自 §2zR/§2zW 既有链条）。
+**均不含 `Vmin_31_perron_axiom`。**
+
+踩到的坑：`zetaTruncRadius` 定义在 `Chapter18_PoleCancellation.lean` 的根命名空间，
+写 `Goldbach.zetaTruncRadius` 会 Unknown identifier，直接用 `zetaTruncRadius` ✓；
+`zetaZeros` 与 `zetaZerosUpTo zetaTruncRadius` 是定义相等，membership 可直接传给
+`zetaZerosUpTo_subset_strip` ✓。
+
+本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+`^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5140 行。
