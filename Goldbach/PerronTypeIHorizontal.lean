@@ -43,6 +43,14 @@ Perron 表示第一次成为定理，且 `#print axioms` 只有 `[propext, choic
 这一步补的是附录 B.2 的 Perron 截断一侧；`VminComp` 与该竖线之间的比较
 （即 `typeI_Vmin_eq_paperPerron_o` / `typeI_perronRectInversion_o`）仍未证。
 
+§2zA 再削掉公理里的**留数项**：仓库已证 `R1_target_unconditional`（Chapter19:695）给出
+`R₁ = o(N/logN N)`，于是 `Vmin_31_perron_axiom` 的陈述**等价于**
+`‖VminComp (majorArcs N) N 3 1‖ = o(N/logN N)`（`Vmin_31_perron_iff_Vmin_o`），
+并且结合 §2zz 得到新的、更贴近算术的缺口定位
+`typeI_Vmin_eq_d31PerronVert_o`（`VminComp` 与真实 Perron 竖线之差）：
+`typeI_Vmin_eq_d31PerronVert_o ∧ d31PerronEndpoint_o ⟹ Vmin_31_perron_axiom 的陈述`
+（`Vmin_31_perron_of_Vmin_eq_d31PerronVert`，不用 `pnt_effective`、不用 RH 假设）。
+
 `Vmin_31_perron_axiom` 仍是公理（本模块只补解析一侧，且只把缺口**改名/定位**，
 不删公理、不弱化陈述），算术一侧（§2m/§2n 的 `Λ₃` 质量/第二矩）不受影响。 -/
 
@@ -1241,5 +1249,124 @@ theorem D31_phi_perron_truncation_endpoint_o :
     exact hbound
 
 #print axioms D31_phi_perron_truncation_endpoint_o
+
+
+
+/-- `R₁ = o(N/logN N)`：仓库已证定理 `R1_target_unconditional` 的引用形式。 -/
+theorem R1_o_div_NL : Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  R1_target_unconditional
+
+private theorem hden_eventually : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+  exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+
+/-- **§2zA(1)**：公理里的留数项 `R₁` 已经被 `R1_target_unconditional` 消掉——
+`Vmin_31_perron_axiom` 等价于 `‖VminComp‖ = o(N/logN N)` 本身。 -/
+theorem Vmin_o_of_Vmin_31_perron (h :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    convert h.add R1_o_div_NL using 1
+    · funext N
+      rw [add_div]
+    · rw [add_zero]
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden_eventually] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have hle : ‖(VminComp (majorArcs N) N 3 1 - R1 N) + R1 N‖
+      ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖ := norm_add_le _ _
+  have h2 : (VminComp (majorArcs N) N 3 1 - R1 N) + R1 N = VminComp (majorArcs N) N 3 1 := by ring
+  rw [h2] at hle
+  exact hle
+
+theorem Vmin_31_perron_of_Vmin_o (h :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1‖ + ‖R1 N‖) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    convert h.add R1_o_div_NL using 1
+    · funext N
+      rw [add_div]
+    · rw [add_zero]
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden_eventually] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  exact norm_sub_le _ _
+
+theorem Vmin_31_perron_iff_Vmin_o :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) ↔
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :=
+  ⟨Vmin_o_of_Vmin_31_perron, Vmin_31_perron_of_Vmin_o⟩
+
+/-- **§2zA 的新缺口**：`VminComp` 与 §2zz 的纸面竖线截断 Perron 积分之差。 -/
+noncomputable def typeI_Vmin_eq_d31PerronVert_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- Perron 端点（`y = 1` 断点）留数和的可忽略性。 -/
+noncomputable def d31PerronEndpoint_o : Prop :=
+  Tendsto (fun N : ℕ => ‖d31PerronEndpoint N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2zA(2)**：三段三角不等式 + §2zz 的截断 Perron 定理。 -/
+theorem Vmin_o_of_perronVert (h : typeI_Vmin_eq_d31PerronVert_o) (hE : d31PerronEndpoint_o) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        + ‖d31PerronTruncVert N - d31PerronEndpoint N‖
+        + ‖d31PerronEndpoint N‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    convert (h.add D31_phi_perron_truncation_endpoint_o).add hE using 1
+    · funext N
+      rw [add_div, add_div, add_assoc]
+    all_goals simp
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden_eventually] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h4 : ‖((VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+      + (d31PerronTruncVert N - d31PerronEndpoint N)) + d31PerronEndpoint N‖
+      ≤ ‖(VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+        + (d31PerronTruncVert N - d31PerronEndpoint N)‖ + ‖d31PerronEndpoint N‖ :=
+    norm_add_le _ _
+  have h5 : ‖(VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+      + (d31PerronTruncVert N - d31PerronEndpoint N)‖
+      ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        + ‖d31PerronTruncVert N - d31PerronEndpoint N‖ := norm_add_le _ _
+  have hle : ‖((VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+      + (d31PerronTruncVert N - d31PerronEndpoint N)) + d31PerronEndpoint N‖
+      ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        + ‖d31PerronTruncVert N - d31PerronEndpoint N‖ + ‖d31PerronEndpoint N‖ := by
+    linarith
+  have h6 : ((VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+      + (d31PerronTruncVert N - d31PerronEndpoint N)) + d31PerronEndpoint N
+      = VminComp (majorArcs N) N 3 1 := by ring
+  rw [h6] at hle
+  exact hle
+
+/-- **§2zA(3)**：新缺口 + 端点可忽略 ⟹ `Vmin_31_perron_axiom` 的陈述（无 RH、无 `pnt_effective`）。 -/
+theorem Vmin_31_perron_of_Vmin_eq_d31PerronVert (h : typeI_Vmin_eq_d31PerronVert_o)
+    (hE : d31PerronEndpoint_o) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_Vmin_o (Vmin_o_of_perronVert h hE)
+
+#print axioms Vmin_31_perron_iff_Vmin_o
+#print axioms Vmin_31_perron_of_Vmin_eq_d31PerronVert
 
 end Goldbach.TypeIReduction.T31h

@@ -9795,19 +9795,19 @@ Perron 积分"的截断反转渐近；公理中属于复分析的部分（围道
 `#print axioms` = `[propext, Classical.choice, Quot.sound]`，无 `pnt_effective`），
 但它只给显式常数上界，没有接到 `N/logN N` 尺度上。§2zz 补上这一步：
 
-* `paperImHeight`（`PerronTypeIHorizontal.lean:1014`）：纸面高度
+* `paperImHeight`（`PerronTypeIHorizontal.lean:1022`）：纸面高度
   `T = N^(4 + perronEps N)`，与 §2abc 的 `centeredPerronTildePaper` 一致；
-* `d31_perronTrunc_endpoint_bound_o`（同文件 1029）：
+* `d31_perronTrunc_endpoint_bound_o`（同文件 1037）：
   `D31_phi_perron_truncation_endpoint_rpow` 的右端
   `4096·N^c/T·(1 + P(1+log(N+1))²)·log⁴N` 除以 `N/logN N` 后趋于 0。
   控制链：`perronC N ∈ [2,3]`、`perronEps N > 0`、`N^c/T ≤ 1/N`、
   `log(N+1) ≤ 2 log N`、`1 + P(1+log(N+1))² ≤ 10 P log²N`，
   收尾用 `CrossTerm.tendsto_P_pow_mul_poly_div_N 1 7`；
-* `d31PerronTruncVert` / `d31PerronEndpoint`（同文件 1189 / 1195）：
+* `d31PerronTruncVert` / `d31PerronEndpoint`（同文件 1197 / 1203）：
   纸面竖线上的截断 Perron 积分与 Perron 端点留数和（`2πi·Σ perronEndpointWeight`）；
-* `hc2_perronC_eventually` / `hc3_perronC_eventually`（同文件 1201 / 1210）：
+* `hc2_perronC_eventually` / `hc3_perronC_eventually`（同文件 1209 / 1218）：
   把 `2 ≤ perronC N ≤ 3` 从逐点假设变成 `∀ᶠ`，以便套用上述定理；
-* `D31_phi_perron_truncation_endpoint_o`（同文件 1219）：
+* `D31_phi_perron_truncation_endpoint_o`（同文件 1227）：
 
 ```
 Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N)) atTop (nhds 0)
@@ -9824,4 +9824,43 @@ Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N
 而是 `VminComp` 与 `D31` 的 Perron 竖线本身的关系（附录 B.3 的水平段振荡消除与
 §2m/§2n 的 `Λ₃` 矩）。`Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）
 原样保留，未弱化、未删除。
+
+### §2zA：留数项 `R₁` 从公理里彻底退出
+
+`Chapter19_ZeroResidual.lean:695` 的 `R1_target_unconditional`（**定理**，其 RH 型输入
+`zeta_zeros_critical_strip` 本身也是定理）给出 `R₁ = o(N/logN N)`。§2zA 把它与公理陈述合并：
+
+* `R1_o_div_NL`（`PerronTypeIHorizontal.lean:1256`）：引用形式；
+* `Vmin_o_of_Vmin_31_perron`（同文件 1266）/ `Vmin_31_perron_of_Vmin_o`（同文件 1289）：
+  两个方向的 squeeze（三角不等式 + `R1_o_div_NL`）；
+* `Vmin_31_perron_iff_Vmin_o`（同文件 1308）：
+
+```
+(‖VminComp (majorArcs N) N 3 1 − R₁ N‖ = o(N/logN N)) ↔
+(‖VminComp (majorArcs N) N 3 1‖        = o(N/logN N))
+```
+
+即 `Vmin_31_perron_axiom` 的**全部**剩余内容是主弧极小值的范数本身是 `o(N/logN N)`；
+公理里那个减去 `R₁` 的写法已经不再携带任何未证信息。
+
+* `typeI_Vmin_eq_d31PerronVert_o`（同文件 1316）：新缺口 = `VminComp` 与 §2zz 的
+  **真实**纸面竖线截断 Perron 积分 `d31PerronTruncVert` 之差；
+* `d31PerronEndpoint_o`（同文件 1322）：Perron 端点（`y=1` 断点）留数和的可忽略性；
+* `Vmin_o_of_perronVert`（同文件 1326）：三段三角不等式
+  `‖V‖ ≤ ‖V − P‖ + ‖P − E‖ + ‖E‖`，中间一项正是 §2zz 的定理；
+* `Vmin_31_perron_of_Vmin_eq_d31PerronVert`（同文件 1363）：
+  新缺口 + 端点可忽略 ⟹ 公理的陈述。
+
+`#print axioms Vmin_31_perron_iff_Vmin_o` 与
+`#print axioms Vmin_31_perron_of_Vmin_eq_d31PerronVert`
+都是 `[propext, choice, Quot.sound]`——**连 `pnt_effective` 都不用**，
+更不用 `Vmin_31_perron_axiom` / `zeta_zeros_critical_strip` 之外的解析假设。
+
+至此公理被分解成三块，其中两块已是定理：
+(i) 围道移动 + 留数定理（§2yy/§2yy3，等价定位）；
+(ii) 截断 Perron 公式 + Perron 截断误差（§2zz，无公理）；
+(iii) 留数项 `R₁`（§2zA，仓库已证）。
+剩下的唯一未证内容 = `typeI_Vmin_eq_d31PerronVert_o` ∧ `d31PerronEndpoint_o`
+（等价地 §2yy2 的 `typeI_Vmin_eq_paperPerron_o`），属于附录 B.3 的水平段振荡消除
+与 §2m/§2n 的 `Λ₃` 矩，即纯算术一侧。`Vmin_31_perron_axiom` 原样保留。
 
