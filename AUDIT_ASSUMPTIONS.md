@@ -11018,3 +11018,44 @@ Cauchy/留数结构。
 - **另一个实操结论**：本 checkout 的 `.lake/packages/mathlib` 下**没有 `src` 目录**，
   所以无法用 grep Mathlib 源码来找引理名；找名字只能靠项目根目录内的 `#check` 试探
   （在 `goldbach-ch122` 目录里试探会把所有名字都误报成 unknown，包括肯定存在的名字）。
+
+### §2zZE：ML 估计 + 「圆周界 ⇒ 圆心界」转移（围道移动后的模控制机制）
+
+| 声明 | 行 | 作用 |
+| --- | --- | --- |
+| `norm_deriv_circleMap` (private) | 4419 | `‖deriv (circleMap c R) θ‖ = ‖(R : ℂ)‖`（因 `‖exp (θ·I)‖ = exp 0 = 1`、`‖I‖ = 1`） |
+| `norm_circleMap_sub_center` (private) | 4428 | 圆周点到圆心距离 `‖circleMap c R θ − c‖ = ‖(R : ℂ)‖` |
+| `norm_coe_real_nonneg` (private) | 4435 | `0 ≤ R → ‖(R : ℂ)‖ = R` |
+| `norm_two_pi_I` (private) | 4443 | `‖(2·(π : ℂ)·I : ℂ)‖ = 2π` |
+| `norm_circleIntegral_le` | 4452 | **ML 估计**：圆周参数化上 `‖f‖ ≤ B` ⇒ `‖∮ z in C(c,R), f z‖ ≤ B·‖(R:ℂ)‖·2π` |
+| `norm_le_of_bound_circle` | 4475 | **转移原理**：Cauchy 表示 + 圆周界 `B` ⇒ 圆心处 `‖f c‖ ≤ B`（`R` 与 `R⁻¹` 精确相消，界与 `R` 无关） |
+| `norm_D31_sub_tildeD31_le_of_bound_circle` | 4502 | 把上两条接到 §2zZD 的 Cauchy 表示上，得到 `D31 N − tildeD31 N` 的区域内部界 |
+
+**为什么这一步是必需的**：§2zZD 只说明「点上取值 = 圆周积分」，要真正传递估计必须把积分的模
+控制住。本节的贡献是：ML 估计里 `‖deriv (circleMap c R) θ‖ = R` 与 Cauchy 核
+`‖(z − c)⁻¹‖ = R⁻¹` **相消**，于是转移后的界不含 `R`，不会像 §2zY 的三角不等式路线那样
+因 `1 / perronEps N ^ 2` 而发散。这正是 Appendix B 里「把边界估计搬进区域内部」的机制。
+
+**实现细节与本 Mathlib 的坑（已实测）**：
+- `∮ (z : ℂ) in C(c, R), f z` 与 `∫ θ in (0)..(2·Real.pi), deriv (circleMap c R) θ • f (circleMap c R θ)`
+  是**定义相等**（`circleIntegral` 的定义体），故用 `rfl` + `show` 即可展开，无需任何 `circleIntegral_eq`
+  引理（此类引理名在本版本中不存在）。
+- 圆周几何靠 `circleMap` 定义 `c + (R : ℂ) * cexp (θ * I)` 与 `deriv_circleMap`（已存在，无需手算导数）。
+- 本 Mathlib **没有** `Complex.norm_ofReal` / `norm_eq_abs` / `Complex.abs_ofReal`，
+  所以 `‖(R : ℂ)‖ = R` 与 `‖(2·(π : ℂ)·I)‖ = 2π` 是通过定义 `‖z‖ = (normSq z).sqrt` +
+  `Complex.normSq_apply` + `Real.sqrt_sq` 直接算出来的（`norm_coe_real_nonneg`、`norm_two_pi_I`）。
+- `inv_mul_cancel` / `mul_inv_cancel` 在这几处的 `rw` 都失败（后者对 `?a⁻¹ * ?a` 方向相反、
+  且假设形式不合），改用 `field_simp [ne_of_gt hR]` 一步搞定。
+- `norm_smul_le` 给的是 `‖a⁻¹ • v‖ ≤ ‖a⁻¹‖ * ‖v‖`（范数里有求逆），而目标是 `‖a‖⁻¹ * ‖v‖`，
+  两者不 syntactic 相同，必须补一步 `norm_inv`。
+
+**仍未证**：`paperLineD31DiffPow A` / `coeffRpowBoundPow A` —— 即差在纸面竖线上的**衰减**。
+本节提供的是「一旦有了圆周界就能搬进内部」的机制，但圆周界本身（`‖D31 N − tildeD31 N‖` 在
+`C(c,R)` 上的上界）仍是要害，属于论文的硬分析内容，`Vmin_31_perron_axiom` 因此保留。
+下一节 §2zZF 先把 `D31 N` 本身在半平面 `{Re s ≥ 2 + δ}` 内的指数衰减做出来（这是围道右移时
+必须用到、且可以严格证明的一块）。
+
+**本阶段不变量**：`lake build` = Build completed successfully (8803 jobs)；日志 `^error` = 0、
+`sorryAx` = 0；`by sorry` 声明 = 0；`^axiom` 声明 = 15；`Vmin_31_perron_axiom` 仍在
+`Chapter19_ZeroResidual.lean:644`；新声明 `#print axioms` = `[propext, Classical.choice, Quot.sound]`；
+文件现共 4553 行。

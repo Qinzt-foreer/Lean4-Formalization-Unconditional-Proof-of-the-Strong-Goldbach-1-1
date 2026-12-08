@@ -4386,6 +4386,135 @@ theorem circleIntegral_D31_sub_tildeD31 {N : ℕ} (hN : 1 < N)
 #print axioms Goldbach.TypeIReduction.T31h.paperLine_ne_poles
 #print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31_sub_tildeD31_paperLine
 
+/-! ### §2zZE：围道移动后的 ML 估计与「圆周界 ⇒ 圆心界」转移
+
+§2zZD 给出 `D31 N − tildeD31 N` 在半平面内圆盘上的 Cauchy 表示。本节把它变成可用的模估计：
+先对圆周参数化 `circleMap c R θ = c + (R : ℂ) * exp (θ * I)` 做 ML 估计
+（用本仓库已在别处使用的 `intervalIntegral.norm_integral_le_of_norm_le_const`），
+再证明「若差在圆周 `C(c,R)` 上 ≤ B，则在圆心 `c` 处也 ≤ B」——`R` 在核 `‖(z−c)⁻¹‖ = R⁻¹`
+与弧长因子 `‖deriv (circleMap c R) θ‖ = R` 之间精确相消，所以界不被 `R` 放大。
+这是 Appendix B 围道移动论证中真正承担「把边界估计传进区域内部」的机制。 -/
+
+/-- 圆周参数化的导数模：`‖deriv (circleMap c R) θ‖ = ‖(R : ℂ)‖`（因 `‖exp (θ*I)‖ = exp 0 = 1`，
+`‖I‖ = 1`）。 -/
+private lemma norm_deriv_circleMap (c : ℂ) (R θ : ℝ) :
+    ‖deriv (circleMap c R) θ‖ = ‖(R : ℂ)‖ := by
+  rw [deriv_circleMap, Complex.norm_mul, norm_I, mul_one]
+  show ‖(0 : ℂ) + (R : ℂ) * cexp (↑θ * I)‖ = ‖(R : ℂ)‖
+  rw [zero_add, Complex.norm_mul, norm_exp, show ((θ : ℂ) * I).re = (0 : ℝ) by simp,
+    Real.exp_zero, mul_one]
+
+/-- 圆周上的点到圆心的距离：`‖circleMap c R θ − c‖ = ‖(R : ℂ)‖`。 -/
+private lemma norm_circleMap_sub_center (c : ℂ) (R θ : ℝ) :
+    ‖circleMap c R θ - c‖ = ‖(R : ℂ)‖ := by
+  show ‖(c + (R : ℂ) * cexp (↑θ * I)) - c‖ = ‖(R : ℂ)‖
+  rw [add_sub_cancel_left, Complex.norm_mul, norm_exp,
+    show ((θ : ℂ) * I).re = (0 : ℝ) by simp, Real.exp_zero, mul_one]
+
+/-- 实数提升的模 `‖(R : ℂ)‖ = R`（`0 ≤ R`）。本 Mathlib 没有 `Complex.norm_ofReal`，
+故经 `‖z‖ = (normSq z).sqrt` 的定义直接算。 -/
+private lemma norm_coe_real_nonneg {R : ℝ} (hR : 0 ≤ R) : ‖(R : ℂ)‖ = R := by
+  classical
+  show (normSq (R : ℂ)).sqrt = R
+  rw [Complex.normSq_apply]
+  rw [show (R : ℂ).re = R by simp, show (R : ℂ).im = (0 : ℝ) by simp]
+  rw [show R * R + 0 * 0 = R ^ 2 by ring]
+  exact Real.sqrt_sq hR
+
+/-- Cauchy 公式里标量的模：`‖(2 * (π : ℂ) * I : ℂ)‖ = 2 * π`。 -/
+private lemma norm_two_pi_I : ‖((2 * (Real.pi : ℂ) * I : ℂ))‖ = (2 : ℝ) * Real.pi := by
+  classical
+  show (normSq (2 * (Real.pi : ℂ) * I)).sqrt = 2 * Real.pi
+  rw [Complex.normSq_apply]
+  rw [show (2 * (Real.pi : ℂ) * I).re = (0 : ℝ) by simp,
+    show (2 * (Real.pi : ℂ) * I).im = 2 * Real.pi by simp]
+  rw [show (0 : ℝ) * 0 + 2 * Real.pi * (2 * Real.pi) = (2 * Real.pi) ^ 2 by ring]
+  exact Real.sqrt_sq (le_of_lt Real.two_pi_pos)
+
+/-- **§2zZE(1) ML 估计**：圆周参数化上 `‖f‖ ≤ B` 蕴示
+`‖∮ z in C(c,R), f z‖ ≤ B * ‖(R : ℂ)‖ * 2π`。 -/
+theorem norm_circleIntegral_le (f : ℂ → ℂ) (c : ℂ) (R : ℝ) (B : ℝ)
+    (hB : ∀ θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi), ‖f (circleMap c R θ)‖ ≤ B) :
+    ‖∮ (z : ℂ) in C(c, R), f z‖ ≤ B * ‖(R : ℂ)‖ * (2 * Real.pi) := by
+  have h1 : ∀ θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi),
+      ‖deriv (circleMap c R) θ • f (circleMap c R θ)‖ ≤ B * ‖(R : ℂ)‖ := by
+    intro θ hθ
+    calc ‖deriv (circleMap c R) θ • f (circleMap c R θ)‖
+        ≤ ‖deriv (circleMap c R) θ‖ * ‖f (circleMap c R θ)‖ := norm_smul_le _ _
+      _ = ‖(R : ℂ)‖ * ‖f (circleMap c R θ)‖ := by
+          rw [norm_deriv_circleMap c R θ]
+      _ ≤ ‖(R : ℂ)‖ * B := mul_le_mul_of_nonneg_left (hB θ hθ) (norm_nonneg _)
+      _ = B * ‖(R : ℂ)‖ := mul_comm _ _
+  have hEq : (∮ (z : ℂ) in C(c, R), f z)
+      = ∫ θ in (0 : ℝ)..(2 * Real.pi), deriv (circleMap c R) θ • f (circleMap c R θ) := rfl
+  rw [hEq]
+  have h2 := intervalIntegral.norm_integral_le_of_norm_le_const h1
+  rw [sub_zero, abs_of_nonneg (le_of_lt Real.two_pi_pos)] at h2
+  exact h2
+
+/-- **§2zZE(2) 圆周界 ⇒ 圆心界**：若 `f` 满足 Cauchy 表示
+`∮ z in C(c,R), (z − c)⁻¹ • f z = (2πi) • f c`（§2zZD 对 `D31 N − tildeD31 N` 提供了它），
+且圆周上 `‖f‖ ≤ B`，则 `‖f c‖ ≤ B`。`R` 与 `R⁻¹` 相消，故界不含 `R`。 -/
+theorem norm_le_of_bound_circle {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R) (B : ℝ)
+    (hB : ∀ θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi), ‖f (circleMap c R θ)‖ ≤ B)
+    (hcauchy : ∮ (z : ℂ) in C(c, R), (z - c)⁻¹ • f z
+      = (2 * (Real.pi : ℂ) * I : ℂ) • f c) :
+    ‖f c‖ ≤ B := by
+  classical
+  have hRc : ‖(R : ℂ)‖ = R := norm_coe_real_nonneg hR.le
+  have hsup : ∀ θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi),
+      ‖(circleMap c R θ - c)⁻¹ • f (circleMap c R θ)‖ ≤ ‖(R : ℂ)‖⁻¹ * B := by
+    intro θ hθ
+    calc ‖(circleMap c R θ - c)⁻¹ • f (circleMap c R θ)‖
+        ≤ ‖(circleMap c R θ - c)⁻¹‖ * ‖f (circleMap c R θ)‖ := norm_smul_le _ _
+      _ = ‖circleMap c R θ - c‖⁻¹ * ‖f (circleMap c R θ)‖ := by rw [norm_inv]
+      _ = ‖(R : ℂ)‖⁻¹ * ‖f (circleMap c R θ)‖ := by
+          rw [norm_circleMap_sub_center c R θ]
+      _ ≤ ‖(R : ℂ)‖⁻¹ * B :=
+          mul_le_mul_of_nonneg_left (hB θ hθ) (inv_nonneg.mpr (norm_nonneg _))
+  have hml : ‖∮ (z : ℂ) in C(c, R), (z - c)⁻¹ • f z‖ ≤ (2 * Real.pi) * B := by
+    have hthis := norm_circleIntegral_le (fun z => (z - c)⁻¹ • f z) c R _ hsup
+    rw [hRc] at hthis
+    have key : (R⁻¹ * B) * R * (2 * Real.pi) = (2 * Real.pi) * B := by
+      calc (R⁻¹ * B) * R * (2 * Real.pi)
+          = (R⁻¹ * R) * B * (2 * Real.pi) := by ring
+        _ = 1 * B * (2 * Real.pi) := by field_simp [ne_of_gt hR]
+        _ = (2 * Real.pi) * B := by ring
+    rwa [key] at hthis
+  have h2 : (2 * Real.pi) * ‖f c‖ ≤ (2 * Real.pi) * B :=
+    calc (2 * Real.pi) * ‖f c‖ = ‖((2 * (Real.pi : ℂ) * I : ℂ))‖ * ‖f c‖ := by
+          rw [norm_two_pi_I]
+      _ = ‖((2 * (Real.pi : ℂ) * I : ℂ)) • f c‖ := (norm_smul _ _).symm
+      _ = ‖∮ (z : ℂ) in C(c, R), (z - c)⁻¹ • f z‖ := congrArg norm hcauchy.symm
+      _ ≤ (2 * Real.pi) * B := hml
+  have hn : (0 : ℝ) ≤ (2 * Real.pi)⁻¹ := inv_nonneg.mpr (le_of_lt Real.two_pi_pos)
+  have hle := mul_le_mul_of_nonneg_left h2 hn
+  have hc1 : (2 * Real.pi)⁻¹ * ((2 * Real.pi) * ‖f c‖) = ‖f c‖ := by
+    field_simp [ne_of_gt Real.two_pi_pos]
+  have hc2 : (2 * Real.pi)⁻¹ * ((2 * Real.pi) * B) = B := by
+    field_simp [ne_of_gt Real.two_pi_pos]
+  rw [← hc1, ← hc2]
+  exact hle
+
+/-- **§2zZE(3)** 应用于 `D31 N − tildeD31 N`：只要差在圆盘 `closedBall c R ⊂ {Re > 2}`
+的边界圆周上 ≤ B，圆心处也 ≤ B。这把 §2zY 的盒界往区域内部转移。 -/
+theorem norm_D31_sub_tildeD31_le_of_bound_circle {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (hc : (2 : ℝ) < c.re - R) (B : ℝ)
+    (hB : ∀ θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi),
+      ‖D31 N (circleMap c R θ) - tildeD31 N (circleMap c R θ)‖ ≤ B) :
+    ‖D31 N c - tildeD31 N c‖ ≤ B :=
+  norm_le_of_bound_circle (f := fun z => D31 N z - tildeD31 N z) hR B hB
+    (circleIntegral_D31_sub_tildeD31 hN hZ hR hc)
+
+#print axioms norm_deriv_circleMap
+#print axioms norm_circleMap_sub_center
+#print axioms norm_coe_real_nonneg
+#print axioms norm_two_pi_I
+#print axioms norm_circleIntegral_le
+#print axioms norm_le_of_bound_circle
+#print axioms norm_D31_sub_tildeD31_le_of_bound_circle
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
