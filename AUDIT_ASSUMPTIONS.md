@@ -10897,3 +10897,19 @@ zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量�
 **诚实声明（本节没做的事）**。全纯性是必要前提而不是估计本身：`paperLineD31DiffPow A`、`coeffRpowBoundPow A` 仍未证，`Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）原样保留。也没有对整条带状区证明全纯（只有逐点的纸面线版本），未使用最大模原理或遗留函数定理。
 
 **阶段不变量**：全量构建通过；`by sorry` = 0；`^axiom ` 声明数 = 15；`Vmin_31_perron_axiom` 未被削弱、未被删除。
+
+### §2zZA：把全纯性从单点（纸面线）推广到整个半平面 `{Re s > 2}`
+
+（位于 §2zZ 之后，文件第 4108 行起的同一区域内；文件现共 4324 行）
+
+| 声明 | 行 | 内容 |
+|---|---|---|
+| `private lemma ne_of_re_lt` | 4246 | `w.re < z.re → z ≠ w`（取实部即得） |
+| `theorem differentiableAt_tildeD31_of_re_gt_two` | 4255 | `ρ.re ≤ 1 →` 对所有 `Re s > 2` 的 `s`，`tildeD31 N` 在 `s` 处全纯 |
+| `theorem differentiableAt_D31_sub_tildeD31_of_re_gt_two` | 4275 | 同样的结论对差 `D31 N − tildeD31 N` 成立 |
+
+**意义**。§2zZ(4) 只说纸面线上逐点全纯；本节把它升级成区域声明：在半平面 `{Re > 2}` 内，`D31 − tildeD31` 没有任何奇异点，因此垂直积分线只要实部保持 > 2 就可以自由水平平移，也可在该区域内施用 Cauchy 定理 / 最大模原理把估计从一条线搬到另一条线。四极点层（`2, 1, ρ, 1+ρ`）全部落在 `{Re ≤ 2}` 一侧，这正是把它们的残差集中到 `−tildeD31` 中的理由。
+
+**构造与陷阱**。`{s | (2:ℑ) < s.re}` 作为集合成员假设时，`intro s hs` 得到的 `hs : s ∈ {s | 2 < s.re}` 是可以直接 `exact` 但 `linarith` 看不见的，需先 `have hs2 : (2:ℑ) < s.re := hs` 展开；`(ρ : ℂ).re < s.re` 这类隐式参数需用 `show` 钉住才能让 `ne_of_re_lt` 的 `z, w` 顺利确定。另外 Mathlib 本版的 `DifferentiableOn` 展开后是 `DifferentiableWithinAt`（不是 `DifferentiableAt`），所以本节用逐点 ∀ 形式而非 `DifferentiableOn`，避免再引入 `UniqueDiffWithinAt` / 开集假设。
+
+**不变量**：全量构建通过（8803 jobs，0 errors）；`by sorry` = 0；`sorryAx` 出现次数 = 0；`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644`，未削弱。未证 `paperLineD31DiffPow A` 与 `coeffRpowBoundPow A`。

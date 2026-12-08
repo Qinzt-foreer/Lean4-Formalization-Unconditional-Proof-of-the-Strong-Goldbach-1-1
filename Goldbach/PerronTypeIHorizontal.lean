@@ -4242,6 +4242,45 @@ theorem differentiableAt_D31_sub_tildeD31_paperLine {N : ℕ} {t : ℝ} (hN : 1 
 
 
 
+/-- 实部严格较小 ⟹ 两复数不相等。 -/
+private lemma ne_of_re_lt {z w : ℂ} (h : w.re < z.re) : z ≠ w := by
+  intro heq
+  have hre := congrArg Complex.re heq
+  rw [hre] at h
+  linarith
+
+/-- **§2zZA(1)** 在临界带输入 `ρ.re ≤ 1` 下，`tildeD31 N` 在半平面 `{Re s > 2}` 内的
+    每一点全纯：四族极点 `2, 1, ρ, 1+ρ` 的实部都不超过 `2`。
+    纸面线 `Re s = 2 + perronEps N / 2` 只是该半平面内的一条竖线。 -/
+theorem differentiableAt_tildeD31_of_re_gt_two {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {s : ℂ} (hs : (2 : ℝ) < s.re) :
+    DifferentiableAt ℂ (tildeD31 N) s := by
+  classical
+  have h2 : (2 : ℂ).re < s.re := by
+    rw [show (2 : ℂ).re = (2 : ℝ) from by simp]
+    exact hs
+  have h1 : (1 : ℂ).re < s.re := by
+    rw [show (1 : ℂ).re = (1 : ℝ) from by simp]
+    linarith
+  refine differentiableAt_tildeD31 hN (ne_of_re_lt h2) (ne_of_re_lt h1)
+    (fun ρ hρ => ne_of_re_lt (show (ρ : ℂ).re < s.re from by linarith [hZ ρ hρ, hs]))
+    (fun ρ hρ => ne_of_re_lt (show (1 + ρ).re < s.re from by
+      rw [show (1 + ρ).re = (1 : ℝ) + ρ.re from by simp]
+      linarith [hZ ρ hρ, hs]))
+
+/-- **§2zZA(2)** 差 `D31 N − tildeD31 N` 在整个半平面 `{Re s > 2}` 内处处全纯，
+    因此围道可以在 `{Re > 2}` 内自由水平平移而不跨过任何极点：这正是 Appendix B 中
+    「把 Perron 积分线在 `Re > 2` 一侧平移 / 用最大模原理搬移估计」所需的适用域陈述。
+    `D31` 侧不需要任何假设（有限 Perron 和是整函数），`ρ.re ≤ 1` 仍是显式假设。 -/
+theorem differentiableAt_D31_sub_tildeD31_of_re_gt_two {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {s : ℂ} (hs : (2 : ℝ) < s.re) :
+    DifferentiableAt ℂ (fun z => D31 N z - tildeD31 N z) s := by
+  classical
+  refine DifferentiableAt.sub (differentiableAt_D31 N s)
+    (differentiableAt_tildeD31_of_re_gt_two hN hZ hs)
+
+#print axioms Goldbach.TypeIReduction.T31h.differentiableAt_tildeD31_of_re_gt_two
+#print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31_sub_tildeD31_of_re_gt_two
 #print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31
 #print axioms Goldbach.TypeIReduction.T31h.differentiableAt_tildeD31
 #print axioms Goldbach.TypeIReduction.T31h.paperLine_ne_poles
