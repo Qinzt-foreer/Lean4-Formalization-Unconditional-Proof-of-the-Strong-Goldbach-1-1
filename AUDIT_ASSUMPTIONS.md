@@ -11116,3 +11116,29 @@ Cauchy/留数结构。
 `sorryAx` = 0；`by sorry` = 0；`^axiom` = 15；`Vmin_31_perron_axiom` 仍在
 `Chapter19_ZeroResidual.lean:644`；三个新声明 `#print axioms` = `[propext, Classical.choice, Quot.sound]`；
 文件现共 4703 行。
+
+### §2zZH：公理的替换形式——圆周幂次估计 ⟹ 公理结论（不引用公理）
+
+| 声明 | 行 | 作用 |
+| --- | --- | --- |
+| `circleD31DiffPow` | 4678 | 圆周形式幂次假设：以纸面线点 `2 + perronEps N/2 + t·I` 为心、半径 `perronEps N/4` 的**整个圆周**上 `‖D31 N − tildeD31 N‖ ≤ N^(-A)` |
+| `Vmin_31_perron_of_circleD31DiffPow` | 4687 | 临界带假设 `hZ` + `circleD31DiffPow A`（`A > 11/2`）⟹ `Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 − R1 N‖ / (N/logN N)) atTop (nhds 0)` |
+
+**这是「逐步消除」的实际进展**：`#print axioms Vmin_31_perron_of_circleD31DiffPow` =
+`[pnt_effective, propext, Classical.choice, Quot.sound]` —— **不含 `Vmin_31_perron_axiom`**。
+也就是说，只要围道移动论证能给出圆周上的 `N^(-A)` 界（正是移动后围道上自然出现的量），
+公理的结论就是一个定理，公理本身即可删除。归约链：
+`circleD31DiffPow` --§2zZG(3)--> `paperLineD31DiffPow` --§2zW(3)--> 公理结论。
+这里 §2zZG(3) 用到了 §2zZD 的 Cauchy 表示与 §2zZE 的 ML 估计（`R` 与 `R⁻¹` 相消），
+所以「围道移动不放大界」是本节能去掉公理引用的实质原因。
+
+**仍然没有证的东西**：`circleD31DiffPow A` 本身（等价强度的 `paperLineD31DiffPow A` /
+`coeffRpowBoundPow A` 也在等价位）。差 `D31 N − tildeD31 N` 的衰减来自 `tildeD31` 的构造
+（`constC0, constC3, g0, M1U, zetaZeroMult` 这些仓库里仍是 opaque/axiom 的量）与 Perron 和的
+抵消，属于论文的硬分析内容，无法用形式化工作替代；因此 `Vmin_31_perron_axiom` 继续原样保留
+（未削弱、未删除、未绕过）。
+
+**本阶段不变量**：`lake build` = Build completed successfully (8803 jobs)；`^error` = 0、
+`sorryAx` = 0；`by sorry` = 0；`^axiom` = 15；`Vmin_31_perron_axiom` 仍在
+`Chapter19_ZeroResidual.lean:644`；文件现共 4735 行。（本阶段曾写出一条同义反复的
+`circleD31DiffPow.le_paperLine`，因其无任何内容且注释误导，已在提交前删除。）

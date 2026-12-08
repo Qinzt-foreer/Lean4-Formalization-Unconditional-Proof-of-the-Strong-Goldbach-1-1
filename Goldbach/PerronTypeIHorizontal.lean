@@ -4665,6 +4665,38 @@ theorem norm_D31_sub_tildeD31_paperLine_le_of_circle_bound {N : ℕ} (hN : 1 < N
 #print axioms norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two
 #print axioms norm_D31_sub_tildeD31_paperLine_le_of_circle_bound
 
+/-! ### §2zZH：把公理替换成「圆周形式的幂次估计」
+
+§2zX/§2zW 已把 `Vmin_31_perron_axiom` 的结论归约到纸面竖线上的点态幂次界
+`paperLineD31DiffPow A`（`A > 11/2`）。本节用 §2zZG(3) 把它进一步归约到**圆周形式**的估计
+`circleD31DiffPow A`——即围道移动论证真正会产出的形状（移动后的围道上得到界）。
+于是：临界带假设（公理本身也需要的 `hZ`）+ 圆周幂次界 ⟹ 公理的结论，
+`Vmin_31_perron_axiom` 在此不再被引用。 -/
+
+/-- **§2zZH(1)** 圆周形式的幂次假设：纸面线点为中心、半径 `perronEps N / 4` 的整个圆周上，
+差 `D31 N − tildeD31 N` 一致 ≤ `N^(-A)`。 -/
+noncomputable def circleD31DiffPow (A : ℝ) : Prop :=
+  ∀ᶠ N : ℕ in atTop, ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+      ‖D31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)
+        - tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖
+        ≤ (N : ℝ) ^ (-A)
+
+/-- **§2zZH(2)** 圆周幂次界（`A > 11/2`）+ 临界带假设 ⟹ 公理的结论。
+证明完全不引用 `Vmin_31_perron_axiom`：先用 §2zZG(3) 把圆周界转到纸面线上，
+再交给 §2zW(3)。 -/
+theorem Vmin_31_perron_of_circleD31DiffPow (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ))
+    {A : ℝ} (hA : (11 / 2 : ℝ) < A) (h : circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  classical
+  refine Vmin_31_perron_of_pow_rate hA ?_
+  unfold paperLineD31DiffPow
+  filter_upwards [h, eventually_perronEps_pos, eventually_ge_atTop 2] with N hC hε hN2 t
+  exact norm_D31_sub_tildeD31_paperLine_le_of_circle_bound (by omega) hZ hε _ hC t
+
+#print axioms circleD31DiffPow
+#print axioms Vmin_31_perron_of_circleD31DiffPow
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
