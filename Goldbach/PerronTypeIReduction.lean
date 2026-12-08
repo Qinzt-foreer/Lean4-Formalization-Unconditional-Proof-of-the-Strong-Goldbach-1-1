@@ -13425,4 +13425,105 @@ theorem perronDiffPaperHoriz_o_of_absSum_asymptotic (C : ℝ) (hC : 0 < C)
           zero_le_one))
       hCrude hK hasy)
 
+
+/- **§2gg13: the divisor-sum input `Σ_{p ≤ N} τ(p) log(p+1) ≪ N (1 + log(N+1))⁴`.**  The repository
+already carries the second moment `sum_tau_sq_le` (`Chapter14_Vaughan.lean:1470`):
+`Σ_{n ≤ N} τ(n)² ≤ N (1 + log(N+1))³`.  Since `1 ≤ τ(p)` for `0 < p`, this bounds the first moment
+`Σ_{p ≤ N} τ(p)`, and `log(p+1) ≤ log(N+1)` turns it into the logarithmic first moment that
+`lambda3AbsSum_le_divisorLogSum` needs.  Consequently `exists_paperHorizCrudeBound_le_log4` states
+gap B with the fully explicit majorant `C · (N² (1 + log(N+1))⁴ + ⌈paramP N⌉₊ + 1)`, so no
+`lambda3Sup`-type unknown growth is left.  No axiom is weakened or removed. -/
+
+lemma one_le_card_divisors {p : ℕ} (hp : 0 < p) : 1 ≤ p.divisors.card := by
+  exact Finset.card_pos.mpr ⟨p, Nat.mem_divisors.mpr ⟨dvd_rfl, ne_of_gt hp⟩⟩
+
+lemma sum_Icc_one_N_card_divisors_le (N : ℕ) :
+    (∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ))
+      ≤ ∑ n ∈ Finset.range (N + 1), ((n.divisors.card : ℕ) : ℝ) ^ 2 := by
+  have hsub : Finset.Icc (1 : ℕ) N ⊆ Finset.range (N + 1) := by
+    intro x hx
+    rw [Finset.mem_Icc] at hx
+    rw [Finset.mem_range]
+    omega
+  calc (∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ))
+      ≤ ∑ p ∈ Finset.Icc (1 : ℕ) N, ((p.divisors.card : ℕ) : ℝ) ^ 2 := by
+        apply Finset.sum_le_sum
+        intro p hp
+        have hp0 : 0 < p := by rw [Finset.mem_Icc] at hp; omega
+        have h1 : (1 : ℝ) ≤ (p.divisors.card : ℝ) := by
+          exact_mod_cast one_le_card_divisors hp0
+        have hnn : (0 : ℝ) ≤ (p.divisors.card : ℝ) := Nat.cast_nonneg _
+        nlinarith
+    _ ≤ ∑ n ∈ Finset.range (N + 1), ((n.divisors.card : ℕ) : ℝ) ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+
+lemma divisorLogSum_le (N : ℕ) :
+    (∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ) * Real.log ((p + 1 : ℕ) : ℝ))
+      ≤ Real.log ((N + 1 : ℕ) : ℝ) * ((N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3) := by
+  calc (∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ) * Real.log ((p + 1 : ℕ) : ℝ))
+      ≤ ∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ) * Real.log ((N + 1 : ℕ) : ℝ) := by
+        apply Finset.sum_le_sum
+        intro p hp
+        have hpN : p ≤ N := by rw [Finset.mem_Icc] at hp; omega
+        have hlog : Real.log ((p + 1 : ℕ) : ℝ) ≤ Real.log ((N + 1 : ℕ) : ℝ) := by
+          apply Real.log_le_log
+          · positivity
+          · exact_mod_cast (by omega : p + 1 ≤ N + 1)
+        exact mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg _)
+    _ = Real.log ((N + 1 : ℕ) : ℝ) * ∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ) := by
+        rw [← Finset.sum_mul]
+        ring
+    _ ≤ Real.log ((N + 1 : ℕ) : ℝ) * ((N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3) := by
+        apply mul_le_mul_of_nonneg_left _ (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1)))
+        exact (sum_Icc_one_N_card_divisors_le N).trans (sum_tau_sq_le N)
+
+/-- `Σ_{p ≤ N} |Λ₃(p)| ≤ N (1 + log(N+1))⁴`, from the repository's second-moment bound
+`sum_tau_sq_le` (`Chapter14_Vaughan.lean:1470`) and the pointwise `vaughanLambda3_bound`. -/
+lemma lambda3AbsSum_le_log4 (N : ℕ) :
+    lambda3AbsSum N ≤ (N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 := by
+  set L := Real.log ((N + 1 : ℕ) : ℝ)
+  have hL : 0 ≤ L := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+  have h3 : 0 ≤ (1 + L) ^ 3 := by positivity
+  have hN0 : 0 ≤ (N : ℝ) := Nat.cast_nonneg N
+  calc lambda3AbsSum N
+      ≤ ∑ p ∈ Finset.Icc (1 : ℕ) N, (p.divisors.card : ℝ) * Real.log ((p + 1 : ℕ) : ℝ) :=
+        lambda3AbsSum_le_divisorLogSum N
+    _ ≤ L * ((N : ℝ) * (1 + L) ^ 3) := divisorLogSum_le N
+    _ = (N : ℝ) * ((1 + L) ^ 3 * L) := by ring
+    _ ≤ (N : ℝ) * ((1 + L) ^ 3 * (1 + L)) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (by linarith) h3) hN0
+    _ = (N : ℝ) * (1 + L) ^ 4 := by ring
+
+theorem exists_paperHorizCrudeBound_le_log4 :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
+      paperHorizCrudeBound N ≤
+        C * ((N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 + (⌈paramP N⌉₊ : ℝ) + 1) := by
+  obtain ⟨C, hC, h⟩ := exists_paperHorizCrudeBound_le_absSum
+  refine ⟨max C 1, lt_of_lt_of_le zero_lt_one (le_max_right _ 1), ?_⟩
+  filter_upwards [h] with N hN
+  set X := (N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4
+  have hA := lambda3AbsSum_le_log4 N
+  have hnn : 0 ≤ (N : ℝ) * lambda3AbsSum N :=
+    mul_nonneg (Nat.cast_nonneg N) (zero_le_lambda3AbsSum N)
+  have h1 : (N : ℝ) * lambda3AbsSum N ≤ X := by
+    have hA' : (N : ℝ) * lambda3AbsSum N ≤
+        (N : ℝ) * ((N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4) :=
+      mul_le_mul_of_nonneg_left hA (Nat.cast_nonneg N)
+    have heq : (N : ℝ) * ((N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4) = X := by ring
+    linarith
+  have h2 : 0 ≤ X := by
+    have : 0 ≤ (N : ℝ) ^ 2 := by positivity
+    have : 0 ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 := by positivity
+    positivity
+  have hC1 : C ≤ max C 1 := le_max_left _ _
+  have hCpos : 0 ≤ C := le_of_lt hC
+  have hsum : (N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1 ≤ X + (⌈paramP N⌉₊ : ℝ) + 1 := by
+    linarith
+  have hsum0 : 0 ≤ (N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1 := by
+    have : (0 : ℝ) ≤ (⌈paramP N⌉₊ : ℝ) := Nat.cast_nonneg _
+    linarith
+  calc paperHorizCrudeBound N ≤ C * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1) := hN
+    _ ≤ max C 1 * (X + (⌈paramP N⌉₊ : ℝ) + 1) := mul_le_mul hC1 hsum hsum0 (le_trans hCpos (le_max_left _ _))
+
 end Goldbach.TypeIReduction
