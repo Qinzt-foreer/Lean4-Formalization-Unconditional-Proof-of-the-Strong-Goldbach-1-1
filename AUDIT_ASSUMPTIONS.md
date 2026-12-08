@@ -10869,3 +10869,31 @@ zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量�
 与全量 `lake build` 通过（8780 / 8803 jobs）；仅本地提交、未推送；四个非本次创建的未跟踪文件
 （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
 `Goldbach/_frag_remainder.lean`）未暂存、未改动。
+
+
+## §2zZ：纸面线上 `D31 − tildeD31` 的全纯性（围道移动的适用前提）
+
+`Goldbach/PerronTypeIHorizontal.lean`，命名空间 `Goldbach.TypeIReduction.T31h`，文件第 4108 行起。
+
+| 声明 | 行 | 内容 |
+|---|---|---|
+| `differentiableAt_sum` | 4137 | 有限和的逐点全纯性（自建，因 `fun_prop` 在求和号内无法使用逐点假设） |
+| `differentiableAt_D31` | 4126 | `D31 N`（有限 Perron 和）在每一点全纯 |
+| `differentiableAt_tildeD31` | 4159 | `tildeD31 N` 在避开 `2,1,ρ,1+ρ` 四极点处全纯 |
+| `paperLine_ne_poles` | 4201 | 纸面线 `Re s = 2 + ε/2` 与四极点不相交 |
+| `differentiableAt_D31_sub_tildeD31_paperLine` | 4232 | 纸面线上 `D31 N − tildeD31 N` 全纯 |
+| 文件总行数 | 4285 | |
+
+**为什么需要。** §2zY 已给出极点距离参数化的 `‖tildeD31 N s‖ ≤ tildeD31PaperBound N d`，但它只是三角不等式：在纸面线上 `1/ε^2 = (√log N)^3/(2 (log log N)^2)` 发散，故 `‖tildeD31‖` 从不衰减，`paperLineD31DiffPow A` 只能靠 `D31 − tildeD31` 的抵消（围道移动 / 残差 / 最大模原理）来证。而这些工具的适用前提——差在整条纸面线上全纯——之前在仓库里从未被写下来：`Chapter18_PoleCancellation.lean:88` 只有 `tildeD31_meromorphic`（逐点子尔凡性，不排除极点）。
+
+**构造。**
+1. `differentiableAt_D31`：用 `D31_eq_perron_series` 把 `D31 N` 写成有限 Dirichlet 和，再 `simp only [perronNum]` 展开为 `Complex.exp (s * (Real.log … : ℂ))`，最后 `fun_prop`。注意这里对 `‖‖` 不作任何估计——只用定义。
+2. `differentiableAt_tildeD31`：先把六项的分母非零写成显式事实（`h2, h1, h2sq, h1sq, h2L, hrho, hrho1`）。`N > 1 → logN N > 0 → (ℑ→ℂ) ≠ 0`（`logN_pos` + `Complex.ofReal_eq_zero`）是二阶极点项 `M1U/((logN N)·(s−2)²)` 的分母所需。每一项单独 `fun_prop`；两个含 `zetaZeros` 求和的项用自建的 `differentiableAt_sum`（对 `Finset` 做 `induction_on`，`Finset.sum_insert` 重写后 `DifferentiableAt.add`）——直接对整个和式 `fun_prop` 会失败，因为它无法用形如 `∀ ρ ∈ zetaZeros, s − ρ ≠ 0` 的假设去闭合求和号内的逐点边例。
+3. `paperLine_ne_poles`：四条不相等全部由取实部得到。关键事实：纸面线的实部是 `2 + perronEps N / 2 > 2`（`paperLine_re` + `hε`），而 `2, 1` 的实部分别是 `2, 1`，`ρ, 1+ρ` 的实部在临界带输入 `ρ.re ≤ 1` 下分别 `≤ 1, ≤ 2`。前两家（`ρ, 1+ρ`）**需要** `ρ.re ≤ 1`；仓库目前只能证 `|zetaZeros` 成员的实部| < 3（`zetaZeros_rect_mem`），所以这一条件作为**显式假设**写入定理，而不是新公理——与 `Vmin_31_target` 已有的 `hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` 一致（我们只用其右半部分，甚至只需 `≤ 1`）。
+4. `differentiableAt_D31_sub_tildeD31_paperLine` = 1 + 2 + 3 的 `DifferentiableAt.sub`。
+
+**`#print axioms`（全部为纯 Mathlib）**：四个定理都只苏 `[propext, Classical.choice, Quot.sound]`；未引入任何新公理、无 `sorryAx`。
+
+**诚实声明（本节没做的事）**。全纯性是必要前提而不是估计本身：`paperLineD31DiffPow A`、`coeffRpowBoundPow A` 仍未证，`Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）原样保留。也没有对整条带状区证明全纯（只有逐点的纸面线版本），未使用最大模原理或遗留函数定理。
+
+**阶段不变量**：全量构建通过；`by sorry` = 0；`^axiom ` 声明数 = 15；`Vmin_31_perron_axiom` 未被削弱、未被删除。

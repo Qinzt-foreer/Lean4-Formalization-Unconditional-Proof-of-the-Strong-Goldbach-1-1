@@ -4105,6 +4105,148 @@ theorem norm_tildeD31_paperLine_le_box
 
 
 
+/-! ### §2zZ：纸面线上 `D31 − tildeD31` 是全纯的（围道移动/最大模原理的适用前提）
+
+`paperLineD31DiffPow A` 断言的是差 `D31 N s − tildeD31 N s` 在纸面线上的 sup 界。要用
+围道移动（例如已证的 `PerronCenteredContour.lean:1798`
+`centeredD31_sub_tildeD31_residue`）或最大模原理去证它，**前提是这个差在纸面线的邻域里
+全纯**——`tildeD31` 有四族极点 `2, 1, ρ, 1 + ρ`，`D31 N` 是有限 Dirichlet 多项式（整函数），
+所以该前提是「纸面线严格位于四族极点之右」。本节把这件事证成定理：
+
+```
+D31 N            处处全纯                                   (§2zZ(1))
+tildeD31 N       在避开四族极点处全纯                        (§2zZ(2))
+D31 N − tildeD31 在纸面线每点全纯（需临界带输入 ρ.re ≤ 1）    (§2zZ(3))
+```
+
+诚实性说明：本节不给出任何**数值**上界，只给出适用性前提；`paperLineD31DiffPow A` 仍未证明，
+`Vmin_31_perron_axiom` 原样保留。 -/
+
+/-- **§2zZ(1)** `D31 N` 是有限 Perron 和（Dirichlet 多项式），故在每一点全纯。 -/
+theorem differentiableAt_D31 (N : ℕ) (x : ℂ) : DifferentiableAt ℂ (fun s => D31 N s) x := by
+  classical
+  have hEq : (fun s : ℂ => D31 N s) = (fun s : ℂ => ∑ p ∈ D31Idx N,
+      D31Coeff N p * Complex.exp (s * (Real.log ((1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ)) : ℂ))) := by
+    funext s
+    rw [D31_eq_perron_series]
+    simp only [perronNum]
+  rw [hEq]
+  fun_prop
+
+/-- 有限和的逐点全纯性（`fun_prop` 在求和号内无法使用逐点假设，故自建）。 -/
+private lemma differentiableAt_sum {β : Type} (s : Finset β) (f : β → ℂ → ℂ) (x : ℂ)
+    (h : ∀ b ∈ s, DifferentiableAt ℂ (f b) x) :
+    DifferentiableAt ℂ (fun z => ∑ b ∈ s, f b z) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+      have hsum : (fun z : ℂ => ∑ b ∈ (∅ : Finset β), f b z) = (fun _z : ℂ => (0 : ℂ)) := by
+        ext z
+        simp
+      rw [hsum]
+      exact differentiableAt_const (0 : ℂ)
+  | @insert a s has ih =>
+      have hsum : (fun z : ℂ => ∑ b ∈ insert a s, f b z)
+          = (fun z : ℂ => f a z + ∑ b ∈ s, f b z) := by
+        ext z
+        rw [Finset.sum_insert has]
+      rw [hsum]
+      exact DifferentiableAt.add (h a (Finset.mem_insert_self a s))
+        (ih (fun b hb => h b (Finset.mem_insert_of_mem hb)))
+
+/-- **§2zZ(2)** 模型函数 `tildeD31 N` 在避开四族极点 `2, 1, ρ, 1+ρ` 处全纯
+    （`N > 1` 给出 `log N ≠ 0`，这正是二阶极点项的分母所需的）。 -/
+theorem differentiableAt_tildeD31 {N : ℕ} (hN : 1 < N) {s : ℂ}
+    (hs2 : s ≠ (2 : ℂ)) (hs1 : s ≠ (1 : ℂ))
+    (hsRho : ∀ ρ ∈ zetaZeros, s ≠ ρ)
+    (hsRho1 : ∀ ρ ∈ zetaZeros, s ≠ (1 + ρ)) :
+    DifferentiableAt ℂ (tildeD31 N) s := by
+  classical
+  have hL : (0 : ℝ) < logN N := logN_pos N hN
+  have hLc : ((logN N : ℂ)) ≠ 0 := by
+    simpa [Complex.ofReal_eq_zero] using ne_of_gt hL
+  have h2 : s - (2 : ℂ) ≠ 0 := sub_ne_zero.mpr hs2
+  have h1 : s - (1 : ℂ) ≠ 0 := sub_ne_zero.mpr hs1
+  have h2sq : ((s - 2) ^ 2) ≠ 0 := pow_ne_zero 2 h2
+  have h1sq : ((s - 1) ^ 2) ≠ 0 := pow_ne_zero 2 h1
+  have h2L : ((logN N : ℂ) * (s - 2) ^ 2) ≠ 0 := mul_ne_zero hLc h2sq
+  have t1 : DifferentiableAt ℂ (fun z : ℂ =>
+      -((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) / (z - 2)) s := by fun_prop
+  have t2 : DifferentiableAt ℂ (fun z : ℂ =>
+      (M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * (z - 2) ^ 2)) s := by fun_prop
+  have t3 : DifferentiableAt ℂ (fun z : ℂ => (g0 : ℂ) / (z - 1)) s := by fun_prop
+  have t4 : DifferentiableAt ℂ (fun z : ℂ =>
+      (constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) / (z - 1) ^ 2) s := by fun_prop
+  have t5 : DifferentiableAt ℂ (fun z : ℂ => ∑ ρ ∈ zetaZeros,
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / (z - 1 - ρ)) s :=
+    differentiableAt_sum zetaZeros (fun ρ z =>
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / (z - 1 - ρ)) s (fun ρ hρ => by
+        have hd : s - 1 - ρ ≠ 0 := by
+          rw [sub_sub]
+          exact sub_ne_zero.mpr (hsRho1 ρ hρ)
+        fun_prop)
+  have t6 : DifferentiableAt ℂ (fun z : ℂ => ∑ ρ ∈ zetaZeros,
+      (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / (z - ρ)) s :=
+    differentiableAt_sum zetaZeros (fun ρ z =>
+      (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / (z - ρ)) s (fun ρ hρ => by
+        have hd : s - ρ ≠ 0 := sub_ne_zero.mpr (hsRho ρ hρ)
+        fun_prop)
+  unfold tildeD31
+  exact DifferentiableAt.add (DifferentiableAt.add
+      (DifferentiableAt.sub (DifferentiableAt.add (DifferentiableAt.add t1 t2) t3) t4) t5) t6
+
+/-- **§2zZ(3)** 纸面线 `Re s = 2 + perronEps N / 2` 与 `tildeD31 N` 的四族极点不相交：
+    `2, 1, ρ, 1+ρ` 的实部都严格小于 `2 + perronEps N / 2`
+    （最后两家用到临界带输入 `ρ.re ≤ 1`，作为假设而非公理引入）。 -/
+theorem paperLine_ne_poles {N : ℕ} {t : ℝ} (hε : (0 : ℝ) < perronEps N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    ((2 + perronEps N / 2 : ℝ) + t * I : ℂ) ≠ (2 : ℂ)
+      ∧ ((2 + perronEps N / 2 : ℝ) + t * I : ℂ) ≠ (1 : ℂ)
+      ∧ (∀ ρ ∈ zetaZeros, ((2 + perronEps N / 2 : ℝ) + t * I : ℂ) ≠ ρ)
+      ∧ (∀ ρ ∈ zetaZeros, ((2 + perronEps N / 2 : ℝ) + t * I : ℂ) ≠ (1 + ρ)) := by
+  classical
+  have hre : ((2 + perronEps N / 2 : ℝ) + t * I : ℂ).re = (2 : ℝ) + perronEps N / 2 :=
+    paperLine_re N t
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h
+    have hr := congrArg Complex.re h
+    rw [hre, show (2 : ℂ).re = (2 : ℝ) from by simp] at hr
+    linarith [hε]
+  · intro h
+    have hr := congrArg Complex.re h
+    rw [hre, show (1 : ℂ).re = (1 : ℝ) from by simp] at hr
+    linarith [hε]
+  · intro ρ hρ h
+    have hr := congrArg Complex.re h
+    rw [hre] at hr
+    linarith [hZ ρ hρ, hε]
+  · intro ρ hρ h
+    have hr := congrArg Complex.re h
+    rw [hre, show (1 + ρ).re = (1 : ℝ) + ρ.re from by simp] at hr
+    linarith [hZ ρ hρ, hε]
+
+/-- **§2zZ(4)** 纸面线上每一点，差 `D31 N − tildeD31 N` 都全纯。
+    这是把 §2zY 的极点距离估计用于围道移动 / 最大模原理时所缺的适用性前提：
+    `D31` 是整函数（§2zZ(1)），`tildeD31` 只在四族极点处不全纯（§2zZ(2)），
+    而纸面线避开它们（§2zZ(3)）。 -/
+theorem differentiableAt_D31_sub_tildeD31_paperLine {N : ℕ} {t : ℝ} (hN : 1 < N)
+    (hε : (0 : ℝ) < perronEps N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    DifferentiableAt ℂ (fun z => D31 N z - tildeD31 N z)
+      ((2 + perronEps N / 2 : ℝ) + t * I) := by
+  classical
+  obtain ⟨h2, h1, hRho, hRho1⟩ := paperLine_ne_poles hε hZ
+  refine DifferentiableAt.sub ?_ ?_
+  · exact differentiableAt_D31 N _
+  · exact differentiableAt_tildeD31 hN h2 h1 hRho hRho1
+
+
+
+#print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31
+#print axioms Goldbach.TypeIReduction.T31h.differentiableAt_tildeD31
+#print axioms Goldbach.TypeIReduction.T31h.paperLine_ne_poles
+#print axioms Goldbach.TypeIReduction.T31h.differentiableAt_D31_sub_tildeD31_paperLine
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
