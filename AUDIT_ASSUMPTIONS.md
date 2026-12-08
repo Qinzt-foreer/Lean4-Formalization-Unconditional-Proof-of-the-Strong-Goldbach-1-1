@@ -12094,13 +12094,9 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
   （`Chapter18_PoleCancellation.lean:46,50`、`ZetaZeros.lean:262`），
   无法 `decide`/`norm_num` 地把"所有截断零点落在 `[a,b] × [-T,T]` 内"算成真。
   因此本节的定理目前是**条件式**的围道移动，不是无条件的等式。
-- **被积函数仍是裸模型 `D̃_{3,1}(N,s)`，不带 `Φ` 权。** 真正的缺口
-  `typeI_perronRectInversion_o`（:774）里的被积函数是
-  `tildeD31 N s * centeredResiduePhiExt N s`。带权版需要
-  `rectBoundary_div_sub_eq_two_pi_I_mul`（`PerronContour.lean:1065`，要求整体
-  `Differentiable ℂ f`）或等价的"全纯函数 × 极点核"留数引理，
-  再加 `centeredResiduePhiExt` 在矩形邻域内的全纯性；本节没有触碰这条链，
-  所以**围道移动对完整 Perron 被积函数仍未建立**。
+- 本节本身仍是**裸模型** `D̃_{3,1}(N,s)`、不带 `Φ` 权；带 `Φ` 权的真实缺口被积函数
+  `fun s => tildeD31 N s * centeredResiduePhiExt N s` 的围道移动在下一节 §2zZW 落地
+  （复用仓库已有的 `centeredTildeD31_full_residue`，`PerronCenteredContour.lean:413`）。
 - 未新增任何公理、未削弱或删除 `Vmin_31_perron_axiom`，也没有用
   `Vmin_31_perron_axiom` 去证本节任何一条（11 条新 `#print axioms` 均不含它）。
   Perron 表示本身（`D̃_{3,1}` 与被积函数、以及 `Φ` 截断的误差控制）仍由该公理供给，
@@ -12144,3 +12140,59 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`；
 `Goldbach/PerronTypeIHorizontal.lean` 内 `^axiom ` 计数 = 0、`by sorry` 计数 = 0。
+
+---
+
+## §2zZW 带 Φ 权的围道移动（`Goldbach/PerronTypeIHorizontal.lean` 6419–6488）
+
+### 声明
+
+| 行号 | 声明 | `#print axioms` |
+|---|---|---|
+| 6428 | `rectStrictsPoles31.elim` | `[propext, choice, Quot.sound]` |
+| 6437 | `rectBoundary_tildeD31_mulPhi_eq_two_pi_I` | `[propext, choice, Quot.sound]` |
+| 6448 | `rectBoundary_tildeD31_mulPhi_independent_of_rect` | `[propext, choice, Quot.sound]` |
+| 6456 | `rectBoundary_tildeD31_mulPhi_sub_eq_zero_of_two_rects` | `[propext, choice, Quot.sound]` |
+| 6466 | `typeI_perronRectInversion_o_independent_of_rect` | `[propext, choice, Quot.sound]` |
+
+### 这一节在公理消除路线上的位置
+
+1. **对象换成了缺口里真正出现的被积函数。** §2zZV(6)/(7) 处理的是裸模型
+   `D̃_{3,1}(N,s)`；本节处理
+   `fun s => tildeD31 N s * centeredResiduePhiExt N s`——
+   即具名缺口 `typeI_perronRectInversion_o`（:779）中被 `rectBoundary` 积分的那个函数。
+   `rectBoundary_tildeD31_mulPhi_eq_two_pi_I` 把它的边界积分写成
+   `(2πi)·(centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)`，
+   其右端**完全不含 `(a,b,T)`**。
+2. **于是围道移动成立**：只要两个矩形都严格包住同一极点集
+   （`rectStrictsPoles31`），带权边界积分就相等
+   （`rectBoundary_tildeD31_mulPhi_independent_of_rect`，差值形式
+   `rectBoundary_tildeD31_mulPhi_sub_eq_zero_of_two_rects`）。
+   这一步的数学内容全部由仓库已有的
+   `centeredTildeD31_full_residue`（`PerronCenteredContour.lean:413`，
+   走 `rectBoundary_eq_zero_off_countable` 的 Cauchy–Goursat 路线）承担；
+   本节的贡献是把它重写成**围道无关性**这一 Appendix B.2 需要的形式。
+3. **缺口本身与矩形选择无关**
+   （`typeI_perronRectInversion_o_independent_of_rect`）：
+   把 `V^{(3,1)}(N)` 认成矩形边界积分这条 `o(N/log N)` 断言，
+   对任意两个满足 `rectStrictsPoles31` 的矩形等价。
+   也就是说，`Vmin_31_perron_axiom` 剩余未证的解析输入
+   不再依赖论文挑哪条横线、哪一对竖边； contour 自由度已被消除。
+
+### 诚实说明
+
+- 本节**没有**证明 `typeI_perronRectInversion_o` 本身，也没有削弱/使用
+  `Vmin_31_perron_axiom`（15 条 `^axiom ` 计数不变，
+  `Chapter19_ZeroResidual.lean:644` 原样）。得到的只是"缺口的围道无关性"，
+  缺口仍然是开的：把主弧上的 `V^{(3,1)}` 认成 Perron 型围道积分
+  （论文 Appendix B.1+B.3 的截断反转）仍是唯一缺失的解析输入。
+- `rectStrictsPoles31 a b T` 仍是假设；本仓库没有任何一对具体
+  `(a,b,T)` 被证明满足它（`zetaZeros` 是 `noncomputable`）。
+  因此 §2zZW(3) 是"条件式围道移动"，不是无条件定理。
+- 留数和 `centeredExplicitResidue + centeredR1 + centeredRhoResidue`
+  与 §2zZV(6) 的 `resSumTilde31` 之间的关系（差 `Φ` 权与二阶层的 `Φ'` 项）
+  没有在本节写成定理。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` 通过（0 error、0 `sorryAx`）。

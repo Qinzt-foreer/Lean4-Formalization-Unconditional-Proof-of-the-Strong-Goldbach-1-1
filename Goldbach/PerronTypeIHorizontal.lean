@@ -6415,6 +6415,77 @@ theorem rectBoundary_tildeD31_sub_eq_zero_of_two_rects {N : ℕ} {a b T a' b' T'
     rectBoundary (fun s : ℂ => tildeD31 N s) a b T
       - rectBoundary (fun s : ℂ => tildeD31 N s) a' b' T' = 0 := by
   rw [sub_eq_zero, rectBoundary_tildeD31_independent_of_rect h h']
+
+/-! ## §2zZW 带 Φ 权的围道移动
+
+§2zZV 的留数提取是不带 `Φ` 权的模型版；本节把同一几何假设
+`rectStrictsPoles31` 用在真实缺口被积函数 `tildeD31 N · Φ N` 上，
+得到围道移动引理，并推出缺口 `typeI_perronRectInversion_o` 的围道无关性。
+ -/
+
+/-- **§2zZW(1)** 把 §2zZU(6) 的四组合取假设打包成 `rectStrictsPoles31` 形式，
+便于与 `centeredTildeD31_full_residue` 对接。 -/
+theorem rectStrictsPoles31.elim {a b T : ℝ} (h : rectStrictsPoles31 a b T) :
+    (a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+      ∧ (a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+      ∧ (∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+      ∧ (∀ ρ ∈ zetaZeros, a < (1 + ρ).re ∧ (1 + ρ).re < b
+        ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T) := h
+
+/-- **§2zZW(2) 带 `Φ` 权的矩形留数定理**（`Φ` = `centeredResiduePhiExt N`，全纯核）。
+右端只依赖 `N`，与矩形 `(a,b,T)` 无关——这是围道移动的关键结构。 -/
+theorem rectBoundary_tildeD31_mulPhi_eq_two_pi_I {N : ℕ} {a b T : ℝ}
+    (h : rectStrictsPoles31 a b T) :
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+      = (2 * Real.pi * Complex.I : ℂ)
+        * (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N) :=
+  centeredTildeD31_full_residue N h.1 h.2.1 h.2.2.1 (h.2.2.2)
+
+/-- **§2zZW(3) 围道移动（带 `Φ` 权的真实 Perron 被积函数）**：
+两个矩形都严格包住同一极点集时，
+`rectBoundary (tildeD31 N · Φ N)` 相同。这正是缺口
+`typeI_perronRectInversion_o` 里出现的被积函数，而不只是 §2zZV(6) 的裸模型。 -/
+theorem rectBoundary_tildeD31_mulPhi_independent_of_rect {N : ℕ} {a b T a' b' T' : ℝ}
+    (h : rectStrictsPoles31 a b T) (h' : rectStrictsPoles31 a' b' T') :
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+      = rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a' b' T' := by
+  rw [rectBoundary_tildeD31_mulPhi_eq_two_pi_I h,
+    rectBoundary_tildeD31_mulPhi_eq_two_pi_I h']
+
+/-- **§2zZW(4)** 围道移动的差值形式（带 `Φ` 权）。 -/
+theorem rectBoundary_tildeD31_mulPhi_sub_eq_zero_of_two_rects {N : ℕ}
+    {a b T a' b' T' : ℝ} (h : rectStrictsPoles31 a b T) (h' : rectStrictsPoles31 a' b' T') :
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+      - rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a' b' T' = 0 := by
+  rw [sub_eq_zero, rectBoundary_tildeD31_mulPhi_independent_of_rect h h']
+
+/-- **§2zZW(5) 缺口的围道无关性**：截断 Perron 反转缺口
+`typeI_perronRectInversion_o` 只对**矩形类**说话——若两个矩形都严格包住极点集，
+则缺口在两者上等价的。于是 `Vmin_31_perron_axiom` 剩下的那一条解析输入
+不再依赖论文里选哪条横线、哪对竖边。 -/
+theorem typeI_perronRectInversion_o_independent_of_rect {a b T a' b' T' : ℝ}
+    (h : rectStrictsPoles31 a b T) (h' : rectStrictsPoles31 a' b' T') :
+    typeI_perronRectInversion_o a b T ↔ typeI_perronRectInversion_o a' b' T' := by
+  classical
+  have hfun : (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1
+        - rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+          / (2 * (Real.pi : ℂ) * Complex.I)‖ / ((N : ℝ) / logN N))
+      = (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1
+        - rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a' b' T'
+          / (2 * (Real.pi : ℂ) * Complex.I)‖ / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [rectBoundary_tildeD31_mulPhi_independent_of_rect (N := N) h h']
+  constructor
+  · intro hg
+    unfold typeI_perronRectInversion_o at hg ⊢
+    rw [← hfun]
+    exact hg
+  · intro hg
+    unfold typeI_perronRectInversion_o at hg ⊢
+    rw [hfun]
+    exact hg
+
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -6539,3 +6610,8 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_eq_two_pi_I_mul_resSumTilde31
 #print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_independent_of_rect
 #print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_sub_eq_zero_of_two_rects
+#print axioms Goldbach.TypeIReduction.T31h.rectStrictsPoles31.elim
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_eq_two_pi_I
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_independent_of_rect
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_sub_eq_zero_of_two_rects
+#print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_independent_of_rect
