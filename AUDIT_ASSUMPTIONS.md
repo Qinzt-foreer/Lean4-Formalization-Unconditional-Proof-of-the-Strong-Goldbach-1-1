@@ -9307,11 +9307,12 @@ commit `4137662`（代码）+ 本 commit（文档）。与前三次不同，这�
   `prop184bPointwise ⟺ paperEpsilonSmooth-envelope` 这个**双向**桥。后者的价值在于
   PTI:10377-10378 明确写着"§2abk 的 `prop184b_smoothLayer` 与 `prop184b_smoothLayer_paper`
   之间的蕴含关系未被声称"，而这里在 envelope 尺度上把蕴含证成了定理（两个方向都有）。
-* **仍未比较的两件事**：(a) 我的 envelope 假设（以 `N` 为尺度，`N^{1−vkDeltaN c N}`）与
+* **当时仍未比较的两件事**：(a) 我的 envelope 假设（以 `N` 为尺度，`N^{1−vkDeltaN c N}`）与
   论文忠实形式 `prop184b_smoothLayer_paper`（以 `M` 为尺度，`M^{1−vkDelta c M}` 再乘
-  `log(1+N/M)/log M²`）谁更强——两个方向都没证。(b) 若要从 (a) 的论文形式推出我的形式，
-  需要 `x ↦ x^{1−vkDelta c x}` 在 `[2, 2N]` 上的单调性以及 `log(1+N/M)/log M² ≤ O(L)`，
-  这是本节没做的分析活。**下一步该做这个**，否则 envelope 假设仍不是论文 18.4b 的原话。
+  `log(1+N/M)/log M²`）谁更强——本节两个方向都没证。(b) 若要从 (a) 的论文形式推出我的形式，
+  需要 `x ↦ x^{1−vkDelta c x}` 在 `[2, 2N]` 上的单调性以及 `log(1+N/M)/log M² ≤ O(L)`。
+  → **下一步（§2gg19f）已把 (a) 的论文形式 ⟹ envelope 这一个方向证好了**，见下一节；
+  但它没有走 (b) 那条单调性路线，而是绕道既有的 `hpt_paper`。
 
 ### 死路和修正
 
@@ -9329,3 +9330,69 @@ commit `4137662`（代码）+ 本 commit（文档）。与前三次不同，这�
   `¬¬(N : ℕ) ^ 0 = 1` 这种双重否定目标上，删掉 `simp` 即可。
 * 文档 commit message 里的行号必须**实测**后再写：本模块加 docstring 前后差 14 行，
   `:103` → `:117` 这种漂移要同步改正文里的交叉引用。
+
+## §2gg19f — 论文 Prop 18.4b 的**忠实形式** ⟹ 18.4b envelope 点态界（单向桥）
+
+commit `181bdfc`。继续写在 `Goldbach/PerronTypeIEnvelope.lean` 里（276 → 365 行），
+新 `namespace Goldbach.TypeIReduction.T31f`，段内 `open Goldbach.TypeIReduction.T31e`。
+零新公理、零新假设。
+
+### 做了什么
+
+| 声明 | 行号 | 陈述（口语） | 用了未证明的公理/假设？ |
+| --- | --- | --- | --- |
+| `paperEpsilonSmoothEnvelope_of_prop184b_smoothLayer_paper` | :302 | `prop184b_smoothLayer_paper c`（PTI:10422，论文显示式）⟹ `∃ c₁ C₁ A₁ B₁, ‖paperEpsilonSmooth N (N+j).toNat‖ ≤ prop184bEnvelope c₁ C₁ A₁ B₁ N` | 唯一假设是论文显示式本身 |
+| `prop184bPointwise_of_prop184b_smoothLayer_paper` | :345 | 论文显示式 ⟹ `prop184bPointwise`（PTI:14563，§2gg19c 的点态缺口） | 同上 |
+| `Vmin_31_perron_stmt_of_prop184b_smoothLayer_paper` | :357 | 论文显示式单假设 ⟹ `Vmin_31_perron_axiom` 的语句，不碰 `zeroResidue_paperShape` | 继承 `pnt_effective` |
+
+证明只有三段，全靠既有定理拼装：`hpt_paper`（PTI:10447，论文显示式 ⟹
+`C₁·L^s·N·e^{−c₀·deltaFac L}`，其内部已用 `eventually_rpow_one_sub_vkDelta_le_paperShape`
+PTI:10042 把 `M^{1−δ_c(M)}` 压成 `2N·e^{−c₀·deltaFac L}`）→ `rpow_one_sub_vkDeltaN_eq`
+（PTI:14455）＋ `vkCore_eq_deltaFac_logN` 把 `N·e^{−c₀·deltaFac L}` 认成
+`prop184bEnvelope` 的第一格 `N^{1−vkDeltaN c₀ N}` → `L^s ≤ L^{⌈s⌉}`（`eventually_logN_ge 1`）
+＋ 第二格白拿 `L⁰·|M₁(U)| ≥ 0` 的空位。**代价**：衰减常数被换成
+`c₀ = min(c/2, 1/2) ≤ 1/2`，指数 `s` 与常数 `C₁` 都是 `hpt_paper` 存在量词给的，不可控。
+
+### 门禁（提交前实测）
+
+* `lake build`（全量）：`Build completed successfully (8802 jobs)`，`: error` = 0。
+* `grep -c sorry Goldbach/PerronTypeIEnvelope.lean` = **0**。
+* `#print axioms`（`~/tmp/AxEnv2.lean`）：三条新定理全部 =
+  `[pnt_effective, propext, Classical.choice, Quot.sound]`；
+  **不含** `Vmin_31_perron_axiom`，不含 `sorryAx`。
+* `grep -hc '^axiom\|^opaque' Goldbach/*.lean` 合计仍 **28**。
+* 提交前后 `git status --porcelain` 仍是那 4 个既有 untracked 文件。
+
+### 意义与限度（如实记录）
+
+* 意义：把 §2gg19e 那条"envelope 点态界"假设**接回了论文原话**。现在整条形如
+  `prop184b_smoothLayer_paper ⟹(19f) envelope ⟺(19e.3/19e.4) prop184bPointwise
+  ⟹(19c) smoothCoeff_o ⟹ … ⟹ Vmin_31_perron_axiom 的语句`，
+  即 §2gg19c/19e 引入的归一化形状**不比论文的 Prop 18.4b 更强**——这一点
+  PTI:10377-10378 当年明确写着"未声称"，现在单向声称了。
+* 限度：**没有消去任何公理**，目标一格没前进。`prop184b_smoothLayer_paper` 本身仍是
+  一条 `def`（PTI:10422），从未被证明；`Vmin_31_perron_axiom`（Chapter19_ZeroResidual.lean:644）
+  原封不动。既有链 `Vmin_31_perron_of_prop184b_paper`（PTI:10632）＋ PTI:11082 本就能
+  从同一个假设落到同一结论，所以本节是**收口/对齐**，不是新能力。
+* 反方向（`envelope ⟹ prop184b_smoothLayer_paper`）**不可比、也从未声称**：
+  envelope 以 `N` 为尺度且第二格是 `L^B·|M₁(U)|`，论文显示式以 `M` 为尺度且多出
+  `log(1+N/M)/log M²` 因子；从 envelope 推不回论文显示式里那个逐 `M` 的 `M^{1−δ_c(M)}`。
+
+### 死路和修正
+
+* `docstring` 不能贴在 `namespace` 前面：`unexpected token 'namespace'; expected 'lemma'`。
+  段说明要写在 `namespace` **之后**、或改成 `/-! ... -/` 普通块注释。
+* 同文件里的兄弟 namespace 之间**不自动 open**：`T31f` 直接引用 `T31e` 的公开定理报
+  `Unknown identifier`。需要显式 `open Goldbach.TypeIReduction.T31e`（private 引理仍然看不见，
+  这正是想要的隔离）。
+* `rw [mul_assoc]` 修不成目标：`hpt_paper` 的右端是左结合的
+  `((C₁·L^s)·N)·e`，与 `C₁·(L^s·(N·e))` 只是 `ring` 相等。做法是把
+  `have heq : ... = ... := by ring` 单独写出来再 `rw [heq]`，
+  而不是 `show` 硬拗形状。
+* `rw [← heq]` 报 "Did not find an occurrence"：`prop184bEnvelope` 在目标里是**未展开**的，
+  所以右边找不到模式。改成对**左边**（`hpt j hj` 的右端，形状已知）做改写，
+  再 `exact (hpt j hj).trans h5`。
+* 把结论里的衰减常数写成输入的 `c` 是错的（`prop184bPointwise c C₂ A₂ B₂` vs
+  `prop184bPointwise c₁ C₂ A₂ B₂` type mismatch）：`hpt_paper` 给的是更小的 `c₀`，
+  所以结论必须再套一层 `∃ c₁, 0 < c₁ ∧ …`，与既有 `prop184bPointwise_of_paperShape`
+  的做法一致。
