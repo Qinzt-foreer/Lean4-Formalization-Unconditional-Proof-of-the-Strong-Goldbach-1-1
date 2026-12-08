@@ -2447,4 +2447,53 @@ theorem d31ArithMainTerm_prime (N : ℕ) :
 #print axioms d31_sum_filter_eq_prime
 #print axioms d31ArithMainTerm_prime
 
+
+/-- **§2zJ(1)**：公理的陈述加上 Perron 表示精度 `typeI_Vmin_eq_arith_o`
+  ⟹ 算术主项本身可忽略。与 §2zH(2) 合起来，说明在解析精度假设之下，
+  `Vmin_31_perron_axiom` 的内容**恰好等于** `‖d31ArithMainTerm N‖ = o(N / logN N)`。 -/
+theorem arith_o_of_Vmin_31_perron
+    (hax : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (h1 : typeI_Vmin_eq_arith_o) :
+    Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  refine norm_twoPiI_mul_arith_o_iff.mp ?_
+  have htri : ∀ᶠ N : ℕ in atTop,
+      ‖(2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖ / ((N : ℝ) / logN N)
+        ≤ ‖VminComp (majorArcs N) N 3 1 - (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N‖
+            / ((N : ℝ) / logN N)
+          + ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)
+          + ‖R1 N‖ / ((N : ℝ) / logN N) := by
+    filter_upwards [hden_eventually] with N hN
+    set X : ℂ := (2 * (Real.pi : ℂ) * I : ℂ) * d31ArithMainTerm N
+    set Y : ℂ := VminComp (majorArcs N) N 3 1
+    set Z : ℂ := R1 N
+    have ht : X = (X - Y) + (Y - Z) + Z := by abel
+    have htri' : ‖(X - Y) + (Y - Z) + Z‖ ≤ ‖X - Y‖ + ‖Y - Z‖ + ‖Z‖ := by
+      refine le_trans (norm_add_le _ _) (add_le_add (norm_add_le _ _) (le_refl _))
+    have hsum : ‖X‖ ≤ ‖X - Y‖ + ‖Y - Z‖ + ‖Z‖ := by
+      refine (le_of_eq (congrArg norm ht)).trans htri'
+    have hrev : ‖X - Y‖ = ‖Y - X‖ := norm_sub_rev X Y
+    rw [hrev] at hsum
+    refine le_trans (div_le_div_of_nonneg_right hsum hN) (le_of_eq ?_)
+    simp only [div_eq_mul_inv, add_mul]
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) htri ?_
+  simpa using Tendsto.add (Tendsto.add h1 hax) R1_o_div_NL
+
+/-- **§2zJ(2)**：在解析精度假设 `typeI_Vmin_eq_arith_o` 之下，
+  `Vmin_31_perron_axiom` 的陈述**等价于**纯算术命题
+  `‖d31ArithMainTerm N‖ = o(N / logN N)`。 -/
+theorem arith_o_iff_Vmin_31_perron (h1 : typeI_Vmin_eq_arith_o) :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) ↔
+      Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  constructor
+  · exact fun h => arith_o_of_Vmin_31_perron h h1
+  · exact fun h => Vmin_31_perron_of_arith_min h1 h
+
+#print axioms arith_o_of_Vmin_31_perron
+#print axioms arith_o_iff_Vmin_31_perron
+
 end Goldbach.TypeIReduction.T31h

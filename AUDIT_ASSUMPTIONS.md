@@ -10140,3 +10140,41 @@ Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 可见 (1)(2) 等价于论文 Appendix B 中依赖奇异级数下界与有效 PNT 的
 **主弧/素数计数算术估计**本身 —— 这不属于"缺失的复分析/Perron 表示与围道移动引理"，
 因此按目标要求**继续以公理形式保留**，不以 sorry 或弱化命题替代。
+
+### §2zJ（公理 ⟺ 纯算术小性，条件于解析精度；已完成）
+
+- `Goldbach/PerronTypeIHorizontal.lean:2454` `arith_o_of_Vmin_31_perron`：
+  把 `Vmin_31_perron_axiom` 的**陈述**（作为假设 `hax`，不是引用公理）与
+  `typeI_Vmin_eq_arith_o` 合起来，推出
+  `Tendsto (fun N => ‖d31ArithMainTerm N‖ / (N/logN N)) atTop (𝓝 0)`。
+  证明：三点三角不等式
+  `‖X‖ ≤ ‖X−Y‖ + ‖Y−Z‖ + ‖Z‖`（`X = (2πi)·d31ArithMainTerm N`，
+  `Y = VminComp (majorArcs N) N 3 1`，`Z = R1 N`），其中
+  `X = (X−Y)+(Y−Z)+Z` 由 `abel`，`norm_add_le` 两次 + `add_le_add _ (le_refl _)`，
+  `‖X−Y‖ = ‖Y−X‖` 由 `norm_sub_rev`；再 `div_le_div_of_nonneg_right` + `squeeze_zero'`，
+  极限端用 `R1_o_div_NL`（无条件，`PerronTypeIHorizontal.lean:1269`）。
+  注意：不能用 `rw [hdecomp]` 直接改写目标 —— 它会把右边
+  `‖Y − X‖` 里的 `X` 一并展开；改为 `set X/Y/Z` + `le_of_eq (congrArg norm ht)`。
+- `Goldbach/PerronTypeIHorizontal.lean:2488` `arith_o_iff_Vmin_31_perron`：
+  **在解析精度假设 `typeI_Vmin_eq_arith_o` 之下**
+  ```
+  Vmin_31_perron_axiom 的陈述  ↔  ‖d31ArithMainTerm N‖ = o(N / logN N)
+  ```
+  两个方向分别为 `arith_o_of_Vmin_31_perron` 与 `Vmin_31_perron_of_arith_min`（§2zH）。
+- `#print axioms`（打印于 2496/2497 行）：两条均为 `[propext, choice, Quot.sound]`
+  —— 不依赖 `Vmin_31_perron_axiom`，不依赖 `sorryAx`。
+
+**结论（本阶段的准确含义）**：`Vmin_31_perron_axiom` 的复分析/Perron/围道内容
+已被 §2zC–§2zH 全部定理化；§2zJ 进一步说明，一旦 `typeI_Vmin_eq_arith_o`
+（即 Perron 表示对 `Vmin` 的逼近精度）被证明，公理就**等价于**
+`‖d31ArithMainTerm N‖ = o(N / logN N)` —— 即 §2zI 所刻画的
+`Λ₃(p₁) · ρ_{p₂}`（`p₂` 素数、`p₁+p₂ ≶ N+k`）的 Ramanujan（`κ`）加权和的小性。
+这一步把公理压缩到**单一**算术命题上（条件于 (1)），但仍未消去公理本身：
+`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Chapter19_ZeroResidual.lean:644`，
+全仓 `by sorry` = 0，`^axiom ` = 15，`lake build` 全量通过（8803 jobs）。
+
+**下一步真实目标**：证明 `typeI_Vmin_eq_arith_o`（把 `VminComp` 的
+`Σ_{m+n=N} D31Coeff N (m,n) − ∫_{majorArcs}` 表达式（`PerronD31.lean:3135`
+`VminComp_eq_D31Conv_sub_major`）与 `d31ArithMainTerm` 的
+`κ`-加权累积和比较；`κ N 0 = volume (minorArcs N)` 见
+`Chapter17_Ramanujan.lean:25`），随后用 §2zJ 只剩单一算术估计。
