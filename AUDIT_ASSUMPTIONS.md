@@ -12515,6 +12515,21 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 - 探针里名字不带 `T31h.` 前缀也能解析（父命名空间回退），落到模块正文同样成立；
   但 `R1`/`two_pi_I_ne_zero` 这类在根命名空间有同名者的仍须限定。
 
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
+
 ### 不变量（本节落地后重新核对）
 
 `by sorry` = 0；仓库 `^axiom ` 总数 = 15（未增未删）；
@@ -12563,6 +12578,21 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
   "Application type mismatch"（本轮实际踩到）。
 - 根命名空间解析失败的排查顺序：① 目标文件是否有 `namespace` 包裹；
   ② 是否真在 import 传递闭包里；③ 才考虑成环。本仓库 `PerronD31.lean` 属于 ①。
+
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
 
 ### 不变量（本节落地后重新核对）
 
@@ -12625,6 +12655,21 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 - `unfold rectStrictsPoles31` 之后逐项 `rw [h2re]`（先用 `norm_num` 把 `(2 : ℂ).re = (2 : ℝ)` 提出去）
   比在 `linarith` 里直接处理复数投影可靠；泛型参数情形不能像具体 witness 那样全部 `norm_num`。
 
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
+
 ### 不变量（本节落地后重新核对）
 
 `by sorry` = 0；仓库 `^axiom ` 总数 = 15（未增未删）；
@@ -12673,6 +12718,21 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 3. §2zZBE(3) 需要**两条**假设（主缺口 + 算术缺口），因此算术主项的衰减
    并不被主缺口单独蕴含；`typeI_Vmin_eq_arith_o` 自身仍是仓库里独立悬挂的 `def : Prop`
    （本模块 :2178），两者合起来才等价于公理的全部剩余内容。
+
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
 
 ### 不变量（本节落地后重新核对）
 
@@ -12724,6 +12784,21 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
    连续两轮（§2zZBC 误判 PerronD31 不可见、§2zZBE 误判无反向边）都是同一类错误——
    **在写下"不存在"之前必须先 grep 反向定理的命名模式**（此处是 `*_of_Vmin_31_perron`
    与 `*_iff` 并存）。
+
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
 
 ### 不变量（本节落地后重新核对）
 
@@ -12781,6 +12856,21 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 复现方式：`cd 仓库根目录 && HOME=$HOME ~/.elan/bin/lake build`，
 尾部 `#print axioms` 逐条列出所有新声明的公理依赖，
 其中不含 `Vmin_31_perron_axiom`，也不含 `sorryAx`。
+
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
 
 ### 不变量（本节落地后重新核对）
 
@@ -12876,6 +12966,21 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
   去掉实数外层的范数，再 `div_le_div_of_nonneg_right`；分母非负用
   `eventually_ge_atTop 1` + `Real.log_nonneg`，与模块 :977 一带的既有写法一致。
 
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
+
 ### 不变量（本节落地后重新核对）
 
 `by sorry` = 0；`^axiom ` 总数 = 15；`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
@@ -12953,6 +13058,21 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
 - `div_div_eq_mul_div`、`rpow_div_aux`、`rpow_mul_aux`、`rpow_neg_div`（:3633 私有）
   是实数幂次除法账目的四个常用改写。
 
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
+
 ### 不变量（本节落地后重新核对）
 
 `by sorry` = 0；`^axiom ` 总数 = 15（未新增、未删除）；
@@ -12961,5 +13081,141 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
 五条新声明的 `#print axioms` 只打印 `[propext, choice, Quot.sound]`
 或 `[pnt_effective, propext, choice, Quot.sound]`，不含 `Vmin_31_perron_axiom`；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7582 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
+四个非本任务创建的未跟踪文件（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、
+`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪；无推送。
+
+## §2zZBJ — 主弧截断是 sub-power 的：解析门槛 `A > 5` → `A > 4`
+
+### 本节做了什么
+
+§2zZBI 把门槛降到 `A > 5` 之后，剩下的 `5` 被拆成 `4 + 1`：`4` 是围道高度指数，
+`1` 是 `B_N = 1 + paramP N·(2/π)·(1+log(N+1))²` 里 **`paramP N` 被放成了 `≤ N`**
+（来源 `2·paramP N² ≤ N`，见 `PerronTypeIHorizontal.lean:7208` 的 `hPN`）。
+这一步是纯浪费：Def 7.1 取的是
+
+```
+paramP N = arcCutoff N = Real.exp ((Real.log (N : ℝ)) ^ (1/4))      -- Definitions.lean:222
+```
+
+它趋于 `∞`（`Chapter7_MajorArcs.lean` 的 `sqrt_arcCutoff_ge` 说明它无界），
+但比 **任何** `N` 的幂慢。新引理 §2zZBJ(0) 把这一点写成机器可用的形式：
+
+```
+eventually_paramP_le_rpow {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ N : ℕ in atTop, paramP N ≤ (N : ℝ) ^ δ
+```
+
+证明只用 `(log N)^{1/4} = (log N)/(log N)^{3/4} ≤ δ·log N`（因 `(log N)^{3/4} → ∞`）
+与 `Real.exp_le_exp`、`Real.rpow_def_of_pos`。这正是论文把 `P` 折进
+`N^{ε'−ε}PL² = o(N/L²)` slack 时所依赖的那条初等事实——论文里它是显然的，
+仓库里此前**没有**它的陈述。
+
+### 新的指数账目
+
+同一条速率链（§2zZBI 的骨架，只换掉 `hB` 一步：`18·N·log²N` → `18·N^δ·log²N`）给出
+
+```
+2·N^{4+ε}·(N^{−A}·3·(4N)^{1+ε/2}·B_N) / (N/logN)
+    ≤ 1728·(log N)³ / N^{A − (4 + 5δ/2)}
+```
+
+于是消除公理所需的 sup 界指数从 `A > 5 + 3δ/2` 变成 `A > 4 + 5δ/2`，令 `δ → 0` 得 **`A > 4`**。
+账目现在是：`(4+ε) + (1+ε/2) + δ − A − 1 = 4 + 3ε/2 + δ − A`，其中
+`4` = 围道高度 `T = N^{4+perronEps N}`，`+1` = `‖Φ‖` 的 `(4N)^{1+ε/2}` 增长，
+`−1` = 除以 `N/logN` 的归一化；`P` 的贡献已经**归零**。
+
+### 新声明（全部在 `Goldbach/PerronTypeIHorizontal.lean`，namespace `Goldbach.TypeIReduction.T31h`）
+
+| 行号 | 声明 | `#print axioms` |
+|---|---|---|
+| 7423 | `eventually_paramP_le_rpow` | `[propext, choice, Quot.sound]` |
+| 7454 | `pow_rate_tendsto_of_delta_pow` | `[propext, choice, Quot.sound]` |
+| 7676 | `Vmin_31_perron_of_pow_rate_of_delta_pow` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7684 | `Vmin_31_perron_of_paperLineD31DiffPow_gt4` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7702 | `Vmin_31_perron_of_circleD31DiffPow_of_delta_pow` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7716 | `Vmin_31_perron_of_exists_circleD31DiffPow_gt4` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7737 | `axiomPerronStmt_of_exists_circleD31DiffPow_gt4` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7744 | `axiomPerronStmt_of_any_route_gt4` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7756 | `axiomPerronStmt_of_any_route_gt4_of_any_route` | `[pnt_effective, propext, choice, Quot.sound]` |
+
+§2zZBJ(6)(7) 把新门槛接回 §2zZN(4)（:5191）与 §2zZO(5)（:5268）的**具名 Prop** 层：
+`axiomPerronStmt_of_any_route_gt4` 与旧的三线合一只差一个常数（`4` vs `11/2`）。
+§2zZBJ(8) 是「旧门槛 ⟹ 新门槛」的机器可检验蕴含（只用到 `4 < 5` 与 `le_of_lt`）。
+
+### 诚实性说明（**这一节没有证明公理，也没有删除公理**）
+
+- `circleD31DiffPow A` / `paperLineD31DiffPow A` 本身**仍然没有任何无条件实例**：
+  全仓库搜索 `theorem .*circleD31DiffPow` 只得到条件式归约（`mono`、
+  `circleD31DiffPow_of_*`、`paperLineD31DiffPow_of_coeffRpowBound`），
+  唯一的具名强度候选 `paperLineD31DiffPow6` 也只是另一个 `def`（:3296），不是定理。
+  因此本节的价值**完全**在于「所需假设变弱了」，不在于「假设被验证了」。
+- 由 `circleD31DiffPow.mono`（:4851，`A ≤ A' → cdp A' → cdp A`）：
+  `∃ A, 5 < A ∧ circleD31DiffPow A` **⟹** `∃ A, 4 < A ∧ circleD31DiffPow A`（同一个 `A`）。
+  反向蕴含不成立（我们没有 `A ∈ (4,5]` 的实例），所以这是**严格**放松，不是重写。
+- 与 §2zZBH 的等价定理不冲突：`axiomPerronStmt_iff_paperPerron`（:5174）说的仍是
+  「公理陈述 ⟺ 缺口 (A)」，`axiomPerronStmt_of_any_route`（:5268）说的是
+  「三条路线的析取 ⟹ 公理陈述」（其中圆周分支当时写着 `11/2`）。本节把「任意指数」这个存在量词所需的
+  **下界** 从 `11/2` 推到 `4`，只是让这条等价路线更容易被满足；
+  **把缺口换名字不算进展**，本节也没有试图这样做。
+- 真正的剩余数学内容仍然是同一条：证明 `D31 − tildeD31` 在 `Re = 2 + perronEps/2`
+  这条线上（或绕它的圆周上）有某个负的 `N` 幂一致衰减。
+
+### 下一步的定量目标（§2zZBK / §2zZBL）
+
+`P` 的贡献归零之后，门槛 `4` 只来自被钉死的高度 `T = N^{4+perronEps N}`。
+用已经证好的 `(c,T)`-一般式重算两侧（都以 `N/logN` 归一化、`P ≤ N^δ`）：
+
+- **截断误差侧**（`PerronCenteredTruncation.lean:253`
+  `centeredPerronPhi_truncation_endpoint_uniform`，界
+  `16384·(N+1)·(4N)^c/T·(1+P(1+log(N+1))²)·log⁴N`，`2 ≤ c ≤ 3`）：
+  幂次为 `1 + c − h + δ − 1 = c + δ − h`，`c = 2 + ε/2` ⟹ 需要高度指数 **`h > 2`**。
+- **水平线段侧**（`PerronCenteredHorizontal.lean:841`
+  `centeredHorizontal_bound_of_height_general` **已经**是高度参数化的，界形如
+  `C·P·N^{1+ε/2}·log²/N^h`）：需要 **`h > 1`**。
+- **留数清单侧**与高度无关（`zetaZeros := zetaZerosUpTo 20` 不依赖 `N`，
+   witness `rectStrictsPoles31 (-1) 3 21` :6588）。
+
+⟹ 若把模型侧 `centeredPerronTildePaper_R1_o`（`PerronTypeIReduction.lean:8548`）
+从钉死高度 `N^{4+perronEps N}` 推广到 `N^{h+perronEps N}`，
+消除公理所需的门槛可以一路降到 **`A > 2 + η`（任意 `η > 0`）**。
+这是本路线目前能看到的**下限**，受截断误差（`c = 2`）限制，而不是受围道几何限制。
+（对照 §2zZBI 末尾写的上限分析：那里的 `5 = 4 + 1` 已在本节把 `+1` 吃掉。）
+
+### 工具链注记
+
+- `div_le_div_iff` 在本 Mathlib 版本不可用（`div_le_div_iff₀` 才有）；
+  单调分母用 `div_le_div_of_nonneg_left (0 ≤ a) (0 < b) (c ≤ d) : a/d ≤ a/b`（本文件 :1463 已有用例）。
+- 把 `x^{1/4}` 写成 `x/x^{3/4}` 时**不要**先 `rw (Real.rpow_one _).symm`：
+  它会把目标里所有 `Real.log ↑N` 都改写成 `(Real.log ↑N)^(1:ℝ)`，反而使
+  `← Real.rpow_sub` 的模式失配。正确顺序是 `rw [← hsub, Real.rpow_sub hL0, Real.rpow_one]`。
+- `paramP N = Real.exp ((Real.log (N:ℝ))^(1/4))` 是 `rfl`（`paramP`/`arcCutoff` 都是透明 `def`）。
+- 把 §2zZBI 那种「`filter_upwards` + 大 `calc`」的证明体包进
+  `have hmain : ∀ᶠ … := by` 时，整段（含 `hnonneg`）必须一起缩进两格，
+  否则 `hnonneg` 会变成 `hmain` 的局部假设。
+
+### 环境事故记录（本节期间，非本任务造成）
+
+本节 §2zZBJ(0)–(5) 写完并通过 `lake env lean` + 全量 `lake build`（exit 0，8803 jobs）之后，
+`/home/zhoujifeng/code/goldbach/goldbach-ch117/` **整个目录被删除**（父目录 mtime 05:14），
+而 `QINZT-mathematica-OPEN-source-/.lake/packages` 是指向
+`goldbach-ch117/.lake/packages` 的符号链接，于是 lake 报
+`mathlib: package directory not found`，无法再验证任何东西。
+经核对后把该符号链接改指到 `goldbach-ch122/.lake/packages`（用户授权）：
+`lake-manifest.json` 里 8 个 git 依赖的 rev **逐字相同**，`lean-toolchain` 同为
+`leanprover/lean4:v4.33.1`，且该 mathlib 副本自带 `.lake/build` 预编译 olean，
+因此重建只用了 4.5s（8803 jobs，exit 0）。
+旧目标 `/home/zhoujifeng/code/goldbach/goldbach-ch117/.lake/packages` 记录在此以便回滚。
+**这次事故发生在 §2zZBJ(6)–(8) 写完之后**，所以这三条是在新环境里**重新**验证的，
+验证结果见上表。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0（`sorry` 字面出现 6 次，全在注释/文档串里，与 §2zZBI 相同）；
+`^axiom ` 总数 = 15（未新增、未删除，语义公理仍为 7 条）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+全量 `lake build` 通过（exit 0，8803 jobs）；
+九条新声明的 `#print axioms` 只打印 `[propext, choice, Quot.sound]` 或
+`[pnt_effective, propext, choice, Quot.sound]`，**不含** `Vmin_31_perron_axiom`、**不含** `sorryAx`
+（全量构建日志里 `sorryAx` 出现 0 次）；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7582 → 7951 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
 四个非本任务创建的未跟踪文件（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、
 `Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪；无推送。
