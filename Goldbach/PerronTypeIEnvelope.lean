@@ -1,8 +1,8 @@
 import Goldbach.PerronTypeIReduction
 
 /-!
-# §2gg19e — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
-# `paperEpsilonSmooth` 的**双向**桥（零点层那一格无条件）
+# §2gg19e + §2gg19f — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
+# `paperEpsilonSmooth` 的**双向**桥（零点层那一格无条件），并接上论文显示式
 
 `§2gg19c` 定义了归一化包络
 `prop184bEnvelope c C A B N = C · (L^A · N^{1−δ_c(N)} + L^B · |M₁(U)|)`（`L = logN N`），
@@ -15,26 +15,40 @@ import Goldbach.PerronTypeIReduction
 
 本节在 **envelope 尺度**上把这件事做完（全部为已证定理，无新 `axiom`、无新 hypothesis）：
 
-1. `exists_zeroResidue_le_envelope`（:117）：§2abl 记录的无条件定理
+1. `exists_zeroResidue_le_envelope`（:131）：§2abl 记录的无条件定理
    `zeroResidue_paperShape_unconditional`（PTI:11082，靠 `zetaZeros_exists_zeroFreeStrip`）
    的右端 `C·L^C·N·e^{−c·deltaFac L}` 与 `prop184bEnvelope` 的**第一格逐字相同**
    （`rpow_one_sub_vkDeltaN_eq` + `vkCore_eq_deltaFac_logN`），取指数 `(⌈C⌉, 0)` 即可。
    所以那一格不需要作为缺口被假设——它在 envelope 尺度上自动成立。
-2. `envelope_mono_A/B/C`、`envelope_add`（:52-:109）：包络对 `(C,A,B)` 单调、两格可加。
-3. `prop184bPointwise_of_paperEpsilonSmoothEnvelope`（:175）：
+2. `envelope_mono_A/B/C`、`envelope_add`（:66-:123）：包络对 `(C,A,B)` 单调、两格可加。
+3. `prop184bPointwise_of_paperEpsilonSmoothEnvelope`（:189）：
    `paperEpsilonSmooth` 的 envelope 点态界 ⟹ `prop184bPointwise`（常数相加 `C₀+C₁`，
    指数取 `(max A₁ ⌈C₀⌉, max B₁ 1)`）。
-4. `paperEpsilonSmoothEnvelope_of_prop184bPointwise`（:221）：反方向。
+4. `paperEpsilonSmoothEnvelope_of_prop184bPointwise`（:235）：反方向。
    3+4 合起来就是 §2abn 记录为"未声称"的那条桥——现在是定理，且**不吃 `hz`**。
-5. `Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope`（:266）：因此
+5. `Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope`（:280）：因此
    `Vmin_31_perron_axiom` 的语句由"`paperEpsilonSmooth` 满足 18.4b envelope 点态界"
    这**一条**假设得出。
 
-如实记录限度：第 5 步**没有**推进目标。既有链
+6. `paperEpsilonSmoothEnvelope_of_prop184b_smoothLayer_paper`（:302，§2gg19f）：上面第 3–5 步的
+   假设**不是**新假设——论文 Prop 18.4b 的忠实形式 `prop184b_smoothLayer_paper`（PTI:10422，
+   以 `M` 为尺度、含 `log(1+N/M)/log M²` 的显示式）经 §2abn 的 `hpt_paper`（PTI:10447）
+   ⟹ 它。于是整条形如
+   `prop184b_smoothLayer_paper ⟹ envelope ⟺ prop184bPointwise ⟹ smoothCoeff_o ⟹ … ⟹
+   Vmin_31_perron_axiom 的语句`，见 `prop184bPointwise_of_prop184b_smoothLayer_paper`（:345）与
+   `Vmin_31_perron_stmt_of_prop184b_smoothLayer_paper`（:357）。
+
+如实记录限度：第 5、6 步**没有**推进目标。既有链
 `Vmin_31_perron_of_prop184b_paper`（PTI:10632）＋已证的 `zeroResidue_paperShape_unconditional`
-早已能从论文忠实形式 `prop184b_smoothLayer_paper`（PTI:10422）单假设得到同一落点；
-本节的差别只在假设的**形状**（归一化 envelope，且以 `N` 而非 `M` 为尺度），
-两个形状之间谁更强，本节没有证明。真正新增的是第 1、3、4 步。
+早已能从论文忠实形式单假设得到同一落点；本节的差别只在假设的**形状**。
+第 6 步把"两个形状谁更强"这个问题**只证了一个方向**：
+`prop184b_smoothLayer_paper ⟹ envelope`（因为 `eventually_rpow_one_sub_vkDelta_le_paperShape`
+PTI:10042 已经把 `M^{1−δ_c(M)}` 压成 `2N·e^{−c₀·deltaFac L}`，代价是衰减常数换成
+`c₀ = min(c/2, 1/2) ≤ 1/2`，且**指数 `s` 与常数 `C₁` 都是 `hpt_paper` 给的、不可控**）。
+反方向（envelope ⟹ 论文显示式）**不成立也从未声称**：envelope 用 `N^{1−δ_c(N)}`，
+论文显示式用 `M^{1−δ_c(M)}` 并多出 `log(1+N/M)/log M²` 那一项，两者不可比。
+真正新增的是第 1、3、4 步，以及第 6 步这条单向桥（它把 §2abn 在 PTI:10377-10378
+写明"未声称"的方向变成了定理）。
 
 未消去的公理：`Vmin_31_perron_axiom`（Chapter19_ZeroResidual.lean:644）、
 `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz` 等照旧（合计 28 条
@@ -274,3 +288,78 @@ theorem Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope (c : ℝ) (hc : 0 < c)
   exact Vmin_31_perron_stmt_of_prop184bEnvelope c hc C₂ hC₂ A₂ B₂ hp
 
 end Goldbach.TypeIReduction.T31e
+
+/-! ## §2gg19f 的桥（见模块头注释第 6 步）：论文忠实形式 `prop184b_smoothLayer_paper`
+   ⟹ 本模块的 envelope 点态形式。 -/
+namespace Goldbach.TypeIReduction.T31f
+
+open Goldbach.TypeIReduction.T31e
+
+/-- **§2gg19f 第一步**：把 §2abn 的 `hpt_paper`（PTI:10447，论文显示式 ⟹ paperShape）
+    的右端认成 `prop184bEnvelope` 的第一格。需要的换元只有两条：
+    `L^s ≤ L^{⌈s⌉}`（`L ≥ 1`）与 `N·e^{−c₀·deltaFac L} = N^{1−vkDeltaN c₀ N}`
+    （`rpow_one_sub_vkDeltaN_eq` + `vkCore_eq_deltaFac_logN`）。 -/
+theorem paperEpsilonSmoothEnvelope_of_prop184b_smoothLayer_paper (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer_paper c) :
+    ∃ c₁ : ℝ, 0 < c₁ ∧ ∃ C₁ : ℝ, 0 ≤ C₁ ∧ ∃ A₁ B₁ : ℕ,
+      ∀ᶠ N : ℕ in atTop, ∀ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        ‖paperEpsilonSmooth N (((N : ℤ) + j).toNat)‖ ≤ prop184bEnvelope c₁ C₁ A₁ B₁ N := by
+  obtain ⟨s, c₀, C₁, hc₀, hC₁, hpt⟩ := hpt_paper c hc h
+  refine ⟨c₀, hc₀, C₁, hC₁.le, Nat.ceil s, 0, ?_⟩
+  filter_upwards [hpt, eventually_logN_ge 1, eventually_ge_atTop 1] with N hpt hL hN
+  intro j hj
+  have hceil : (s : ℝ) ≤ (Nat.ceil s : ℝ) := Nat.le_ceil s
+  have hrpow : (logN N : ℝ) ^ s ≤ (logN N : ℝ) ^ (Nat.ceil s : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le hL hceil
+  rw [Real.rpow_natCast] at hrpow
+  have hX0 : 0 ≤ (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))) := by positivity
+  have hkey : (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+      = (N : ℝ) ^ (1 - vkDeltaN c₀ N) := by
+    rw [← vkCore_eq_deltaFac_logN N, ← rpow_one_sub_vkDeltaN_eq c₀ hN]
+  have h2 : (logN N) ^ s * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))
+      ≤ (logN N) ^ (Nat.ceil s) * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))) :=
+    mul_le_mul_of_nonneg_right hrpow hX0
+  have h3 : (logN N) ^ (Nat.ceil s) * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))
+      ≤ (logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N) := by rw [hkey]
+  have h4 : (logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N)
+      ≤ (logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N)
+          + (logN N) ^ 0 * |M1U (paramP N)| :=
+    le_add_of_nonneg_right (by positivity)
+  have hstep : (logN N) ^ s * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))
+      ≤ (logN N) ^ (Nat.ceil s) * (N : ℝ) ^ (1 - vkDeltaN c₀ N)
+          + (logN N) ^ 0 * |M1U (paramP N)| := (le_trans h2 h3).trans h4
+  have heq : C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+      = C₁ * ((logN N) ^ s * ((N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N))))) := by ring
+  have h5 : C₁ * (logN N) ^ s * (N : ℝ) * Real.exp (-(c₀ * deltaFac (logN N)))
+      ≤ prop184bEnvelope c₀ C₁ (Nat.ceil s) 0 N := by
+    rw [heq]
+    exact mul_le_mul_of_nonneg_left hstep hC₁.le
+  exact (hpt j hj).trans h5
+
+/-- **§2gg19f 落点**：论文 Prop 18.4b 的**忠实形式** `prop184b_smoothLayer_paper`
+    （PTI:10422，以 `M` 为尺度、含 `log(1+N/M)/log M²` 的那条显示式）
+    ⟹ §2gg19c 的点态缺口 `prop184bPointwise`（PTI:14563，以 `N` 为尺度的归一化包络）。
+    这是 §2abn 记录为"未声称"的那条方向（PTI:10377-10378）：现在它是定理，
+    且不需要 `zeroResidue_paperShape` 作为 side 假设（那一格由 §2gg19e 的
+    `exists_zeroResidue_le_envelope` 无条件提供）。 -/
+theorem prop184bPointwise_of_prop184b_smoothLayer_paper (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer_paper c) :
+    ∃ c₁ : ℝ, 0 < c₁ ∧ ∃ C₂ : ℝ, 0 ≤ C₂ ∧ ∃ A₂ B₂ : ℕ, prop184bPointwise c₁ C₂ A₂ B₂ := by
+  obtain ⟨c₁, hc₁, C₁, hC₁, A₁, B₁, henv⟩ :=
+    paperEpsilonSmoothEnvelope_of_prop184b_smoothLayer_paper c hc h
+  obtain ⟨C₂, hC₂, A₂, B₂, hp⟩ :=
+    prop184bPointwise_of_paperEpsilonSmoothEnvelope c₁ hc₁ C₁ hC₁ A₁ B₁ henv
+  exact ⟨c₁, hc₁, C₂, hC₂, A₂, B₂, hp⟩
+
+/-- **§2gg19f 的最终落点**：`Vmin_31_perron_axiom` 的语句由论文 Prop 18.4b 的
+    **原话**（`prop184b_smoothLayer_paper`）单独得出，全程只有一条假设，
+    没有 `zeroResidue_paperShape`、没有 `prop184bPointwise` 这类仓库内部形状。 -/
+theorem Vmin_31_perron_stmt_of_prop184b_smoothLayer_paper (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer_paper c) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  obtain ⟨c₁, hc₁, C₁, hC₁, A₁, B₁, henv⟩ :=
+    paperEpsilonSmoothEnvelope_of_prop184b_smoothLayer_paper c hc h
+  exact Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope c₁ hc₁ C₁ hC₁ A₁ B₁ henv
+
+end Goldbach.TypeIReduction.T31f
