@@ -9237,3 +9237,95 @@ commit `f639259`，新增在 `Goldbach/PerronTypeIReduction.lean:14637-14759`
 
 > 更正：上一条文档 commit（`acd6cf8`）的 message 里写 "9153 → 9246" 是错的，
 > 实测 `AUDIT_ASSUMPTIONS.md` 为 **9236** 行（+83）。代码 commit `f639259` 的数字无问题。
+
+## §2gg19e — 18.4b envelope 尺度上 `smoothDiffCoeff` ↔ `paperEpsilonSmooth` 的双向桥
+
+commit `4137662`（代码）+ 本 commit（文档）。与前三次不同，这次**不改**
+`Goldbach/PerronTypeIReduction.lean`，而是新开模块
+`Goldbach/PerronTypeIEnvelope.lean`（276 行，`namespace Goldbach.TypeIReduction.T31e`，
+`import Goldbach.PerronTypeIReduction`），并在 `Goldbach.lean:70` 加一行 import。
+理由：PTI 已到 14765 行，单文件再涨会拖慢每次增量编译；新模块只编 2.7 s。
+
+### 做了什么
+
+| 声明 | 行号 | 陈述（口语） | 用了未证明的公理/假设？ |
+| --- | --- | --- | --- |
+| `env_base_nonneg` (private) | :52 | 包络括号内基项 `L^A·N^{1−δ} + L^B·|M₁(U)| ≥ 0`（`positivity` 认不出 `Real.rpow` 那格，手搓） | 否 |
+| `envelope_mono_A` (private) | :61 | `prop184bEnvelope` 对第一格指数 `A` 单调（需 `L ≥ 1`、`C ≥ 0`） | 否 |
+| `envelope_mono_B` (private) | :78 | 对第二格指数 `B` 单调（同上） | 否 |
+| `envelope_mono_C` (private) | :93 | 对常数 `C` 单调 | 否 |
+| `le_add_self_left` (private) | :100 | `0 ≤ x ⟹ y ≤ x + y`（`add_le_add_left` 的镜像） | 否 |
+| `envelope_add` (private) | :105 | `E(c,C,A,B) + E(c,D,A,B) ≤ E(c,C+D,A,B)` | 否 |
+| **`exists_zeroResidue_le_envelope`** | :117 | 零点层那一格**无条件**就有 18.4b envelope 形状：`∃ C₀>0, ‖zeroResidueCoeff N M‖ ≤ prop184bEnvelope c C₀ ⌈C₀⌉ 0 N`（`2 ≤ M ≤ 2N`） | 否。`#print axioms` = `[propext, Classical.choice, Quot.sound]`，**连 `pnt_effective` 都不需要**（只接 PTI:11082） |
+| `toNat_range` (private) | :149 | `j ∈ Icc (2−N) N ⟹ 2 ≤ ((N:ℤ)+j).toNat ≤ 2N` | 否 |
+| **`prop184bPointwise_of_paperEpsilonSmoothEnvelope`** | :175 | `paperEpsilonSmooth` 的 envelope 点态界 ⟹ `prop184bPointwise`（PTI:14563），常数 `C₀+C₁`、指数 `(max A₁ ⌈C₀⌉, max B₁ 1)` | 唯一假设就是那条 envelope 点态界 `h`；`hz` 一类 side 假设**不存在** |
+| **`paperEpsilonSmoothEnvelope_of_prop184bPointwise`** | :221 | 反方向：`prop184bPointwise` ⟹ `paperEpsilonSmooth` 的 envelope 点态界 | 唯一假设是 `prop184bPointwise` 本身 |
+| **`Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope`** | :266 | 于是 `Vmin_31_perron_axiom` 的**语句**（`Tendsto ‖VminComp (majorArcs N) N 3 1 − R1 N‖/(N/logN N) = 0`）由 `paperEpsilonSmooth` 的一条 envelope 点态界得出 | 继承既有链的 `pnt_effective`；**不含** `Vmin_31_perron_axiom`、不含 `sorryAx` |
+
+数学内核：`prop184bEnvelope c C A B N = C·(L^A·N^{1−δ_c(N)} + L^B·|M₁(U)|)`（PTI:14439）
+的**第一格**与 §2abl 的 `zeroResidue_paperShape`（PTI:10441）右端
+`C·L^C·N·e^{−c·deltaFac L}` 逐字相等——靠 `vkCore_eq_deltaFac_logN`（rfl）与
+`rpow_one_sub_vkDeltaN_eq`（PTI:14455）做 `N·e^{−c·deltaFac L} = N^{1−δ_c(N)}` 的幂/指数互换；
+唯一损失是把实数指数 `C` 上取整成 `⌈C⌉`（需 `L ≥ 1`，用 `eventually_logN_ge 1` :7709），
+第二格则白拿一个 `L⁰·|M₁(U)| ≥ 0` 的空位。于是
+`smoothDiffCoeff = paperEpsilonSmooth − zeroResidueCoeff`（PTI:10409）造成的那一格
+在 envelope 尺度上**自动**被吸收，剩下就是两次 `max` 单调 + `envelope_add` 合并。
+对齐论文：Prop 18.4b 显示式 `Goldbach.txt:2452-2517`，Appendix B 的取用点 `:3673`
+与 `:3675-3685`。
+
+### 门禁（提交前实测）
+
+* `lake build Goldbach.PerronTypeIEnvelope`：`Built (2.7s)`，`: error` = 0。
+* `lake build`（全量）：`Build completed successfully (8802 jobs)`（原 8801 + 新模块；
+  `Goldbach` 根模块 2.2 s）。日志 `~/tmp/build_env1.log`、`~/tmp/build_full1.log`。
+* `grep -c sorry Goldbach/PerronTypeIEnvelope.lean` = **0**；全仓 `sorry` 命中 4 处，
+  全是 docstring 里的散文（PTI:8943/:10835/:11081、Chapter19_ZeroResidual.lean:577）。
+* `#print axioms`（`~/tmp/AxEnv.lean`）：`exists_zeroResidue_le_envelope`、
+  `prop184bPointwise_of_paperEpsilonSmoothEnvelope` = `[propext, Classical.choice, Quot.sound]`；
+  `Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope` = `[pnt_effective, propext, Classical.choice,
+  Quot.sound]`。三条都**不含** `Vmin_31_perron_axiom`，也不含 `sorryAx`。
+* `grep -hc '^axiom\|^opaque' Goldbach/*.lean` 合计仍 **28**（未删、未削弱、未新增）。
+* `bash verify.sh`：`FAILED: 6 of 115`。这是**既有状态**，不是本次引入：
+  `SHA256_MANIFEST.txt` 描述的是发布归档，本分支早已与它分叉
+  （`git show HEAD:Goldbach.lean` 的哈希也与 manifest 不符，且 manifest 里根本没有
+  `PerronTypeIReduction.lean`）。`§2gg19c/d` 同样没有更新 manifest，这里保持一致。
+* 3 条 `linter.unusedVariables` 警告（`:93 hC`、`:117 hc`、`:149 hN`）：这些 binder 是
+  陈述形状的一部分（`c > 0`、`N ≥ 2` 在别的 18.4b 引理里都要用），保留但不被证明引用。
+  全仓同类警告 660 条，与既有风格一致，不做处理。
+
+### 仍然没有证明的东西（如实记录）
+
+* **本阶段没有消去任何公理**，也没有让目标前进一格：
+  `Vmin_31_perron_axiom`（Chapter19_ZeroResidual.lean:644）、`prop184b_smoothLayer_paper`
+  （PTI:10422）、`prop184b_smoothLayer`（PTI:10168）、`prop184bPointwise`（PTI:14563）、
+  `smoothCoeff_o`、`smoothLayer_o` 仍全部未证。
+* **重复劳动要说清楚（重要）**：既有链 `Vmin_31_perron_of_prop184b_paper`（PTI:10632）
+  吃 `(h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂)`，而 `hz` 早在
+  PTI:11082 就无条件证好了——所以"`prop184b_smoothLayer_paper` 单假设 ⟹ `Vmin_31_perron_axiom`
+  的语句"这条能力**本来就存在**。§2gg19e 的第 5 步只是把同一落点换到 envelope 形状的假设上。
+* 因此本节**真正新增**的只有第 1、3、4 步：零点层的 envelope 形式（:117），以及
+  `prop184bPointwise ⟺ paperEpsilonSmooth-envelope` 这个**双向**桥。后者的价值在于
+  PTI:10377-10378 明确写着"§2abk 的 `prop184b_smoothLayer` 与 `prop184b_smoothLayer_paper`
+  之间的蕴含关系未被声称"，而这里在 envelope 尺度上把蕴含证成了定理（两个方向都有）。
+* **仍未比较的两件事**：(a) 我的 envelope 假设（以 `N` 为尺度，`N^{1−vkDeltaN c N}`）与
+  论文忠实形式 `prop184b_smoothLayer_paper`（以 `M` 为尺度，`M^{1−vkDelta c M}` 再乘
+  `log(1+N/M)/log M²`）谁更强——两个方向都没证。(b) 若要从 (a) 的论文形式推出我的形式，
+  需要 `x ↦ x^{1−vkDelta c x}` 在 `[2, 2N]` 上的单调性以及 `log(1+N/M)/log M² ≤ O(L)`，
+  这是本节没做的分析活。**下一步该做这个**，否则 envelope 假设仍不是论文 18.4b 的原话。
+
+### 死路和修正
+
+* `exact hB₀` 报 `type mismatch, hB₀ has type 1 ≤ max B₁ 1 but is expected to have type
+  Nat.le 0 (max A₁ A₀)`：`envelope_mono_B` 的第 5 参是**第二格指数**的序，零点层那一格指数是
+  `0` 不是 `1`，所以要传 `Nat.zero_le _`；顺手把 `have hB₀ : (1 : ℕ) ≤ max B₁ 1 := by omega`
+  改成 `:= le_max_right _ _`（`omega` 在这类 `max` 目标上是杀鸡用牛刀）。
+* `(N : ℝ) ^ (1 - vkDeltaN c N) ≥ 0` 用 `by positivity` 失败（实数幂底数非负那条认不出），
+  换 `Real.rpow_nonneg (Nat.cast_nonneg N) _`。
+* 想把 `prop184bEnvelope c C₀ A₀ 0 N` 展成"只剩第一格"的形式是错的：`prop184bEnvelope` 的
+  第二格是 `L^B·|M₁(U)|`，`B = 0` 时它是 `|M₁(U)|` 而**不是** `0`，所以右端永远多一项非负数。
+  正确做法是保留两项、直接 `unfold prop184bEnvelope; rfl` 收口（:130-:132），
+  用 `le_add_of_nonneg_right (by positivity)` 把多余的 `L^C₀` 项丢掉——那里曾经写过
+  `· by simp; exact Nat.zero_le _`，`simp` 报 `done making progress` 卡在
+  `¬¬(N : ℕ) ^ 0 = 1` 这种双重否定目标上，删掉 `simp` 即可。
+* 文档 commit message 里的行号必须**实测**后再写：本模块加 docstring 前后差 14 行，
+  `:103` → `:117` 这种漂移要同步改正文里的交叉引用。

@@ -1,30 +1,44 @@
 import Goldbach.PerronTypeIReduction
 
 /-!
-# §2gg19e — 论文 Prop 18.4b 的**两格**包络与 `smoothCoeff_o` 的完全对接
+# §2gg19e — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
+# `paperEpsilonSmooth` 的**双向**桥（零点层那一格无条件）
 
-`§2gg19c` 把论文 Prop 18.4b 的显式包络
-`prop184bEnvelope c C A B N = C · (L^A · N^{1−δ_c(N)} + L^B · |M₁(U)|)`（`L = logN N`）
-接进了 `smoothCoeff_o` 链，但它只处理**单格**形式：`zeroResidueCoeff` 那一格在 §2gg19c 里是靠
-一个额外的假设 `hzt` 直接塞进包络的 `L^B` 项的。本节消掉这个多余假设。
+`§2gg19c` 定义了归一化包络
+`prop184bEnvelope c C A B N = C · (L^A · N^{1−δ_c(N)} + L^B · |M₁(U)|)`（`L = logN N`），
+并把点态缺口 `prop184bPointwise`（PTI:14563，针对 `smoothDiffCoeff`）接进 `smoothCoeff_o` 链。
+但论文的 Prop 18.4b 说的是**另一个对象**：`paperEpsilonSmooth`（PTI:10390，
+`convDiag − epsilonMPole`）。§2abn 当时明确记录"两者之间的蕴含关系未被声称"
+（PTI:10377-10378），并把 `smoothDiffCoeff = paperEpsilonSmooth − zeroResidueCoeff`
+（PTI:10409）造成的那一格留成独立缺口 `zeroResidue_paperShape`（PTI:10441），
+于是 `hpt_of_prop184b_paper`（PTI:10532）一类定理都要多吃一条 `hz`。
 
-链（全部为已证定理，无新 `axiom`、无新 hypothesis）：
+本节在 **envelope 尺度**上把这件事做完（全部为已证定理，无新 `axiom`、无新 hypothesis）：
 
-1. `exists_zeroResidue_le_envelope`：§2q 的 `zeroResidue_paperShape_unconditional`（无条件，
-   常数是 `log 2`）给出 `‖zeroResidueCoeff N‖ ≤ prop184bEnvelope c 1 1 1 N`——即留数那一格
-   **本身**就有 18.4b 形状，指数为 `(A,B) = (1,1)`，常数 `C₀ = log 2 ≤ 1`。
-2. `envelope_mono_A/B/C` + `envelope_add`：包络对 `(C,A,B)` 单调，且两格可加。
-3. `prop184bPointwise_of_paperEpsilonSmoothEnvelope`：ε-光滑层的 18.4b 点态界（只含 `paperEpsilonSmooth`
-   一格）与第 1 步合成，得到 `smoothDiffCoeff = paperEpsilonSmooth + zeroResidueCoeff` 的**两格**
-   18.4b 点态界，常数 `C₀ + C₁`、指数 `(max A₁ A₀, max B₁ 1)`。
-4. `paperEpsilonSmoothEnvelope_of_prop184bPointwise`：第 3 步经 §2gg19c 的
-   `smoothCoeff_o_of_prop184bPointwise` 落到 `prop184bPointwiseEnvelope`——这就是 §2gg19c 当年
-   额外要求 `hzt` 的那条点态界，现在它是**推论**。
-5. `Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope`：因此 `Vmin_31_perron_axiom` 的语句只依赖
-   **一条**假设——论文 Prop 18.4b 对 ε-光滑层本身的点态界。
+1. `exists_zeroResidue_le_envelope`（:117）：§2abl 记录的无条件定理
+   `zeroResidue_paperShape_unconditional`（PTI:11082，靠 `zetaZeros_exists_zeroFreeStrip`）
+   的右端 `C·L^C·N·e^{−c·deltaFac L}` 与 `prop184bEnvelope` 的**第一格逐字相同**
+   （`rpow_one_sub_vkDeltaN_eq` + `vkCore_eq_deltaFac_logN`），取指数 `(⌈C⌉, 0)` 即可。
+   所以那一格不需要作为缺口被假设——它在 envelope 尺度上自动成立。
+2. `envelope_mono_A/B/C`、`envelope_add`（:52-:109）：包络对 `(C,A,B)` 单调、两格可加。
+3. `prop184bPointwise_of_paperEpsilonSmoothEnvelope`（:175）：
+   `paperEpsilonSmooth` 的 envelope 点态界 ⟹ `prop184bPointwise`（常数相加 `C₀+C₁`，
+   指数取 `(max A₁ ⌈C₀⌉, max B₁ 1)`）。
+4. `paperEpsilonSmoothEnvelope_of_prop184bPointwise`（:221）：反方向。
+   3+4 合起来就是 §2abn 记录为"未声称"的那条桥——现在是定理，且**不吃 `hz`**。
+5. `Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope`（:266）：因此
+   `Vmin_31_perron_axiom` 的语句由"`paperEpsilonSmooth` 满足 18.4b envelope 点态界"
+   这**一条**假设得出。
 
-未消去的公理：`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective` 等照旧；本节不引入任何新公理，
-也不声称 `paperEpsilonSmooth` 的 18.4b 界已被证明（那是论文 Prop 18.4b 的内容，仍是假设）。
+如实记录限度：第 5 步**没有**推进目标。既有链
+`Vmin_31_perron_of_prop184b_paper`（PTI:10632）＋已证的 `zeroResidue_paperShape_unconditional`
+早已能从论文忠实形式 `prop184b_smoothLayer_paper`（PTI:10422）单假设得到同一落点；
+本节的差别只在假设的**形状**（归一化 envelope，且以 `N` 而非 `M` 为尺度），
+两个形状之间谁更强，本节没有证明。真正新增的是第 1、3、4 步。
+
+未消去的公理：`Vmin_31_perron_axiom`（Chapter19_ZeroResidual.lean:644）、
+`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`、`pnt_effective`、`siegel_walfisz` 等照旧（合计 28 条
+`axiom`/`opaque`，与提交前一致）；本节也不声称 `paperEpsilonSmooth` 的 18.4b 界已被证明。
 -/
 
 open scoped BigOperators Topology
@@ -95,7 +109,7 @@ private lemma envelope_add (c : ℝ) (C D : ℝ) (A B : ℕ) (N : ℕ) :
   ring
 
 /-- **零点层的 envelope 形式（§2gg19e 关键引理）**：无条件定理
-    `zeroResidue_paperShape_unconditional` 给出的
+    PTI:11082 `zeroResidue_paperShape_unconditional` 给出的
     `C·L^C·N·e^{−c·deltaFac L}` 与 `prop184bEnvelope` 的**第一格逐字相同**，
     因为 `N·e^{−c·deltaFac (logN N)} = N^{1−vkDeltaN c N}`
     （§2gg19c 的 `rpow_one_sub_vkDeltaN_eq` + `vkCore_eq_deltaFac_logN`）。
