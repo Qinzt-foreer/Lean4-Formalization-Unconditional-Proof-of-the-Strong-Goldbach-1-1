@@ -8995,3 +8995,66 @@ Prop 18.4b 的点态界 `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M_1(U)|·L·log(1+N/M
 - `norm_num` 证不出 `0 ≤ ↑k + 1`（`k` 自由），改 `positivity`；
   `field_simp` 已能闭合的重写链里再写 `ring` 会得到 "No goals to be solved"。
 - 名字冲突：`vkDelta` 已被 :9918 的截断版占用，新增量命名为 `vkDeltaN`（并在注释里指明两者关系）。
+
+## §2gg19b — Prop 18.4b 的第二项（`M_1` 项）无条件趋于 0（commit `a92f1cc`）
+
+### 做了什么
+
+§2gg19a 只处理了 Prop 18.4b 的 VK 项。论文该式的第二项是
+`|M_1(U)|·L·log(1+N/M)/log²M`，在 `M ≍ N`、`U = P` 处归一化后是
+`|M_1(P)|·P·L^k/(N/L)`（`Goldbach.txt:2470–2517`）。**这一项不需要任何零点 free 区域**，
+只需要 `P = e^{L^{1/4}}` 相对 `N = e^{L}` 是指数小。新增 PTI:14252–14425：
+
+- `abs_M1U_paramP_le : |M1U (paramP N)| ≤ 3 * paramP N`（:14268）
+  —— 论文的 `|M_1(U)| ≪ P`，由既有 `abs_M1U_le : |M1U U| ≤ ⌈U⌉₊ + 1`（:12994）
+  与 `ceil_paramP_add_one_le_three_mul`（:13621）直接相接。
+- `prop184bQ2 k N = |M_1(P)|·P·L^k/(N/L)`（:14276），
+  `prop184bQ2_le_mid`（:14292）把它放大成 `3 P² L^k L/N`，
+  `prop184bQ2_mid_eq_exp`（:14319）合成单指数
+  `3 exp (2L^{1/4} + (k+1)log L − L)`（:14280 的 `prop184bExp2`）。
+- `tendsto_prop184bExp2_atBot`（:14348）：`2L^{1/4} + (k+1)log L ≤ L/2` 最终成立。
+  全程只用 `Real.log_le_rpow_div`（`log x ≤ x^ε/ε`）与
+  `Real.rpow_le_rpow_of_exponent_le`（`L^{1/4} ≤ L^{1/2}`，`1 ≤ L`），
+  以及 `(logN N)^{1/2} → ∞`（`tendsto_rpow_atTop`）——不依赖 VK，也不依赖 `pnt_effective`。
+- `tendsto_prop184b_m1u`（:14404）：用 `squeeze_zero'` 得 `prop184bQ2 k N → 0`。
+- `tendsto_prop184b_sum`（:14420）：**论文 Prop 18.4b 归一化主项的两项之和
+  `P·L^k·N^{1−δ}/(N/L) + |M_1(P)|·P·L^k/(N/L) → 0`**，是本阶段最终的无条件定理。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_xx2.lean`：`: error`=0，`sorry`=0。
+- PTI 单文件：`: error`=0；PTI 由 `14251` 行增至 `14426` 行（纯新增）。
+- `lake build`：`Build completed successfully (8801 jobs)`。
+- `Check.lean`：`: error`=0，`sorryAx`=0；五条新定理的 `#print axioms` 全部为
+  `[propext, Classical.choice, Quot.sound]`。
+- 提交后 `HEAD=a92f1cc`，`dirty=0`，`untracked=4`；
+  `git diff` 中 `^+.*(axiom|opaque)` 行数为 0。
+
+### 仍然没有证明的东西（如实记录）
+
+- `Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644`）与其余 14 条未证明声明原样保留。
+- **关键缺口没有被本阶段填上**：上面证明的是「若论文的误差项 `ε_M` 满足 Prop 18.4b 的
+  点态界，那么该界的归一化主项趋于 0」。`ε_M` 自身的点态界——即
+  `‖smoothDiffCoeff N M‖ ≤ C(L^A·M^{1−δ} + |M_1(P)|·L^B)`——**仍然是空的**。
+  §2gg19c 计划把这条点态界写成 `Prop`（记为 `prop184bEpsilonPointwise`），
+  并证明 `prop184bEpsilonPointwise → smoothLayer_o`（用既有
+  `smoothLayer_o_of_sum_norm_o` :1972 与 `sum_abs_kappa_Icc_le`
+  （`Chapter18c_TypeIPerron.lean:947`）配合本阶段的两条 `Tendsto`），
+  从而得到「论文的解析输入 ⟹ 公理语句」这一条**真正的归约定理**。
+  点态界本身会如实标注为未证明。
+
+### 死路和修正
+
+- **`rw` 的嵌套吞噬**：`rw [h3]`（`h3 : logN N = Real.exp (Real.log (logN N))`）会把
+  `2 * (logN N)^{1/4}`、`Real.log (logN N)` 里的 `logN N` 一起替换掉，目标瞬间面目全非。
+  修正：这类「原子级」恒等式**只在抽象变量上**使用（本阶段的
+  `private lemma exp_prod_div (a b d : ℝ)`），或者用 `show`/`trans_eq` 在整项层面拼接。
+  只有形如 `L^k * L`、`(paramP N)^2`、`(N:ℝ)` 这种复合模式才可以直接 `rw`。
+- `pow_succ` 的方向：`← pow_succ (logN N) k` 把 `L^k * L` 收成 `L^(k+1)` ✓；
+  正向 `rw` 会拆反。
+- `Real.log_le_log (hx : 0 < x) (hxy : x ≤ y)` 给 `≤`，`Real.log_lt_log` 给 `<`；
+  本阶段 `N ≥ 2` 只能取 `2 ≤ N`，所以必须用 `log_le_log` + `Real.log_pos (1 < 2)` 拼 `0 <`。
+- `have h : T := simpa using e` 非法（`simpa` 是 tactic），必须写 `:= by simpa using e`。
+- `Tendsto.add` 的结论是 `nhds (0 + 0)`，与 `nhds 0` 不是同一个 term，需 `simpa using`。
+- `rw` 链已经闭合目标后再写 `congr 1`/`ring` 会得到 "No goals to be solved"；
+  逐段编译、按报错删多余收尾比一次写完更省时间。
