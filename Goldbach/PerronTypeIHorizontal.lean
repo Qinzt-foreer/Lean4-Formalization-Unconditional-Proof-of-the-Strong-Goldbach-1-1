@@ -19,6 +19,14 @@ import Goldbach.PerronTypeIEnvelope
 * `tildeD31_norm_le_box_div_horiz`：`‖tildeD31 N (x + T·I)‖ ≤ tildeD31BoxBound N / (|T| − 26)`。
   对比 §2gg10 的盒界（**无** `|T|` 衰减），这是围道移到水平段后真正的节省。
 
+§2hh2 把这条衰减真正用到两条水平段上：`horizSegProdBound N` 是
+`‖tildeD31 N s‖·‖residuePhi N s‖` 在 `T = ±N·logN N` 上的显式上界（`x` 无关、上下对称），
+配合 §2gg20b 的"逐点界 ⟹ `L¹` 缺口"桥，缺口被压缩成**一条实数列渐近**。
+§2hh3 证明这条渐近成立（关键单项控制 `rpow_perronC_le`、`kappa_factor_le`，
+收尾用 `CrossTerm.tendsto_P_pow_mul_poly_div_N`）：
+
+* `perronHSegL1_seq_o perronChalf`（围道移动的水平段 `L¹` 缺口）**无条件成立**。
+
 `Vmin_31_perron_axiom` 仍是公理：本模块只补上"围道移动"里的解析一侧，
 算术一侧（§2m/§2n 的 `Λ₃` 质量/第二矩）不受影响。 -/
 
@@ -260,33 +268,43 @@ theorem tildeD31_norm_le_box_div_horiz {N : ℕ} {x T : ℝ} (hN : 1 < N)
 
 /-! ### §2hh2 —— §2gg20b 的逐点假设由 §2hh 满足
 
-把 §2hh 的 `1/(|T| − 26)` 与 Lemma 19.1 的 `‖Φ(s)‖ ≤ (2N)^{Re s − 1} Σ|κ|` 相乘，得到
-§2gg20b 所需的逐点界 `B N`（`horizSegProdBound`）。于是围道移动的水平段 `L¹` 缺口
-只剩**一条显式的实数列渐近** `horizSegProdBound N · logL/(2L) = o(N/L)`。 -/
+`B N := horizSegProdBound N` 是 §2hh 的 `1/(N·logN N − 26)` 衰减与 Lemma 19.1 的
+`P·L²` 形式（`residuePhi_norm_le_P`）之乘积。上、下两条水平段的逐点界在 `N` 充分大时
+无条件成立（需要 `27 ≤ N·logN N` 与 `2P² ≤ N`，两者都是 `∀ᶠ`），于是 §2gg20b 的缺口
+只剩一条显式实数列渐近。 -/
 
 /-- `B N`：水平段上乘积 `‖tildeD31 N s‖·‖residuePhi N s‖` 的逐点上界。 -/
 noncomputable def horizSegProdBound (N : ℕ) : ℝ :=
   tildeD31BoxBound N / ((N : ℝ) * logN N - 26)
-    * ((2 * (N : ℝ)) ^ (perronC N - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)
+    * ((2 * (N : ℝ)) ^ (perronC N - 1)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
 
-/-- `x ↦ x · log x` 递增且 `16 · log 16 > 27`，故 `N ≥ 16` 时 `27 ≤ N · logN N`
-    （§2hh 的衰减需要 `|T| ≥ 27`，而这里 `T = N · logN N`）。 -/
+private lemma paramP_nonneg (N : ℕ) : (0 : ℝ) ≤ paramP N := by
+  have := paramP_ge_one N
+  linarith
+
+/-- `Tendsto (N ↦ N · logN N) = atTop`，于是任意常数最终都被它超过。 -/
+private lemma tendsto_mul_logN_atTop : Tendsto (fun N : ℕ => (N : ℝ) * logN N) atTop atTop := by
+  refine Filter.tendsto_atTop.mpr fun B => ?_
+  have h1 : ∀ᶠ (N : ℕ) in atTop, max B (3 : ℝ) ≤ (N : ℝ) :=
+    (Filter.tendsto_atTop.mp tendsto_natCast_atTop_atTop) (max B 3)
+  filter_upwards [h1] with N hN
+  have hB3 : (3 : ℝ) ≤ (N : ℝ) := le_trans (le_max_right B 3) hN
+  have hN3 : 3 ≤ N := by exact_mod_cast hB3
+  have hL : (1 : ℝ) ≤ logN N := (one_lt_logN_of_three_le N hN3).le
+  have h2 : (B : ℝ) ≤ (N : ℝ) := le_trans (le_max_left B 3) hN
+  have h3 : (N : ℝ) ≤ (N : ℝ) * logN N := by
+    calc (N : ℝ) = (N : ℝ) * 1 := by ring
+      _ ≤ (N : ℝ) * logN N := mul_le_mul_of_nonneg_left hL (by positivity)
+  exact le_trans h2 h3
+
 private lemma eventually_27_le_mul_logN :
-    ∀ᶠ (N : ℕ) in atTop, (27 : ℝ) ≤ (N : ℝ) * logN N := by
-  have hlog16 : Real.log (16 : ℝ) = 4 * Real.log (2 : ℝ) := by
-    rw [show (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) by norm_num, Real.log_pow] <;> norm_num
-  have h16 : (27 : ℝ) ≤ (16 : ℝ) * Real.log (16 : ℝ) := by
-    have := Real.log_two_gt_d9
-    linarith [hlog16]
-  filter_upwards [eventually_ge_atTop 16] with N hN
-  have hNle : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-  have hlog : Real.log (16 : ℝ) ≤ Real.log (N : ℝ) :=
-    Real.log_le_log (by linarith) hNle
-  have hL1 : (0 : ℝ) ≤ Real.log (16 : ℝ) := by
-    rw [hlog16]; linarith [Real.log_two_gt_d9]
-  have hmon : (16 : ℝ) * Real.log (16 : ℝ) ≤ (N : ℝ) * Real.log (N : ℝ) :=
-    mul_le_mul hNle hlog hL1 (by positivity)
-  simpa [logN] using le_trans h16 hmon
+    ∀ᶠ (N : ℕ) in atTop, (27 : ℝ) ≤ (N : ℝ) * logN N :=
+  tendsto_atTop.mp tendsto_mul_logN_atTop 27
+
+private lemma eventually_52_le_mul_logN :
+    ∀ᶠ (N : ℕ) in atTop, (52 : ℝ) ≤ (N : ℝ) * logN N :=
+  tendsto_atTop.mp tendsto_mul_logN_atTop 52
 
 /-- strip `[perronChalf N, perronC N]` 内的实部满足 `1 ≤ x ≤ perronC N`（`N ≥ 3`）。 -/
 private lemma strip_re_bounds {N : ℕ} (hN : 3 ≤ N) {x : ℝ}
@@ -300,29 +318,47 @@ private lemma strip_re_bounds {N : ℕ} (hN : 3 ≤ N) {x : ℝ}
   have h1cf : (1 : ℝ) ≤ T31g.perronChalf N := le_trans (by norm_num) hcf
   exact ⟨le_trans h1cf hx.1, hx.2⟩
 
-/-- 水平段上 `Φ` 的 Lemma 19.1 界（strip 内 `Re s ≤ perronC N`）。 -/
-private lemma norm_residuePhi_le_horiz {N : ℕ} (hN : 3 ≤ N) {x T : ℝ}
+/-- `Real.log (2N) ≤ 2 · logN N`（`N ≥ 3`）。 -/
+private lemma log_two_mul_le (N : ℕ) (hN : 3 ≤ N) :
+    Real.log (2 * (N : ℝ)) ≤ 2 * logN N := by
+  have hN0 : (0 : ℝ) < (N : ℝ) := by positivity
+  have h2 : (0 : ℝ) < (2 : ℝ) := by norm_num
+  have hlog : Real.log (2 * (N : ℝ)) = Real.log 2 + Real.log (N : ℝ) :=
+    Real.log_mul (by positivity) (by positivity)
+  have h2lt : Real.log 2 < 1 := by linarith [Real.log_two_lt_d9]
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hL0 : (0 : ℝ) ≤ Real.log (N : ℝ) := Real.log_nonneg hN1
+  have hN2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 2 ≤ N)
+  have hlogN : Real.log 2 ≤ Real.log (N : ℝ) := Real.log_le_log (by norm_num) hN2
+  rw [hlog, logN]
+  linarith [Real.log_two_lt_d9]
+
+/-- 水平段上 `Φ` 的 Lemma 19.1 界（strip 内 `Re s ≤ perronC N`，`2P² ≤ N`）。 -/
+private lemma norm_residuePhi_le_horiz {N : ℕ} (hN : 3 ≤ N)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) {x T : ℝ}
     (hx : x ∈ Set.Icc (T31g.perronChalf N) (perronC N)) :
     ‖residuePhi N (x + (T : ℂ) * I)‖
-      ≤ (2 * (N : ℝ)) ^ (perronC N - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| := by
+      ≤ (2 * (N : ℝ)) ^ (perronC N - 1)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
   classical
   obtain ⟨hx1, hx2⟩ := strip_re_bounds hN hx
   have hre : (x + (T : ℂ) * I).re = x := by
     simp [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im]
-  have hsum : 0 ≤ ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| :=
-    Finset.sum_nonneg fun k _ => abs_nonneg _
   have hbase : (1 : ℝ) ≤ 2 * (N : ℝ) := by
     have : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
     linarith
+  have h1 := residuePhi_norm_le_P N (x + (T : ℂ) * I) (by rw [hre]; exact hx1) hP
   have hrpow : (2 * (N : ℝ)) ^ (x - 1) ≤ (2 * (N : ℝ)) ^ (perronC N - 1) :=
     Real.rpow_le_rpow_of_exponent_le hbase (by linarith)
-  have h1 := residuePhi_norm_le N (x + (T : ℂ) * I) (by rw [hre]; exact hx1)
   rw [hre] at h1
-  exact h1.trans (mul_le_mul_of_nonneg_right hrpow hsum)
+  exact h1.trans (mul_le_mul_of_nonneg_right hrpow
+    (add_nonneg zero_le_one
+      (mul_nonneg (mul_nonneg (paramP_nonneg N) (by positivity)) (pow_two_nonneg _))))
 
-/-- **上水平段逐点界**：`‖tildeD31 N (x + (N·logN N)·I)‖ · ‖residuePhi N …‖ ≤ B N`。 -/
+/-- **上水平段逐点界**。 -/
 theorem tildeD31_mul_residuePhi_norm_le_horiz_upper {N : ℕ} (hN : 3 ≤ N)
-    (hT : (27 : ℝ) ≤ (N : ℝ) * logN N) {x : ℝ}
+    (hT : (27 : ℝ) ≤ (N : ℝ) * logN N)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) {x : ℝ}
     (hx : x ∈ Set.Icc (T31g.perronChalf N) (perronC N)) :
     ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
       * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ ≤ horizSegProdBound N := by
@@ -335,16 +371,18 @@ theorem tildeD31_mul_residuePhi_norm_le_horiz_upper {N : ℕ} (hN : 3 ≤ N)
     have := tildeD31_norm_le_box_div_horiz (N := N) (x := x)
       (T := (N : ℝ) * logN N) (hN := by omega) (hT := by
         rw [abs_of_nonneg hpos]; exact hT)
-    simpa [abs_of_nonneg (le_of_lt hL)] using this
+    simpa [abs_of_nonneg hL.le] using this
   have hΦ : ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
-      ≤ (2 * (N : ℝ)) ^ (perronC N - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| := by
-    simpa using norm_residuePhi_le_horiz hN (T := (N : ℝ) * logN N) hx
+      ≤ (2 * (N : ℝ)) ^ (perronC N - 1)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+    simpa using norm_residuePhi_le_horiz hN hP (T := (N : ℝ) * logN N) hx
   refine mul_le_mul hD hΦ (norm_nonneg _)
     (div_nonneg (tildeD31BoxBound_nonneg N hL) hd.le)
 
-/-- **下水平段逐点界**：高度 `−(N·logN N)`。§2hh 的界只依赖 `|T|`，故逐字镜像。 -/
+/-- **下水平段逐点界**。 -/
 theorem tildeD31_mul_residuePhi_norm_le_horiz_lower {N : ℕ} (hN : 3 ≤ N)
-    (hT : (27 : ℝ) ≤ (N : ℝ) * logN N) {x : ℝ}
+    (hT : (27 : ℝ) ≤ (N : ℝ) * logN N)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) {x : ℝ}
     (hx : x ∈ Set.Icc (T31g.perronChalf N) (perronC N)) :
     ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
       * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ ≤ horizSegProdBound N := by
@@ -354,33 +392,294 @@ theorem tildeD31_mul_residuePhi_norm_le_horiz_lower {N : ℕ} (hN : 3 ≤ N)
   have hd : (0 : ℝ) < (N : ℝ) * logN N - 26 := by linarith
   have hD : ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
       ≤ tildeD31BoxBound N / ((N : ℝ) * logN N - 26) := by
-    have h := tildeD31_norm_le_box_div_horiz (N := N) (hN := by omega)
-      (x := x) (T := -((N : ℝ) * logN N))
+    have h := tildeD31_norm_le_box_div_horiz (N := N) (x := x)
+      (T := -((N : ℝ) * logN N)) (hN := by omega)
       (hT := by rw [abs_neg, abs_of_nonneg hpos]; exact hT)
     have hden : |-((N : ℝ) * logN N)| - 26 = (N : ℝ) * logN N - 26 := by
       rw [abs_neg, abs_of_nonneg hpos]
     rw [hden] at h
     simpa using h
   have hΦ : ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
-      ≤ (2 * (N : ℝ)) ^ (perronC N - 1) * ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| := by
-    simpa using norm_residuePhi_le_horiz hN (T := -((N : ℝ) * logN N)) hx
+      ≤ (2 * (N : ℝ)) ^ (perronC N - 1)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+    simpa using norm_residuePhi_le_horiz hN hP (T := -((N : ℝ) * logN N)) hx
   refine mul_le_mul hD hΦ (norm_nonneg _)
     (div_nonneg (tildeD31BoxBound_nonneg N hL) hd.le)
 
-/-- **§2hh2 落点**：§2gg20b 的两条逐点假设已由 §2hh + Lemma 19.1 无条件满足，故围道移动的
-    水平段 `L¹` 缺口等价于**一条显式实数列渐近** `horizSegProdBound N · logL/(2L) = o(N/L)`。
-    这是把解析一侧的不确定性压缩到最后一步：该式只含 `paramP`、`logN`、`M1U`、`kappa`、
-    `zetaZeroMult`、以及仓库的三个 `opaque` 常数，没有任何 `Prop` 侧假设。 -/
+/-- **§2hh2 落点**：逐点一侧已无条件证明，缺口只剩 `horizSegProdBound` 的渐近。 -/
 theorem perronHSegL1_seq_o_of_horizSegProdBound_o
-    (hB : Tendsto (fun N : ℕ => horizSegProdBound N
-        * (Real.log (logN N) / (2 * logN N)) / ((N : ℝ) / logN N)) atTop (nhds 0)) :
-    T31g.perronHSegL1_seq_o T31g.perronChalf :=
-  T31g.perronHSegL1_seq_o_of_eventually_pointwise_bound hB
-    ((eventually_27_le_mul_logN.and (eventually_ge_atTop 16)).mono fun N hN =>
-      fun x hx => tildeD31_mul_residuePhi_norm_le_horiz_upper
-        (by omega : 3 ≤ N) hN.1 hx)
-    ((eventually_27_le_mul_logN.and (eventually_ge_atTop 16)).mono fun N hN =>
-      fun x hx => tildeD31_mul_residuePhi_norm_le_horiz_lower
-        (by omega : 3 ≤ N) hN.1 hx)
+    (hB : Tendsto (fun N : ℕ => horizSegProdBound N * (Real.log (logN N) / (2 * logN N))
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) : T31g.perronHSegL1_seq_o T31g.perronChalf := by
+  have hf : ∀ᶠ (N : ℕ) in atTop, (27 : ℝ) ≤ (N : ℝ) * logN N
+      ∧ 2 * paramP N * paramP N ≤ (N : ℝ) ∧ 3 ≤ N := by
+    filter_upwards [eventually_27_le_mul_logN, CrossTerm.eventually_two_paramP_sq_le_N,
+        eventually_ge_atTop (3 : ℕ)] with N h1 h2 h3
+    exact ⟨h1, h2, h3⟩
+  refine T31g.perronHSegL1_seq_o_of_eventually_pointwise_bound hB ?_ ?_
+  · exact hf.mono fun N hN => fun x hx =>
+      tildeD31_mul_residuePhi_norm_le_horiz_upper hN.2.2 hN.1 hN.2.1 hx
+  · exact hf.mono fun N hN => fun x hx =>
+      tildeD31_mul_residuePhi_norm_le_horiz_lower hN.2.2 hN.1 hN.2.1 hx
+
+/-! ### §2hh3 —— 那条实数列渐近成立
+
+`horizSegProdBound N = O(P·L·(1 + P·L²))`，故乘上条宽 `logL/(2L)` 再除 `N/L` 之后是
+`O((P·L² + P²·L⁴)/N) → 0`（`tendsto_P_pow_mul_poly_div_N`）。于是围道移动的
+水平段 `L¹` 缺口 `perronHSegL1_seq_o perronChalf` **无条件闭合**。 -/
+
+/-- 绝对常数非负（后面所有不等式都要用）。 -/
+private lemma tildeD31BoxConst_nonneg : (0 : ℝ) ≤ tildeD31BoxConst := by
+  unfold tildeD31BoxConst
+  positivity
+
+/-- `(2N)^{perronC N − 1} ≤ 2N·(logN N)²`（`N ≥ 3`）：条宽 `logL/L` 只带来 `L²` 的开销。 -/
+private lemma rpow_perronC_le (N : ℕ) (hN : 3 ≤ N) :
+    (2 * (N : ℝ)) ^ (perronC N - 1) ≤ 2 * (N : ℝ) * (logN N) ^ 2 := by
+  have hL : (1 : ℝ) < logN N := one_lt_logN_of_three_le N hN
+  have hLp : (0 : ℝ) < logN N := by linarith
+  have hpos : (0 : ℝ) < 2 * (N : ℝ) := by positivity
+  have hpe : perronC N - 1 = 1 + Real.log (logN N) / logN N := by
+    show (2 + Real.log (logN N) / logN N) - 1 = 1 + Real.log (logN N) / logN N
+    ring
+  have hkey : (Real.log (logN N) / logN N) * Real.log (2 * (N : ℝ))
+      ≤ 2 * Real.log (logN N) := by
+    have hkd : (0 : ℝ) ≤ Real.log (logN N) / logN N :=
+      div_nonneg (Real.log_nonneg hL.le) hLp.le
+    have h := mul_le_mul_of_nonneg_left (log_two_mul_le N hN) hkd
+    have h2 : (Real.log (logN N) / logN N) * (2 * logN N) = 2 * Real.log (logN N) := by
+      field_simp [ne_of_gt hLp]
+    linarith
+  have heq : (2 * (N : ℝ)) ^ (Real.log (logN N) / logN N)
+      = Real.exp ((Real.log (logN N) / logN N) * Real.log (2 * (N : ℝ))) := by
+    rw [Real.rpow_def_of_pos hpos, mul_comm]
+  have hsqr : Real.exp (2 * Real.log (logN N)) = (logN N) ^ 2 := by
+    rw [show (2 : ℝ) * Real.log (logN N) = Real.log (logN N) + Real.log (logN N) by ring,
+      Real.exp_add, Real.exp_log hLp]
+    exact (pow_two _).symm
+  rw [hpe, Real.rpow_add hpos, Real.rpow_one, heq]
+  refine mul_le_mul_of_nonneg_left ((Real.exp_le_exp.mpr hkey).trans (le_of_eq hsqr))
+    (le_of_lt hpos)
+
+/-- `1 + P·(2/π)·(1 + log(N+1))² ≤ 1 + 9·P·(logN N)²`（`N ≥ 3`）。 -/
+private lemma kappa_factor_le (N : ℕ) (hN : 3 ≤ N) :
+    1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ 1 + 9 * paramP N * (logN N) ^ 2 := by
+  have hL : (1 : ℝ) < logN N := one_lt_logN_of_three_le N hN
+  have hP0 : (0 : ℝ) ≤ paramP N := paramP_nonneg N
+  have h2pi : (2 : ℝ) / Real.pi ≤ 1 := (div_le_one (by positivity)).mpr (by
+    linarith [Real.pi_gt_three])
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hle : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+    push_cast
+    linarith
+  have hlog : Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.log (2 * (N : ℝ)) :=
+    Real.log_le_log (by positivity) hle
+  have hL2 : Real.log (2 * (N : ℝ)) ≤ 2 * logN N := log_two_mul_le N hN
+  have h1 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ 1 + 2 * logN N := by linarith [hlog, hL2]
+  have hq0 : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+    refine add_nonneg zero_le_one (Real.log_nonneg ?_)
+    have : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by push_cast; linarith
+    exact this
+  have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (1 + 2 * logN N) ^ 2 :=
+    pow_le_pow_left₀ hq0 h1 2
+  have h10 : (0 : ℝ) ≤ 1 + 2 * logN N := by linarith [hL]
+  have hsq2 : (1 + 2 * logN N) ^ 2 ≤ 9 * (logN N) ^ 2 := by
+    have h : (1 : ℝ) + 2 * logN N ≤ 3 * logN N := by linarith
+    calc (1 + 2 * logN N) ^ 2 ≤ (3 * logN N) ^ 2 := pow_le_pow_left₀ h10 h 2
+      _ = 9 * (logN N) ^ 2 := by ring
+  have h20 : (0 : ℝ) ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by positivity
+  have hP1 : (0 : ℝ) ≤ paramP N * 1 := mul_nonneg hP0 zero_le_one
+  have h3 : paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ paramP N * 1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h2pi hP0) h20
+  have h4 : paramP N * 1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ paramP N * 1 * (9 * (logN N) ^ 2) :=
+    mul_le_mul_of_nonneg_left (hsq.trans hsq2) hP1
+  have hmain : paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ 9 * paramP N * (logN N) ^ 2 :=
+    (le_trans h3 h4).trans (le_of_eq (by ring))
+  linarith
+
+/-- `⌈paramP N⌉₊ + 1 ≤ 3 · paramP N`。 -/
+private lemma ceil_paramP_add_le (N : ℕ) : (⌈paramP N⌉₊ : ℝ) + 1 ≤ 3 * paramP N := by
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hc := Nat.ceil_lt_add_one (le_of_lt (by linarith : (0 : ℝ) < paramP N))
+  linarith
+
+/-- 最终的单项控制：`horizSegProdBound N ≤ 12·C·P·L·(1 + 9·P·L²)`（`N` 充分大），
+    其中 `C = tildeD31BoxConst`、`P = paramP N`、`L = logN N`。 -/
+private lemma eventually_horizSegProdBound_le : ∀ᶠ (N : ℕ) in atTop,
+    horizSegProdBound N
+      ≤ 12 * tildeD31BoxConst * paramP N * logN N * (1 + 9 * paramP N * (logN N) ^ 2) := by
+  filter_upwards [eventually_52_le_mul_logN, eventually_ge_atTop 3] with N hN52 hN3
+  have hL : (0 : ℝ) < logN N := logN_pos N (by omega : 1 < N)
+  have hL1 : (1 : ℝ) ≤ logN N := (one_lt_logN_of_three_le N hN3).le
+  have hNL : (0 : ℝ) < (N : ℝ) * logN N := by
+    have : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN3
+    linarith [hL]
+  have hd : (0 : ℝ) < (N : ℝ) * logN N - 26 := by linarith
+  have hC : (0 : ℝ) ≤ tildeD31BoxConst := tildeD31BoxConst_nonneg
+  have hP0 : (0 : ℝ) ≤ paramP N := paramP_nonneg N
+  have hnonneg : 0 ≤ (2 * (N : ℝ)) ^ (perronC N - 1) := by positivity
+  have hbox2 : tildeD31BoxBound N ≤ 3 * tildeD31BoxConst * paramP N :=
+    (tildeD31BoxBound_le N hL1).trans
+      ((mul_le_mul_of_nonneg_left (ceil_paramP_add_le N) hC).trans
+        (le_of_eq (by ring : tildeD31BoxConst * (3 * paramP N) = 3 * tildeD31BoxConst * paramP N)))
+  have hinv : ((N : ℝ) * logN N - 26)⁻¹ ≤ 2 / ((N : ℝ) * logN N) := by
+    have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have h2 : (2 : ℝ) / ((N : ℝ) * logN N) = ((N : ℝ) * logN N / 2)⁻¹ := by field_simp
+    rw [h2, inv_le_inv₀ hd (div_pos hNL zero_lt_two)]
+    linarith
+  have hrpow := rpow_perronC_le N hN3
+  have hfac := kappa_factor_le N hN3
+  have hpos2 : (0 : ℝ) < 2 * (N : ℝ) := by
+    have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    linarith
+  have hq0 : (0 : ℝ) ≤ 1 + paramP N * (2 / Real.pi)
+      * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    refine add_nonneg zero_le_one
+      (mul_nonneg (mul_nonneg (paramP_nonneg N) (by positivity)) (by positivity))
+  have hL20 : (0 : ℝ) ≤ (logN N) ^ 2 := pow_two_nonneg _
+  have hR2 : (0 : ℝ) ≤ 1 + 9 * paramP N * (logN N) ^ 2 :=
+    add_nonneg zero_le_one
+      (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 9) hP0) hL20)
+  have hRD : (2 * (N : ℝ)) ^ (perronC N - 1) * (1 + paramP N * (2 / Real.pi)
+      * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+      ≤ (2 * (N : ℝ) * (logN N) ^ 2) * (1 + 9 * paramP N * (logN N) ^ 2) :=
+    mul_le_mul hrpow hfac hq0 (mul_nonneg (le_of_lt hpos2) hL20)
+  have hC0 : (0 : ℝ) ≤ (2 * (N : ℝ)) ^ (perronC N - 1) *
+      (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) :=
+    mul_nonneg hnonneg hq0
+  have hAD : tildeD31BoxBound N * ((N : ℝ) * logN N - 26)⁻¹
+      ≤ (3 * tildeD31BoxConst * paramP N) * (2 / ((N : ℝ) * logN N)) :=
+    mul_le_mul hbox2 hinv (inv_nonneg.mpr hd.le)
+      (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) hC) hP0)
+  have hA0 : (0 : ℝ) ≤ tildeD31BoxBound N * ((N : ℝ) * logN N - 26)⁻¹ :=
+    mul_nonneg (tildeD31BoxBound_nonneg N hL) (inv_nonneg.mpr hd.le)
+  have hD2 : (0 : ℝ) ≤ (3 * tildeD31BoxConst * paramP N) * (2 / ((N : ℝ) * logN N)) :=
+    mul_nonneg (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) hC) hP0)
+      (div_nonneg zero_le_two hNL.le)
+  have h1 : horizSegProdBound N
+      = tildeD31BoxBound N * ((N : ℝ) * logN N - 26)⁻¹
+        * ((2 * (N : ℝ)) ^ (perronC N - 1) * (1 + paramP N * (2 / Real.pi)
+          * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) := by
+    unfold horizSegProdBound
+    rw [div_eq_mul_inv]
+  have h2 : (3 * tildeD31BoxConst * paramP N) * (2 / ((N : ℝ) * logN N))
+      * ((2 * (N : ℝ) * (logN N) ^ 2) * (1 + 9 * paramP N * (logN N) ^ 2))
+      = 12 * tildeD31BoxConst * paramP N * logN N
+        * (1 + 9 * paramP N * (logN N) ^ 2) := by
+    field_simp
+    ring
+  rw [h1]
+  exact (mul_le_mul hAD hRD hC0 hD2).trans (le_of_eq h2)
+
+/-- **§2hh3 (1)**：唯一剩下的实数列渐近 `horizSegProdBound N · logL/(2L) = o(N/L)` 成立。 -/
+private lemma horizSegProdBound_o : Tendsto (fun N : ℕ => horizSegProdBound N
+    * (Real.log (logN N) / (2 * logN N)) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hC : (0 : ℝ) ≤ tildeD31BoxConst := tildeD31BoxConst_nonneg
+  have heq : (fun N : ℕ => horizSegProdBound N * (Real.log (logN N) / (2 * logN N))
+      / ((N : ℝ) / logN N)) =ᶠ[atTop]
+      (fun N : ℕ => horizSegProdBound N * Real.log (logN N) / (2 * (N : ℝ))) := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    have hL : (0 : ℝ) < logN N := logN_pos N (by omega : 1 < N)
+    have hN0 : (0 : ℝ) < (N : ℝ) := by
+      have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+      linarith
+    field_simp
+  have hlogL : ∀ᶠ (N : ℕ) in atTop, Real.log (logN N) ≤ logN N := by
+    filter_upwards [eventually_ge_atTop 3] with N hN
+    have hL : (0 : ℝ) < logN N := logN_pos N (by omega : 1 < N)
+    exact (Real.log_le_sub_one_of_pos hL).trans (by linarith)
+  have hmain : ∀ᶠ (N : ℕ) in atTop, horizSegProdBound N * Real.log (logN N) / (2 * (N : ℝ))
+      ≤ 6 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+        + 9 * (paramP N) ^ 2 * (logN N) ^ 4) / (N : ℝ) := by
+    filter_upwards [eventually_horizSegProdBound_le, hlogL, eventually_ge_atTop 3]
+        with N hB hlg hN3
+    have hL : (0 : ℝ) < logN N := logN_pos N (by omega : 1 < N)
+    have hL1 : (1 : ℝ) ≤ logN N := (one_lt_logN_of_three_le N hN3).le
+    have hN0 : (0 : ℝ) < (N : ℝ) := by
+      have : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN3
+      linarith
+    have hP0 : (0 : ℝ) ≤ paramP N := paramP_nonneg N
+    have hstep : horizSegProdBound N * Real.log (logN N)
+        ≤ 12 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+          + 9 * (paramP N) ^ 2 * (logN N) ^ 4) := by
+      have h1 : horizSegProdBound N * Real.log (logN N)
+          ≤ (12 * tildeD31BoxConst * paramP N * logN N
+            * (1 + 9 * paramP N * (logN N) ^ 2)) * Real.log (logN N) :=
+        mul_le_mul_of_nonneg_right hB (Real.log_nonneg hL1)
+      have h2 : (12 * tildeD31BoxConst * paramP N * logN N
+          * (1 + 9 * paramP N * (logN N) ^ 2)) * Real.log (logN N)
+          ≤ (12 * tildeD31BoxConst * paramP N * logN N
+            * (1 + 9 * paramP N * (logN N) ^ 2)) * logN N :=
+        mul_le_mul_of_nonneg_left hlg (by positivity)
+      have h3 : (12 * tildeD31BoxConst * paramP N * logN N
+          * (1 + 9 * paramP N * (logN N) ^ 2)) * logN N
+          = 12 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+            + 9 * (paramP N) ^ 2 * (logN N) ^ 4) := by ring
+      linarith
+    have hdiv : horizSegProdBound N * Real.log (logN N) / (2 * (N : ℝ))
+        ≤ 12 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+          + 9 * (paramP N) ^ 2 * (logN N) ^ 4) / (2 * (N : ℝ)) :=
+      div_le_div_of_nonneg_right hstep (by positivity)
+    have h6 : 12 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+        + 9 * (paramP N) ^ 2 * (logN N) ^ 4) / (2 * (N : ℝ))
+        = 6 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+          + 9 * (paramP N) ^ 2 * (logN N) ^ 4) / (N : ℝ) := by
+      field_simp
+      ring
+    linarith
+  have hnonneg : ∀ᶠ (N : ℕ) in atTop,
+      0 ≤ horizSegProdBound N * Real.log (logN N) / (2 * (N : ℝ)) := by
+    filter_upwards [eventually_52_le_mul_logN, eventually_ge_atTop 3] with N hN52 hN3
+    have hL : (0 : ℝ) < logN N := logN_pos N (by omega : 1 < N)
+    have hN0 : (0 : ℝ) < (N : ℝ) := by
+      have : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN3
+      linarith
+    refine div_nonneg (mul_nonneg ?_ (Real.log_nonneg (one_lt_logN_of_three_le N hN3).le))
+      (by positivity)
+    refine mul_nonneg (div_nonneg (tildeD31BoxBound_nonneg N hL) (by linarith))
+      (mul_nonneg (le_of_lt (by positivity))
+        (add_nonneg zero_le_one (mul_nonneg (mul_nonneg (paramP_nonneg N)
+          (by positivity)) (pow_two_nonneg _))))
+  have ht1 : Tendsto (fun N : ℕ => paramP N * (logN N) ^ 2 / (N : ℝ)) atTop (nhds 0) := by
+    have := CrossTerm.tendsto_P_pow_mul_poly_div_N (1 : ℝ) (2 : ℝ) (by norm_num) (by norm_num)
+    convert this using 1
+    funext N
+    simp only [logN, Real.rpow_one, ← Real.rpow_two]
+  have ht2 : Tendsto (fun N : ℕ => (paramP N) ^ 2 * (logN N) ^ 4 / (N : ℝ)) atTop (nhds 0) := by
+    have := CrossTerm.tendsto_P_pow_mul_poly_div_N (2 : ℝ) (4 : ℝ) (by norm_num) (by norm_num)
+    convert this using 1
+    funext N
+    simp only [logN, ← Real.rpow_natCast, Nat.cast_ofNat]
+  have hg : Tendsto (fun N : ℕ => 6 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+      + 9 * (paramP N) ^ 2 * (logN N) ^ 4) / (N : ℝ)) atTop (nhds 0) := by
+    have h1 : (fun N : ℕ => 6 * tildeD31BoxConst * (paramP N * (logN N) ^ 2
+        + 9 * (paramP N) ^ 2 * (logN N) ^ 4) / (N : ℝ))
+        = (fun N : ℕ => (6 * tildeD31BoxConst) * (paramP N * (logN N) ^ 2 / (N : ℝ))
+          + (6 * tildeD31BoxConst * 9) * ((paramP N) ^ 2 * (logN N) ^ 4 / (N : ℝ))) := by
+      funext N
+      by_cases hz : (N : ℝ) = 0
+      · simp [hz]
+      · field_simp
+    rw [h1]
+    have hlim := Tendsto.add (Tendsto.const_mul (6 * tildeD31BoxConst) ht1)
+      (Tendsto.const_mul (6 * tildeD31BoxConst * 9) ht2)
+    rw [show (6 * tildeD31BoxConst) * (0 : ℝ) + (6 * tildeD31BoxConst * 9) * (0 : ℝ) = (0 : ℝ)
+      by norm_num] at hlim
+    exact hlim
+  have hz : Tendsto (fun N : ℕ => horizSegProdBound N * Real.log (logN N) / (2 * (N : ℝ)))
+      atTop (nhds 0) := by
+    refine squeeze_zero_norm' ?_ hg
+    filter_upwards [hnonneg, hmain] with N h0 hB
+    rw [Real.norm_eq_abs, abs_of_nonneg h0]
+    exact hB
+  exact Tendsto.congr' heq.symm hz
+
+/-- **§2hh3 主定理**：围道移动的水平段 `L¹` 缺口 `perronHSegL1_seq_o perronChalf`
+    **无条件闭合**（`Vmin_31_perron_axiom` 仍未被触碰，仍是仓库的公理）。 -/
+theorem perronHSegL1_seq_o_perronChalf : T31g.perronHSegL1_seq_o T31g.perronChalf :=
+  perronHSegL1_seq_o_of_horizSegProdBound_o horizSegProdBound_o
 
 end Goldbach.TypeIReduction.T31h

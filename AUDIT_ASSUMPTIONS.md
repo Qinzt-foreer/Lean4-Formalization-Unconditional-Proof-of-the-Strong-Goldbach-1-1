@@ -9592,3 +9592,77 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
 * 用脚本批量替换时，锚点 `refine squeeze_zero_norm'` 在 §2gg20a 与 §2gg20b 两个定理里都出现，
   于是 `have hq2 := …` 被插进了**前一个**定理，报一串 `Unknown identifier q / hq / hq2`。
   锚点必须带上后续特征行，插入后立刻重读目标行号附近的内容。
+
+---
+
+## §2hh–§2hh3（2026-12-08）：水平段的 `1/|Im s|` 衰减被真正建立，水平段 `L¹` 缺口闭合
+
+对应 commit：`626037a`（§2hh）、`a14def4`（§2hh2）、本节（§2hh3）。
+新模块 `Goldbach/PerronTypeIHorizontal.lean`（685 行，namespace `Goldbach.TypeIReduction.T31h`，
+`import Goldbach.PerronTypeIEnvelope`）；`Goldbach.lean` 增加一条 `import`。
+
+### 建了什么
+
+* `norm_sub_ge_sub`（PTIH:38）：水平线上的距离只由虚部之差控制——`|a.im| ≤ R` ⟹
+  `|T| − R ≤ ‖(x + T·I) − a‖`，与 `x`、与 `T` 的符号都无关（上、下两条水平段共用一条引理）。
+  仓库零点模型 `zetaZeros` 满足 `|ρ.im| ≤ 26`（`zetaZeros_imabs_le`），极点 `1, 2, 1+ρ` 同样落进这个半径。
+* `tildeD31HorizBound`（PTIH:208）与 `tildeD31_norm_le_box_div_horiz`（PTIH:262）：
+  `27 ≤ |T|` 时 `‖tildeD31 N (x + T·I)‖ ≤ tildeD31BoxBound N / (|T| − 26)`，右端与 `x` 无关。
+  对比 §2gg10 的盒界（无任何 `|T|` 衰减），这就是 §2gg20b 缺的那一类衰减；
+  `tildeD31HorizBound_eq_box_div`（PTIH:254）说明它就是盒界除以 `|T| − 26`。
+* `horizSegProdBound N`（PTIH:277）：`‖tildeD31 N s‖·‖residuePhi N s‖` 在
+  `T = ±N·logN N` 上的显式上界
+  `= box/(N·L−26) · (2N)^{perronC N−1} · (1 + P·(2/π)·(1+log(N+1))²)`
+  （`Φ` 一侧走 `Chapter19_ZeroResidual.lean:63 residuePhi_norm_le_P`，不走 `sum_kappa_le` 的
+  `Finset.range (2M+1)` 移位下标版本，避免索引对不上）。
+* §2gg20b 的 **eventual** 强化版 `perronHSegL1_seq_o_of_eventually_pointwise_bound`
+  （`PerronTypeIEnvelope.lean`）：逐点界只需对充分大 `N` 成立——原版的 `∀ N` 前提与 §2hh 的
+  `27 ≤ |T|` 冲突（`T = N·logN N` 只在尾部过阈值），桥接体与原版逐字同构，只把
+  `filter_upwards [eventually_ge_atTop 3, h1, h2]` 加进去。
+* §2hh3 的三条单项控制：`rpow_perronC_le`（PTIH:436，`(2N)^{perronC N−1} ≤ 2N·L²`，
+  条宽 `logL/L` 只带来 `L²` 开销）、`kappa_factor_le`（PTIH:464，`1+P(2/π)(1+log(N+1))² ≤ 1+9PL²`）、
+  `ceil_paramP_add_le`（PTIH:504，`⌈P⌉₊+1 ≤ 3P`）。合成 `eventually_horizSegProdBound_le`
+  （PTIH:511）：`horizSegProdBound N ≤ 12·C·P·L·(1+9PL²)`（`C = tildeD31BoxConst`）。
+  乘条宽 `logL/(2L)`、除 `N/L` 后是 `6C(P·L²+9P²·L⁴)·logL/N → 0`，
+  由 `CrossTerm.tendsto_P_pow_mul_poly_div_N 1 2` / `2 4` 与 `squeeze_zero_norm'` 收尾。
+* 落点 `perronHSegL1_seq_o_perronChalf`（PTIH:682）：
+  `T31g.perronHSegL1_seq_o T31g.perronChalf` **无条件**成立，
+  `#print axioms` = `[propext, Classical.choice, Quot.sound]`。
+
+### 这一步真正推进了什么（也如实说没推进什么）
+
+§2gg20b 自评"缺的是逐点界"。现在水平段两侧的逐点界已证，`h1`/`h2` 在 `c = perronChalf` 处被满足，
+所以**围道移动里水平那两条线段的 `L¹` 贡献 `= o(N/L)` 不再是缺口**。
+但 `Vmin_31_perron_axiom` 的结论是 `‖VminComp (majorArcs N) N 3 1 − R₁ N‖ = o(N/L)` 整体：
+竖段、`perronConvRight/Left` 的卷积对角项、以及 §2m/§2n 的算术侧（`Λ₃` 质量/第二矩）仍在公理内部。
+故公理**原样保留**，本轮没有把任何 `def … : Prop` 缺口替换成定理；
+本轮也没有新增 `axiom`/`opaque`，`by sorry` 仍为 0，全量 `lake build` 全绿（8803 jobs）。
+
+### 死路和修正（本轮 Lean 侧）
+
+* `refine norm_add_le_six_sub ?_`（六项复数实例的高阶统一）触发
+  `maximum recursion depth`/`deterministic timeout at whnf`（200000 heartbeats 仍不够）；
+  改成先 `have h6 := norm_add_le_six_sub (a := …) (b := …) …` 落地成闭项，再
+  `exact h6.trans (add_le_add …)`，整条定理从超时降到 ~3 s。同一教训：这类"多实参 + 目标里出现
+  `↑x + ↑?T * I`"的界，必须显式写 `(N := N) (x := x) (T := …)`，不要让 Lean 去统一 `?T`。
+* 本 mathlib 的 `mul_le_mul` 侧条件是 `0 ≤ c` 和 **`0 ≤ b`**（不是 `0 ≤ a`）；传 `0 ≤ a`
+  会得到"expected `0 ≤ …`"的类型不匹配，且报错位置指向第 4 参数。
+* `Real.rpow_def_of_pos` 产出 `exp (log x * y)`，需要 `mul_comm` 才是 `exp (y * log x)`。
+* `logN N` 就是 `Real.log ↑N`（`Definitions.lean:25`），与
+  `CrossTerm.tendsto_P_pow_mul_poly_div_N` 对齐时要 `simp only [logN, …]`；
+  但**不要**加 `div_eq_mul_inv`——`ring` 不接受 `⁻¹`。剩下的差异只是幂的实例
+  （`x ^ (2 : ℕ)` vs `x ^ (2 : ℝ)`）：`^ 2` 用 `← Real.rpow_two`，`^ 4` 用
+  `← Real.rpow_natCast, Nat.cast_ofNat`；写 `← Nat.cast_ofNat` 会 simp loop。
+* 点列版 `squeeze_zero` 在本 mathlib 已删除，只有 `squeeze_zero_norm` / `squeeze_zero_norm'`；
+  后者的逐点条件是 `∀ᶠ n, ‖f n‖ ≤ g n`，正好与 `eventually` 假设匹配（剥范数用
+  `rw [Real.norm_eq_abs, abs_of_nonneg h0]`，`norm_of_nonneg` 不存在）。
+* `Nat.ceil_lt_add_one` 没有 `α` 命名实参（隐式 `{R}` + `[IsStrictOrderedRing R]`）；
+  `Real.log_nonneg` 是 `1 ≤ x → 0 ≤ log x`，别当成 `0 < x` 用。
+* `T31g.one_lt_logN` 是 private，改用 `Goldbach.TypeIReduction.one_lt_logN_of_three_le`；
+  `eventually_two_paramP_sq_le_N`、`tendsto_P_pow_mul_poly_div_N` 在 `Goldbach.CrossTerm`。
+* `Filter.Tendsto.atTop_mul_atTop` 要 `IsOrderedMonoid ℝ`（false）；
+  `Tendsto (fun N => (N:ℝ) * logN N) atTop atTop` 直接 `Filter.tendsto_atTop.mpr` + `max B 3` 证。
+* `h1.and (h2.and h3)` 写成跨行点链会被解析成函数应用（"Function expected at …"）；
+  filter 合成一律用 `filter_upwards [h1, h2, h3] with N h1 h2 h3`。
+* `tildeD31BoxConst` 是 `noncomputable def`（`2 + ‖c₀‖ + ‖g₀‖ + …`），`positivity` 不会自己展开它：
+  先 `unfold tildeD31BoxConst; positivity` 存成 `tildeD31BoxConst_nonneg` 再用。
