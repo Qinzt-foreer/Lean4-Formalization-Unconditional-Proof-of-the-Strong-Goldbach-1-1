@@ -10326,3 +10326,50 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 - `h : A ↔ B` 时 `h.1 = Iff.mp : A → B`、`h.2 = Iff.mpr : B → A`。
   `typeI_Vmin_eq_d31PerronVert_iff_arith : typeI_Vmin_eq_d31PerronVert_o ↔ typeI_Vmin_eq_arith_o`，
   由左取右要用 **.1**（写成 `.2` 会得到反方向）。
+
+
+### §2zN（Φ 缺口的平行线不变性 + 两条具名解析缺口在 Φ 下的等价，已完成）
+
+§2zM 把公理装配成 (A) 截断 Perron 公式 + (B) Φ 中心化 + (C) 算术小性。本节说明 (B) 的表述
+**与所选平行竖线无关**，并证明在 (B) 之下仓库的两条解析缺口 §2yy2 / §2zA **互相等价**，
+即「`Vmin` 缺口 = (A) ∧ (B)」的分解是无损的。全部在 `Goldbach/PerronTypeIHorizontal.lean`：
+
+1. `div_norm_triangle`（2876，private）：统一的三点三角不等式
+   `‖A−C‖/d ≤ ‖A−B‖/d + ‖B−C‖/d`（分母用 `hden_eventually`）。
+2. `o_norm_sub_rev`（2890，private）：`‖f−g‖ = o(d)` ⟹ `‖g−f‖ = o(d)`
+   （`squeeze_zero'` + `norm_sub_rev` 是**等式**故需 `le_of_eq`）。
+3. `typeI_paperPerron_eq_d31Vert_o`（2904）：Φ 缺口的**未中心化竖线**形式
+   `‖centeredPerronTildePaper N − d31PerronTruncVert N‖ = o(N/logN N)`。
+4. `phiGap_line_iff`（2910）：Φ 缺口 ⟺ 其纸面横坐标版本
+   （只用 §2zL(3) 的 `d31PerronTruncVert_sub_paperLine_o` + 上面两个 helper）。
+   ⇒ 攻击 (B) 时可选用**任意一条**平行线；`perronC N` 那条与 §2zE/§2zF 已证的
+   `d31PerronTruncVert_sub_arith_o` 直接对接，更省一步。
+5. `d31PerronVert_o_of_paperPerron_and_phiGap`（2941）/
+   `paperPerron_o_of_d31Vert_and_phiGap`（2958）/
+   `paperPerron_iff_d31Vert_of_phiGap`（2976）：
+   `typeI_Vmin_eq_paperPerron_o ↔ typeI_Vmin_eq_d31PerronVert_o`（条件于 (B)）。
+
+`#print axioms`（2981–2984）= `[propext, choice, Quot.sound]`（无新公理；
+这些是纯围道几何/三角不等式，不依赖 `pnt_effective`）。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在 `Goldbach/Chapter19_ZeroResidual.lean:644`；
+`by sorry` = 0；`^axiom ` = 15；模块与全量 `lake build` 均通过（8780 / 8803 jobs）。
+
+**路线现状（审计结论）**：`Vmin_31_perron_axiom` 的陈述现在被**完全分解**为三条独立缺口，
+且它们之间的所有 Perron 表示/围道移动/尺度换算都已是 sorry-free 定理：
+- (A) `typeI_Vmin_eq_paperPerron_o` —— 论文 Appendix B.1 的截断 Perron 公式（正文解析内容）；
+- (B) `typeI_paperPerron_eq_d31Vert_o` ⟺ `typeI_paperPerron_eq_d31VertPaperLine_o` ——
+  **唯一尚未证明的复分析引理**，即 `Phi = centeredResiduePhiExt`（定义见
+  `Goldbach/PerronCenteredEstimate.lean:450`，
+  `Phi N s = Σ_k κ N k · dslope(perronNum((N+k)+1/2) − perronNum((N+k)−1/2)) 0 s`）
+  的 `Phi − 1` 在竖线上的加权积分贡献；
+- (C) `‖d31ArithMainTerm N‖ = o(N/logN N)`（§2zJ 等价、§2zK ℓ¹ 充分条件）—— 纯算术内容。
+在 (A) 与 (B) 之下 (C) 即公理（`Vmin_31_perron_of_paperRoute`）；
+由 §2yy2，(A) 单独已足以推出公理，故 (B) 的意义在于**把 (A) 进一步归约到可计算的留数/算术**。
+
+**下一真实目标**：证明 (B)。需要竖线
+`s = c + i t`（`c ∈ {perronC N, 2 + perronEps N/2}`，`|t| ≤ N^(4+perronEps N)`）上
+`‖Phi N s − 1‖` 的估计；素材：`PerronCenteredEstimate.lean` /
+`PerronCenteredContour.lean` 的 `continuous_centeredResiduePhiExt`、
+`differentiable_centeredResiduePhiExt`、`centeredResiduePhiExt_eq`、
+`residue_cancellation_at_one/two`，以及本文件的核衰减 `kernel_horiz_le`、`horiz_pair_bound`。

@@ -2866,4 +2866,122 @@ theorem Vmin_31_perron_of_paperRoute
 #print axioms Vmin_31_perron_of_paperRoute
 
 
+/-! ### §2zN：Φ 缺口的**平行线不变性**，以及两条具名解析缺口在 Φ 缺口下的等价
+
+仓库里有两条平行的"解析缺口"：§2yy2 的 `typeI_Vmin_eq_paperPerron_o`
+（`VminComp` vs **中心化**纸面 Perron 积分）与 §2zA 的 `typeI_Vmin_eq_d31PerronVert_o`
+（`VminComp` vs **未中心化** D31 截断竖线积分）。本节证明：两者相差**恰好**是
+Φ-中心化缺口 (B)，即 `Vmin` 缺口 = (A) ∧ (B) 的分解是无损的。 -/
+
+private theorem div_norm_triangle (A B C : ℕ → ℂ)
+    (h : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ (N : ℝ) / logN N) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖A N - C N‖ / ((N : ℝ) / logN N)
+        ≤ ‖A N - B N‖ / ((N : ℝ) / logN N)
+          + ‖B N - C N‖ / ((N : ℝ) / logN N) := by
+  filter_upwards [h] with N hN
+  have htr : A N - C N = (A N - B N) + (B N - C N) := by abel
+  have hle : ‖A N - C N‖ ≤ ‖A N - B N‖ + ‖B N - C N‖ := by
+    rw [htr]
+    exact norm_add_le _ _
+  refine le_trans (div_le_div_of_nonneg_right hle hN) (le_of_eq ?_)
+  simp only [div_eq_mul_inv, add_mul]
+
+private theorem o_norm_sub_rev {f g : ℕ → ℂ}
+    (h : Tendsto (fun N : ℕ => ‖f N - g N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖g N - f N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  refine squeeze_zero'
+    (g := fun N : ℕ => ‖f N - g N‖ / ((N : ℝ) / logN N))
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN)
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_le_div_of_nonneg_right (le_of_eq (norm_sub_rev _ _)) hN)
+    h
+
+/-- **§2zN(1)**：Φ 缺口在**未中心化**竖线 `d31PerronTruncVert`（横坐标 `perronC N`）上的形式。 -/
+noncomputable def typeI_paperPerron_eq_d31Vert_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖centeredPerronTildePaper N - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2zN(2)**：Φ 缺口与所选的**平行竖线无关**（纸面横坐标 `2 + perronEps N/2` ↔
+`perronC N`）——由 §2zL(3) 的横坐标迁移界直接得到。 -/
+theorem phiGap_line_iff :
+    typeI_paperPerron_eq_d31VertPaperLine_o ↔ typeI_paperPerron_eq_d31Vert_o := by
+  have ho := d31PerronTruncVert_sub_paperLine_o
+  have hor := o_norm_sub_rev ho
+  constructor
+  · intro h
+    have hA : Tendsto (fun N : ℕ =>
+        ‖centeredPerronTildePaper N - d31PerronTruncVertAt N (2 + perronEps N / 2)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := h
+    have ht := div_norm_triangle (fun N => centeredPerronTildePaper N)
+      (fun N => d31PerronTruncVertAt N (2 + perronEps N / 2)) (fun N => d31PerronTruncVert N)
+      hden_eventually
+    refine squeeze_zero'
+      (by
+        filter_upwards [hden_eventually] with N hN
+        exact div_nonneg (norm_nonneg _) hN) ht ?_
+    simpa using Tendsto.add hA hor
+  · intro h
+    have hA : Tendsto (fun N : ℕ =>
+        ‖centeredPerronTildePaper N - d31PerronTruncVert N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := h
+    have ht := div_norm_triangle (fun N => centeredPerronTildePaper N)
+      (fun N => d31PerronTruncVert N)
+      (fun N => d31PerronTruncVertAt N (2 + perronEps N / 2)) hden_eventually
+    refine squeeze_zero'
+      (by
+        filter_upwards [hden_eventually] with N hN
+        exact div_nonneg (norm_nonneg _) hN) ht ?_
+    simpa using Tendsto.add hA ho
+
+/-- **§2zN(3)**：在 Φ 缺口下，§2yy2 的缺口与 §2zA 的缺口**互相推出**。 -/
+theorem d31PerronVert_o_of_paperPerron_and_phiGap
+    (h1 : typeI_Vmin_eq_paperPerron_o) (h2 : typeI_paperPerron_eq_d31Vert_o) :
+    typeI_Vmin_eq_d31PerronVert_o := by
+  have e1 : Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := h1
+  have e2 : Tendsto (fun N : ℕ =>
+      ‖centeredPerronTildePaper N - d31PerronTruncVert N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := h2
+  have ht := div_norm_triangle (fun N => VminComp (majorArcs N) N 3 1)
+    (fun N => centeredPerronTildePaper N) (fun N => d31PerronTruncVert N) hden_eventually
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) ht ?_
+  simpa using Tendsto.add e1 e2
+
+theorem paperPerron_o_of_d31Vert_and_phiGap
+    (h : typeI_Vmin_eq_d31PerronVert_o) (h2 : typeI_paperPerron_eq_d31Vert_o) :
+    typeI_Vmin_eq_paperPerron_o := by
+  have e1 : Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := h
+  have e2 : Tendsto (fun N : ℕ =>
+      ‖d31PerronTruncVert N - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := o_norm_sub_rev h2
+  have ht := div_norm_triangle (fun N => VminComp (majorArcs N) N 3 1)
+    (fun N => d31PerronTruncVert N) (fun N => centeredPerronTildePaper N) hden_eventually
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) ht ?_
+  simpa using Tendsto.add e1 e2
+
+/-- **§2zN(4)**：Φ 缺口把两条具名解析缺口**等价**起来。 -/
+theorem paperPerron_iff_d31Vert_of_phiGap (h2 : typeI_paperPerron_eq_d31Vert_o) :
+    typeI_Vmin_eq_paperPerron_o ↔ typeI_Vmin_eq_d31PerronVert_o :=
+  ⟨fun h1 => d31PerronVert_o_of_paperPerron_and_phiGap h1 h2,
+    fun h => paperPerron_o_of_d31Vert_and_phiGap h h2⟩
+
+#print axioms div_norm_triangle
+#print axioms phiGap_line_iff
+#print axioms d31PerronVert_o_of_paperPerron_and_phiGap
+#print axioms paperPerron_iff_d31Vert_of_phiGap
+
+
 end Goldbach.TypeIReduction.T31h
