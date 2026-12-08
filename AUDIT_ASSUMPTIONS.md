@@ -11740,3 +11740,107 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
 上述 9 条 §2zZR 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`，
 且采集自 0 error 的运行。文件长度 5734 行。
+
+---
+
+## §2zZS　模型 `D̃_{3,1}` 的完整主部分解与"包住全部极点"的留数定理
+
+§2zZR 只处理了"圆外没有极点、只有 `s = 2` 在圆内"的情形（半包围）。
+本节做对偶的、也是论文 Appendix B 真正需要的那一步：**围道把整条极点线全部吞掉**，
+于是积分等于全部留数之和。为此先把 `D̃_{3,1}` 按 Laurent 主部分拆成五块，
+逐块积分，再合并。全部为几何命题，未引入任何解析估计。
+
+### 本节新增声明
+
+| 行 | 声明 | `#print axioms` |
+|---|---|---|
+| 5675 | `circleIntegrable_mul_sub_inv` | `[propext, choice, Quot.sound]` |
+| 5683 | `circleIntegrable_mul_sub_zpow_neg_two` | 同上 |
+| 5692 | `circleIntegral_finset_sum_mul_sub_inv` | 同上 |
+| 5707 | `circleIntegral_finset_sum_mul_sub_zpow_neg_two_eq_zero` | 同上 |
+| 5717 | `div_pow_two_eq_mul_zpow_neg_two` | 同上 |
+| 5723–5729 | `princTwo31 / princOne31 / princRho31 / princRho031 / princDbl31` | 同上 |
+| 5734 | `tildeD31_eq_princ_parts` | 同上 |
+| 5745 | `circleIntegral_sum_five` | 同上 |
+| 5780 / 5791 | `circleIntegrable_princRho31` / `circleIntegrable_princRho031` | 同上 |
+| 5803 | `circleIntegral_princDbl31_eq_zero` | 同上 |
+| 5815 | `resSumTilde31` | 同上 |
+| 5823 | `circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31` | 同上 |
+| 5870 | `norm_two_pi_I_eq` | 同上 |
+| 5878 | `circleIntegrable_tildeD31_of_poles_inside` | 同上 |
+| 5898 | `norm_resSumTilde31_le_of_pole_circle_bound` | 同上 |
+| 5928 | `resCoef31` | 同上 |
+| 5930 / 5934 | `princRho31_eq_sum_resCoef31` / `R1_eq_sum_resCoef31_phi` | 同上 |
+
+### 这一节在公理消除路线上的位置
+
+1. **(1)–(4) 是纯机器层**：把"`b·(z−a)⁻¹` 在含 `a` 的圆上可积、积分为 `2πI·b`；
+   `b·(z−a)^(−2)` 积分为 `0`"这两条最原始的 Cauchy 事实提升到**有限和**版本
+   （`circleIntegral_finset_sum_mul_sub_inv` 及其二阶零值对偶）。之后所有结果都是它们的代入。
+2. **(5) `tildeD31_eq_princ_parts`**：仓库里第一次把论文口头写的
+   `D̃_{3,1} = \text{主部} + \text{全纯}` 变成一条可在 `rw` 里使用的等式——
+   五块主部分（`s=2`、`s=1`、`s=1+ρ`、`s=ρ`、两个二阶）与全纯余项的精确恒等。
+   证明只需 `ring`，因为它本质是分式的通分。
+3. **(9) 包住全部极点的模型留数定理**
+   `∮_{C(c,R)} D̃_{3,1}(N,z) dz = (2πI)·resSumTilde31 N`。
+   `resSumTilde31 N` 是一个**具体的复数表达式**（不是 `opaque`、不是公理）：
+   `-(res31Two N) + g0 + Σ_ρ ( m_ρ/(L·ρ) - constC3·m_ρ )`。
+   这是 §2zZR(3) 的对偶：那条说"圆里没有极点时积分只给 `s=2` 的留数"，
+   这条说"圆里有全部极点时积分给出全部留数之和"。二者合起来正是围道移动
+   （把小圆换成大圆）所依赖的"两侧各等于留数和"的结构。
+4. **(11) 对偶约束 `‖resSumTilde31 N‖ ≤ R·B`**：由 (9) 与
+   `∮ D31 = 0`（§2zZO）相减，再用 `circleIntegral` 的 ML 界得到。
+   它说的是：**如果 `D31` 与模型 `D̃_{3,1}` 在整条圆上一致逼近（误差 ≤ B），
+   那么模型的留数总和就必须是 `O(R·B)`**。而留数总和是一个不依赖围道的常数，
+   所以让 `R → ∞` 时它就锁住了 `g0`、`constC3`、`m_ρ` 这几个 `opaque` 常数之间的关系。
+   这是仓库里第二条此类定量约束（第一条是 §2zZR 的 `‖res31Two N‖ ≤ R·B`）。
+5. **(13) 把算出来的留数与公理里的 `R₁` 对上**：
+   `resCoef31 N ρ := m_ρ / (L·ρ)`，且 `R1_eq_sum_resCoef31_phi`（`rfl`）证明
+   `R1 N = Σ_ρ resCoef31 N ρ · residuePhi N (1+ρ)`。
+   即 `Vmin_31_perron_axiom` 右端那个 `R₁` 的求和系数，**恰好等于**本节在 `s = 1+ρ`
+   处算出的主部系数。这条 `rfl` 是"公理所说的对象"与"本节真正构造的对象"之间
+   第一个被机器接受的同一性证据。
+
+### 诚实说明
+
+- 几何仍是**假设**：`2 ∈ Metric.ball c R`、`1 ∈ Metric.ball c R`、
+  `∀ ρ ∈ zetaZeros, ρ ∈ ball c R ∧ 1+ρ ∈ ball c R`。本节没有证明仓库里
+  实际的矩形围道 `□_{ε,T}` 满足它（矩形不是圆，`D̃_{3,1}` 的极点在矩形内的分布
+  也未被计算）。
+- `zetaZeros` 在仓库里是**截断**的（`zetaTruncRadius = 20`），所以 `resSumTilde31`
+  是有限和——这与论文里对全部零点的无穷和不是同一件事；无穷和的收敛性没有构造。
+- `res31Two N`、`g0`、`constC3`、`M1U`、`zetaZeroMult` 仍全部是 `opaque`，
+  本节只用了它们的名字，没有给出任何值或界。
+- **`Vmin_31_perron_axiom` 一字未改、未被使用、未被削弱**（15 条 `^axiom ` 计数不变）。
+  本节没有向"消除公理"推进逻辑上的一步，它推进的是"公理所谈论的复分析对象
+  在 Lean 里第一次被真正构造并满足留数定理"。
+- 仍然缺失的唯一解析输入是：`∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A`
+  ——即 `D31` 在大圆上关于 `(s-2)^A` 型衰减的估计。没有它，(11) 的 `B`
+  无法取成趋于 0 的量，`R → ∞` 的极限论证无法启动。
+
+### 工具链补充
+
+- `CircleIntegrable.sum` 结论是 Pi 形 `(∑ i ∈ s, fun z => f i z)`，
+  而目标是 `fun z => ∑ i ∈ s, f i z`；`Finset.sum_apply` 只是命题等式，
+  故须 `convert CircleIntegrable.sum ... using 1; funext z; simp only [..., Finset.sum_apply]`。
+  并且系数函数必须用 `(f := fun ρ => fun w : ℂ => ...)` 钉死，否则会多出一个
+  `⊢ ℂ → ℂ` 的未解 meta。
+- `rw [lemma]` 会把隐式 `f`/`g` 统一成 Pi 形，导致后面的目标形状错乱；
+  五元和 `circleIntegral_sum_five` 改成纯 term-mode `calc`，把每个 `∮` 全括号写死。
+- Laurent 化简里 `ring` 能闭合而 `abel` 不能；但 `ring` 会把 `(z−1)²` 规范成
+  `1 − z*2 + z²` 并封在 `⁻¹` 原子里，所以 `div_pow_two_eq_mul_zpow_neg_two`
+  必须在 `simp only [div_eq_mul_inv]` **之前** `rw`，否则它成为 unused simp arg 而失败。
+- 本 Lean 无 `set_option maxLineWidth`。
+- 迭代提速：写一个只 `import Goldbach.PerronTypeIHorizontal` 的探针文件
+  （模块已编译），新引理可在 40–90 s 内验证，无需整模块重建。
+  探针头部必须正好取 5 行，取到第 6 行会截进块注释导致 `unterminated comment`。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` 通过；全量 `lake build` 通过
+（`Build completed successfully (8780 jobs)`）。两份日志 `^error` = 0、`sorryAx` = 0；
+`grep -rn "by sorry" Goldbach/*.lean | wc -l` = 0；
+`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
+上表 23 条 §2zZS 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`，
+采集自 0 error 的构建日志。文件长度 6032 行。

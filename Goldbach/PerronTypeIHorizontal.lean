@@ -5659,6 +5659,281 @@ theorem norm_res31Two_le_of_pole_circle_bound {N : ℕ} {c : ℂ} {R B : ℝ} (h
   rw [← mul_assoc]
   exact hle
 
+/-!
+### §2zZS：模型 `D̃_{3,1}` 的完整有限极点留数簿记（四族极点全部计入）
+
+§2zZR 只算出「圆内有 `s = 2`、圆外没有其他极点」这一种几何。本节把一般工具建起来：
+有限个一阶极点项的积分等于留数和（`circleIntegral_finset_sum_mul_sub_inv`），
+有限个二阶极点项的积分为零，然后把 `tildeD31 N` 分解成
+「四个一阶主部 + 两个二阶主部」，得到**包住全部极点**的圆上的留数公式
+`∮_{C(c,R)} D̃_{3,1}(N,z) dz = (2πI)·resSumTilde31 N`。
+右边的 `resSumTilde31 N` 里出现 `(m_ρ/(Lρ))`——这正是论文 `R₁ = Σ_ρ (m_ρ/(Lρ))·Φ(1+ρ)`
+的求和系数（见 `R1_eq_sum_resCoef31_phi`）。
+-/
+
+/-- **§2zZS(1)** 一阶极点项 `b·(z − a)⁻¹` 在圆上可积（`a` 严格在圆内 ⟹ 圆上不碰极点）。 -/
+theorem circleIntegrable_mul_sub_inv {b a : ℂ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (ha : a ∈ Metric.ball c R) :
+    CircleIntegrable (fun z : ℂ => b * (z - a)⁻¹) c R :=
+  ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+    ((continuousOn_id.sub continuousOn_const).inv₀
+      (fun _z hz => sub_ne_zero_of_mem_ball_of_mem_sphere hR ha hz)))
+
+/-- **§2zZS(1b)** 二阶极点项 `b·(z − a)^(−2)` 在圆上可积。 -/
+theorem circleIntegrable_mul_sub_zpow_neg_two {b a : ℂ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (ha : a ∈ Metric.ball c R) :
+    CircleIntegrable (fun z : ℂ => b * (z - a) ^ (-2 : ℤ)) c R :=
+  ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+    ((continuousOn_id.sub continuousOn_const).zpow₀ (-2)
+      (fun _z hz => Or.inl (sub_ne_zero_of_mem_ball_of_mem_sphere hR ha hz))))
+
+/-- **§2zZS(2) 留数和公式**：有限个一阶极点项沿圆的积分等于 `2πI` 乘留数之和。
+这是「绕数 = 1」的可求和推广，也是围道跨过一族极点时要记账的量。 -/
+theorem circleIntegral_finset_sum_mul_sub_inv {ι : Type*} {S : Finset ι} {a b : ι → ℂ}
+    {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R) (hb : ∀ i ∈ S, b i ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), ∑ i ∈ S, a i * (z - b i)⁻¹
+      = (2 * (Real.pi : ℂ) * I : ℂ) * ∑ i ∈ S, a i := by
+  classical
+  have hint : ∀ i ∈ S, CircleIntegrable (fun z : ℂ => a i * (z - b i)⁻¹) c R :=
+    fun i hi => circleIntegrable_mul_sub_inv hR (hb i hi)
+  calc ∮ (z : ℂ) in C(c, R), ∑ i ∈ S, a i * (z - b i)⁻¹
+      = ∑ i ∈ S, ∮ (z : ℂ) in C(c, R), a i * (z - b i)⁻¹ :=
+          circleIntegral.integral_fun_sum hint
+    _ = ∑ i ∈ S, (2 * (Real.pi : ℂ) * I : ℂ) * a i :=
+          Finset.sum_congr rfl (fun i hi => circleIntegral_mul_sub_inv_eq_two_pi_I_mul (hb i hi))
+    _ = (2 * (Real.pi : ℂ) * I : ℂ) * ∑ i ∈ S, a i := (Finset.mul_sum _ _ _).symm
+
+/-- **§2zZS(3)** 有限个二阶极点项的沿圆积分为零（二阶极点没有留数）。 -/
+theorem circleIntegral_finset_sum_mul_sub_zpow_neg_two_eq_zero {ι : Type*} {S : Finset ι}
+    {a b : ι → ℂ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R) (hb : ∀ i ∈ S, b i ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), ∑ i ∈ S, a i * (z - b i) ^ (-2 : ℤ) = 0 := by
+  classical
+  have hint : ∀ i ∈ S, CircleIntegrable (fun z : ℂ => a i * (z - b i) ^ (-2 : ℤ)) c R :=
+    fun i hi => circleIntegrable_mul_sub_zpow_neg_two hR (hb i hi)
+  rw [circleIntegral.integral_fun_sum hint]
+  exact Finset.sum_eq_zero (fun _ _ => circleIntegral_const_mul_sub_zpow_neg_two_eq_zero)
+
+/-- **§2zZS(4)** `x / y²` 写成 Laurent 形式 `x·y^(−2)`。 -/
+theorem div_pow_two_eq_mul_zpow_neg_two (b s a : ℂ) :
+    b / (s - a) ^ 2 = b * (s - a) ^ (-2 : ℤ) := by
+  classical
+  simpa using div_mul_sub_pow_two_eq_mul_zpow_neg_two b (1 : ℂ) a s
+
+/-- **§2zZS(5) 模型 `D̃_{3,1}` 的主部分解**：四个一阶极点族与两个二阶极点族。 -/
+noncomputable def princTwo31 (N : ℕ) (z : ℂ) : ℂ := (-(res31Two N)) * (z - (2 : ℂ))⁻¹
+noncomputable def princOne31 (N : ℕ) (z : ℂ) : ℂ := (g0 : ℂ) * (z - (1 : ℂ))⁻¹
+noncomputable def princRho31 (N : ℕ) (z : ℂ) : ℂ :=
+  ∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (z - ((1 : ℂ) + ρ))⁻¹
+noncomputable def princRho031 (N : ℕ) (z : ℂ) : ℂ :=
+  ∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) * (z - ρ)⁻¹
+noncomputable def princDbl31 (N : ℕ) (z : ℂ) : ℂ :=
+  (-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)) * (z - (1 : ℂ)) ^ (-2 : ℤ)
+    + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ)
+
+/-- **§2zZS(5b)** 恒等式 `D̃_{3,1}(N,z) = 一阶主部 + 二阶主部`（逐点成立，无需极点假设）。 -/
+theorem tildeD31_eq_princ_parts (N : ℕ) (z : ℂ) :
+    tildeD31 N z
+      = princTwo31 N z + (princOne31 N z + (princRho31 N z + (princRho031 N z + princDbl31 N z))) := by
+  classical
+  unfold princTwo31 princOne31 princRho31 princRho031 princDbl31
+  rw [tildeD31_eq_tildeD31Hol2_sub, tildeD31Hol2_eq_rest,
+    div_pow_two_eq_mul_zpow_neg_two ((constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ))]
+  simp only [div_eq_mul_inv, sub_sub, neg_mul]
+  ring
+
+/-- **§2zZS(6)** 五项沿圆积分的可加性（`rw` 会被 Pi 形式与平坦形式的差别挡住，故用 `calc`）。 -/
+theorem circleIntegral_sum_five {f g h i j : ℂ → ℂ} {c : ℂ} {R : ℝ}
+    (hf : CircleIntegrable f c R) (hg : CircleIntegrable g c R) (hh : CircleIntegrable h c R)
+    (hi : CircleIntegrable i c R) (hj : CircleIntegrable j c R) :
+    ∮ (z : ℂ) in C(c, R), (f z + (g z + (h z + (i z + j z))))
+      = (∮ (z : ℂ) in C(c, R), f z)
+          + ((∮ (z : ℂ) in C(c, R), g z) + ((∮ (z : ℂ) in C(c, R), h z)
+              + ((∮ (z : ℂ) in C(c, R), i z) + ∮ (z : ℂ) in C(c, R), j z))) := by
+  classical
+  have h2345 : CircleIntegrable (fun z => g z + (h z + (i z + j z))) c R :=
+    hg.add (hh.add (hi.add hj))
+  have h345 : CircleIntegrable (fun z => h z + (i z + j z)) c R := hh.add (hi.add hj)
+  have h45 : CircleIntegrable (fun z => i z + j z) c R := hi.add hj
+  calc ∮ (z : ℂ) in C(c, R), (f z + (g z + (h z + (i z + j z))))
+      = (∮ (z : ℂ) in C(c, R), f z) + ∮ (z : ℂ) in C(c, R), (g z + (h z + (i z + j z))) :=
+          circleIntegral.integral_add hf h2345
+    _ = (∮ (z : ℂ) in C(c, R), f z)
+          + ((∮ (z : ℂ) in C(c, R), g z) + ∮ (z : ℂ) in C(c, R), (h z + (i z + j z))) :=
+          congrArg (fun t : ℂ => (∮ (z : ℂ) in C(c, R), f z) + t)
+            (circleIntegral.integral_add hg h345)
+    _ = (∮ (z : ℂ) in C(c, R), f z)
+          + ((∮ (z : ℂ) in C(c, R), g z)
+              + ((∮ (z : ℂ) in C(c, R), h z) + ∮ (z : ℂ) in C(c, R), (i z + j z))) :=
+          congrArg (fun t : ℂ => (∮ (z : ℂ) in C(c, R), f z)
+              + ((∮ (z : ℂ) in C(c, R), g z) + t))
+            (circleIntegral.integral_add hh h45)
+    _ = (∮ (z : ℂ) in C(c, R), f z)
+          + ((∮ (z : ℂ) in C(c, R), g z)
+              + ((∮ (z : ℂ) in C(c, R), h z)
+                  + ((∮ (z : ℂ) in C(c, R), i z) + ∮ (z : ℂ) in C(c, R), j z))) :=
+          congrArg
+            (fun t : ℂ => (∮ (z : ℂ) in C(c, R), f z)
+              + ((∮ (z : ℂ) in C(c, R), g z) + ((∮ (z : ℂ) in C(c, R), h z) + t)))
+            (circleIntegral.integral_add hi hj)
+
+/-- **§2zZS(6b/6c)** 两族 `ρ`-主部在圆上可积（只需极点不在圆上，这里由「在圆内」给出）。 -/
+theorem circleIntegrable_princRho31 {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (hS : ∀ ρ ∈ zetaZeros, (1 : ℂ) + ρ ∈ Metric.ball c R) :
+    CircleIntegrable (princRho31 N) c R := by
+  classical
+  convert CircleIntegrable.sum zetaZeros
+    (f := fun ρ => fun w : ℂ =>
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (w - ((1 : ℂ) + ρ))⁻¹)
+    (fun ρ hρ => circleIntegrable_mul_sub_inv hR (hS ρ hρ)) using 1
+  funext z
+  simp only [princRho31, Finset.sum_apply]
+
+theorem circleIntegrable_princRho031 {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R) :
+    CircleIntegrable (princRho031 N) c R := by
+  classical
+  convert CircleIntegrable.sum zetaZeros
+    (f := fun ρ => fun w : ℂ =>
+      (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) * (w - ρ)⁻¹)
+    (fun ρ hρ => circleIntegrable_mul_sub_inv hR (hS ρ hρ)) using 1
+  funext z
+  simp only [princRho031, Finset.sum_apply]
+
+/-- **§2zZS(7)** 二阶主部的沿圆积分为零。 -/
+theorem circleIntegral_princDbl31_eq_zero {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), princDbl31 N z = 0 := by
+  classical
+  unfold princDbl31
+  rw [circleIntegral.integral_add (circleIntegrable_mul_sub_zpow_neg_two hR h1)
+    (circleIntegrable_mul_sub_zpow_neg_two hR h2),
+    circleIntegral_const_mul_sub_zpow_neg_two_eq_zero,
+    circleIntegral_const_mul_sub_zpow_neg_two_eq_zero, add_zero]
+
+/-- **§2zZS(8)** 模型 `D̃_{3,1}` 的全部一阶留数之和：
+`s = 2` 处 `−res31Two N`、`s = 1` 处 `g₀`、`s = 1 + ρ` 处 `m_ρ/(Lρ)`、`s = ρ` 处 `−c₃·m_ρ`。 -/
+noncomputable def resSumTilde31 (N : ℕ) : ℂ :=
+  -(res31Two N) + (g0 : ℂ)
+    + ∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)
+        + (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)))
+
+/-- **§2zZS(9) 包住全部极点的模型留数定理**：若 `2`、`1` 以及所有 `ρ`、`1 + ρ`
+都在圆 `C(c,R)` 内，则 `∮_{C(c,R)} D̃_{3,1}(N,z) dz = (2πI)·resSumTilde31 N`。
+二阶极点不贡献。这是 §2zZR(3)（只含 `s = 2`）的对偶情形：围道把整条极点线吞掉。 -/
+theorem circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31 {N : ℕ} {c : ℂ} {R : ℝ}
+    (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R) :
+    ∮ (z : ℂ) in C(c, R), tildeD31 N z = (2 * (Real.pi : ℂ) * I : ℂ) * resSumTilde31 N := by
+  classical
+  have hkey : (tildeD31 N : ℂ → ℂ)
+      = (fun z : ℂ => princTwo31 N z + (princOne31 N z + (princRho31 N z
+          + (princRho031 N z + princDbl31 N z)))) := by
+    funext z; exact tildeD31_eq_princ_parts N z
+  have hI2 : CircleIntegrable (princTwo31 N) c R := circleIntegrable_mul_sub_inv hR h2
+  have hI1 : CircleIntegrable (princOne31 N) c R := circleIntegrable_mul_sub_inv hR h1
+  have hIR : CircleIntegrable (princRho31 N) c R :=
+    circleIntegrable_princRho31 hR (fun ρ hρ => (hS ρ hρ).2)
+  have hIR0 : CircleIntegrable (princRho031 N) c R :=
+    circleIntegrable_princRho031 hR (fun ρ hρ => (hS ρ hρ).1)
+  have hID : CircleIntegrable (princDbl31 N) c R :=
+    (circleIntegrable_mul_sub_zpow_neg_two hR h1).add
+      (circleIntegrable_mul_sub_zpow_neg_two hR h2)
+  calc ∮ (z : ℂ) in C(c, R), tildeD31 N z
+      = ∮ (z : ℂ) in C(c, R),
+          (princTwo31 N z + (princOne31 N z + (princRho31 N z + (princRho031 N z
+            + princDbl31 N z)))) :=
+        congrArg (fun F : ℂ → ℂ => ∮ (z : ℂ) in C(c, R), F z) hkey
+    _ = (∮ (z : ℂ) in C(c, R), princTwo31 N z)
+          + ((∮ (z : ℂ) in C(c, R), princOne31 N z)
+              + ((∮ (z : ℂ) in C(c, R), princRho31 N z)
+                  + ((∮ (z : ℂ) in C(c, R), princRho031 N z)
+                      + ∮ (z : ℂ) in C(c, R), princDbl31 N z))) :=
+        circleIntegral_sum_five hI2 hI1 hIR hIR0 hID
+    _ = (2 * (Real.pi : ℂ) * I : ℂ) * (-(res31Two N))
+          + ((2 * (Real.pi : ℂ) * I : ℂ) * (g0 : ℂ)
+              + ((2 * (Real.pi : ℂ) * I : ℂ)
+                    * ∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)
+                  + ((2 * (Real.pi : ℂ) * I : ℂ)
+                      * ∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) + 0))) := by
+      simp only [princTwo31, princOne31, princRho31, princRho031]
+      rw [circleIntegral_mul_sub_inv_eq_two_pi_I_mul h2,
+        circleIntegral_mul_sub_inv_eq_two_pi_I_mul h1,
+        circleIntegral_finset_sum_mul_sub_inv hR (fun ρ hρ => (hS ρ hρ).2),
+        circleIntegral_finset_sum_mul_sub_inv hR (fun ρ hρ => (hS ρ hρ).1),
+        circleIntegral_princDbl31_eq_zero hR h2 h1]
+    _ = (2 * (Real.pi : ℂ) * I : ℂ) * resSumTilde31 N := by
+      unfold resSumTilde31
+      rw [Finset.sum_add_distrib]
+      ring
+
+/-- **§2zZS(10)** 归一化常数 `2πI` 的模（把 `2·π·I` 打包成一次实数嵌入才好化简）。 -/
+theorem norm_two_pi_I_eq : ‖(2 * (Real.pi : ℂ) * I : ℂ)‖ = 2 * Real.pi := by
+  classical
+  rw [show (2 * (Real.pi : ℂ) * I : ℂ) = (↑(2 * Real.pi) : ℂ) * I by push_cast; ring,
+    norm_mul, norm_I, mul_one]
+  exact (RCLike.norm_ofReal (2 * Real.pi)).trans
+    (abs_of_nonneg (show (0 : ℝ) ≤ 2 * Real.pi from by positivity))
+
+/-- **§2zZS(11)** 包住全部极点时 `D̃_{3,1}` 在圆上可积。 -/
+theorem circleIntegrable_tildeD31_of_poles_inside {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R) :
+    CircleIntegrable (tildeD31 N) c R := by
+  classical
+  have hkey : (tildeD31 N : ℂ → ℂ)
+      = (fun z : ℂ => princTwo31 N z + (princOne31 N z + (princRho31 N z
+          + (princRho031 N z + princDbl31 N z)))) := by
+    funext z; exact tildeD31_eq_princ_parts N z
+  have hID : CircleIntegrable (princDbl31 N) c R :=
+    (circleIntegrable_mul_sub_zpow_neg_two hR h1).add
+      (circleIntegrable_mul_sub_zpow_neg_two hR h2)
+  rw [hkey]
+  exact (circleIntegrable_mul_sub_inv hR h2).add
+    ((circleIntegrable_mul_sub_inv hR h1).add
+      ((circleIntegrable_princRho31 hR (fun ρ hρ => (hS ρ hρ).2)).add
+        ((circleIntegrable_princRho031 hR (fun ρ hρ => (hS ρ hρ).1)).add hID)))
+
+/-- **§2zZS(12) 吞掉极点线的代价**：设圆 `C(c,R)` 包住 `2`、`1` 与所有 `ρ`、`1 + ρ`，
+且 `‖D31 N z − tildeD31 N z‖ ≤ B` 在该圆上成立，则 `‖resSumTilde31 N‖ ≤ R·B`。 -/
+theorem norm_resSumTilde31_le_of_pole_circle_bound {N : ℕ} {c : ℂ} {R B : ℝ}
+    (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R) (h1 : (1 : ℂ) ∈ Metric.ball c R)
+    (hS : ∀ ρ ∈ zetaZeros, ρ ∈ Metric.ball c R ∧ (1 : ℂ) + ρ ∈ Metric.ball c R)
+    (hB : ∀ z ∈ Metric.sphere c R, ‖D31 N z - tildeD31 N z‖ ≤ B) :
+    ‖resSumTilde31 N‖ ≤ R * B := by
+  classical
+  have hT := circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31 (N := N) hR h2 h1 hS
+  have hD : ∮ (z : ℂ) in C(c, R), D31 N z = 0 := circleIntegral_D31_eq_zero hR
+  have hTint : CircleIntegrable (tildeD31 N) c R :=
+    circleIntegrable_tildeD31_of_poles_inside hR h2 h1 hS
+  have hDint : CircleIntegrable (D31 N) c R :=
+    (differentiable_D31 N).continuous.continuousOn.circleIntegrable hR.le
+  have hsub : ∮ (z : ℂ) in C(c, R), (D31 N z - tildeD31 N z)
+      = (-(2 * (Real.pi : ℂ) * I : ℂ)) * resSumTilde31 N := by
+    rw [circleIntegral.integral_sub hDint hTint, hD, hT]
+    simp
+  have hle : ‖∮ (z : ℂ) in C(c, R), (D31 N z - tildeD31 N z)‖ ≤ 2 * Real.pi * R * B :=
+    circleIntegral.norm_integral_le_of_norm_le_const hR.le hB
+  rw [hsub] at hle
+  have hc : ‖(-(2 * (Real.pi : ℂ) * I : ℂ))‖ = 2 * Real.pi :=
+    (norm_neg _).trans norm_two_pi_I_eq
+  have hnorm : ‖(-(2 * (Real.pi : ℂ) * I : ℂ)) * resSumTilde31 N‖
+      = 2 * Real.pi * ‖resSumTilde31 N‖ :=
+    (norm_mul _ _).trans (congrArg (fun t : ℝ => t * ‖resSumTilde31 N‖) hc)
+  rw [hnorm] at hle
+  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < 2 * Real.pi from by positivity)
+  rw [← mul_assoc]
+  exact hle
+
+/-- **§2zZS(13)** `R₁` 的求和系数 `m_ρ/(Lρ)` **正是**模型 `D̃_{3,1}` 在 `s = 1 + ρ` 的留数系数。 -/
+noncomputable def resCoef31 (N : ℕ) (ρ : ℂ) : ℂ := (zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)
+
+theorem princRho31_eq_sum_resCoef31 (N : ℕ) (z : ℂ) :
+    princRho31 N z
+      = ∑ ρ ∈ zetaZeros, resCoef31 N ρ * (z - ((1 : ℂ) + ρ))⁻¹ := rfl
+
+theorem R1_eq_sum_resCoef31_phi (N : ℕ) :
+    R1 N = ∑ ρ ∈ zetaZeros, resCoef31 N ρ * residuePhi N ((1 : ℂ) + ρ) := rfl
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -5732,3 +6007,26 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_res31Two_mul_sub_inv
 #print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_tildeD31Hol2_dbl
 #print axioms Goldbach.TypeIReduction.T31h.norm_res31Two_le_of_pole_circle_bound
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_mul_sub_inv
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_mul_sub_zpow_neg_two
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_finset_sum_mul_sub_inv
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_finset_sum_mul_sub_zpow_neg_two_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.div_pow_two_eq_mul_zpow_neg_two
+#print axioms Goldbach.TypeIReduction.T31h.princTwo31
+#print axioms Goldbach.TypeIReduction.T31h.princOne31
+#print axioms Goldbach.TypeIReduction.T31h.princRho31
+#print axioms Goldbach.TypeIReduction.T31h.princRho031
+#print axioms Goldbach.TypeIReduction.T31h.princDbl31
+#print axioms Goldbach.TypeIReduction.T31h.tildeD31_eq_princ_parts
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_sum_five
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_princRho31
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_princRho031
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_princDbl31_eq_zero
+#print axioms Goldbach.TypeIReduction.T31h.resSumTilde31
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_tildeD31_eq_two_pi_I_mul_resSumTilde31
+#print axioms Goldbach.TypeIReduction.T31h.norm_two_pi_I_eq
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_tildeD31_of_poles_inside
+#print axioms Goldbach.TypeIReduction.T31h.norm_resSumTilde31_le_of_pole_circle_bound
+#print axioms Goldbach.TypeIReduction.T31h.resCoef31
+#print axioms Goldbach.TypeIReduction.T31h.princRho31_eq_sum_resCoef31
+#print axioms Goldbach.TypeIReduction.T31h.R1_eq_sum_resCoef31_phi
