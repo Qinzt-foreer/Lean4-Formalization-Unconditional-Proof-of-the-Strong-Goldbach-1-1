@@ -9399,7 +9399,7 @@ PTI:10042 把 `M^{1−δ_c(M)}` 压成 `2N·e^{−c₀·deltaFac L}`）→ `rpow
 
 ## §2gg20a — §2aaj 的固定横坐标被证明**取用不到**，换成序列横坐标
 
-commit `3d7bf7e`。写进 `Goldbach/PerronTypeIEnvelope.lean`（365 → 553 行），新
+commit `3d7bf7e` + `e694472`。写进 `Goldbach/PerronTypeIEnvelope.lean`（365 → 602 行），新
 `namespace Goldbach.TypeIReduction.T31g`。零新公理、零新 `sorry`。
 
 ### 出发点：一条**负**的结构性事实
@@ -9429,16 +9429,31 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
 | `norm_vertSegAsym_model_line_le_L1_seq` | :469 | 把 PTI:5748 逐 N 实例化到序列横坐标 | 否 |
 | `vertSegAsym_model_line_o_of_perronHSegL1_seq_o` | :485 | 序列缺口 ⟹ 模型竖线 `‖vertSegAsym …‖ / (N/L) → 0` | 只用既有 `pnt_effective` |
 | `vertSegAsym_model_line_perronChalf_o` | :543 | 上一条在 `c = perronChalf` 处的具体形式（假设已核实非空） | 同上 |
+| `div_two_mul` (private) | :554 | `x/(2y) = 2⁻¹·(x/y)` 对**一切** `x y` 成立（含 `y = 0`，因 `0⁻¹ = 0`） | 否 |
+| `tendsto_logL_div_twoL` | :559 | `log L/(2L) → 0` | 否 |
+| `perronChalf_tendsto_two` | :569 | `perronChalf N → 2`（替代横坐标同样贴着极点线） | 否 |
+| `perronChalf_width` | :576 | `perronC N − perronChalf N = log L/(2L)`（恒等式） | 否 |
+| `perronChalf_width_tendsto_zero` | :585 | 条宽 `→ 0`：围道移动只发生在离 `Re s = 2` 趋于 0 的距离上 | 否 |
+| `perronChalf_width_pos` | :591 | `N ≥ 3 ⟹` 条宽**严格为正**：strip 非退化 | 否 |
 
 关键技巧：`perronChalf_admissible` 的右半不需要任何 `inv` 单调引理，只要
 `log L/(2L) = (1/2)·(log L/L)`（`field_simp` 一步给出）＋ `mul_le_mul_of_nonneg_right`。
+
+薄条的意义：序列横坐标版相对固定横坐标版**唯一的收益**就是条宽变成
+`log L/(2L) → 0`。因此若水平段上有逐点界 `‖tildeD31 N s‖·‖residuePhi N s‖ ≤ B N`，
+`L¹` 质量至多 `B N·log L/(2L)`，缺口只需 `B N = o(N/log L)`（比固定宽度少一个 `L`）。
+**这一步没有形式化**：逐点界 → 区间积分界要 `setIntegral.integral_mono_on` 的可积侧条件，
+而仓库里没有任何 `tildeD31` 沿水平段的连续性/可积性结论（`grep -n "Continuous.*tildeD31\|Integrable.*tildeD31"`
+为空）。相关记录见模块 `:596-601` 的 `--!` 注释。
 
 ### 门禁（提交前实测）
 
 * `lake build Goldbach`：`Build completed successfully (8802 jobs)`，`: error` = 0。
 * `grep -c sorry Goldbach/PerronTypeIEnvelope.lean` = **0**。
 * `#print axioms`（`~/tmp/AxEnv3.lean`）：`perronC_tendsto_two`、`not_eventually_le_perronC`、
-  `perronChalf_admissible`、`norm_vertSegAsym_model_line_le_L1_seq` =
+  `perronChalf_admissible`、`norm_vertSegAsym_model_line_le_L1_seq`，以及本段追加的
+  `tendsto_logL_div_twoL`、`perronChalf_tendsto_two`、`perronChalf_width`、
+  `perronChalf_width_tendsto_zero`、`perronChalf_width_pos` =
   `[propext, Classical.choice, Quot.sound]`；两条 `Tendsto` 落点 =
   `[pnt_effective, propext, Classical.choice, Quot.sound]`（`pnt_effective` 来自既有的
   `perronConvRight_o`）。**均不含** `Vmin_31_perron_axiom`，不含 `sorryAx`。
@@ -9472,3 +9487,12 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
   `?a + 2 ≤ ?b + 2`（与目标形状相反），不要用它。
 * 公理探针要在模块真的含新 namespace 之后再跑：先 `lake build`，再 `lake env lean ~/tmp/AxEnv3.lean`，
   否则 `Unknown constant …T31g.…`。
+* 点链**不能换行**写在 `(tendsto_const_nhds : Tendsto …)` 之后：`…)\n    .mul h` 会被解析成新
+  tactic，报 `Unknown constant Membership.mem.mul` / `Invalid dotted identifier notation`。
+  先 `have hc : Tendsto … := tendsto_const_nhds` 再 `hc.mul h`。
+* `rw [h1, h1]` 第二次必失败：`h1` 是 `LHS = RHS`，第一次 `rw` 已把所有出现（含目标右端）改掉。
+  写成一次 `rw [h1]` ＋ `ring`。
+* docstring `/-- … -/` 不能贴在 `end` 前面（`unexpected token 'end'; expected 'lemma'`）；
+  纯说明要用 `--!` 行注释或 `/- … -/` 普通块注释。
+* 本节曾写过一条 `perronHSegL1_seq_o_of_le`（逐点界 ⟹ `L¹` 缺口），卡在可积侧条件上无法收尾；
+  为了不引入 `sorry`，**整条删除**，只留注释记录。 commit `e694472` 里没有它。
