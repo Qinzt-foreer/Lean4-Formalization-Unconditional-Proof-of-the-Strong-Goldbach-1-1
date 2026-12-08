@@ -5216,6 +5216,65 @@ theorem axiomPerronStmt_of_circleD31DiffPow {A : ℝ} (hA : (11 / 2 : ℝ) < A)
 theorem paperPerron_of_axiomPerronStmt : axiomPerronStmt → typeI_Vmin_eq_paperPerron_o :=
   paperPerron_of_Vmin_31_perron
 
+/-!
+### §2zZO：把仓库中**全部**公理消除路线汇聚到同一个锚点 `axiomPerronStmt`
+
+本文件（§2zZ*）沿论文 Appendix B 建的 s-域围道路线，与仓库原有的 k-域（系数侧）路线，
+在 Lean 里是互不相识的平行链。本节把它们钉到同一个具名命题 `axiomPerronStmt` 上，
+使「公理还剩多少义务」成为单一可查询的问题：**三条路线任一闭合即可**，
+且每条路线的假设都是独立未证的（本文件不声称任何一条已被证明）。
+
+```
+路线 I  （本文件，s-域围道）   ∃ A > 11/2, circleD31DiffPow A
+路线 II （§2bb，k-域光滑层）   smoothLayer_o
+路线 III（§2mm，围道移动+主弧） contourShift_o ∧ v31MajorArc_o
+                              ↓ 任一
+                         axiomPerronStmt  =（同一命题）= Vmin_31_perron_axiom 的类型
+```
+-/
+
+/-- **§2zZO(1) 路线 II**：k-域光滑层缺口 ⟹ 公理陈述。
+复用 `PerronTypeIReduction.lean:1935`（其证明只依赖 `pnt_effective`），
+结论换成本文件的锚点 Prop。 -/
+theorem axiomPerronStmt_of_smoothLayer_o (h : smoothLayer_o) : axiomPerronStmt :=
+  Vmin_31_perron_stmt_of_smoothLayer h
+
+/-- **§2zZO(2) 路线 III**：围道移动缺口 + 主弧缺口 ⟹ 公理陈述。
+复用 `PerronTypeIReduction.lean:2990`。注意这里的 `contourShift_o` 是
+`convDiag N N − perronConvRight N` 的系数侧缺口，与 §2zZI 的围道无关，
+故路线 III 与本文件的围道构造互为**独立**充分条件。 -/
+theorem axiomPerronStmt_of_named_gaps (hshift : contourShift_o) (hmajor : v31MajorArc_o) :
+    axiomPerronStmt :=
+  Vmin_31_perron_stmt_of_named_gaps hshift hmajor
+
+/-- **§2zZO(3) 极点层缺口的具名 Prop**：逐字取
+`Chapter19c_V31Difference.lean:74-78` 的第一个假设（`κ`-加权 `epsilonMPole` 和）。 -/
+noncomputable def poleLayer_o : Prop :=
+  Tendsto (fun N : ℕ => ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **§2zZO(4) 极点层 + 光滑层 ⟹ `V31 − R1 = o(N/logN N)`**（论文 (18.4b) 记账）。
+结论对象是 `V31`（整条实轴上的 Type-II 量），不是 `VminComp (majorArcs N)`；
+把它升格到 `axiomPerronStmt` 还需要路线 III 的 `contourShift_o`/`v31MajorArc_o`
+或本文件的围道输入——这正是 §2zQ 指出「(A) ⟹ (B)(C) 不增加内容」的地方。 -/
+theorem V31_sub_R1_o_of_pole_and_smooth (hpole : poleLayer_o) (h : smoothLayer_o) :
+    Tendsto (fun N : ℕ => ‖V31 N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_of_pole_and_smooth hpole h
+
+/-- **§2zZO(5) 三线合一（审查用）**：三条路线的**析取**已足以消除公理。
+这把「消除 `Vmin_31_perron_axiom`」从单一硬命题放松为三个可分别攻关的方向，
+而本阶段没有证明其中任何一个。 -/
+theorem axiomPerronStmt_of_any_route
+    (h : smoothLayer_o ∨ ((∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) ∨
+        (contourShift_o ∧ v31MajorArc_o))) : axiomPerronStmt := by
+  classical
+  rcases h with hs | hr
+  · exact axiomPerronStmt_of_smoothLayer_o hs
+  rcases hr with hc | ⟨hshift, hmajor⟩
+  · exact axiomPerronStmt_of_exists_circleD31DiffPow hc
+  exact axiomPerronStmt_of_named_gaps hshift hmajor
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -5262,3 +5321,7 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_circleD31DiffPow
 #print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_axiomPerronStmt
 #print axioms Vmin_31_perron_axiom
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_smoothLayer_o
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_named_gaps
+#print axioms Goldbach.TypeIReduction.T31h.V31_sub_R1_o_of_pole_and_smooth
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route

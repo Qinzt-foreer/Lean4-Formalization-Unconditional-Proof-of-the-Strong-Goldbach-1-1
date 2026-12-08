@@ -11464,3 +11464,68 @@ Vmin_31_perron_axiom                         [Vmin_31_perron_axiom, propext, cho
 本阶段不变量：模块 build 0 error、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5265 行。
+
+
+## §2zZO（PerronTypeIHorizontal.lean）——三条消除路线汇聚到同一锚点
+
+审查中发现：本文件（§2zZ*）沿 Appendix B 建的 s-域围道路线，与仓库原有的 k-域路线
+（`PerronTypeIReduction` §2bb/§2mm、`Chapter19c_V31Difference`）在 Lean 里是**互不相识的平行链**，
+各自都声称「消除了 `Vmin_31_perron_axiom`」，却没有共同的比较基准。
+本节把它们钉到 §2zZN 的具名 Prop `axiomPerronStmt` 上。
+
+| 行号 | 声明 | 路线 |
+|---|---|---|
+| 5236 | `axiomPerronStmt_of_smoothLayer_o` | II：`smoothLayer_o`（k-域光滑层，§2bb） |
+| 5242 | `axiomPerronStmt_of_named_gaps` | III：`contourShift_o ∧ v31MajorArc_o`（§2mm） |
+| 5250 | `poleLayer_o`（新 def） | 极点层缺口，逐字取自 `Chapter19c:74-78` |
+| 5257 | `V31_sub_R1_o_of_pole_and_smooth` | 论文 (18.4b) 记账：极点层+光滑层 ⟹ `V31 − R1` 小 |
+| 5265 | `axiomPerronStmt_of_any_route` | **三线合一**：三者的析取 ⟹ 公理陈述 |
+
+```
+路线 I   ∃ A > 11/2, circleD31DiffPow A          （本文件 §2zZJ/K/L/N，s-域围道）
+路线 II  smoothLayer_o                            （k-域光滑层 = Σ κ·smoothDiffCoeff）
+路线 III contourShift_o ∧ v31MajorArc_o           （系数侧围道移动 + 主弧积分）
+            ↓ 任一闭合
+        axiomPerronStmt  ≡（同一命题，§2zZN(3)）≡ Vmin_31_perron_axiom 的类型
+```
+
+**关键诚实声明**：三条路线的假设彼此**独立未证**，本节没有证明任何一条，
+也没有声称它们互相蕴含（路线 I 与 II 之间的 s↔k 桥梁需要 Perron 核估计，未构造）。
+析取式 `axiomPerronStmt_of_any_route` 只是将义务放松为「任一即可」，不是新的解析进展。
+
+### 剩余缺口的定量含义（本轮读 `tildeD31` 定义所得）
+`Chapter18_PoleCancellation.lean:68` 显示 `tildeD31 N s` 是**显式亚纯函数**：
+极点仅在 `s = 2`（一阶与二阶）、`s = 1`（一阶与二阶）以及 `s = ρ`、`s = 1 + ρ`（ρ ∈ zetaZeros，
+|Im ρ| ≤ 20，`0 < ρ.re < 1`）。而 `PerronD31.lean:7401` 给出
+`perronEps N = log log N / (log N)^(3/4) → 0`。因此路线 I 的目标
+`‖D31 N z − tildeD31 N z‖ ≤ N^(-A)`（`A > 11/2`）要求把一个**有限 Dirichlet 多项式**
+`D31`（整函数）在距 `s = 2` 仅 `~ (log N)^(-3/4)` 的圆周上，逼近到多项式级精度——
+即必须复现二阶极点的奇性 `M1U(paramP N)/((logN N)(s-2)^2)`。
+这解释了为什么「分别估计两边」（§2zZM(3)(4) 的 ℓ¹ 上界）必然失败：
+两边的主项同量级且发散，差的多项式小性只能来自**结构恒等**而非逐点界。
+`M1U U = ∑_{d≤U} μ(d)/d`（`Chapter14_Vaughan.lean:52`）在 `U = arcCutoff N = exp((log N)^{1/4})`
+处由 `pnt_effective` 只给出 `exp(-c(log N)^{1/8})` 级衰减，属于亚多项式，
+故该路线确实需要论文 §18.4 的相消论证，无法由现有仓库引理机械凑出。
+
+### 审查完整性提示（本轮踩到的坑，务必记录）
+1. **`#print axioms` 在有错误的文件里不可信**：探针文件漏写 `open Filter` 导致
+   `Tendsto` 未知，声明进入错误恢复态，`#print axioms` 却回报
+   「does not depend on any axioms」——**假干净**。以后每条 `#print axioms` 证据都必须在
+   同一次运行中 `^error = 0` 的前提下采集。
+2. **Lean 不允许把公理常量放进类型位置**：`theorem foo : Vmin_31_perron_axiom := ...` 与
+   `theorem foo : Vmin_31_perron_axiom → X := ...` 均报 `type expected, got ...`
+   （常量在 `Sort` 位置不会自动替换为其类型）。替代方案见 §2zZN(3)：
+   `abbrev` + `Iff.rfl` + `#check @Vmin_31_perron_axiom`。
+
+### `#print axioms` 记录（本次运行 0 error）
+```
+axiomPerronStmt_of_smoothLayer_o      [pnt_effective, propext, choice, Quot.sound]
+axiomPerronStmt_of_named_gaps         [pnt_effective, propext, choice, Quot.sound]
+V31_sub_R1_o_of_pole_and_smooth       [propext, choice, Quot.sound]
+axiomPerronStmt_of_any_route          [pnt_effective, propext, choice, Quot.sound]
+```
+**四条均不含 `Vmin_31_perron_axiom`。**
+
+本阶段不变量：模块 build 0 error、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5328 行。
