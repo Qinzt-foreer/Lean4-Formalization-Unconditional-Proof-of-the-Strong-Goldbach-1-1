@@ -11095,3 +11095,24 @@ Cauchy/留数结构。
 `sorryAx` = 0；`by sorry` 声明 = 0；`^axiom` 声明 = 15；`Vmin_31_perron_axiom` 仍在
 `Chapter19_ZeroResidual.lean:644`；§2zZF 新声明 `#print axioms` = `[propext, Classical.choice, Quot.sound]`；
 文件现共 4647 行。
+
+### §2zZG：围道半径无关性与「圆周界 ⇒ 内部界」的传播
+
+| 声明 | 行 | 作用 |
+| --- | --- | --- |
+| `circleIntegral_D31_sub_tildeD31_independent_of_radius` | 4620 | 两个半径都落在 `{Re > 2}` 内时，差的 Cauchy 围道积分与半径无关（真正的「围道移动不产生留数」） |
+| `norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two` | 4631 | 若差在每个与 `{Re = 2}` 相切（半径 `(c.re − 2)/2`）的圆周上 ≤ B，则在整个半平面 `{Re > 2}` 内 ≤ B |
+| `norm_D31_sub_tildeD31_paperLine_le_of_circle_bound` | 4648 | 纸面线版本：中心 `2 + perronEps N / 2 + t·I`、半径 `perronEps N / 4` 的圆周界 ⟹ 纸面线点上的界 |
+
+**意义**：§2zZD 是「点上取值 = 圆周积分」，§2zZE 是「圆周界 ⟹ 圆心界」，本节把两者合成
+可使用的形式：**围道可以在极点自由半平面内随意搬动，既不产生留数项，也不放大界**（`R` 与
+`R⁻¹` 相消）。这就是 Appendix B 里「移动围道后旧界仍成立」那句话的形式化对应物。
+
+**下一步接口（§2zZH）**：把 §2zZG(3) 与 §2zW(3) 的 `Vmin_31_perron_of_pow_rate` 串起来，
+得到「**圆周形式的幂次估计** + 公理自带的临界带假设 ⟹ 公理的结论」——即一旦围道移动论证
+给出圆周上的 `N^(-A)` 界（`A > 11/2`），`Vmin_31_perron_axiom` 就被消掉。
+
+**本阶段不变量**：`lake build` = Build completed successfully (8803 jobs)；`^error` = 0、
+`sorryAx` = 0；`by sorry` = 0；`^axiom` = 15；`Vmin_31_perron_axiom` 仍在
+`Chapter19_ZeroResidual.lean:644`；三个新声明 `#print axioms` = `[propext, Classical.choice, Quot.sound]`；
+文件现共 4703 行。

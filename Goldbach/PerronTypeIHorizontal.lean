@@ -4609,6 +4609,62 @@ theorem norm_D31_le_quarter_mul_sum_coeff (N : ℕ) (s : ℂ) (hs : (2 : ℝ) �
 #print axioms norm_D31_le_exp_decay_mul_sum_coeff
 #print axioms norm_D31_le_quarter_mul_sum_coeff
 
+/-! ### §2zZG：围道半径无关性与「边界界 ⇒ 内部界」的传播
+
+§2zZD 的 Cauchy 表示对**任何**满足 `closedBall c R ⊂ {Re > 2}` 的圆都成立，因此右边界面上
+的估计可以沿半径自由搬动（不产生留数项）；配合 §2zZE 的转移原理，得到「圆周界 ⟹ 圆心界」
+在**整个半平面**内的版本。这正是围道移动论证的形状：把竖线上的盒界推进到区域内部。 -/
+
+/-- **§2zZG(1) 围道半径无关性**：只要两个圆盘都落在极点自由半平面 `{Re > 2}` 内，
+差的 Cauchy 围道积分与半径无关（两者都等于 `(2πi) • (D31 N c − tildeD31 N c)`）。 -/
+theorem circleIntegral_D31_sub_tildeD31_independent_of_radius {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {c : ℂ} {R₁ R₂ : ℝ}
+    (hR₁ : (0 : ℝ) < R₁) (hR₂ : (0 : ℝ) < R₂)
+    (hc₁ : (2 : ℝ) < c.re - R₁) (hc₂ : (2 : ℝ) < c.re - R₂) :
+    ∮ (z : ℂ) in C(c, R₁), (z - c)⁻¹ • (D31 N z - tildeD31 N z)
+      = ∮ (z : ℂ) in C(c, R₂), (z - c)⁻¹ • (D31 N z - tildeD31 N z) := by
+  rw [circleIntegral_D31_sub_tildeD31 hN hZ hR₁ hc₁,
+    circleIntegral_D31_sub_tildeD31 hN hZ hR₂ hc₂]
+
+/-- **§2zZG(2) 半平面内的传播**：若差在每个「与边界 `{Re = 2}` 相切」的圆周上 ≤ B
+（半径取 `(c.re − 2)/2`），则差在整个半平面 `{Re > 2}` 内 ≤ B。 -/
+theorem norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) (B : ℝ)
+    (hB : ∀ (c : ℂ) (hc : (2 : ℝ) < c.re) (θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖D31 N (circleMap c ((c.re - (2 : ℝ)) / 2) θ)
+          - tildeD31 N (circleMap c ((c.re - (2 : ℝ)) / 2) θ)‖ ≤ B)
+    {s : ℂ} (hs : (2 : ℝ) < s.re) :
+    ‖D31 N s - tildeD31 N s‖ ≤ B := by
+  classical
+  have hR : (0 : ℝ) < (s.re - (2 : ℝ)) / 2 := by linarith
+  have hc : (2 : ℝ) < s.re - (s.re - (2 : ℝ)) / 2 := by
+    have h : s.re - (s.re - (2 : ℝ)) / 2 = (s.re + (2 : ℝ)) / 2 := by ring
+    rw [h]; linarith
+  refine norm_D31_sub_tildeD31_le_of_bound_circle hN hZ hR hc B ?_
+  exact hB s hs
+
+/-- **§2zZG(3) 纸面竖线版本**：中心在纸面线 `2 + perronEps N / 2 + t·I`、半径
+`perronEps N / 4` 的圆周界 ⟹ 纸面线点上的界。这是 §2zY 的盒界要接上的目标形状。 -/
+theorem norm_D31_sub_tildeD31_paperLine_le_of_circle_bound {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) (hε : (0 : ℝ) < perronEps N) (B : ℝ)
+    (hB : ∀ (t θ : ℝ), θ ∈ Set.uIoc (0 : ℝ) (2 * Real.pi) →
+        ‖D31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)
+          - tildeD31 N (circleMap ((2 + perronEps N / 2 : ℝ) + t * I) (perronEps N / 4) θ)‖ ≤ B)
+    (t : ℝ) :
+    ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+      - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ B := by
+  classical
+  refine norm_D31_sub_tildeD31_le_of_bound_circle hN hZ (by linarith [hε]) ?_ B
+    (fun θ hθ => hB t θ hθ)
+  have h : ((2 + perronEps N / 2 : ℝ) + t * I : ℂ).re - perronEps N / 4
+      = (2 : ℝ) + perronEps N / 4 := by
+    rw [paperLine_re]; ring
+  rw [h]; linarith [hε]
+
+#print axioms circleIntegral_D31_sub_tildeD31_independent_of_radius
+#print axioms norm_D31_sub_tildeD31_le_of_bound_circles_of_re_gt_two
+#print axioms norm_D31_sub_tildeD31_paperLine_le_of_circle_bound
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
