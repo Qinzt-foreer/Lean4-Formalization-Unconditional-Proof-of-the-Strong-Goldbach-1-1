@@ -8278,3 +8278,67 @@ Gates at commit time: `lake build` `BUILD_EXIT=0`, "Build completed successfully
 Axiom/opaque count unchanged at 21; `Vmin_31_perron_axiom`, `smoothLayer_o`, `pnt_effective`,
 `siegel_walfisz`, `vinogradov_korobov_L_bound`, `constC0`, `constC3`, `g0`, `zetaZeroMult`, `L3reg`
 all still present and unweakened.
+
+## §2gg9 (2) — `tildeD31` 在 paper 高度上的粗界（gap B 的第二个输入，已过门禁）
+
+日期：2026-12-08。提交：`3e8d886`（代码，本地，未推送）。
+
+### 做了什么
+
+`PerronTypeIReduction.lean` 末尾新增 15 个声明（12739 → 12918 行）：
+
+- `norm_add_le_six_sub`：六项三角不等式（含一个减项），供 `tildeD31` 的六项展开使用。
+- `paperHorizHeight_ge_81 (N) (hN : 3 ≤ N) (heps : 0 < perronEps N) : 81 ≤ paperHorizHeight N`：
+  `81 = 3^4 ≤ N^4 ≤ N^{4+perronEps N}`。这是 `paperHorizHeight_gt_trunc` 证明里同一条不等式的独立版本。
+- `one_le_norm_sub_of_height {s c : ℂ} {H : ℝ} (hs : H ≤ ‖s‖) (hc : ‖c‖ + 1 ≤ H) : 1 ≤ ‖s - c‖`：
+  反三角不等式，直接由 `norm_add_le (s - c) c` 加 `sub_add_cancel` 得到（仓库快照里没有形如
+  `‖s‖ - ‖c‖ ≤ ‖s - c‖` 的现成引理名，只有 `abs_norm_sub_norm_le'` / `norm_sub_norm_le'`）。
+- `zetaZeros_norm_le {ρ} (hρ : ρ ∈ zetaZeros) : ‖ρ‖ ≤ 24`：由仓库已有的 `zetaZeros_rect_mem`
+  （`-1/2 < Re < 3`、`|Im| < 21`）与 `Complex.re_add_im` 得到。
+- `one_le_sq_of_one_le`、`div_le_self_of_one_le`、`div_le_div_of_mul_ge`：三个初等实数引理，
+  用来把“分母 ≥ 1”翻译成“除以它不放大”。
+- `tildeD31_term1_le` … `tildeD31_term6_le`：`Chapter18_PoleCancellation.lean:68-74` 的六类项
+  （`s-2`、`(logN)(s-2)^2`、`s-1`、`(s-1)^2`、`s-1-ρ`、`s-ρ`）逐项的范数上界。
+- `tildeD31BoxBound (N : ℕ) : ℝ`：由 `‖M1U (paramP N)‖`、`‖constC0‖`、`‖constC3‖`、`‖g0‖`、
+  `‖zetaZeroMult ρ‖` 与 `logN N`、`‖ρ‖` 组成的显式常数。
+- `tildeD31_norm_le_box (N) (hN : 1 < N) (hH : 81 ≤ paperHorizHeight N) {s} (hs : paperHorizHeight N ≤ ‖s‖) :
+  ‖tildeD31 N s‖ ≤ tildeD31BoxBound N`。
+
+要点：`tildeD31` 的分母只有 `s-2`、`s-1`、`s-ρ`、`s-1-ρ` 四类；paper 高度上 `‖s‖ ≥ 81`，
+而 `‖ρ‖ ≤ 24`、`‖1+ρ‖ ≤ 25`，所以每个分母 `≥ 1`。**这一步没有削弱也没有删除任何公理**：
+`constC0`、`constC3`、`g0`、`zetaZeroMult` 仍是不透明的 `opaque`，它们只被当作非负实数出现在
+`tildeD31BoxBound` 里。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_kk2.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件 `lake env lean`：`PTI_EXIT=0`，`error:`=0；PTI 中 `sorry` 仍为 3 行，**全部是注释文字**
+  （8943、10835、11081 行附近），无 `sorry` 证明。
+- `lake build`：`BUILD_EXIT=0`，`error:`=0，`declaration uses 'sorry'`=0，`Build completed successfully (8801 jobs)`。
+- `Check.lean`：`CHECK_EXIT=0`，`error:`=0，`sorryAx`=0；
+  `#print axioms tildeD31_norm_le_box = [propext, Classical.choice, Quot.sound]`，
+  `tildeD31_term1_le`、`tildeD31_term5_le`、`zetaZeros_norm_le`、`paperHorizHeight_ge_81` 同上。
+
+### 仍然没有证明的东西（如实记录）
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 仍是条件命题，**未**无条件化。
+- `Vmin_31_perron_axiom` 仍是公理（`Chapter19_ZeroResidual.lean:644`），本阶段完全没碰。
+- `smoothLayer_o`（`PerronTypeIReduction.lean:1927`）、`centeredErrorPaperVertSingle_o` 未动。
+- 公理/不透明常量计数仍为 21，没有新增，也没有减少。
+- gap B 现在只剩一条渐近：`perronDiffPaperHoriz_decay_sup_o`，其输入 `D N` 已可取成显式的
+  `paperHorizCrudeBound N`（下一步 `paperHorizDiff_crude_side_of_box` 正在做）。
+
+### 死路与修正
+
+- 第一版把六个项界写成一个大 `theorem` 内部的 `have hT1 … hT6`，在 `unfold tildeD31` 一行报
+  `unexpected identifier; expected ':='` 的解析错误；改成六个独立的项引理后消失。**根因未定位**
+  （推测是同一块内某个 `calc … := by gcongr` 失败后的错误恢复把后续源码解析错位），
+  此处如实记录，未再复现。
+- `gcongr` 不能从 `1 ≤ b` 推出 `a / b ≤ a`（`gcongr did not make progress`）→ 改用显式引理
+  `div_le_self_of_one_le`（`div_le_iff₀` + `mul_le_mul_of_nonneg_left`）。
+- `nlinarith [hd]` 推不出 `1 ≤ ‖s-2‖ ^ 2` → 改用 `one_le_sq_of_one_le`（`sq_nonneg (x-1)` + `ring`）。
+- `rw [hρ']`（`ρ = ρ.re + ρ.im * I`）会把目标里所有 `ρ` 一起改写，导致 `norm_add_le _ _` 的类型类
+  元变量卡住 → 改成 `have e : ‖ρ‖ = ‖(ρ.re : ℂ) + (ρ.im : ℂ) * I‖ := by rw [Complex.re_add_im]` 再
+  `e.trans_le (norm_add_le _ _)`。
+- 最后一步 `linarith` 需要把 `∑ ρ, (f ρ + g ρ)` 拆开，直接给两个单向不等式不够（会得到 `S + S`）→
+  改用 `Finset.sum_add_distrib` 的等式。
