@@ -1,7 +1,7 @@
 import Goldbach.PerronTypeIReduction
 
 /-!
-# §2gg19e + §2gg19f — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
+# §2gg19e + §2gg19f + §2gg20a — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
 # `paperEpsilonSmooth` 的**双向**桥（零点层那一格无条件），并接上论文显示式
 
 `§2gg19c` 定义了归一化包络
@@ -363,3 +363,191 @@ theorem Vmin_31_perron_stmt_of_prop184b_smoothLayer_paper (c : ℝ) (hc : 0 < c)
   exact Vmin_31_perron_stmt_of_paperEpsilonSmoothEnvelope c₁ hc₁ C₁ hC₁ A₁ B₁ henv
 
 end Goldbach.TypeIReduction.T31f
+
+namespace Goldbach.TypeIReduction.T31g
+open Goldbach TypeIReduction
+
+--! §2gg20a  *The §2aaj fixed-abscissa route is vacuous; a sequence of abscissas repairs it*.
+--! `perronC N = 2 + log(logN N)/logN N` (PerronD31.lean:6487) tends to `2`, so
+--! `not_eventually_le_perronC` shows no fixed `c > 2` ever satisfies `c ≤ perronC N` eventually: every
+--! statement of §2aaj (PTI:5719-5797) is stuck under contradictory hypotheses, and its named gap
+--! `perronHSegL1_o c` could be proved and still never be consumed.  The repair is to let the abscissa
+--! depend on `N`: `perronChalf N = 2 + log(logN N)/(2 logN N)` is admissible for all `N ≥ 3`
+--! (`perronChalf_admissible`), and `perronHSegL1_seq_o`/`vertSegAsym_model_line_o_of_perronHSegL1_seq_o`
+--! re-run the whole `L¹` sandwich on such a sequence.  Still no axiom is used.
+/-- `log x / x → 0`（`x → ∞`）：由 `log =o[atTop] x ↦ x¹`。 -/
+private lemma tendsto_log_div_id_atTop :
+    Tendsto (fun x : ℝ => Real.log x / x) atTop (nhds 0) := by
+  simpa using (Real.isLittleO_log_id_atTop : (Real.log : ℝ → ℝ) =o[atTop] id).tendsto_div_nhds_zero
+
+/-- `log L / L → 0`（`L = logN N → ∞`）。 -/
+private lemma tendsto_logL_div_L :
+    Tendsto (fun N : ℕ => Real.log (logN N) / logN N) atTop (nhds 0) :=
+  tendsto_log_div_id_atTop.comp tendsto_logN_atTop
+
+/-- **仓库的 Perron 截断横坐标趋于 2**：`perronC N = 2 + log(logN N)/logN N`
+    （`PerronD31.lean:6487`）。 -/
+theorem perronC_tendsto_two : Tendsto perronC atTop (nhds (2 : ℝ)) := by
+  have h : perronC = (fun N : ℕ => (2 : ℝ) + Real.log (logN N) / logN N) := rfl
+  rw [h]
+  have hc : Tendsto (fun _ : ℕ => (2 : ℝ)) atTop (nhds (2 : ℝ)) := tendsto_const_nhds
+  simpa using hc.add tendsto_logL_div_L
+
+/-- **§2aaj 的固定横坐标不可用**：任意 `c > 2` 都**不**满足 `∀ᶠ N, c ≤ perronC N`。
+    于是 `norm_vertSegAsym_model_line_le`（PTI:5719）、`norm_perronHSeg_pair_sub_le_L1`（PTI:5737）、
+    `norm_vertSegAsym_model_line_le_L1`（PTI:5748）、`vertSegAsym_model_line_o_of_perronHSegL1_o`
+    （PTI:5764）这一整条链对任何**固定** `c > 2` 都无法取用——它的具名缺口 `perronHSegL1_o c`
+    （PTI:5757）即便被证明也喂不进去（假设自相矛盾：`2 < c ≤ perronC N → c ≤ 2`）。 -/
+theorem not_eventually_le_perronC {c : ℝ} (hc : (2 : ℝ) < c) :
+    ¬ ∀ᶠ N : ℕ in atTop, c ≤ perronC N := by
+  intro h
+  have hr : (0 : ℝ) < (c - 2) / 2 := by linarith
+  have h2 : ∀ᶠ N : ℕ in atTop, perronC N ∈ Metric.ball (2 : ℝ) ((c - 2) / 2) :=
+    perronC_tendsto_two (Metric.ball_mem_nhds (2 : ℝ) hr)
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp h2
+  obtain ⟨N1, hN1⟩ := Filter.eventually_atTop.mp h
+  have hw := hN0 (max N0 N1) (by omega)
+  rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hw
+  have hc' := hN1 (max N0 N1) (by omega)
+  linarith
+
+/-- `1 < log 3`（`e < 3`）。 -/
+private lemma one_lt_log_three : (1 : ℝ) < Real.log 3 := by
+  have h : Real.log (Real.exp 1) < Real.log (3 : ℝ) :=
+    Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+  rwa [Real.log_exp] at h
+
+/-- `1 < logN N` 对 `N ≥ 3`。 -/
+private lemma one_lt_logN {N : ℕ} (hN : 3 ≤ N) : (1 : ℝ) < logN N :=
+  lt_of_lt_of_le one_lt_log_three
+    (Real.log_le_log (by norm_num : (0 : ℝ) < (3 : ℝ)) (by exact_mod_cast hN))
+
+/-- **可用的替代：随 `N` 变化的横坐标** `2 + log L/(2L)`，对 `N ≥ 3` 严格大于 2
+    且落在 `perronC N` 左侧（于是 strip 非空、§2aaj 的假设可满足）。 -/
+noncomputable def perronChalf (N : ℕ) : ℝ :=
+  2 + Real.log (logN N) / (2 * logN N)
+
+theorem perronChalf_admissible (N : ℕ) (hN : 3 ≤ N) :
+    (2 : ℝ) < perronChalf N ∧ perronChalf N ≤ perronC N := by
+  have h1 : (1 : ℝ) < logN N := one_lt_logN hN
+  have hden : (0 : ℝ) < logN N := by linarith
+  have hA : (0 : ℝ) < Real.log (logN N) := Real.log_pos h1
+  constructor
+  · show (2 : ℝ) < 2 + Real.log (logN N) / (2 * logN N)
+    exact lt_add_of_pos_right _ (div_pos hA (by positivity))
+  · have hA0 : (0 : ℝ) ≤ Real.log (logN N) := hA.le
+    have hdiv : (0 : ℝ) ≤ Real.log (logN N) / logN N := div_nonneg hA0 hden.le
+    have he : Real.log (logN N) / (2 * logN N)
+        = (1 / 2 : ℝ) * (Real.log (logN N) / logN N) := by
+      field_simp
+    have hle : Real.log (logN N) / (2 * logN N) ≤ Real.log (logN N) / logN N := by
+      rw [he]
+      have h2 : (1 / 2 : ℝ) * (Real.log (logN N) / logN N)
+          ≤ 1 * (Real.log (logN N) / logN N) :=
+        mul_le_mul_of_nonneg_right (by norm_num) hdiv
+      rw [one_mul] at h2
+      exact h2
+    show (2 : ℝ) + Real.log (logN N) / (2 * logN N) ≤ 2 + Real.log (logN N) / logN N
+    linarith
+
+/-! ## 序列横坐标版的 §2aaj -/
+
+/-- **序列版具名缺口**：两条水平段（高度 `± N·logN N`）在 strip `[c N, perronC N]` 上的
+    `L¹` 质量是 `o(N / logN N)`。与 `perronHSegL1_o`（PTI:5757）的差别只在横坐标取序列，
+    而这正是让 §2aaj 的假设**有可能**被满足的唯一改法（见 `not_eventually_le_perronC`）。 -/
+noncomputable def perronHSegL1_seq_o (c : ℕ → ℝ) : Prop :=
+  Tendsto (fun N : ℕ =>
+      (∫ x : ℝ in c N..perronC N,
+          ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+            * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+        + (∫ x : ℝ in c N..perronC N,
+            ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+              * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N))
+      atTop (nhds 0)
+
+/-- 逐 N 实例化 `norm_vertSegAsym_model_line_le_L1`（PTI:5748）到序列横坐标。 -/
+theorem norm_vertSegAsym_model_line_le_L1_seq (c : ℕ → ℝ) {N : ℕ} (hc : (2 : ℝ) < c N)
+    (hcb : c N ≤ perronC N) :
+    ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (c N)
+        (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖
+      ≤ ‖perronConvRight N‖ * (2 * Real.pi)
+        + (∫ x : ℝ in c N..perronC N,
+            ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+              * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖)
+        + (∫ x : ℝ in c N..perronC N,
+            ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+              * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) :=
+  norm_vertSegAsym_model_line_le_L1 N hc hcb
+
+/-- **§2gg20a 主定理**：序列横坐标版的 §2aaj 落点。对任何**最终**满足 `2 < c N ≤ perronC N` 的
+    序列（例如 `perronChalf`，见 `perronChalf_admissible`），水平段 `L¹` 缺口
+    ⟹ 模型竖线 `o(N / logN N)`。与 PTI:5764 那条固定 `c` 的版本相比，这次的假设**非空**。 -/
+theorem vertSegAsym_model_line_o_of_perronHSegL1_seq_o {c : ℕ → ℝ}
+    (hc : ∀ᶠ N : ℕ in atTop, (2 : ℝ) < c N)
+    (hcb : ∀ᶠ N : ℕ in atTop, c N ≤ perronC N) (h : perronHSegL1_seq_o c) :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (c N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ => ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (c N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N))
+      (a := fun N : ℕ =>
+          ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)
+            + ((∫ x : ℝ in c N..perronC N,
+                    ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                      * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+              + (∫ x : ℝ in c N..perronC N,
+                  ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                    * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N))) ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1, hc, hcb] with N hN hcN hcN'
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (Nat.cast_nonneg N)
+        (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+    have h1 : ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (c N)
+          (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)
+        ≤ (‖perronConvRight N‖ * (2 * Real.pi)
+            + (∫ x : ℝ in c N..perronC N,
+                ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖)
+            + (∫ x : ℝ in c N..perronC N,
+                ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖)) / ((N : ℝ) / logN N) :=
+      div_le_div_of_nonneg_right (norm_vertSegAsym_model_line_le_L1_seq c hcN hcN') hden
+    have h2 : (‖perronConvRight N‖ * (2 * Real.pi)
+            + (∫ x : ℝ in c N..perronC N,
+                ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖)
+            + (∫ x : ℝ in c N..perronC N,
+                ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖)) / ((N : ℝ) / logN N)
+        = ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)
+          + ((∫ x : ℝ in c N..perronC N,
+                  ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                    * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+            + (∫ x : ℝ in c N..perronC N,
+                ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)) := by
+      rw [add_div, add_div]
+      ring
+    linarith
+  · have hp : Tendsto (fun N : ℕ =>
+        ‖perronConvRight N‖ * (2 * Real.pi) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using
+        perronConvRight_o.const_mul (2 * Real.pi)
+    simpa using hp.add h
+
+/-- **可直接取用的形式**：`perronChalf` 的最终可容许性由 `perronChalf_admissible` 给出，
+    于是 `perronHSegL1_seq_o perronChalf` 是一句**假设非空**的具体缺口。 -/
+theorem vertSegAsym_model_line_perronChalf_o
+    (h : perronHSegL1_seq_o perronChalf) :
+    Tendsto (fun N : ℕ =>
+        ‖vertSegAsym (fun s => tildeD31 N s * residuePhi N s) (perronChalf N)
+            (-((N : ℝ) * logN N)) ((N : ℝ) * logN N)‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  refine vertSegAsym_model_line_o_of_perronHSegL1_seq_o
+    (Filter.eventually_atTop.mpr ⟨3, fun N hN => (perronChalf_admissible N hN).1⟩)
+    (Filter.eventually_atTop.mpr ⟨3, fun N hN => (perronChalf_admissible N hN).2⟩) h
+
+end Goldbach.TypeIReduction.T31g
