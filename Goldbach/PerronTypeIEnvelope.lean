@@ -550,4 +550,53 @@ theorem vertSegAsym_model_line_perronChalf_o
     (Filter.eventually_atTop.mpr ⟨3, fun N hN => (perronChalf_admissible N hN).1⟩)
     (Filter.eventually_atTop.mpr ⟨3, fun N hN => (perronChalf_admissible N hN).2⟩) h
 
+/-- `x/(2y) = 2⁻¹·(x/y)` 对**一切** `x y`（含 `y = 0`，因 `0⁻¹ = 0`）。 -/
+private lemma div_two_mul (x y : ℝ) : x / (2 * y) = (2 : ℝ)⁻¹ * (x / y) := by
+  rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv_rev]
+  ring
+
+/-- `log L/(2L) → 0`。 -/
+theorem tendsto_logL_div_twoL :
+    Tendsto (fun N : ℕ => Real.log (logN N) / (2 * logN N)) atTop (nhds 0) := by
+  have h : (fun N : ℕ => Real.log (logN N) / (2 * logN N))
+      = (fun N : ℕ => (2 : ℝ)⁻¹ * (Real.log (logN N) / logN N)) := by
+    funext N; exact div_two_mul _ _
+  rw [h]
+  have hc : Tendsto (fun _ : ℕ => (2 : ℝ)⁻¹) atTop (nhds ((2 : ℝ)⁻¹)) := tendsto_const_nhds
+  simpa using hc.mul tendsto_logL_div_L
+
+/-- 替代横坐标同样趋于 2：`perronChalf N → 2`。 -/
+theorem perronChalf_tendsto_two : Tendsto perronChalf atTop (nhds (2 : ℝ)) := by
+  have h : perronChalf = (fun N : ℕ => (2 : ℝ) + Real.log (logN N) / (2 * logN N)) := rfl
+  rw [h]
+  have hc : Tendsto (fun _ : ℕ => (2 : ℝ)) atTop (nhds (2 : ℝ)) := tendsto_const_nhds
+  simpa using hc.add tendsto_logL_div_twoL
+
+/-- **条宽恒等式**：可容许 strip `[perronChalf N, perronC N]` 的宽度恰是 `log L/(2L)`。 -/
+theorem perronChalf_width (N : ℕ) :
+    perronC N - perronChalf N = Real.log (logN N) / (2 * logN N) := by
+  have h1 := div_two_mul (Real.log (logN N)) (logN N)
+  show ((2 : ℝ) + Real.log (logN N) / logN N)
+      - (2 + Real.log (logN N) / (2 * logN N)) = Real.log (logN N) / (2 * logN N)
+  rw [h1]
+  ring
+
+/-- 宽度趋于 `0`：围道移动发生在**离极点线 `Re s = 2` 任意近**的地方。 -/
+theorem perronChalf_width_tendsto_zero :
+    Tendsto (fun N : ℕ => perronC N - perronChalf N) atTop (nhds 0) :=
+  tendsto_logL_div_twoL.congr (fun N => (perronChalf_width N).symm)
+
+/-- 但条宽对 `N ≥ 3` **严格为正**：§2aaj 的 strip 非退化（与 `not_eventually_le_perronC`
+    里固定横坐标的空转形成对照）。 -/
+theorem perronChalf_width_pos {N : ℕ} (hN : 3 ≤ N) : (0 : ℝ) < perronC N - perronChalf N := by
+  have h1 : (1 : ℝ) < logN N := one_lt_logN hN
+  rw [perronChalf_width]
+  exact div_pos (Real.log_pos h1) (by linarith)
+
+--! **薄条的定量含义（记录，不作定理）**：条宽 `= log L/(2L)`，所以若水平段上逐点
+--! `‖tildeD31 N s‖·‖residuePhi N s‖ ≤ B N`，`L¹` 质量至多 `B N · log L/(2L)`，即
+--! `perronHSegL1_seq_o perronChalf` 只需 `B N = o(N / log L)`——比固定宽度 strip 少一个 `L` 因子。
+--! **这条推理没有在仓库里形式化**：把逐点界换成区间积分界需要
+--! `x ↦ ‖tildeD31 N (x + I·N·logN N)‖` 在 `[perronChalf N, perronC N]` 上可积
+--! （`setIntegral.integral_mono_on` 的侧条件），而仓库里没有 `tildeD31` 的连续性/可积性结论。
 end Goldbach.TypeIReduction.T31g
