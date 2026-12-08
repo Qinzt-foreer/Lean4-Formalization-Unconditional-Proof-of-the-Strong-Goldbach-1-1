@@ -7021,6 +7021,149 @@ theorem majorArcResidueGap_of_exists_circleD31DiffPow
     (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) : typeI_majorArcResidueGap_o :=
   majorArcResidueGap_of_Vmin_31_perron (Vmin_31_perron_of_exists_circleD31DiffPow_hc h)
 
+/-! ## §2zZBH — 主缺口 ⟺ Theorem 19.6 目标：留数清单无条件为 `o(N/log N)`
+
+Appendix B 路线的第 §2zZBH 步。前三步（§2zZBB–§2zZBG）把余量缺口参数化、
+并画出了它与其他具名缺口之间的蕴含图；但那张图缺了最关键的一条边：
+**缺口与"待证目标"本身**之间没有双向定理。本步补齐它。
+
+关键观察（仓库里此前没有明确写出）：`centeredNonR1_residue_o_of_NL`
+（PerronCenteredContour.lean:178）、`centeredR1_sub_R1_o_of_NL` /
+`centeredTotalResidue_o_of_NL`（PerronCenteredR1.lean:1253/1333）三条都是**无条件**定理，
+所以整份留数清单 `explicit + centeredR1 + rho` 以及经典项 `R1` 本身都已经是 `o(N/log N)`。
+于是"把 `VminComp` 换成留数清单"这一步**不改变阶**：
+主缺口 ⟺ `‖VminComp (majorArcs N) N 3 1‖ = o(N/log N)`，即论文 Theorem 19.6 的目标。
+
+诚实说明：本步**没有**证明 `Vmin_31_perron_axiom`，也没有削弱它；它证明的是
+"公理的结论 ⟺ 要证的目标"，因此公理并不包含目标之外的额外内容——
+它的消除必须靠目标本身的独立证明（目前仍是 `∃ A > 11/2, circleD31DiffPow A` 那一条靶心）。
+
+编号说明：`§2zZBH` 紧接 §2zZBG；`§2zZB`–`§2zZZ` 等短标签在模块正文中已被占用。 -/
+
+/-- §2zZBH(0a) 搬运引理：逐点范数被 `b` 控制 + `b/(N/log N) → 0` ⟹ `‖f‖/(N/log N) → 0`。
+WHY：仓库里十几条 `*_o_of_NL` 各自重复这套 `squeeze_zero_norm'` + 分母非负 + `add_div`
+的写法；本模块下面四条定理共用一次，避免再抄四遍。 -/
+lemma o_div_of_norm_le {f : ℕ → ℂ} {b : ℕ → ℝ}
+    (hb : ∀ N, ‖f N‖ ≤ b N)
+    (h : Tendsto (fun N : ℕ => b N / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖f N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  refine squeeze_zero_norm' (f := fun N : ℕ => ‖f N‖ / ((N : ℝ) / logN N)) ?_ h
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  exact div_le_div_of_nonneg_right (hb N) hden
+
+/-- §2zZBH(0b) 低阶类的加法封闭性（`o(N/log N) ⊕ o(N/log N) ⊆ o(N/log N)`）。 -/
+lemma o_div_add {f g : ℕ → ℂ}
+    (hf : Tendsto (fun N : ℕ => ‖f N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0))
+    (hg : Tendsto (fun N : ℕ => ‖g N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖f N + g N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖f N‖ + ‖g N‖) / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    convert hf.add hg using 1
+    · funext N; rw [add_div]
+    · rw [add_zero]
+  exact o_div_of_norm_le (fun N => norm_add_le _ _) hsum
+
+/-- §2zZBH(0c) 低阶类的减法封闭性。 -/
+lemma o_div_sub {f g : ℕ → ℂ}
+    (hf : Tendsto (fun N : ℕ => ‖f N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0))
+    (hg : Tendsto (fun N : ℕ => ‖g N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖f N - g N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖f N‖ + ‖g N‖) / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+    convert hf.add hg using 1
+    · funext N; rw [add_div]
+    · rw [add_zero]
+  exact o_div_of_norm_le (fun N => norm_sub_le _ _) hsum
+
+/-- §2zZBH(1)：留数清单与经典奇异级数项 `R₁` 的差是 `o(N/log N)`，**无条件**。
+拼装两条已有的 `*_o_of_NL` 定理：`centeredNonR1_residue_o_of_NL`
+（PerronCenteredContour.lean:178，显式留数 + ρ 留数 = o）、
+`centeredR1_sub_R1_o_of_NL`（PerronCenteredR1.lean:1253，centered 版与原始 `R₁` 之差 = o）。
+WHY：仓库此前只在**带 `VminComp` 的**语句里用过这两条（§2yy/§2zZX），
+从未把整份留数清单与 `R₁` 的关系单独写成定理；而下面 (4) 的全部信息量就在这条。 -/
+theorem residueTriple_sub_R1_o :
+    Tendsto (fun N : ℕ =>
+        ‖(centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N) - R1 N‖
+          / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  convert o_div_add centeredNonR1_residue_o_of_NL centeredR1_sub_R1_o_of_NL using 1
+  funext N
+  have he : (centeredExplicitResidue N + centeredRhoResidue N)
+      + (centeredR1 N - R1 N)
+      = (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N) - R1 N := by abel
+  rw [he]
+
+/-- §2zZBH(2)：整份 centered 留数清单本身是 `o(N/log N)`，**无条件**。
+即 `centeredTotalResidue_o_of_NL`（PerronCenteredR1.lean:1333）换成 §2zZBB 缺口陈述里的
+加法顺序。WHY：缺口陈述写的是 `explicit + centeredR1 + rho`，仓库定理写的是
+`explicit + rho + centeredR1`；这个顺序差正是下面 (4) 无法直接 `exact` 的原因。 -/
+theorem residueTriple_o_of_NL :
+    Tendsto (fun N : ℕ =>
+        ‖centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N‖
+          / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  convert centeredTotalResidue_o_of_NL using 1
+  funext N
+  abel
+
+/-- §2zZBH(3)：经典奇异级数残量项 `R₁(N)` 本身是 `o(N/log N)`，**无条件**。
+由 (1)(2) 的三角不等式即得（`R₁ = 清单 - (清单 - R₁)`）。
+WHY：这是一条仓库里从未单独写过的结论，而它是 (4) 之所以成立的实质原因——
+`R₁` 根本不是"待控"的量，它已经是低阶项。 -/
+theorem R1_o_of_NL :
+    Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  classical
+  convert o_div_sub residueTriple_o_of_NL residueTriple_sub_R1_o using 1
+  funext N
+  have he : (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)
+      - ((centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N) - R1 N)
+      = R1 N := by abel
+  rw [he]
+
+/-- §2zZBH(4) **主缺口 ⟺ Theorem 19.6 的目标**（无条件，不用围道、不用 `rectStrictsPoles31`、
+不用公理）。本轮最重要的一条：因为留数清单本身是 `o(N/log N)`，
+"把 `VminComp` 换成留数清单后之差 = o"与"`VminComp` 本身 = o"是**同一个命题**。
+WHY：§2zZBE 的蕴含图会让人误以为主缺口比目标更难；本条证明它不比目标难，
+也不可能靠改写缺口陈述绕开——它**就是**待证定理本身。 -/
+theorem typeI_majorArcResidueGap_o_iff_Vmin_31_target :
+    typeI_majorArcResidueGap_o ↔
+      Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+        atTop (𝓝 0) := by
+  classical
+  have hT := residueTriple_o_of_NL
+  constructor
+  · intro hg
+    convert o_div_add hg hT using 1
+    funext N
+    have he : (VminComp (majorArcs N) N 3 1
+        - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N))
+        + (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)
+        = VminComp (majorArcs N) N 3 1 := by abel
+    rw [he]
+  · intro ht
+    exact o_div_sub ht hT
+
+/-- §2zZBH(5)：Theorem 19.6 的目标 ⟹ `Vmin_31_perron_axiom` 的结论，**不经过公理**。
+这条是"公理可消除性证书"：只要目标由任何独立路线证出，`Vmin_31_perron_axiom`
+就不再是额外的假设。
+注意它**没有**证明公理（目标本身仍未证），只是把"公理 ⟹ 目标"这个单向关系补成了等价：
+公理的陈述与论文 Theorem 19.6 要证的东西**同强度**。 -/
+theorem Vmin_31_conclusion_of_target
+    (ht : Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (𝓝 0) :=
+  Vmin_31_perron_of_majorArcResidueGap
+    (typeI_majorArcResidueGap_o_iff_Vmin_31_target.mpr ht)
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -7184,3 +7327,11 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_rectInversion
 #print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_arith_o
 #print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_exists_circleD31DiffPow
+#print axioms Goldbach.TypeIReduction.T31h.o_div_of_norm_le
+#print axioms Goldbach.TypeIReduction.T31h.o_div_add
+#print axioms Goldbach.TypeIReduction.T31h.o_div_sub
+#print axioms Goldbach.TypeIReduction.T31h.residueTriple_sub_R1_o
+#print axioms Goldbach.TypeIReduction.T31h.residueTriple_o_of_NL
+#print axioms Goldbach.TypeIReduction.T31h.R1_o_of_NL
+#print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_iff_Vmin_31_target
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_conclusion_of_target

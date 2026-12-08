@@ -12756,7 +12756,9 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 因此只保留第一条**真正新**的边。这是本会话第三次靠 grep 拦下重复劳动
 （前两次：§2zZA 的 `perronWeightedDirichletFormula_of_N_le_X`、§2zZBC 的 `PerronD31` 可见性误判）。
 
-### 本会话最终状态（§2zZBB–§2zZBG，5 次提交）
+### 本会话最终状态（§2zZBB–§2zZBH，6 次提交）
+
+> 注：本节写于 §2zZBH 落地之前；其中「严格强于」一句已被 §2zZBH 的修订 2 作废，且 §2zZBH 补上了本节缺失的一条边：主缺口 ⟺ 定理 19.6 的目标。
 
 已消除的内容：
 1. 围道不再出现在缺口陈述里（§2zZX–§2zZBB）；
@@ -12785,4 +12787,101 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `by sorry` = 0；`^axiom ` 总数 = 15；`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
 全量 `lake build` 8803 jobs 通过、日志 `sorryAx` = 0；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7186 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
+四个非本任务创建的未跟踪文件保持未跟踪；无推送。
+
+---
+
+## §2zZBH 主缺口 ⟺ 定理 19.6 的目标（`Goldbach/PerronTypeIHorizontal.lean` 7024–7164）
+
+### 声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 7046 | `lemma o_div_of_norm_le` | `[propext, choice, Quot.sound]` | 把"逐点范数受控 + 控制量 `/(N/log N) → 0`"搬运成 `o` 陈述的公共引理（本模块十余条 `*_o_of_NL` 各自重复的 `squeeze_zero_norm'` + 分母非负 + `add_div` 三段式，这里收成一次） |
+| 7061 | `lemma o_div_add` | 同上 | `o(N/log N)` 类对加法封闭 |
+| 7074 | `lemma o_div_sub` | 同上 | `o(N/log N)` 类对减法封闭 |
+| 7092 | `theorem residueTriple_sub_R1_o` | `[pnt_effective, propext, choice, Quot.sound]` | 整份 centered 留数清单 − `R1` = `o(N/log N)`，**无条件** |
+| 7108 | `theorem residueTriple_o_of_NL` | 同上 | 留数清单本身 = `o(N/log N)`（`centeredTotalResidue_o_of_NL` 的加法顺序改写） |
+| 7121 | `theorem R1_o_of_NL` | 同上 | **`R1 N = o(N/log N)`，无条件、不需要 `hZ`**（见"与 Chapter19 的对照"） |
+| 7136 | `theorem typeI_majorArcResidueGap_o_iff_Vmin_31_target` | 同上 | **主缺口 ⟺ 定理 19.6 的目标**，双向，不用围道、不用 `rectStrictsPoles31`、不用公理 |
+| 7159 | `theorem Vmin_31_conclusion_of_target` | 同上 | 目标 ⟹ 公理的结论，**不经过公理**（公理可消除性证书） |
+
+### 关键观察
+
+`centeredNonR1_residue_o_of_NL`（PerronCenteredContour.lean:178）、
+`centeredR1_sub_R1_o_of_NL` / `centeredTotalResidue_o_of_NL`（PerronCenteredR1.lean:1253/1333）
+三条都是**无条件**定理。所以 §2zZBB 里作为"余量"出现的留数三元组
+`centeredExplicitResidue + centeredR1 + centeredRhoResidue` 本身已经是 `o(N/log N)`，
+连经典奇异级数项 `R1` 也已经是 `o(N/log N)`（:7121）。
+
+由此，§2zZBB(1) 的具名缺口
+`‖VminComp (majorArcs N) N 3 1 − 留数清单‖ = o(N/log N)`
+与
+`‖VminComp (majorArcs N) N 3 1‖ = o(N/log N)`
+是**同一个命题**（:7136），而后者正是论文 Theorem 19.6 的结论形状。
+
+### 与 Chapter19 的对照（双向闭合）
+
+`Goldbach/Chapter19_ZeroResidual.lean:656` 的定理 `Vmin_31_target` 就是论文 Theorem 19.6：
+
+```
+theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
+    (hperron : Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (N/logN N)) atTop (𝓝 0)) :
+    Tendsto (fun N => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / (N/logN N)) atTop (𝓝 0)
+```
+
+它用 `R1_target hZ` 把 `R1` 压成低阶，方向是 **公理结论 ⟹ 目标**（需要 `hZ`）。
+§2zZBH(4)(5) 给出反方向 **目标 ⟹ 公理结论**，且**不需要 `hZ`**——
+因为 `R1_o_of_NL`（:7121）用 centered 路线（实质依赖 `pnt_effective`）
+替代了 `R1_target hZ` 的角色。这与 §2zZY/§2zZL 早已记录的
+"`hZ` 是定理不是假设"一致，但这里是第一次把它落实成一条**无 `hZ` 的 `R1` 低阶估计**。
+
+两条合起来：**`Vmin_31_perron_axiom` 的陈述与它唯一用途（定理 19.6 的目标）逻辑等价。**
+
+### 对既有审计记录的修订
+
+> **修订 1（针对 §2zZBE 的语气）**：§2zZBE 曾让读者以为
+> "主缺口是三个具名缺口里最难的那一个"。本节的 :7136 说明主缺口**不比目标难**——
+> 它与定理 19.6 要证的结论等价。缺口陈述不是绕开公理的捷径，也不可能靠再改写它绕开。
+
+> **修订 2（针对本节之前"本会话最终状态"第 12777 行）**：原文写
+> "主缺口 ⟹ 该靶心**没有**定理支撑，即'存在好的衰减指数'**严格强于**公理结论的当前形式"。
+> "严格强于"是过强表述：我们只知道这条边**未证**，不知道它不成立。
+> 正确说法是：`∃ A > 11/2, circleD31DiffPow A` ⟹ 主缺口（§2zZBG :7020）已证，
+> 反向边既无证明也无反例，属于开放缺口。本节不改变这一状态，只补上
+> 主缺口 ⟺ 定理 19.6 目标这条新边。
+
+### 诚实说明
+
+1. **本节没有证明 `Vmin_31_perron_axiom`**，也没有删除、削弱或绕过它；
+   它在 `Chapter19_ZeroResidual.lean:644` 原样保留，仍被 :703、
+   `Chapter20b_TypeITargets.lean` :2483/:2664 消费。
+2. 本节的实际内容是**等价化归**：消除公理 ⟺ 独立证明 `‖VminComp (majorArcs N) N 3 1‖ = o(N/log N)`。
+   仓库里 `Vmin_31_target` 的所有现存证明路线（`Vmin_31_target_of_named_gaps`、
+   `Vmin_31_target_of_smooth`、`Vmin_31_target_of_prop184b` …）**都把公理结论或其等价缺口当作假设**，
+   所以 :7159 目前不能被用来"就地消掉"公理，它把消公理的问题干净地归约成"证目标"。
+3. `o_div_*` 三条是本模块自己的组织性引理，不涉及新数学；
+   `R1_o_of_NL`、`residueTriple_*`、:7136、:7159 是新的（grep 全仓库无同名、无同陈述）。
+
+### 工具链补充
+
+- `(sub_add_sub_cancel)` 在本 Mathlib 版本是四变量形式 `a - b + (b - c) = a - c`，
+  与直觉中的 `a - b + b = a` 不同；本节改用 `abel` 生成这些重排等式。
+- `rw [h]` 会把 `h` 左端模式在**整个目标**里替换；当右端出现的符号（如 `VminComp …`）
+  同时也是左端的子项时会互相污染，导致目标变成 `‖a‖ ≤ ‖a - t + t‖ + ‖t‖` 之类的乱式。
+  本节的处理方式是：把等式方向写成"可约去的复合项 = 原子项"
+  （`… + … = VminComp …`），再用 `convert … using 1; funext N; rw [he]`，
+  使被替换的模式只出现在目标一侧。
+- `squeeze_zero_norm'` 的实数版本要求先 `Real.norm_eq_abs` + `abs_of_nonneg (div_nonneg …)`
+  去掉实数外层的范数，再 `div_le_div_of_nonneg_right`；分母非负用
+  `eventually_ge_atTop 1` + `Real.log_nonneg`，与模块 :977 一带的既有写法一致。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；`^axiom ` 总数 = 15；`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+全量 `lake build` 8803 jobs 通过、日志 `sorryAx` = 0；
+叶子模块与全量构建的尾部 `#print axioms` 对八条新声明只打印
+`[propext, choice, Quot.sound]` 或 `[pnt_effective, propext, choice, Quot.sound]`，
+不含 `Vmin_31_perron_axiom`；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7338 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
 四个非本任务创建的未跟踪文件保持未跟踪；无推送。
