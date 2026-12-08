@@ -13694,4 +13694,174 @@ lemma three_mul_paramP_le_sq_log4 {N : ℕ} (hN : 3 ≤ N) :
     _ ≤ (N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 :=
         le_mul_of_one_le_right (by positivity) h1
 
+
+/- **§2gg15b: gap B is closed.**  `paperHoriz_decay_pointwise` bounds the paper's horizontal decay
+estimate by `746496 · ‖1/(2πi)‖ · C · (log N)⁷ · exp(-u · (log log N - 1))` for `3 ≤ N`, and
+`perronDiffPaperHoriz_decay_sup_o_crude` combines it with §2gg13's explicit majorant, §2gg14's scalar
+asymptotic and §2gg15a's identities to prove `perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound`
+**without any hypothesis**.  No axiom is weakened or removed. -/
+
+
+/-- The `N`-cancellation in the decay estimate: `N² · (4N)³ · N⁻⁴ · N⁻¹ = 64`. -/
+lemma sq_mul_four_cube_div (N : ℕ) (hN : 0 < N) :
+    (N : ℝ) ^ 2 * ((4 * (N : ℝ)) ^ (3 : ℝ)) * (1 / (N : ℝ) ^ 4) * (1 / (N : ℝ)) = 64 := by
+  have h4N : (4 * (N : ℝ)) ^ (3 : ℝ) = 64 * (N : ℝ) ^ 3 := by
+    have h3 : (3 : ℝ) = ((3 : ℕ) : ℝ) := by norm_num
+    rw [h3, Real.rpow_natCast]
+    ring
+  rw [h4N]
+  have hN0 : (N : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- **Gap B, pointwise.**  For `3 ≤ N` the paper's horizontal decay estimate is bounded by
+`746496 · ‖1/(2πi)‖ · C · (log N)⁷ · exp(-u · (log log N - 1))`. -/
+lemma paperHoriz_decay_pointwise (N : ℕ) (hN3 : 3 ≤ N) (C : ℝ) (hC : 0 ≤ C) :
+    ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+      * (2 * ((C * ((N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 + (⌈paramP N⌉₊ : ℝ) + 1))
+        * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+          * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+        / paperHorizHeight N)) / ((N : ℝ) / logN N)
+    ≤ 746496 * ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * C *
+        ((logN N) ^ 7 *
+          Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) * (Real.log (logN N) - 1))) := by
+  set c := ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+  set L := logN N
+  set Lp := Real.log ((N + 1 : ℕ) : ℝ)
+  set P := paramP N
+  set X := (N : ℝ) ^ 2 * (1 + Lp) ^ 4 + (⌈paramP N⌉₊ : ℝ) + 1
+  set K := 1 + P * (2 / Real.pi) * (1 + Lp) ^ 2
+  set A := X * ((4 * (N : ℝ)) ^ (3 : ℝ)) * (1 / (N : ℝ) ^ 4) * (1 / (N : ℝ))
+  set B := 128 * (1 + Lp) ^ 4
+  set K' := 2 * P * (1 + Lp) ^ 2
+  have hL0 : 0 ≤ L := le_trans (by norm_num) (one_le_logN N hN3)
+  have hLp0 : 0 ≤ Lp := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+  have hP0 : 0 ≤ P := le_of_lt (paramP_pos N)
+  have hP1 : (1 : ℝ) ≤ P := paramP_ge_one N
+  have hK0 : 0 ≤ K := by positivity
+  have hc0 : 0 ≤ c := norm_nonneg _
+  have hD0 : 0 ≤ (N : ℝ) ^ (-(perronEps N)) := Real.rpow_nonneg (by positivity) _
+  have hLD : 0 ≤ L * (N : ℝ) ^ (-(perronEps N)) := mul_nonneg hL0 hD0
+  have hKLD : 0 ≤ K * (L * (N : ℝ) ^ (-(perronEps N))) := mul_nonneg hK0 hLD
+  have hBLD : 0 ≤ B * (L * (N : ℝ) ^ (-(perronEps N))) := mul_nonneg (by positivity) hLD
+  have h4cC : 0 ≤ 4 * c * C := by positivity
+  have h1024cC : 0 ≤ 1024 * c * C := by positivity
+  have hX : X ≤ 2 * (N : ℝ) ^ 2 * (1 + Lp) ^ 4 := by
+    have h1 : (⌈paramP N⌉₊ : ℝ) + 1 ≤ (N : ℝ) ^ 2 * (1 + Lp) ^ 4 :=
+      (ceil_paramP_add_one_le_three_mul N).trans (three_mul_paramP_le_sq_log4 hN3)
+    linarith
+  have hK : K ≤ K' := by
+    have hpi : 2 / Real.pi ≤ 1 :=
+      (div_le_one (by positivity : (0 : ℝ) < Real.pi)).mpr (by linarith [Real.two_le_pi])
+    have hA' : P * (2 / Real.pi) * (1 + Lp) ^ 2 ≤ P * (1 + Lp) ^ 2 := by
+      have h1 : P * (2 / Real.pi) ≤ P * 1 := mul_le_mul_of_nonneg_left hpi hP0
+      calc P * (2 / Real.pi) * (1 + Lp) ^ 2
+          ≤ P * 1 * (1 + Lp) ^ 2 := mul_le_mul_of_nonneg_right h1 (by positivity)
+        _ = P * (1 + Lp) ^ 2 := by ring
+    have hB' : (1 : ℝ) ≤ P * (1 + Lp) ^ 2 := by
+      have h11 : (1 : ℝ) ≤ (1 + Lp) ^ 2 := one_le_pow₀ (by linarith)
+      calc (1 : ℝ) = 1 * 1 := by ring
+        _ ≤ P * (1 + Lp) ^ 2 := mul_le_mul hP1 h11 (by norm_num) hP0
+    linarith
+  have hLp6 : (1 + Lp) ^ 6 ≤ 729 * L ^ 6 := by
+    have h1 : 1 + Lp ≤ 3 * L := one_add_log_add_one_le_three_logN hN3
+    have h2 : (1 + Lp) ^ 6 ≤ (3 * L) ^ 6 := pow_le_pow_left₀ (by linarith) h1 6
+    calc (1 + Lp) ^ 6 ≤ (3 * L) ^ 6 := h2
+      _ = 729 * L ^ 6 := by ring
+  have hH : 1 / paperHorizHeight N = (1 / (N : ℝ) ^ 4) * (N : ℝ) ^ (-(perronEps N)) := by
+    unfold paperHorizHeight
+    have h4 : (4 : ℝ) = ((4 : ℕ) : ℝ) := by norm_num
+    rw [Real.rpow_add (by positivity : (0 : ℝ) < (N : ℝ)) 4 (perronEps N)]
+    rw [h4, Real.rpow_natCast]
+    rw [Real.rpow_neg (by positivity : (0 : ℝ) ≤ (N : ℝ))]
+    simp only [one_div, mul_inv_rev]
+    ring
+  have hrew : ∀ a : ℝ, a / ((N : ℝ) / L) = a * L / (N : ℝ) := by
+    intro a
+    have hLne : L ≠ 0 := ne_of_gt (logN_pos N (by omega))
+    have hN0 : (N : ℝ) ≠ 0 := by positivity
+    field_simp
+  have hrew2 : ∀ a : ℝ, a / paperHorizHeight N =
+      a * ((1 / (N : ℝ) ^ 4) * (N : ℝ) ^ (-(perronEps N))) := by
+    intro a
+    rw [← hH]
+    ring
+  have hNc : A ≤ B := by
+    have hc := sq_mul_four_cube_div N (by omega)
+    calc A ≤ (2 * (N : ℝ) ^ 2 * (1 + Lp) ^ 4) * ((4 * (N : ℝ)) ^ (3 : ℝ))
+            * (1 / (N : ℝ) ^ 4) * (1 / (N : ℝ)) :=
+          mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_right
+              (mul_le_mul_of_nonneg_right hX (by positivity)) (by positivity)) (by positivity)
+      _ = 2 * (1 + Lp) ^ 4
+            * ((N : ℝ) ^ 2 * ((4 * (N : ℝ)) ^ (3 : ℝ)) * (1 / (N : ℝ) ^ 4) * (1 / (N : ℝ))) := by
+          ring
+      _ = 2 * (1 + Lp) ^ 4 * 64 := by rw [hc]
+      _ = B := by ring
+  have hPD : P * (N : ℝ) ^ (-(perronEps N)) =
+      Real.exp (- (L ^ (1 / 4 : ℝ)) * (Real.log L - 1)) :=
+    paramP_mul_rpow_neg_perronEps N (by omega)
+  calc c * (2 * ((C * X) * (2 * ((4 * (N : ℝ)) ^ (3 : ℝ)) * K) / paperHorizHeight N))
+          / ((N : ℝ) / L)
+      = 4 * c * C * (A * (K * (L * (N : ℝ) ^ (-(perronEps N))))) := by
+        rw [hrew, hrew2]
+        ring
+    _ ≤ 4 * c * C * (B * (K * (L * (N : ℝ) ^ (-(perronEps N))))) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hNc hKLD) h4cC
+    _ ≤ 4 * c * C * (B * (K' * (L * (N : ℝ) ^ (-(perronEps N))))) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hK hLD) (by positivity))
+          h4cC
+    _ = 1024 * c * C * (P * ((1 + Lp) ^ 6 * (L * (N : ℝ) ^ (-(perronEps N))))) := by ring
+    _ ≤ 1024 * c * C * (P * ((729 * L ^ 6) * (L * (N : ℝ) ^ (-(perronEps N))))) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hLp6 hLD) hP0)
+          h1024cC
+    _ = 746496 * c * C * (L ^ 7 * (P * (N : ℝ) ^ (-(perronEps N)))) := by ring
+    _ = 746496 * c * C * (L ^ 7 * Real.exp (- (L ^ (1 / 4 : ℝ)) * (Real.log L - 1))) := by
+        rw [hPD]
+
+/-- **Gap B, unconditionally.**  The horizontal difference along the paper rectangle is `o(N / log N)`
+for the crude box bound of §2gg9 (3). -/
+theorem perronDiffPaperHoriz_decay_sup_o_crude :
+    perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound := by
+  obtain ⟨C, hC, hCrude⟩ := exists_paperHorizCrudeBound_le_log4
+  have hC0 : 0 ≤ C := le_of_lt hC
+  refine perronDiffPaperHoriz_decay_sup_o_of_bound
+    (fun N : ℕ => C * ((N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4
+      + (⌈paramP N⌉₊ : ℝ) + 1)) ?_ hCrude ?_ ?_
+  · filter_upwards with N
+    have : (0 : ℝ) ≤ (N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 := by positivity
+    have : (0 : ℝ) ≤ (⌈paramP N⌉₊ : ℝ) := Nat.cast_nonneg _
+    positivity
+  · exact Goldbach.CrossTerm.eventually_two_paramP_sq_le_N
+  · have hg : Tendsto (fun N : ℕ => 746496 * ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * C *
+        ((logN N) ^ 7 *
+          Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) * (Real.log (logN N) - 1)))) atTop (nhds 0) := by
+      have h := (tendsto_logN_pow_mul_exp_neg 7).const_mul
+        (746496 * ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * C)
+      simpa using h
+    refine squeeze_zero'
+      (f := fun N : ℕ => ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖
+        * (2 * ((C * ((N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 + (⌈paramP N⌉₊ : ℝ) + 1))
+          * (2 * (4 * (N : ℝ)) ^ (3 : ℝ)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+          / paperHorizHeight N)) / ((N : ℝ) / logN N))
+      (g := fun N : ℕ => 746496 * ‖(1 / (2 * Real.pi * Complex.I : ℂ))‖ * C *
+        ((logN N) ^ 7 *
+          Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) * (Real.log (logN N) - 1)))) ?_ ?_ hg
+    · filter_upwards [eventually_ge_atTop (3 : ℕ)] with N hN3
+      have hL : 0 < logN N := logN_pos N (by omega)
+      have hH : 0 < paperHorizHeight N := Real.rpow_pos_of_pos (by positivity) _
+      have hX0 : 0 ≤ (N : ℝ) ^ 2 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 4 := by positivity
+      have hK0 : 0 ≤ 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+        have : 0 ≤ paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+          mul_nonneg (mul_nonneg (le_of_lt (paramP_pos N))
+            (div_nonneg (by norm_num) (le_of_lt Real.pi_pos))) (sq_nonneg _)
+        linarith
+      have h4N : 0 ≤ (4 * (N : ℝ)) ^ (3 : ℝ) := by positivity
+      have hN0 : 0 < (N : ℝ) := by positivity
+      positivity
+    · filter_upwards [eventually_ge_atTop (3 : ℕ)] with N hN3
+      exact paperHoriz_decay_pointwise N hN3 C hC0
+
 end Goldbach.TypeIReduction
