@@ -9418,23 +9418,23 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
 
 | 声明 | 行号 | 陈述（口语） | 用了未证明的公理/假设？ |
 | --- | --- | --- | --- |
-| `tendsto_log_div_id_atTop` (private) | :379 | `log x / x → 0`（`x → ∞`），取自 `Real.isLittleO_log_id_atTop` | 否 |
-| `tendsto_logL_div_L` (private) | :384 | `log L / L → 0`（`L = logN N → ∞`） | 否 |
-| `perronC_tendsto_two` | :390 | `Tendsto perronC atTop (𝓝 2)` | 否 |
-| `not_eventually_le_perronC` | :401 | `2 < c ⟹ ¬∀ᶠ N, c ≤ perronC N`（§2aaj 假设矛盾） | 否 |
-| `one_lt_log_three` / `one_lt_logN` (private) | :415 / :421 | `1 < log 3`（`e < 3`）；`3 ≤ N ⟹ 1 < logN N` | 否 |
-| `perronChalf` | :427 | `2 + log L/(2L)`：落在 `(2, perronC N]` 里的序列横坐标 | 否 |
-| `perronChalf_admissible` | :430 | `3 ≤ N ⟹ 2 < perronChalf N ≤ perronC N`（strip 非空） | 否 |
-| `perronHSegL1_seq_o` | :458 | **新具名缺口**：两条水平段在 `[c N, perronC N]` 上的 `L¹` 质量 = `o(N/L)` | 它自身未证，但假设**可满足** |
-| `norm_vertSegAsym_model_line_le_L1_seq` | :469 | 把 PTI:5748 逐 N 实例化到序列横坐标 | 否 |
-| `vertSegAsym_model_line_o_of_perronHSegL1_seq_o` | :485 | 序列缺口 ⟹ 模型竖线 `‖vertSegAsym …‖ / (N/L) → 0` | 只用既有 `pnt_effective` |
-| `vertSegAsym_model_line_perronChalf_o` | :543 | 上一条在 `c = perronChalf` 处的具体形式（假设已核实非空） | 同上 |
-| `div_two_mul` (private) | :554 | `x/(2y) = 2⁻¹·(x/y)` 对**一切** `x y` 成立（含 `y = 0`，因 `0⁻¹ = 0`） | 否 |
-| `tendsto_logL_div_twoL` | :559 | `log L/(2L) → 0` | 否 |
-| `perronChalf_tendsto_two` | :569 | `perronChalf N → 2`（替代横坐标同样贴着极点线） | 否 |
-| `perronChalf_width` | :576 | `perronC N − perronChalf N = log L/(2L)`（恒等式） | 否 |
-| `perronChalf_width_tendsto_zero` | :585 | 条宽 `→ 0`：围道移动只发生在离 `Re s = 2` 趋于 0 的距离上 | 否 |
-| `perronChalf_width_pos` | :591 | `N ≥ 3 ⟹` 条宽**严格为正**：strip 非退化 | 否 |
+| `tendsto_log_div_id_atTop` (private) | :386 | `log x / x → 0`（`x → ∞`），取自 `Real.isLittleO_log_id_atTop` | 否 |
+| `tendsto_logL_div_L` (private) | :391 | `log L / L → 0`（`L = logN N → ∞`） | 否 |
+| `perronC_tendsto_two` | :397 | `Tendsto perronC atTop (𝓝 2)` | 否 |
+| `not_eventually_le_perronC` | :408 | `2 < c ⟹ ¬∀ᶠ N, c ≤ perronC N`（§2aaj 假设矛盾） | 否 |
+| `one_lt_log_three` / `one_lt_logN` (private) | :422 / :428 | `1 < log 3`（`e < 3`）；`3 ≤ N ⟹ 1 < logN N` | 否 |
+| `perronChalf` | :434 | `2 + log L/(2L)`：落在 `(2, perronC N]` 里的序列横坐标 | 否 |
+| `perronChalf_admissible` | :437 | `3 ≤ N ⟹ 2 < perronChalf N ≤ perronC N`（strip 非空） | 否 |
+| `perronHSegL1_seq_o` | :465 | **新具名缺口**：两条水平段在 `[c N, perronC N]` 上的 `L¹` 质量 = `o(N/L)` | 它自身未证，但假设**可满足** |
+| `norm_vertSegAsym_model_line_le_L1_seq` | :476 | 把 PTI:5748 逐 N 实例化到序列横坐标 | 否 |
+| `vertSegAsym_model_line_o_of_perronHSegL1_seq_o` | :492 | 序列缺口 ⟹ 模型竖线 `‖vertSegAsym …‖ / (N/L) → 0` | 只用既有 `pnt_effective` |
+| `vertSegAsym_model_line_perronChalf_o` | :550 | 上一条在 `c = perronChalf` 处的具体形式（假设已核实非空） | 同上 |
+| `div_two_mul` (private) | :561 | `x/(2y) = 2⁻¹·(x/y)` 对**一切** `x y` 成立（含 `y = 0`，因 `0⁻¹ = 0`） | 否 |
+| `tendsto_logL_div_twoL` | :566 | `log L/(2L) → 0` | 否 |
+| `perronChalf_tendsto_two` | :576 | `perronChalf N → 2`（替代横坐标同样贴着极点线） | 否 |
+| `perronChalf_width` | :583 | `perronC N − perronChalf N = log L/(2L)`（恒等式） | 否 |
+| `perronChalf_width_tendsto_zero` | :592 | 条宽 `→ 0`：围道移动只发生在离 `Re s = 2` 趋于 0 的距离上 | 否 |
+| `perronChalf_width_pos` | :598 | `N ≥ 3 ⟹` 条宽**严格为正**：strip 非退化 | 否 |
 
 关键技巧：`perronChalf_admissible` 的右半不需要任何 `inv` 单调引理，只要
 `log L/(2L) = (1/2)·(log L/L)`（`field_simp` 一步给出）＋ `mul_le_mul_of_nonneg_right`。
@@ -9442,9 +9442,7 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
 薄条的意义：序列横坐标版相对固定横坐标版**唯一的收益**就是条宽变成
 `log L/(2L) → 0`。因此若水平段上有逐点界 `‖tildeD31 N s‖·‖residuePhi N s‖ ≤ B N`，
 `L¹` 质量至多 `B N·log L/(2L)`，缺口只需 `B N = o(N/log L)`（比固定宽度少一个 `L`）。
-**这一步没有形式化**：逐点界 → 区间积分界要 `setIntegral.integral_mono_on` 的可积侧条件，
-而仓库里没有任何 `tildeD31` 沿水平段的连续性/可积性结论（`grep -n "Continuous.*tildeD31\|Integrable.*tildeD31"`
-为空）。相关记录见模块 `:596-601` 的 `--!` 注释。
+**更正**：本小节初稿曾写"逐点界 → 区间积分界需要 `setIntegral.integral_mono_on` 的可积侧条件、而仓库里没有 `tildeD31` 的连续性/可积性结论，所以这一步无法形式化"——那句是**错的**。`intervalIntegral.norm_integral_le_of_norm_le_const`（`MeasureTheory/Integral/IntervalIntegral/Basic.lean:769`）只需要 `∀ x ∈ Ι a b, ‖f x‖ ≤ C`，**没有任何**可测/可积侧条件（不可测时被积函数的积分为 `0`，不等式仍自洽）。§2gg20b 就是按这条把缺口降成逐点界（见下面 §2gg20b 小节）。
 
 ### 门禁（提交前实测）
 
@@ -9494,5 +9492,103 @@ PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证
   写成一次 `rw [h1]` ＋ `ring`。
 * docstring `/-- … -/` 不能贴在 `end` 前面（`unexpected token 'end'; expected 'lemma'`）；
   纯说明要用 `--!` 行注释或 `/- … -/` 普通块注释。
-* 本节曾写过一条 `perronHSegL1_seq_o_of_le`（逐点界 ⟹ `L¹` 缺口），卡在可积侧条件上无法收尾；
-  为了不引入 `sorry`，**整条删除**，只留注释记录。 commit `e694472` 里没有它。
+* 本节曾写过一条 `perronHSegL1_seq_o_of_le`（逐点界 ⟹ `L¹` 缺口），当时误以为卡在可积侧条件上
+  无法收尾，为了不引入 `sorry` 而**整条删除**（commit `e694472` 里没有它）。
+  §2gg20b 用 `norm_integral_le_of_norm_le_const` 把它重做成真定理
+  `perronHSegL1_seq_o_of_pointwise_bound`，并删掉了模块里那段错误的注释记录。
+
+---
+
+## §2gg20b — 水平段 `L¹` 缺口**降为逐点缺口**（`Goldbach/PerronTypeIEnvelope.lean:603-701`）
+
+### 出发点：§2gg20a 留下的缺口是积分形式的，能不能绕开积分？
+
+`perronHSegL1_seq_o perronChalf` 要说的是两条水平段上
+`∫ ‖tildeD31 N s‖·‖residuePhi N s‖ dx = o(N/L)`。直接证**积分**衰减需要解析输入；
+但如果只走"由逐点界推出积分界"，Mathlib 的
+`intervalIntegral.norm_integral_le_of_norm_le_const`
+（`MeasureTheory/Integral/IntervalIntegral/Basic.lean:769`）是**无侧条件**的：
+`‖∫ x in a..b, f x‖ ≤ C * |b − a|` 只需 `∀ x ∈ Ι a b, ‖f x‖ ≤ C`。
+于是"条宽 × 逐点上界"这一步在仓库里可以闭合，缺口的**形状**被彻底改变：
+剩下的是一条**逐点**不等式加一条**尺度**条件，两者都不再涉及积分。
+
+### 做了什么
+
+| 声明 | 行号 | 内容 | 用公理？ |
+|---|---|---|---|
+| `intervalIntegral_nonneg_le_width` (private) | :610 | `a ≤ b`、`g ≥ 0`、`g ≤ C`（都在 `Icc a b` 上）⟹ `∫ x in a..b, g x ≤ C·(b−a)` | 否 |
+| `perronHSegL1_seq_o_of_pointwise_bound` | :635 | **主定理**：`B N` 是两条水平段在 strip `[perronChalf N, perronC N]` 上的逐点上界，且 `B N·log L/(2L) / (N/L) → 0` ⟹ `perronHSegL1_seq_o perronChalf` | 否（完全无条件） |
+
+配合 §2gg20a 的 `vertSegAsym_model_line_perronChalf_o`（:550），现在整条形如：
+
+```
+(两条水平段的逐点界 ≤ B N)  ∧  (B N·log L/(2L) = o(N/L))
+  ──perronHSegL1_seq_o_of_pointwise_bound──▶  perronHSegL1_seq_o perronChalf
+  ──vertSegAsym_model_line_perronChalf_o──▶  ‖vertSegAsym … (perronChalf N)‖ / (N/L) → 0
+```
+
+第一行两个条件仍是**假设**；第二、三步全部是已证定理，且第一步也是定理（只是假设未消）。
+
+### 关键技术点：`Ι a b` 是 `Set.uIoc`，不是 `Set.Ioc`
+
+`norm_integral_le_of_norm_le_const` 的假设写在 `x ∈ Ι a b`（即 `Set.uIoc a b`），
+逐点界自然写在 `Set.Icc a b` 上。`Set.Ioc_subset_Icc_self` 只接受 `Set.Ioc` 的成员，
+直接套得到 `x ∈ Set.uIoc a b but is expected to have type x ∈ Set.Ioc a b`。
+正确做法是在 `hab : a ≤ b` 下先 `rw [Set.uIoc_of_le hab] at hx` 把 `uIoc` 变成 `Ioc`，
+再 `Set.Ioc_subset_Icc_self`（见模块 :617-620 的 `hconv`）。
+
+### 门禁（提交前实测）
+
+* `lake build`：`Build completed successfully (8802 jobs)`，`: error` = 0。
+  单模块 `lake env lean Goldbach/PerronTypeIEnvelope.lean` 约 15 s 通过，
+  仅剩 :107/:131/:163 三条**旧的** `unusedVariables` 警告（非本节引入）。
+* `grep -rn "by sorry" Goldbach/*.lean` = **0**（`grep -c sorry` 命中的 4 处全在散文注释里）。
+* `#print axioms Goldbach.TypeIReduction.T31g.perronHSegL1_seq_o_of_pointwise_bound`
+  = `[propext, Classical.choice, Quot.sound]`——**无条件**：不含 `pnt_effective`
+  （比 §2gg20a 的两条 `Tendsto` 落点更干净）、不含 `Vmin_31_perron_axiom`、不含 `sorryAx`。
+  （`intervalIntegral_nonneg_le_width` 是 `private`，探针报 `Unknown constant`，属预期。）
+* `grep -hc '^axiom\|^opaque' Goldbach/*.lean` 合计仍 **28**；本节日增零公理、零 `opaque`。
+* `Vmin_31_perron_axiom` 仍是 `axiom`（Chapter19_ZeroResidual.lean:644）。
+* commit `f3e961a`。
+* **`bash verify.sh` 是红的，但与本节日无关**：它按 `SHA256_MANIFEST.txt` 比对 115 个文件的
+  SHA-256，报告 `FAILED: 6 of 115 files differ`（`Chapter19_ZeroResidual.lean`、
+  `Chapter20b_TypeITargets.lean`、`PerronContour.lean`、`PerronProductDecomposition.lean`、
+  `Goldbach.lean`、`AUDIT_ASSUMPTIONS.md`）。清单最后一次重写是 `77d7a64`（r370），
+  这 5 个 `.lean` 都在其后被改动；实测在本节开工前的 commit `edce6a3` 处它们**已经**是 `DIFF`。
+  也就是说该清单在 `perron-typei-on-main` 上早已过期，`verify.sh` 从 r370 之后就没通过过。
+  **未擅自重生成清单**——它是上游的可信基线，是否更新（以及是否把新增模块纳入清单）留给仓库所有者决定。
+  本节的等价门禁是上面四条：全绿 `lake build`、`by sorry` = 0、公理总数 28 不变、
+  `#print axioms` 逐条可查。
+
+### 仍然没有证明的东西（如实记录）
+
+* **逐点界一条都没有**。`h1`/`h2` 要 `|Im s| = N·logN N`、`Re s ∈ [perronChalf N, perronC N]` 上
+  `‖tildeD31 N s‖·‖residuePhi N s‖ ≤ B N`。仓库现有 `tildeD31BoxBound_le`（PTI:13024）与 `Im s` 无关，
+  `tildeD31_term{1..6}_le`（PTI:12811-12860）只给常数界且要求 `1 ≤ ‖s − p‖`；
+  `residuePhi N s = Σ_{|k|≤N} κ(N,k)·(N+k)^{s−1}` 在 `Re s ≈ 2` 上本身是增长量级。
+  即现有工具只给**增长**的上界，而 `hT` 需要 `B N = o(N/log L)`——中间的差距正是缺失的
+  `1/|Im s|` 型衰减，Mathlib 与仓库里都没有。**本节改变的是缺口的形状，不是它的难度下界。**
+* 因此 §2gg20b **没有**推进目标一格：`Vmin_31_perron_axiom` 原样保留，
+  没有任何 `def … : Prop` 缺口被替换成定理；它只是把"需要证积分衰减"换成
+  "需要证逐点衰减"，后者更容易被单独的解析引理承接（若将来有的话）。
+* 与 §2aaj 的固定横坐标链之间**没有**声称任何蕴含：`perronHSegL1_o c` 在 `2 < c` 下是空话
+  （`not_eventually_le_perronC`），故与 `perronHSegL1_seq_o` 无法互推。
+
+### 死路和修正
+
+* 初稿走 `setIntegral.integral_mono_on`（要 `AESingulable` 侧条件）卡住；换
+  `intervalIntegral.norm_integral_le_of_norm_le_const` 后**没有侧条件**，一步通过。
+  教训：把"需要可积性"写进审计文档之前，先查 Mathlib 引理的**实际**侧条件清单——
+  §2gg20a 的那条错误记录就是这么产生的（已在本节开头更正）。
+* `rw [Real.norm_eq_abs]` 连写三次（左端、右端各一次）会报
+  `Did not find an occurrence of the pattern |q N + q N|`：`squeeze_zero_norm'` 的逐点条件是
+  `‖f N‖ ≤ g N`，**右端本来就没有范数**。只需剥左端。
+* 因此 `q N ≥ 0` 这类辅助 `have`（`hq0`、`hwpos`、`hB`、`hw`）全部多余，已删。
+* `div_le_div_right` 在本 mathlib 版本不存在；用 `div_le_div_of_nonneg_right h hden.le`。
+  且当目标右端 `q N` 与 `h` 的右端只差 `set q := …` 的 delta 展开时，**不需要**
+  `div_mul_cancel₀` 之类的重写，直接 `exact`／term-mode 即可。
+* `Tendsto.add hq hq` 落在 `𝓝 (0 + 0)`，`exact` 失败（与 §2gg20a 同一个坑）→ `simpa using`。
+* `div_pos` 第二参数要 `0 < logN N`；手上有 `1 < logN N` 时给 `by linarith`，不要直接给 `hL`。
+* 用脚本批量替换时，锚点 `refine squeeze_zero_norm'` 在 §2gg20a 与 §2gg20b 两个定理里都出现，
+  于是 `have hq2 := …` 被插进了**前一个**定理，报一串 `Unknown identifier q / hq / hq2`。
+  锚点必须带上后续特征行，插入后立刻重读目标行号附近的内容。
