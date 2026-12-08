@@ -5163,6 +5163,59 @@ theorem eventually_norm_tildeD31_paperCircle_le_of_circleD31DiffPow {A : ℝ}
 #print axioms norm_tildeD31_le_of_diff_le
 #print axioms eventually_norm_tildeD31_paperCircle_le_of_circleD31DiffPow
 
+/-- **§2zZN(1)** 公理陈述的具名 Prop：逐字复制 `Chapter19_ZeroResidual.lean:644`
+中 `Vmin_31_perron_axiom` 的类型，作为对照锚点。 -/
+abbrev axiomPerronStmt : Prop :=
+  Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **§2zZN(2)** 公理陈述 ⟺ 缺口 (A)。以具名 Prop 重述 §2zP(1)(2)，
+使「公理不携带额外内容」这一事实成为可 `#print` 的命题。 -/
+theorem axiomPerronStmt_iff_paperPerron : axiomPerronStmt ↔ typeI_Vmin_eq_paperPerron_o :=
+  ⟨paperPerron_of_Vmin_31_perron, Vmin_31_perron_of_Vmin_eq_paperPerron⟩
+
+/-- **§2zZN(3) 形式对照（机器可核实）**：左端的具名 Prop 与右端——
+`Chapter19_ZeroResidual.lean:644` 中 `Vmin_31_perron_axiom` 类型的逐字副本——是同一命题，
+故证明由 `Iff.rfl` 完成。（Lean 不允许把公理常量本身写进类型位置，
+文件末尾的 `#check @Vmin_31_perron_axiom` 给出可直接比对的原始类型。） -/
+theorem axiomPerronStmt_iff_axiomType :
+    Iff axiomPerronStmt
+      (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :=
+  Iff.rfl
+
+/-- **§2zZN(4) 消除定理（圆周版，靶心）**：唯一剩余的解析假设
+`∃ A > 11/2, circleD31DiffPow A` 蕴含公理的类型；证明不引用该公理
+（见文件末尾 `#print axioms`）。一旦该假设被证明，`axiom` 行可原样改写为
+`theorem`，类型一字不改。 -/
+theorem axiomPerronStmt_of_exists_circleD31DiffPow
+    (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) : axiomPerronStmt :=
+  Vmin_31_perron_of_exists_circleD31DiffPow_hc h
+
+/-- **§2zZN(5) 消除定理（竖带版，§2zZK(2)）**。 -/
+theorem axiomPerronStmt_of_strip_le {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : ∀ᶠ N : ℕ in atTop, ∀ s : ℂ, (2 : ℝ) ≤ s.re →
+        s.re ≤ (2 : ℝ) + perronEps N →
+        ‖D31 N s - tildeD31 N s‖ ≤ (N : ℝ) ^ (-A)) : axiomPerronStmt :=
+  Vmin_31_perron_of_strip_le_hc hA h
+
+/-- **§2zZN(6) 消除定理（纸面竖线版，§2zW(3)）**：论文自身陈述形态的幂次界。 -/
+theorem axiomPerronStmt_of_pow_rate {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : paperLineD31DiffPow A) : axiomPerronStmt :=
+  Vmin_31_perron_of_pow_rate hA h
+
+/-- **§2zZN(7) 最弱充分条件**：圆周界（比竖带界弱，见 §2zZK(1) 的单调链）
+已经足以推出公理陈述。 -/
+theorem axiomPerronStmt_of_circleD31DiffPow {A : ℝ} (hA : (11 / 2 : ℝ) < A)
+    (h : circleD31DiffPow A) : axiomPerronStmt :=
+  Vmin_31_perron_of_circleD31DiffPow_hc hA h
+
+/-- **§2zZN(8)** 反向缝合：公理陈述 ⟹ 缺口 (A)（§2zP(1) 的具名 Prop 版本）。
+结合 §2zZN(2)(4) 得到完整闭环：
+`∃ A > 11/2, circleD31DiffPow A` ⟹ 公理陈述 ⟺ 缺口 (A) ⟹ 定理 19.6。 -/
+theorem paperPerron_of_axiomPerronStmt : axiomPerronStmt → typeI_Vmin_eq_paperPerron_o :=
+  paperPerron_of_Vmin_31_perron
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -5199,3 +5252,13 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.paperPerron_iff_errorPaperVertSingle
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_paperPerron
 
+
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_iff_paperPerron
+#check @Vmin_31_perron_axiom
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_iff_axiomType
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_exists_circleD31DiffPow
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_strip_le
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_pow_rate
+#print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_circleD31DiffPow
+#print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_axiomPerronStmt
+#print axioms Vmin_31_perron_axiom

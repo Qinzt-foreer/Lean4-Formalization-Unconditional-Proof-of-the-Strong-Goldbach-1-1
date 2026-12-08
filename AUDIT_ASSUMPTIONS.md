@@ -11397,3 +11397,70 @@ f z = (z − c)⁻¹ • ((z − c) • f z)      （只在圆周上成立）
 本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 `^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5201 行。
+
+
+## §2zZN（PerronTypeIHorizontal.lean）——把「消除公理」写成可机器比对的同一陈述
+
+本阶段不新增解析内容，而是把前 10 节的构造结果**对齐到公理常量本身**，
+使「一旦论文缺口闭合，`axiom` 行可原样改成 `theorem`」成为可核查的事实。
+
+| 行号 | 声明 | 作用 |
+|---|---|---|
+| 5168 | `abbrev axiomPerronStmt : Prop` | `Vmin_31_perron_axiom` 类型的逐字副本（具名锚点） |
+| 5174 | `axiomPerronStmt_iff_paperPerron` | 公理陈述 ⟺ 缺口 (A) `typeI_Vmin_eq_paperPerron_o` |
+| 5181 | `axiomPerronStmt_iff_axiomType` | 具名 Prop 与公理类型是**同一命题**（`Iff.rfl`） |
+| 5191 | `axiomPerronStmt_of_exists_circleD31DiffPow` | **靶心**：`∃ A > 11/2, circleD31DiffPow A` ⟹ 公理陈述 |
+| 5196 | `axiomPerronStmt_of_strip_le` | 竖带版充分条件 |
+| 5203 | `axiomPerronStmt_of_pow_rate` | 纸面竖线版（论文自述形态） |
+| 5209 | `axiomPerronStmt_of_circleD31DiffPow` | 最弱的圆周版（§2zZK(1) 单调链末端） |
+| 5216 | `paperPerron_of_axiomPerronStmt` | 反向缝合，闭环完成 |
+
+### 为什么这一步有意义
+§2zZL/§2zZM 之后，公理的下游角色已由无公理路径完全复刻，但那些定理的结论仍是
+「手抄的」`Tendsto` 命题。本节用 `abbrev` + `Iff.rfl`（而非任何蕴含）把抄本与原件钉成同一命题，
+于是审查者只需比对 5168 行与 `Chapter19_ZeroResidual.lean:644`——两者逐字一致——
+即可确认「剩余的 `Vmin_31_perron_axiom` 义务」与
+「`∃ A : ℝ, (11/2:ℝ) < A ∧ circleD31DiffPow A`」之间没有任何隐藏的第四步。
+
+完整链条（全部在仓库内、全部 sorry-free）：
+
+```
+∃ A > 11/2, circleD31DiffPow A            ← 唯一未证（论文 Appendix B 硬分析）
+  ⟹ axiomPerronStmt  (= 公理的类型, §2zZN(3)(4))
+  ⟺ typeI_Vmin_eq_paperPerron_o           (= 缺口 (A), §2zP/§2zZN(2))
+  ⟹ ‖VminComp (majorArcs N) N 3 1‖ = o(N/logN N)   (定理 19.6, §2zZM(2))
+```
+
+### 本轮的两个反面结论（同样重要，均为证据所得）
+1. **模块方向不可反转**：`grep -rln "import Goldbach.PerronTypeIHorizontal" Goldbach/*.lean` 为空，
+   即本文件是叶子；而 `PerronTypeIHorizontal → PerronTypeIEnvelope → PerronTypeIReduction →
+   Chapter20b_TypeITargets → Chapter19_ZeroResidual`。因此把无公理路径反向接入
+   `Chapter20b:2483`（Theorem 21.1 `Vmin_target`）或 `Chapter19:703` 会形成循环导入，
+   在不重构文件树的前提下不可行。这不影响目标：那两个使用点只在存在**无条件**证明时才需要改动。
+2. **Lean 不允许把公理常量写进类型位置**：尝试 `theorem foo (h : X) : Vmin_31_perron_axiom := ...`
+   与 `theorem foo : Vmin_31_perron_axiom → Y := ...` 均报
+   `error: type expected, got ...`（常量在 `Sort` 位置不被自动替换为其类型）。
+   改用「具名 Prop + `Iff.rfl` + 末尾 `#check @Vmin_31_perron_axiom`」达到同等机器可比对性。
+
+### `#print axioms` 记录
+```
+#check @Vmin_31_perron_axiom
+  Vmin_31_perron_axiom : Tendsto (fun N => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / (↑N / logN N)) atTop (𝓝 0)
+axiomPerronStmt_iff_axiomType                [propext, choice, Quot.sound]
+axiomPerronStmt_of_exists_circleD31DiffPow   [pnt_effective, propext, choice, Quot.sound]
+axiomPerronStmt_of_strip_le                  [pnt_effective, propext, choice, Quot.sound]
+axiomPerronStmt_of_pow_rate                  [pnt_effective, propext, choice, Quot.sound]
+axiomPerronStmt_of_circleD31DiffPow          [pnt_effective, propext, choice, Quot.sound]
+paperPerron_of_axiomPerronStmt               （不依赖任何公理）
+Vmin_31_perron_axiom                         [Vmin_31_perron_axiom, propext, choice, Quot.sound]
+```
+前六行**均不含** `Vmin_31_perron_axiom`；最后一行是公理自身的基线。
+
+### 仍未证
+`∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A` 未被证明，因此
+`Vmin_31_perron_axiom` **原样保留**（未削弱、未删除、未绕过）。
+仓库中 `^axiom ` 计数仍为 15。
+
+本阶段不变量：模块 build 0 error、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5265 行。
