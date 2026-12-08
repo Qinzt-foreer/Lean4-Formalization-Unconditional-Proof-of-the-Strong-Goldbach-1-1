@@ -1484,4 +1484,447 @@ private theorem kernel_horiz_le {N : ℕ} {k : ℤ} {p : ℕ × ℕ}
 #print axioms d31PerronTruncVertAt_shift
 #print axioms kernel_horiz_le
 
+/-- 泛型水平段积分估计：若逐点 `‖perronKernel y (x + T·I)‖ ≤ C` 在 `uIoc a b` 上成立，
+则 `‖perronHoriz y T a b‖ ≤ C * (b - a)`。写成泛型形式（`y T a b C` 全为变量）是为了避开
+在具体 `(N, k, p)` 参数下实例化 `intervalIntegral.norm_integral_le_of_norm_le_const`
+时触发的 Lean heartbeat 上限。 -/
+private theorem norm_perronHoriz_le_of_pt_bound {y T a b C : ℝ} (hab : a ≤ b)
+    (hK : ∀ x ∈ Set.uIoc a b, ‖perronKernel y (x + T * Complex.I)‖ ≤ C) :
+    ‖perronHoriz y T a b‖ ≤ C * (b - a) := by
+  have heq : perronHoriz y T a b = ∫ x : ℝ in a..b, perronKernel y (x + T * Complex.I) := rfl
+  rw [heq]
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const hK
+  rw [abs_of_nonneg (sub_nonneg.mpr hab)] at h
+  exact h
+
+/-- 单个 `(k, p)` 项在上下两条水平段上的积分模长之和。 -/
+private theorem horiz_pair_bound {N : ℕ} {k : ℤ} {p : ℕ × ℕ}
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) (hp : p ∈ D31Idx N)
+    {a b : ℝ} (ha2 : (2 : ℝ) ≤ a) (hab : a ≤ b) (hb3 : b ≤ 3) :
+    ‖perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) (paperImHeight N) a b‖
+      + ‖perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ))
+        (-(paperImHeight N)) a b‖
+      ≤ 16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ 2
+        / paperImHeight N := by
+  obtain ⟨hm, _⟩ := Finset.mem_product.mp hp
+  have hNpos : (0 : ℕ) < N := by
+    have hmi := Finset.mem_Icc.mp hm
+    omega
+  have hH : (0 : ℝ) < paperImHeight N := paperImHeight_pos N hNpos
+  have hax : ∀ x ∈ Set.uIoc a b, (2 : ℝ) ≤ x := by
+    intro x hx
+    rw [Set.mem_uIoc] at hx
+    rcases hx with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith
+  have hbx : ∀ x ∈ Set.uIoc a b, x ≤ 3 := by
+    intro x hx
+    rw [Set.mem_uIoc] at hx
+    rcases hx with ⟨_, h2⟩ | ⟨_, h2⟩ <;> linarith
+  have h1 := norm_perronHoriz_le_of_pt_bound hab
+    (fun x hx => kernel_horiz_le hk hp (abs_of_pos hH) (hax x hx) (hbx x hx))
+  have h2 := norm_perronHoriz_le_of_pt_bound hab
+    (fun x hx => kernel_horiz_le hk hp (by rw [abs_neg, abs_of_pos hH]) (hax x hx) (hbx x hx))
+  have hcomb :
+      (8 * (N : ℝ) ^ (3 : ℝ) / (((p.1 + p.2 : ℕ) : ℝ) ^ 2 * paperImHeight N)) * (b - a)
+        + (8 * (N : ℝ) ^ (3 : ℝ) / (((p.1 + p.2 : ℕ) : ℝ) ^ 2 * paperImHeight N)) * (b - a)
+      = 16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ 2 / paperImHeight N := by
+    have hd0 : ((p.1 + p.2 : ℕ) : ℝ) ≠ 0 := ne_of_gt (D31_index_pos N p hp)
+    field_simp
+    try ring
+  have hsum := add_le_add h1 h2
+  rw [hcomb] at hsum
+  exact hsum
+
+/-- 把 `(|κ|·‖D31Coeff‖) · 16(b−a)N³/d²/T` 重排成 `(16(b−a)N³/T)·|κ|·(‖D31Coeff‖·d⁻²)`，
+使 `κ` 与 `D31Coeff` 的求和可以分离（`PerronD31.lean:7234` 的同一手法）。 -/
+private theorem horiz_term_alg (N : ℕ) (k : ℤ) (p : ℕ × ℕ) (a b : ℝ)
+    (hd0 : (((p.1 + p.2 : ℕ) : ℝ)) ≠ 0) (hH0 : paperImHeight N ≠ 0) :
+    (|kappa N k| * ‖D31Coeff N p‖)
+      * (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ 2 / paperImHeight N)
+      = (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N k|
+        * (‖D31Coeff N p‖ * (1 / (((p.1 + p.2 : ℕ) : ℝ) ^ 2))) := by
+  field_simp
+  try ring
+
+/-- **§2zB(2) 水平段求和估计**：真实截断 Perron 竖线在实部 `a → b`（`2 ≤ a ≤ b ≤ 3`）
+移动时的增量，由 §2zz 用到的两个已证 ℓ¹ 界控制：
+`∑_{k} |κ N k| ≤ 2(1 + P(1+log(N+1))²)`（`PerronD31.lean:548`）、
+`∑_{p} ‖D31Coeff N p‖·d⁻² ≤ 64 log⁴N`（`PerronD31.lean:50`）。于是
+`‖d31PerronTruncVertAt N b − d31PerronTruncVertAt N a‖
+ ≤ 2048 (b−a) N³/T · (1 + P(1+log(N+1))²) · log⁴N`（`T = paperImHeight N`）。 -/
+theorem d31PerronTruncVertAt_shift_bound (N : ℕ) (hN : (2 : ℕ) < N) {a b : ℝ}
+    (ha2 : (2 : ℝ) ≤ a) (hab : a ≤ b) (hb3 : b ≤ 3)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖d31PerronTruncVertAt N b - d31PerronTruncVertAt N a‖
+      ≤ 2048 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4 := by
+  have hNpos : (0 : ℕ) < N := by omega
+  have hH : (0 : ℝ) < paperImHeight N := paperImHeight_pos N hNpos
+  have hK : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+      ≤ 2 * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+    have h := sum_kappa_Icc_le_P N hP
+    have hpi : (2 : ℝ) / Real.pi ≤ 1 := by
+      rw [div_le_one (by positivity)]
+      linarith [Real.pi_gt_three]
+    have hP0 : 0 ≤ paramP N := (paramP_pos N).le
+    calc
+      _ ≤ 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := h
+      _ ≤ 1 + paramP N * 1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by gcongr
+      _ ≤ 2 * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+        nlinarith [mul_nonneg hP0 (sq_nonneg (1 + Real.log ((N + 1 : ℕ) : ℝ)))]
+  have hD' : (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / (((p.1 + p.2 : ℕ) : ℝ) ^ 2)))
+      ≤ 64 * (Real.log (N : ℝ)) ^ 4 := by
+    convert D31_coeff_norm_sum_inv_sq_le N hN using 1
+    apply Finset.sum_congr rfl
+    intro p hp
+    have hpos : (0 : ℝ) < ((p.1 + p.2 : ℕ) : ℝ) := D31_index_pos N p hp
+    rw [Real.rpow_neg hpos.le, Real.rpow_two]
+    simp only [one_div]
+  have hC0 : (0 : ℝ) ≤ 16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N := by positivity
+  have hterm : ∀ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      ‖((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+        * (perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ)) (paperImHeight N) a b
+          - perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+            (-(paperImHeight N)) a b)‖
+        ≤ (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N kp.1|
+          * (‖D31Coeff N kp.2‖ * (1 / ((kp.2.1 + kp.2.2 : ℕ) : ℝ) ^ 2)) := by
+    rintro ⟨k, p⟩ hkp
+    obtain ⟨hk, hp⟩ := Finset.mem_product.mp hkp
+    dsimp only at hk hp ⊢
+    have hM : (0 : ℝ) < (N : ℝ) + (k : ℝ) := phi_base_pos N k hk
+    have hbase : ‖((N : ℂ) + (k : ℂ))‖ = (N : ℝ) + (k : ℝ) := by
+      rw [phi_base_cast N k]
+      simpa only [Complex.ofReal_add] using Complex.norm_of_nonneg hM.le
+    have hM1 : (1 : ℝ) ≤ (N : ℝ) + (k : ℝ) := by
+      have hk' := (Finset.mem_Icc.mp hk).1
+      have h2 : (2 : ℝ) ≤ (N : ℝ) + (k : ℝ) := by
+        exact_mod_cast (show (2 : ℤ) ≤ (N : ℤ) + k by omega)
+      linarith
+    have hw : ‖((kappa N k : ℂ) / ((N : ℂ) + (k : ℂ)) * D31Coeff N p)‖
+        ≤ |kappa N k| * ‖D31Coeff N p‖ := by
+      rw [norm_mul, norm_div, hbase, Complex.norm_real, Real.norm_eq_abs]
+      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      exact (div_le_iff₀ (by linarith)).mpr
+        (le_mul_of_one_le_right (abs_nonneg (kappa N k)) hM1)
+    have hd0 : (((p.1 + p.2 : ℕ) : ℝ)) ≠ 0 := ne_of_gt (D31_index_pos N p hp)
+    calc ‖((kappa N k : ℂ) / ((N : ℂ) + (k : ℂ)) * D31Coeff N p)
+          * (perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) (paperImHeight N) a b
+            - perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ))
+              (-(paperImHeight N)) a b)‖
+        = ‖((kappa N k : ℂ) / ((N : ℂ) + (k : ℂ)) * D31Coeff N p)‖
+          * ‖perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ)) (paperImHeight N) a b
+            - perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ))
+              (-(paperImHeight N)) a b‖ := norm_mul _ _
+      _ ≤ ‖((kappa N k : ℂ) / ((N : ℂ) + (k : ℂ)) * D31Coeff N p)‖
+          * (‖perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ))
+              (paperImHeight N) a b‖
+            + ‖perronHoriz (((N : ℝ) + (k : ℝ)) / ((p.1 + p.2 : ℕ) : ℝ))
+              (-(paperImHeight N)) a b‖) :=
+          mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _)
+      _ ≤ ‖((kappa N k : ℂ) / ((N : ℂ) + (k : ℂ)) * D31Coeff N p)‖
+          * (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ 2 / paperImHeight N) :=
+          mul_le_mul_of_nonneg_left (horiz_pair_bound hk hp ha2 hab hb3) (norm_nonneg _)
+      _ ≤ (|kappa N k| * ‖D31Coeff N p‖)
+          * (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ^ 2 / paperImHeight N) :=
+          mul_le_mul_of_nonneg_right hw (by positivity)
+      _ = (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N k|
+          * (‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2)) :=
+          horiz_term_alg N k p a b hd0 (ne_of_gt hH)
+  have hfactor : (∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N kp.1|
+        * (‖D31Coeff N kp.2‖ * (1 / ((kp.2.1 + kp.2.2 : ℕ) : ℝ) ^ 2)))
+      = (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+        * (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+        * (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2)) := by
+    rw [Finset.product_eq_sprod, Finset.sum_product]
+    calc
+      _ = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N k|
+            * (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2)) := by
+        apply Finset.sum_congr rfl
+        intro k _
+        rw [Finset.mul_sum]
+      _ = (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N k|)
+          * (∑ p ∈ D31Idx N, ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2)) :=
+          (Finset.sum_mul _ _ _).symm
+      _ = _ := by rw [← Finset.mul_sum]
+  have hsum_bound : (∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N) * |kappa N kp.1|
+        * (‖D31Coeff N kp.2‖ * (1 / ((kp.2.1 + kp.2.2 : ℕ) : ℝ) ^ 2)))
+      ≤ (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+        * (2 * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+        * (64 * (Real.log (N : ℝ)) ^ 4) := by
+    rw [hfactor]
+    have ha2 : (0 : ℝ) ≤ ∑ p ∈ D31Idx N,
+        ‖D31Coeff N p‖ * (1 / ((p.1 + p.2 : ℕ) : ℝ) ^ 2) :=
+      Finset.sum_nonneg (fun p _ => mul_nonneg (norm_nonneg _) (by positivity))
+    have hb1 : (0 : ℝ) ≤ 2 * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+      nlinarith [(paramP_pos N).le, sq_nonneg (1 + Real.log ((N + 1 : ℕ) : ℝ))]
+    refine le_trans
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hK hC0) ha2) ?_
+    exact mul_le_mul_of_nonneg_left hD' (mul_nonneg hC0 hb1)
+  have hgoal : (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+      * (2 * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+      * (64 * (Real.log (N : ℝ)) ^ 4)
+      = 2048 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4 := by
+    ring_nf
+  have hshift_norm : ‖d31PerronTruncVertAt N b - d31PerronTruncVertAt N a‖
+      ≤ ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+          ‖((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+            * (perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+                (paperImHeight N) a b
+              - perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+                (-(paperImHeight N)) a b)‖ := by
+    rw [d31PerronTruncVertAt_shift N (by linarith) hab]
+    exact norm_sum_le _ _
+  calc ‖d31PerronTruncVertAt N b - d31PerronTruncVertAt N a‖
+      ≤ ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+          ‖((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+            * (perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+                (paperImHeight N) a b
+              - perronHoriz (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+                (-(paperImHeight N)) a b)‖ := hshift_norm
+    _ ≤ (16 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+        * (2 * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+        * (64 * (Real.log (N : ℝ)) ^ 4) :=
+        le_trans (Finset.sum_le_sum hterm) hsum_bound
+    _ = 2048 * (b - a) * (N : ℝ) ^ (3 : ℝ) / paperImHeight N
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4 := hgoal
+
+#print axioms d31PerronTruncVertAt_shift_bound
+
+/-- 三个非负因子分别放大：`a ≤ b → c ≤ d → e ≤ f → a * c * e ≤ b * d * f`。 -/
+private theorem prod_bound {a b c d e f : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (he : 0 ≤ e)
+    (hab : a ≤ b) (hcd : c ≤ d) (hef : e ≤ f) : a * c * e ≤ b * d * f := by
+  have hb : 0 ≤ b := le_trans ha hab
+  have hd : 0 ≤ d := le_trans hc hcd
+  have h1 : a * c ≤ b * d :=
+    le_trans (mul_le_mul_of_nonneg_right hab hc) (mul_le_mul_of_nonneg_left hcd hb)
+  refine le_trans (mul_le_mul_of_nonneg_right h1 he) ?_
+  exact mul_le_mul_of_nonneg_left hef (mul_nonneg hb hd)
+
+/-- 横坐标在 `[2,3]` 内移动时的**对称**形式（含 `|b − a|` 因子，
+并把 `N ^ (3 : ℝ) / paperImHeight N` 写成单个因子）。 -/
+private theorem shift_norm_le_of_interval (N : ℕ) (hN : (2 : ℕ) < N) {a b : ℝ}
+    (ha : a ∈ Set.Icc (2 : ℝ) 3) (hb : b ∈ Set.Icc (2 : ℝ) 3)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖d31PerronTruncVertAt N b - d31PerronTruncVertAt N a‖
+      ≤ 2048 * |b - a| * ((N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4 := by
+  obtain ⟨ha2, ha3⟩ := ha
+  obtain ⟨hb2, hb3⟩ := hb
+  have hshape (t : ℝ) : 2048 * t * (N : ℝ) ^ (3 : ℝ) / paperImHeight N
+      * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * (Real.log (N : ℝ)) ^ 4
+      = 2048 * t * ((N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * (Real.log (N : ℝ)) ^ 4 := by
+    simp only [div_eq_mul_inv, mul_assoc]
+  rcases le_total a b with hab | hab
+  · rw [abs_of_nonneg (sub_nonneg.mpr hab)]
+    have h := d31PerronTruncVertAt_shift_bound N hN ha2 hab hb3 hP
+    rw [hshape (b - a)] at h
+    exact h
+  · rw [abs_of_nonpos (sub_nonpos.mpr hab), neg_sub]
+    have h := d31PerronTruncVertAt_shift_bound N hN hb2 hab ha3 hP
+    rw [hshape (a - b)] at h
+    exact le_trans (le_of_eq (norm_sub_rev _ _)) h
+
+/-- **§2zB(3) 横坐标可迁移**：对任意固定 `c ∈ [2, 3]`，
+`‖d31PerronTruncVert N − d31PerronTruncVertAt N c‖ = O(paramP N · log⁶N / N)`，
+因而是 `o(N / logN N)`。即截断 Perron 竖线的**位置**（围道实部）在 `Vmin` 尺度上无关。 -/
+theorem d31PerronTruncVertAt_sub_d31PerronTruncVert_o (c : ℝ)
+    (hc2 : (2 : ℝ) ≤ c) (hc3 : c ≤ 3) :
+    Tendsto (fun N : ℕ =>
+        ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hlim : Tendsto (fun N : ℕ =>
+      (20480 : ℝ) * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ))) atTop (nhds 0) := by
+    have h := CrossTerm.tendsto_P_pow_mul_poly_div_N (1 : ℝ) (6 : ℝ)
+      (by norm_num) (by norm_num)
+    convert tendsto_const_nhds.mul h using 1
+    · ext N
+      rw [Real.rpow_one,
+        show (Real.log (N : ℝ)) ^ (6 : ℝ) = (Real.log (N : ℝ)) ^ 6 from
+          Real.rpow_natCast _ _]
+    · norm_num
+  refine squeeze_zero'
+    (by
+      filter_upwards [eventually_ge_atTop 2] with N hN
+      exact div_nonneg (norm_nonneg _)
+        (div_nonneg (Nat.cast_nonneg N)
+          (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N))))) ?_ hlim
+  filter_upwards [CrossTerm.eventually_two_paramP_sq_le_N, eventually_ge_atTop 9,
+    hc2_perronC_eventually, hc3_perronC_eventually] with N hPN hN9 hcN2 hcN3
+  have hNpos : (0 : ℕ) < N := by omega
+  have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := logN_ge_one N hN9
+  have hL0 : (0 : ℝ) ≤ Real.log (N : ℝ) := by linarith
+  have hL2 : (1 : ℝ) ≤ (Real.log (N : ℝ)) ^ 2 := by
+    have h := mul_le_mul_of_nonneg_left hL hL0
+    rw [mul_one, ← pow_two] at h
+    exact le_trans hL h
+  have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+  have hEps : (0 : ℝ) ≤ perronEps N := by
+    unfold perronEps
+    refine div_nonneg (Real.log_nonneg hL) ?_
+    exact Real.rpow_nonneg (by linarith) _
+  have hT : (0 : ℝ) < paperImHeight N := paperImHeight_pos N hNpos
+  have hT4 : (N : ℝ) ^ (4 : ℝ) ≤ paperImHeight N := by
+    unfold paperImHeight
+    exact Real.rpow_le_rpow_of_exponent_le hN1 (by linarith [hEps])
+  have h3T : (N : ℝ) ^ (3 : ℝ) / paperImHeight N ≤ 1 / (N : ℝ) := by
+    have h4 : (N : ℝ) ^ (3 : ℝ) * (N : ℝ) = (N : ℝ) ^ (4 : ℝ) := by
+      rw [show (4 : ℝ) = (3 : ℝ) + (1 : ℝ) by norm_num, Real.rpow_add hN0, Real.rpow_one]
+    refine (div_le_div_iff₀ hT hN0).mpr ?_
+    calc (N : ℝ) ^ (3 : ℝ) * (N : ℝ) = (N : ℝ) ^ (4 : ℝ) := h4
+      _ ≤ paperImHeight N := hT4
+      _ = 1 * paperImHeight N := by ring
+  have hLp2 : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * Real.log (N : ℝ) := by
+    have hp : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+    have hle : ((N + 1 : ℕ) : ℝ) ≤ (N : ℝ) ^ 2 := by
+      have h : (N : ℕ) + 1 ≤ N * N := by nlinarith
+      push_cast
+      rw [pow_two]
+      exact_mod_cast h
+    have h1 := Real.log_le_log hp hle
+    have h2 : Real.log ((N : ℝ) ^ 2) = 2 * Real.log (N : ℝ) := by
+      rw [Real.log_pow] <;> norm_num
+    linarith
+  have hP0 : (0 : ℝ) ≤ paramP N := (paramP_pos N).le
+  have hPl : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hB : (1 : ℝ) + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ 10 * paramP N * (Real.log (N : ℝ)) ^ 2 := by
+    have h13 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    have hpos : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have h := Real.log_nonneg
+        (by exact_mod_cast (by omega : (1 : ℕ) ≤ N + 1) : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ))
+      linarith
+    have h3L : (0 : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    have hs : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (3 * Real.log (N : ℝ)) ^ 2 :=
+      by nlinarith [h13, hpos, h3L]
+    have h9 : (3 * Real.log (N : ℝ)) ^ 2 = 9 * (Real.log (N : ℝ)) ^ 2 := by ring
+    have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ 9 * (Real.log (N : ℝ)) ^ 2 :=
+      hs.trans (le_of_eq h9)
+    have hle : paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ paramP N * (9 * (Real.log (N : ℝ)) ^ 2) :=
+      mul_le_mul_of_nonneg_left hsq hP0
+    have h1P : (1 : ℝ) ≤ paramP N * (Real.log (N : ℝ)) ^ 2 := by nlinarith
+    nlinarith
+  have hlen : |c - perronC N| ≤ (1 : ℝ) := by
+    rw [abs_sub_le_iff]
+    exact ⟨by linarith, by linarith⟩
+  have hX : (0 : ℝ) ≤ (N : ℝ) ^ (3 : ℝ) / paperImHeight N := div_nonneg
+    (le_of_lt (Real.rpow_pos_of_pos hN0 _)) (le_of_lt hT)
+  have hA0 : (0 : ℝ) ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    nlinarith [hP0, sq_nonneg (1 + Real.log ((N + 1 : ℕ) : ℝ))]
+  have hL4 : (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ 4 := pow_nonneg hL0 4
+  have hshift : ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖
+      ≤ 20480 * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ)) := by
+    rw [d31PerronTruncVert_at N]
+    have h := shift_norm_le_of_interval N (by omega) ⟨hcN2, hcN3⟩ ⟨hc2, hc3⟩ hPN
+    have hlen' : 2048 * |c - perronC N| ≤ 2048 * 1 :=
+      mul_le_mul_of_nonneg_left hlen (by norm_num : (0 : ℝ) ≤ (2048 : ℝ))
+    have h3 : (2048 * |c - perronC N|) * ((N : ℝ) ^ (3 : ℝ) / paperImHeight N)
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        ≤ (2048 * 1) * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2) :=
+      prod_bound (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2048) (abs_nonneg _)) hX hA0
+        hlen' h3T hB
+    have hnum : (2048 * 1) * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4 = 20480 * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ)) := by
+      field_simp
+      ring
+    refine le_trans (le_of_eq (norm_sub_rev _ _)) (le_trans h ?_)
+    exact le_trans (mul_le_mul_of_nonneg_right h3 hL4) (le_of_eq hnum)
+  have hden1 : (1 : ℝ) ≤ (N : ℝ) / logN N := by
+    have h : Real.log (N : ℝ) ≤ (N : ℝ) := by
+      have := Real.log_le_sub_one_of_pos hN0
+      linarith
+    have h2 : logN N ≤ (N : ℝ) := show Real.log (N : ℝ) ≤ (N : ℝ) from h
+    refine (le_div_iff₀ hLp).mpr ?_
+    rw [one_mul]
+    exact h2
+  calc ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N)
+      ≤ ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / 1 :=
+        div_le_div_of_nonneg_left (norm_nonneg _) (by norm_num) hden1
+    _ ≤ 20480 * (paramP N * (Real.log (N : ℝ)) ^ 6 / (N : ℝ)) := by
+        rw [div_one]
+        exact hshift
+
+/-- **§2zB(4)**：`Vmin` 缺口与围道横坐标无关。对任意固定 `c ∈ [2,3]`，把 §2zA 中的
+`d31PerronTruncVert`（横坐标 `perronC N`）替换为 `d31PerronTruncVertAt N c` 后所得的
+`o(N / logN N)` 断言 **等价于** `typeI_Vmin_eq_d31PerronVert_o`。 -/
+theorem typeI_Vmin_eq_d31PerronVert_at (c : ℝ) (hc2 : (2 : ℝ) ≤ c) (hc3 : c ≤ 3) :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) ↔ typeI_Vmin_eq_d31PerronVert_o := by
+  have ho := d31PerronTruncVertAt_sub_d31PerronTruncVert_o c hc2 hc3
+  have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    exact div_nonneg (Nat.cast_nonneg N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  have htri1 : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N)
+        + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N) := by
+    filter_upwards [hnn] with N hN
+    have htr : VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N
+        = (VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c)
+        - (d31PerronTruncVert N - d31PerronTruncVertAt N c) := by abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ := by
+      rw [htr]
+      exact norm_sub_le _ _
+    calc ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        ≤ (‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖
+            + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖)
+          / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hle hN
+        _ = ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N)
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N) := by
+          simp only [div_eq_mul_inv, add_mul]
+  have htri2 : ∀ᶠ N : ℕ in atTop,
+      ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N)
+      ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+        + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N) := by
+    filter_upwards [hnn] with N hN
+    have htr : VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c
+        = (VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N)
+        + (d31PerronTruncVert N - d31PerronTruncVertAt N c) := by abel
+    have hle : ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖
+        ≤ ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ := by
+      rw [htr]
+      exact norm_add_le _ _
+    calc ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N)
+        ≤ (‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖
+            + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖)
+          / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hle hN
+        _ = ‖VminComp (majorArcs N) N 3 1 - d31PerronTruncVert N‖ / ((N : ℝ) / logN N)
+          + ‖d31PerronTruncVert N - d31PerronTruncVertAt N c‖ / ((N : ℝ) / logN N) := by
+          simp only [div_eq_mul_inv, add_mul]
+  constructor
+  · intro h
+    refine squeeze_zero'
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) htri1 ?_
+    convert Tendsto.add h ho using 1
+    all_goals first | rfl | norm_num
+  · intro h
+    refine squeeze_zero'
+      (by
+        filter_upwards [hnn] with N hN
+        exact div_nonneg (norm_nonneg _) hN) htri2 ?_
+    convert Tendsto.add h ho using 1
+    all_goals first | rfl | norm_num
+
+#print axioms d31PerronTruncVertAt_shift_bound
+#print axioms d31PerronTruncVertAt_sub_d31PerronTruncVert_o
+#print axioms typeI_Vmin_eq_d31PerronVert_at
+
 end Goldbach.TypeIReduction.T31h

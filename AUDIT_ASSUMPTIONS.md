@@ -9865,42 +9865,56 @@ Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N
 与 §2m/§2n 的 `Λ₃` 矩，即纯算术一侧。`Vmin_31_perron_axiom` 原样保留。
 
 
-### §2zB（围道移动 / 横坐标参数化，进行中）
+### §2zB（围道移动 / 横坐标参数化：恒等式、横段估计、`o()` 结论均已完成）
 
-`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`）新增：
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，当前 1930 行）新增，
+所有新定理 `#print axioms` = `[propext, choice, Quot.sound]`（不用 `pnt_effective`、
+不用 RH 型假设 `zeta_zeros_critical_strip`、不用 `Vmin_31_perron_axiom` 自身）：
 
-* `d31PerronTruncVertAt`（同文件 1386）：把 §2zz 的纸面竖线截断 Perron 积分
-  `d31PerronTruncVert`（1197）的**横坐标参数化**——同一定义但实部为任意 `c : ℝ`；
-  `d31PerronTruncVert_at`（1392）给出 `d31PerronTruncVert N = d31PerronTruncVertAt N (perronC N)`
-  （定义级相等，`rfl`）。
-* `d31PerronTruncVertAt_shift`（同文件 1401）：**围道移动恒等式**（不是估计）。
-  对 `0 < a ≤ b`，
-  `d31PerronTruncVertAt N b − d31PerronTruncVertAt N a`
-  逐项等于上下两条水平段之差
+* `d31PerronTruncVertAt`（1386）：把 §2zz 的纸面竖线截断 Perron 积分 `d31PerronTruncVert`
+  的**横坐标参数化**——同一定义但实部为任意 `c : ℝ`；`d31PerronTruncVert_at`（1392）给出
+  `d31PerronTruncVert N = d31PerronTruncVertAt N (perronC N)`（定义级相等，`rfl`）。
+* `d31PerronTruncVertAt_shift`（1401）：**围道移动恒等式**（不是估计）。对 `0 < a ≤ b`，
+  `X b − X a` 逐项等于上下两条水平段之差
   `perronHoriz y (paperImHeight N) a b − perronHoriz y (−paperImHeight N) a b`。
-  引擎是 Perron 核 `perronKernel y s = y^s/s` 的唯一极点 `s = 0` 位于矩形
-  `[a,b]×[±T]` 之外（`a > 0`），故 Cauchy–Goursat 给出
-  `PerronContour.lean:91` 的 `perronKernel_shift`。
-  `#print axioms` = `[propext, choice, Quot.sound]`，不用 `Vmin_31_perron_axiom`、
-  不用 RH 型假设 `zeta_zeros_critical_strip`、不用 `pnt_effective`。
-* `kernel_horiz_le`（同文件 1416，`private`）：水平段**逐点**核估计。若
-  `|T| = paperImHeight N = N^(4 + perronEps N)` 且 `2 ≤ x ≤ 3`，则对
-  `y = ((N:ℝ)+(k:ℝ))/((p.1+p.2:ℕ):ℝ)`（`k ∈ Icc (2−N) N`、`p ∈ D31Idx N`）
-  `‖perronKernel y (x + T·I)‖ ≤ 8 (N:ℝ)^(3:ℝ) / (((p.1+p.2:ℕ):ℝ)^2 · paperImHeight N)`，
-  即**保留了算术侧的 `1/d²` 衰减**（`d = p₁+p₂ ≥ 2`），不会被 `d` 的幂次放大。
-  证明只用 `perronKernel_horiz_norm_le`（`PerronContour.lean:108`，
-  `‖y^{x+iT}/(x+iT)‖ ≤ y^x/|T|`）+ `rpow` 单调性。
-  `#print axioms` = `[propext, choice, Quot.sound]`。
+  引擎是 Perron 核 `perronKernel y s = y^s/s` 的唯一极点 `s = 0` 落在矩形 `[a,b]×[±T]` 之外
+  （`a > 0`），故 Cauchy–Goursat 给出 `PerronContour.lean:91` 的 `perronKernel_shift`。
+* `kernel_horiz_le`（1416，`private`）：水平段**逐点**核估计。若 `|T| = paperImHeight N =
+  N^(4 + perronEps N)`、`2 ≤ x ≤ 3`，则对 `y = ((N:ℝ)+(k:ℝ))/((p.1+p.2:ℕ):ℝ)`
+  有 `‖perronKernel y (x + T·I)‖ ≤ 8 (N:ℝ)^(3:ℝ) / (((p.1+p.2:ℕ):ℝ)^2 · paperImHeight N)`，
+  **保留了算术侧的 `1/d²` 衰减**（`d = p₁+p₂ ≥ 2`）。只用
+  `perronKernel_horiz_norm_le`（`PerronContour.lean:108`）+ `rpow` 单调性。
+* `norm_perronHoriz_le_of_pt_bound`（1491，`private`）：泛型逐积分界
+  `a ≤ b → (∀ x ∈ uIoc a b, ‖K y (x+T·I)‖ ≤ C) → ‖perronHoriz y T a b‖ ≤ C·(b−a)`
+  （`intervalIntegral.norm_integral_le_of_norm_le_const`）。**写成泛型形式是必要的**：
+  直接在具体 `(k,p)` 参数下实例化会触发 `whnf`/`isDefEq` 的 2·10⁶ heartbeat 上限。
+* `horiz_pair_bound`（1501）／`horiz_term_alg`（1539）：上下两条横段范数之和
+  `≤ 16 (b−a) (N:ℝ)^(3:ℝ) / (p.1+p.2)^2 / paperImHeight N`，并重排成
+  `κ`-因子与 `‖D31Coeff‖·d⁻²`-因子的乘积。
+* `d31PerronTruncVertAt_shift_bound`（1554）：**求和后的横段估计**。`2 < N`、
+  `2 ≤ a ≤ b ≤ 3`、`2·(paramP N)² ≤ N` 时
+  `‖X b − X a‖ ≤ 2048 (b−a) (N:ℝ)^(3:ℝ)/paperImHeight N · (1 + paramP N (1+log(N+1))²) · (log N)^4`。
+  求和用了 §2zA/§2zz 已证的两个 ℓ¹ 界：`sum_kappa_Icc_le_P`（`PerronD31.lean:548`）与
+  `D31_coeff_norm_sum_inv_sq_le`（`PerronD31.lean:50`），以及 `Finset.product_eq_sprod` +
+  `Finset.sum_product` 把二重和拆成两个独立和。
+* `prod_bound`（1701）／`shift_norm_le_of_interval`（1712）：三因子非负单调性与
+  横坐标对称形式（只要求两端都落在 `[2,3]`，含 `|b − a|` 因子）。
+* `d31PerronTruncVertAt_sub_d31PerronTruncVert_o`（1739）：**§2zB(3)**。固定 `c ∈ [2,3]` 时
+  `‖d31PerronTruncVert N − d31PerronTruncVertAt N c‖ = O(paramP N·log⁶N / N) = o(N / logN N)`。
+  用了 `paperImHeight N ≥ (N:ℝ)^(4:ℝ)`（⇒ `(N:ℝ)^(3:ℝ)/paperImHeight N ≤ 1/N`）、
+  `log(N+1) ≤ 2 log N`、`1 + P(1+log(N+1)²) ≤ 10 P log²N`、`1 ≤ logN N ≤ (N:ℝ)`
+  以及 `CrossTerm.tendsto_P_pow_mul_poly_div_N 1 6` + `squeeze_zero'`。
+* `typeI_Vmin_eq_d31PerronVert_at`（1861）：**§2zB(4)**。对任意固定 `c ∈ [2,3]`，把 §2zA 的
+  缺口中的 `d31PerronTruncVert` 替换为 `d31PerronTruncVertAt N c` 后所得断言与
+  `typeI_Vmin_eq_d31PerronVert_o` **等价**（双向 `squeeze_zero'` + 三角不等式）。
+  这是**等价改写**，不是弱化，也不是从公理推出新事实。
 
-**尚未闭合（下一步）**：把 `kernel_horiz_le` 求和成
-`‖d31PerronTruncVertAt N b − d31PerronTruncVertAt N a‖ = o(N / logN N)`
-需要逐积分段的 `‖perronHoriz y T a b‖ ≤ C·(b−a)`（`intervalIntegral.norm_integral_le_of_norm_le_const`）
-与 §2zz 已证的两个 ℓ¹ 界相乘：`∑_{k∈Icc(2−N,N)} |κ N k| ≤ 2(1 + P(1+log(N+1))²)`
-（`PerronD31.lean:548`）与 `∑_{p∈D31Idx N} ‖D31Coeff N p‖·d^{-2} ≤ 64 (log N)^4`
-（`PerronD31.lean:50`）。该逐积分段引理在当前 `(k,p)` 具体参数下触发
-Lean 的 `whnf`/`isDefEq` heartbeat 上限（>2·10⁶），需要改写为泛型形式或降低项规模；
-**本次提交不包含该估计**，也不引入任何 `sorry`。
-
-因此本阶段的净效果是：`Vmin_31_perron_axiom` 的复分析一侧现在多了一个**横坐标自由度**
-——竖线积分可以在任意 `c ∈ [2,3]` 处取值且差由水平段精确表示；
-公理本身（`Chapter19_ZeroResidual.lean:644`）原样保留、未弱化。
+**本阶段没有消除公理**：`Vmin_31_perron_axiom`（`Goldbach/Chapter19_ZeroResidual.lean:644`）
+原样保留，仓库 `^axiom ` 计数仍为 **15**，`by sorry` 计数仍为 **0**，`lake build` 全绿
+（8780 jobs）。横段估计给出的是 `N^(3:ℝ)/paperImHeight N ≈ 1/N` 级别的**无振荡**平凡界，
+它足以证明"横坐标可任选"，但**不足以**证明
+`‖VminComp (majorArcs N) N 3 1 − d31PerronTruncVert N‖ = o(N / logN N)`：
+剩余缺口仍在竖直段/截断与算术主项的相消（Appendix B 中对 `y^{c+it}/(c+it)` 的
+振荡积分估计），该表示与引理尚未在仓库中构造。下一阶段的真实目标是把
+`d31PerronTruncVertAt` 的竖直段写成可由 `PerronD31` 系数求值的形式，
+并在 `c = 2`（而非 `perronC N`）处给出可用的竖线界。
