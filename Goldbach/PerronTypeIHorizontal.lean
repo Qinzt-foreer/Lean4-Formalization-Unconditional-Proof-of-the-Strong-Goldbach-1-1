@@ -1927,4 +1927,74 @@ theorem typeI_Vmin_eq_d31PerronVert_at (c : ℝ) (hc2 : (2 : ℝ) ≤ c) (hc3 : 
 #print axioms d31PerronTruncVertAt_sub_d31PerronTruncVert_o
 #print axioms typeI_Vmin_eq_d31PerronVert_at
 
+/-- **§2zC(1)**：把 §2zB 的横坐标参数化再叠上**截断高度** `T` 的参数化。 -/
+noncomputable def d31PerronTruncVertAtH (N : ℕ) (c T : ℝ) : ℂ :=
+  ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) *
+      perronVert (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ)) c T
+
+theorem d31PerronTruncVertAtH_at (N : ℕ) (c : ℝ) :
+    d31PerronTruncVertAt N c = d31PerronTruncVertAtH N c (paperImHeight N) := rfl
+
+private theorem d31PerronEndpoint_unfold (N : ℕ) :
+    d31PerronEndpoint N = (2 * (Real.pi : ℂ) * I : ℂ) *
+      ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+        ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) *
+        perronEndpointWeight (((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ)) := by
+  unfold d31PerronEndpoint
+  simp only [Complex.ofReal_mul, Complex.ofReal_ofNat]
+
+/-- 指标集上 Perron 基 `y = (N+k)/(p₁+p₂)` 恒为正（`k ≥ 2 − N`、`p₁+p₂ ≥ 1`）。 -/
+private theorem d31PerronBase_pos (N : ℕ) (kp : ℤ × (ℕ × ℕ))
+    (h : kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)) :
+    (0 : ℝ) < ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ) := by
+  obtain ⟨hk, hp⟩ := Finset.mem_product.mp h
+  rw [Finset.mem_Icc] at hk
+  have hnum : (2 : ℝ) ≤ (N : ℝ) + (kp.1 : ℝ) := by
+    exact_mod_cast (by omega : (2 : ℤ) ≤ (N : ℤ) + kp.1)
+  refine div_pos (by linarith) ?_
+  exact D31_index_pos N kp.2 hp
+
+/-- **§2zC(2)**：对**任意**横坐标 `c > 0`，真实 d31 截断竖线在高度 `T → ∞` 时收敛到
+Perron 端点留数和 `d31PerronEndpoint N`。端点主项同时与围道横坐标、截断高度无关。 -/
+theorem d31PerronTruncVertAtH_tendsto_endpoint (N : ℕ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => d31PerronTruncVertAtH N c T) atTop
+      (𝓝 (d31PerronEndpoint N)) := by
+  have h := perronVert_sum_tendsto_endpoint
+    (s := (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N))
+    (a := fun (kp : ℤ × (ℕ × ℕ)) =>
+      ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2))
+    (y := fun (kp : ℤ × (ℕ × ℕ)) =>
+      ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+    (fun kp h => d31PerronBase_pos N kp h) hc
+  rw [d31PerronEndpoint_unfold N]
+  convert h using 1
+  · rfl
+
+/-- **§2zC(3)**：显式截断误差界。对 `c > 0`、`T ≥ 1`，真实 d31 截断竖线与端点主项之差被
+逐指标和 `∑ ‖a‖ · perronEndpointErrorMinC c T y` 控制（Appendix B.3 的形状，含端点附近的
+`min` 截断；不使用 RH 型假设，也不使用 `pnt_effective`）。 -/
+theorem d31PerronTruncVertAtH_endpoint_le (N : ℕ) {c T : ℝ} (hc : 0 < c) (hT : 1 ≤ T) :
+    ‖d31PerronTruncVertAtH N c T - d31PerronEndpoint N‖
+      ≤ ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+          ‖((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)‖
+            * perronEndpointErrorMinC c T
+                (((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ)) := by
+  rw [d31PerronEndpoint_unfold N]
+  unfold d31PerronTruncVertAtH
+  refine perronVert_sum_truncation_endpoint_le
+    (s := (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N))
+    (a := fun (kp : ℤ × (ℕ × ℕ)) =>
+      ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2))
+    (y := fun (kp : ℤ × (ℕ × ℕ)) =>
+      ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+    (E := fun (kp : ℤ × (ℕ × ℕ)) => perronEndpointErrorMinC c T
+      (((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))) ?_
+  intro kp h
+  exact perronVert_truncation_minC (((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+    (d31PerronBase_pos N kp h) hc hT
+
+#print axioms d31PerronTruncVertAtH_tendsto_endpoint
+#print axioms d31PerronTruncVertAtH_endpoint_le
+
 end Goldbach.TypeIReduction.T31h

@@ -9918,3 +9918,43 @@ Tendsto (fun N => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ / (N / logN N
 振荡积分估计），该表示与引理尚未在仓库中构造。下一阶段的真实目标是把
 `d31PerronTruncVertAt` 的竖直段写成可由 `PerronD31` 系数求值的形式，
 并在 `c = 2`（而非 `perronC N`）处给出可用的竖线界。
+
+### §2zC（截断高度参数化：真实 `d31` 层上的 Perron 端点极限与显式截断误差界，已完成）
+
+`Goldbach/PerronTypeIHorizontal.lean`（现 2000 行）在 §2zB 之后新增：
+
+* `d31PerronTruncVertAtH`（1931）：把 §2zB 的竖直段截断和的**积分高度** `T` 也提升为参数 —— 
+  `d31PerronTruncVertAtH N c T = ∑ kp, (κ N kp.1 / (N + kp.1) · D31Coeff N kp.2) · perronVert y_kp c T`，
+  其中 `y_kp = ((N:ℝ) + kp.1) / (kp.2.1 + kp.2.2 : ℝ)`。
+* `d31PerronTruncVertAtH_at`（1936）：`d31PerronTruncVertAt N c = d31PerronTruncVertAtH N c (paperImHeight N)`
+  （`rfl`）。这把 §2zA/§2zB 使用的具体对象与泛型高度族等同起来。
+* `d31PerronEndpoint_unfold`（1939，private）：`d31PerronEndpoint N` 的展开式**恰好**是
+  `(2π i) · ∑ kp, (κ/(N+k) · D31Coeff) · perronEndpointWeight y_kp`，
+  即 `PerronContour.lean` 里那套振荡截断机型的极限形状在真实 `d31` 层级上的逐字体现。
+* `d31PerronBase_pos`（1948，private）：求和指标上的 `0 < y_kp`（用
+  `Finset.mem_product.mp` + `Finset.mem_Icc` + `omega` + `D31_index_pos`）。
+* `d31PerronTruncVertAtH_tendsto_endpoint`（1960）：**每个固定 `N`、`0 < c` 时**
+  `T → ∞` 有 `d31PerronTruncVertAtH N c T → d31PerronEndpoint N`。
+  由 `PerronContour.lean:1308` 的 `perronVert_sum_tendsto_endpoint` 直接实例化，
+  再用 `d31PerronEndpoint_unfold` 收口。**无新公理、无弱化**。
+* `d31PerronTruncVertAtH_endpoint_le`（1977）：**逐指标显式截断误差界**。`0 < c`、`1 ≤ T` 时
+  `‖d31PerronTruncVertAtH N c T − d31PerronEndpoint N‖
+   ≤ ∑ kp, ‖κ/(N+k) · D31Coeff‖ · perronEndpointErrorMinC c T y_kp`，
+  由 `PerronContour.lean:3649` 的 `perronVert_sum_truncation_endpoint_le` 配上
+  `PerronContour.lean:3607` 的 `perronVert_truncation_minC` 得到。
+  这里 `perronEndpointErrorMinC c T y = if y = 1 then π else perronMinConst c · 2y^c · min 1 (1/(T|log y|))`
+  （`PerronContour.lean:3588`），因此在 `y_kp ≥ 2` 上实际是 `O(y_kp^c / T)`。
+
+两条新定理的 `#print axioms` 均为 **[propext, choice, Quot.sound]**（1997／1998）。
+
+**本阶段没有消除公理**：`Vmin_31_perron_axiom` 仍在 `Goldbach/Chapter19_ZeroResidual.lean:644`，
+`^axiom ` 计数 **15**，`by sorry` 计数 **0**，`lake build` 全绿（8803 jobs）。
+§2zC 的价值是把"截断 Perron 公式 ⇒ 端点主项"这部分公理内容**归约**为一个显式的、
+可在仓库内检验的有限和估计问题：
+`T = paperImHeight N = (N:ℝ)^(4 + perronEps N)` 时须证
+`∑ kp, ‖κ/(N+k) · D31Coeff‖ · y_kp^c / paperImHeight N = o(N / logN N)`。
+这一步需要 `∑ ‖a_kp‖·y_kp^c` 的算术界（`c ≤ 3` 时 `y_kp^c ≤ (2N)^3`，故约化为
+`∑ ‖a_kp‖ = o(N^0 / polylog)` 级别的 ℓ¹ 控制），而 §2zB 已证的
+`D31_coeff_norm_sum_inv_sq_le` / `sum_kappa_Icc_le_P` 只给带权 ℓ²/ℓ¹ 混合界 —— 
+因此该归约**尚未闭合**，仍属真实待证内容。下一阶段目标是在 `c = perronC N`、
+`T = paperImHeight N` 处把上述和式实例化并给出可用的 `o()` 界。
