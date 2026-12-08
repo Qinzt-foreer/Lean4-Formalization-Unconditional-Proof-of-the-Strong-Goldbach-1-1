@@ -12632,3 +12632,52 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `lake build` 全量 8803 jobs 通过、日志 `sorryAx` 出现 0 次；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7102 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
 四个非本任务创建的未跟踪文件保持未跟踪；无推送。
+
+---
+
+## §2zZBE 具名缺口之间的序关系（`Goldbach/PerronTypeIHorizontal.lean` 6947–6977）
+
+### 本节新增声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 6958 | `theorem perronRectInversion_of_majorArcResidueGap` | `[pnt_effective, propext, choice, Quot.sound]` | 主缺口 ⟹ `typeI_perronRectInversion_o a b T`（任意可用矩形，不再需要 witness） |
+| 6965 | `theorem paperPerron_of_majorArcResidueGap` | 同上 | 主缺口 ⟹ `typeI_Vmin_eq_paperPerron_o` |
+| 6972 | `theorem d31ArithMainTerm_o_of_majorArcResidueGap` | 同上 | 主缺口 + `typeI_Vmin_eq_arith_o` ⟹ 算术主项 `d31ArithMainTerm` 衰减 |
+
+### 至此的完整蕴含图（全部由本仓库已证定理构成）
+
+```
+        typeI_majorArcResidueGap_o          (§2zZBB :6745, 无参、无围道)
+           │  ⟺ (§2zZBB(2) :6754 / (5) :6774)
+           ▼
+   Vmin_31_perron_axiom 的结论  ──⟹  Vmin_31_target (Thm 19.6, zeta_zeros_critical_strip 是定理)
+           │
+           ├──⟹ typeI_perronRectInversion_o a b T      (§2zZBE(1), 经 rectStrictsPoles31_of/mono)
+           ├──⟹ typeI_Vmin_eq_paperPerron_o            (§2zZBE(2) :6965)
+           └──+ typeI_Vmin_eq_arith_o ⟹ d31ArithMainTerm = o(N/log N)   (§2zZBE(3) :6972)
+
+  主缺口的两种有限展开（都不含围道）：
+     ⟺ convBox 上 κ·Λ₃·e1Coeff 的显式有限和 − 留量三元组   (§2zZBB(6) :6783)
+     ⟺ D31Coeff 对角有限卷积和 − 大弧积分 − 留量三元组      (§2zZBC(1) :6819)
+```
+
+### 诚实说明
+
+1. 三条声明都不使用公理；蕴含图里唯一未证的节点就是顶端的
+   `typeI_majorArcResidueGap_o`，其余边都是已证定理。
+2. 主缺口 ⟹ 其余缺口，说明它是这些公式里**最强**的一个（最难证的一个）。
+   本节**没有**证明反向边；`typeI_Vmin_eq_paperPerron_o ⟹ 主缺口` 这类边在本仓库里
+   目前不存在，若将来发现，可把顶端换成更弱的公式。这一点必须写清，
+   否则"证出主缺口就够了"会被误读成"主缺口是最省力的目标"。
+3. §2zZBE(3) 需要**两条**假设（主缺口 + 算术缺口），因此算术主项的衰减
+   并不被主缺口单独蕴含；`typeI_Vmin_eq_arith_o` 自身仍是仓库里独立悬挂的 `def : Prop`
+   （本模块 :2178），两者合起来才等价于公理的全部剩余内容。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；`^axiom ` 总数 = 15；`Chapter19_ZeroResidual.lean:644` 仍是
+`axiom Vmin_31_perron_axiom :`；全量 `lake build` 8803 jobs 通过、日志 `sorryAx` = 0；
+日志里唯一 `depends on axioms: [Vmin_31_perron_axiom, …]` 的行是本模块尾部
+第 7022 行的 `#print axioms Vmin_31_perron_axiom`（公理打印自身），不属于任何新证明；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7135 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；无推送。

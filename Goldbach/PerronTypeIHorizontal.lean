@@ -6944,6 +6944,36 @@ theorem Vmin_31_perron_of_majorArcResidueGap_of {a b T : ℝ} (h : rectStrictsPo
       atTop (nhds 0) :=
   Vmin_31_perron_of_residueFormGap h hg
 
+/-! ## §2zZBE 具名缺口之间的序关系：主缺口 ⟹ 其余全部缺口
+
+§2zZBB–§2zZBC 把剩余内容收成 `typeI_majorArcResidueGap_o` 并给了两种有限展开，
+但仓库里另外还有四个历史具名缺口（`typeI_perronRectInversion_o`、`typeI_Vmin_eq_paperPerron_o`、
+`typeI_Vmin_eq_arith_o`、公理结论本身）。它们此前只与公理结论有零散的蕴含关系。
+本节把这些边**穿过主缺口**重新走一遍，使"证出主缺口 ⟹ 全部具名缺口同时成立"成为机器可查的事实，
+而不是靠读者手工串联。 -/
+
+/-- §2zZBE(1)：主缺口 ⟹ 围道版 Perron 反转缺口（任意可用矩形）。
+WHY：这是第一次把仓库里散落的四个具名缺口与 §2zZBB 的单一名字连成机器可查的**序关系**：
+`typeI_majorArcResidueGap_o` 位于最上方，证出它就自动证出其余全部具名缺口。 -/
+theorem perronRectInversion_of_majorArcResidueGap {a b T : ℝ}
+    (h : rectStrictsPoles31 a b T) (hg : typeI_majorArcResidueGap_o) :
+    typeI_perronRectInversion_o a b T :=
+  perronRectInversion_of_Vmin_31_perron h.1 h.2.1 h.2.2.1 h.2.2.2
+    (Vmin_31_perron_of_majorArcResidueGap hg)
+
+/-- §2zZBE(2)：主缺口 ⟹ 纸面 Perron 版缺口 `typeI_Vmin_eq_paperPerron_o`。 -/
+theorem paperPerron_of_majorArcResidueGap (hg : typeI_majorArcResidueGap_o) :
+    typeI_Vmin_eq_paperPerron_o :=
+  paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_majorArcResidueGap hg)
+
+/-- §2zZBE(3)：主缺口 + 仓库里已有的算术缺口 ⟹ 算术主项 `d31ArithMainTerm` 的衰减。
+WHY：给出"剩余内容"的第三种语言（既非围道也非圆法，而是显式主项），
+并说明它需要两条假设——主缺口本身**不**蕴含它，序关系在这里是严格的（至少以现有定理而言）。 -/
+theorem d31ArithMainTerm_o_of_majorArcResidueGap (hg : typeI_majorArcResidueGap_o)
+    (h1 : typeI_Vmin_eq_arith_o) :
+    Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  arith_o_of_Vmin_31_perron (Vmin_31_perron_of_majorArcResidueGap hg) h1
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -7100,3 +7130,6 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.rectStrictsPoles31_of
 #print axioms Goldbach.TypeIReduction.T31h.rectStrictsPoles31_mono
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_majorArcResidueGap_of
+#print axioms Goldbach.TypeIReduction.T31h.perronRectInversion_of_majorArcResidueGap
+#print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_majorArcResidueGap
+#print axioms Goldbach.TypeIReduction.T31h.d31ArithMainTerm_o_of_majorArcResidueGap
