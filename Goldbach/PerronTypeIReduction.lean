@@ -12977,4 +12977,163 @@ theorem perronDiffPaperHoriz_o_of_crude_box
     perronDiffPaperHoriz_o :=
   perronDiffPaperHoriz_o_of_crude_sup paperHorizDiff_crude_side_eventually hasy
 
+
+/- **§2gg10: the crude discrepancy constant has an explicit majorant, so gap B is a pure real
+asymptotic.**  `M1U` is bounded elementarily (`|M₁(U)| ≤ ⌈U⌉₊ + 1`, from `moebius_abs_le_one` and a
+cardinality count), the `ζ`-zero sums are fixed finite sums, and `1 / logN N ≤ 1` eventually; hence
+`tildeD31BoxBound N = O(⌈paramP N⌉₊)` with the explicit constant `tildeD31BoxConst`.  The `D31` double
+sum is bounded termwise by `lambda3Sup N · 1` and then counted (`Finset.card_product`, `Nat.card_Icc`),
+which avoids factorising `∑_{(p,q)}` into a product.  So
+`paperHorizCrudeBound N ≤ C · (N² · lambda3Sup N + ⌈paramP N⌉₊ + 1)` eventually, with `C` explicit.
+Combined with `sum_abs_kappa_Icc_le` (`∑|κ| ≤ 1 + P·(2/π)·(1+log(N+1))²`, the paper's Corollary 17.2
+`∑|κ(k)| ≪ P L²`) and `paperHorizHeight N = N^(4+perronEps N)`, what is left of gap B is a statement
+about the real sequences `lambda3Sup N`, `paramP N`, `perronEps N` and `logN N` alone.
+No axiom is weakened or removed. -/
+
+/-- **§2gg10 (1): an elementary bound on the truncated Möbius sum**, `|M₁(U)| ≤ ⌈U⌉₊ + 1`. -/
+lemma abs_M1U_le (U : ℝ) : |M1U U| ≤ (⌈U⌉₊ : ℝ) + 1 := by
+  unfold M1U
+  set s : Finset ℕ := (Finset.range (⌈U⌉₊ + 1)).filter (fun d => 0 < d) with hs
+  calc |∑ d ∈ s, moebius d / (d : ℝ)|
+      ≤ ∑ d ∈ s, |moebius d / (d : ℝ)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _d ∈ s, (1 : ℝ) := by
+        refine Finset.sum_le_sum fun d hd => ?_
+        have hd0 : 0 < d := (Finset.mem_filter.mp hd).2
+        have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd0
+        rw [abs_div, abs_of_pos hdpos]
+        have hm : |moebius d| ≤ 1 := moebius_abs_le_one d
+        calc |moebius d| / (d : ℝ) ≤ 1 / (d : ℝ) :=
+              div_le_div_of_nonneg_right hm hdpos.le
+          _ ≤ 1 := by
+              rw [div_le_iff₀ hdpos]
+              have hd1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd0
+              linarith
+    _ = (s.card : ℝ) := by simp [Finset.sum_const]
+    _ ≤ (⌈U⌉₊ : ℝ) + 1 := by
+        have hcard : s.card ≤ ⌈U⌉₊ + 1 :=
+          le_trans (Finset.card_filter_le _ _) (by simp)
+        exact_mod_cast hcard
+
+/-- The absolute constant in the `tildeD31` box bound. -/
+noncomputable def tildeD31BoxConst : ℝ :=
+  2 + ‖(constC0 : ℂ)‖ + ‖(g0 : ℂ)‖ + ‖(constC3 : ℂ)‖
+    + ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖
+    + ‖(constC3 : ℂ)‖ * ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖
+
+/-- **§2gg10 (2): `tildeD31BoxBound N` is `O(⌈paramP N⌉₊)`.** -/
+theorem tildeD31BoxBound_le (N : ℕ) (hL1 : 1 ≤ logN N) :
+    tildeD31BoxBound N ≤ tildeD31BoxConst * ((⌈paramP N⌉₊ : ℝ) + 1) := by
+  set A : ℝ := (⌈paramP N⌉₊ : ℝ) + 1
+  set S : ℝ := ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖
+  set T : ℝ := ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖
+  have hA1 : 1 ≤ A := by
+    have : (0 : ℝ) ≤ (⌈paramP N⌉₊ : ℝ) := Nat.cast_nonneg _
+    linarith
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun ρ _ => div_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hT0 : 0 ≤ T := Finset.sum_nonneg fun ρ _ => norm_nonneg _
+  have hM' : ‖(M1U (paramP N : ℝ) : ℂ)‖ ≤ A := by
+    rw [Complex.norm_real, Real.norm_eq_abs]
+    exact abs_M1U_le (paramP N)
+  have hc0 : ‖(constC0 : ℂ)‖ / logN N ≤ ‖(constC0 : ℂ)‖ :=
+    div_le_self_of_one_le (norm_nonneg _) hL1
+  have hc1 : ‖(M1U (paramP N : ℝ) : ℂ)‖ / logN N ≤ A :=
+    (div_le_self_of_one_le (norm_nonneg _) hL1).trans hM'
+  have hc2 : ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖ ≤ ‖(constC3 : ℂ)‖ * A :=
+    mul_le_mul_of_nonneg_left hM' (norm_nonneg _)
+  have hsum : ∑ ρ ∈ zetaZeros,
+        (‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) + ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖)
+      ≤ S + ‖(constC3 : ℂ)‖ * T := by
+    have h1 : ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) ≤ S := by
+      refine Finset.sum_le_sum fun ρ _ => ?_
+      have e : ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖)
+          = (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) / logN N := by rw [div_div]; ring
+      rw [e]
+      exact div_le_self_of_one_le (div_nonneg (norm_nonneg _) (norm_nonneg _)) hL1
+    have h2 : ∑ ρ ∈ zetaZeros, ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖ = ‖(constC3 : ℂ)‖ * T :=
+      (Finset.mul_sum _ _ _).symm
+    calc ∑ ρ ∈ zetaZeros,
+          (‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) + ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖)
+        = (∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖))
+          + (∑ ρ ∈ zetaZeros, ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖) := Finset.sum_add_distrib
+      _ ≤ S + ‖(constC3 : ℂ)‖ * T := by linarith [h1, h2]
+  have hbox : tildeD31BoxBound N ≤ A + ‖(constC0 : ℂ)‖ + A + ‖(g0 : ℂ)‖
+      + ‖(constC3 : ℂ)‖ * A + S + ‖(constC3 : ℂ)‖ * T := by
+    unfold tildeD31BoxBound
+    linarith [hM', hc0, hc1, hc2, hsum]
+  have hconst : A + ‖(constC0 : ℂ)‖ + A + ‖(g0 : ℂ)‖ + ‖(constC3 : ℂ)‖ * A + S
+      + ‖(constC3 : ℂ)‖ * T ≤ tildeD31BoxConst * A := by
+    have h1 : ‖(constC0 : ℂ)‖ ≤ ‖(constC0 : ℂ)‖ * A :=
+      le_mul_of_one_le_right (norm_nonneg _) hA1
+    have h2 : ‖(g0 : ℂ)‖ ≤ ‖(g0 : ℂ)‖ * A := le_mul_of_one_le_right (norm_nonneg _) hA1
+    have h3 : S ≤ S * A := le_mul_of_one_le_right hS0 hA1
+    have h4 : ‖(constC3 : ℂ)‖ * T ≤ ‖(constC3 : ℂ)‖ * T * A :=
+      le_mul_of_one_le_right (mul_nonneg (norm_nonneg _) hT0) hA1
+    unfold tildeD31BoxConst
+    linarith [h1, h2, h3, h4]
+  exact hbox.trans hconst
+
+/-- **§2gg10 (3): the crude discrepancy constant has an explicit majorant.** -/
+theorem exists_paperHorizCrudeBound_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
+      paperHorizCrudeBound N ≤ C * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1) := by
+  have hlog1 : ∀ᶠ N : ℕ in atTop, 1 ≤ logN N := by
+    have h := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
+      (Filter.eventually_ge_atTop (1 : ℝ))
+    exact h.mono fun N hN => hN
+  have hpair : ∀ᶠ N : ℕ in atTop,
+      (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+        ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) ≤ (N : ℝ) ^ 2 * lambda3Sup N := by
+    filter_upwards [eventually_ge_atTop (2 : ℕ)] with N hN
+    classical
+    have hterm : ∀ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+        ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖ ≤ lambda3Sup N * 1 := by
+      intro p hp
+      obtain ⟨hm1, hm2⟩ := Finset.mem_product.mp hp
+      obtain ⟨-, hpN⟩ := Finset.mem_Icc.mp hm1
+      obtain ⟨hq1, hqN⟩ := Finset.mem_Icc.mp hm2
+      have ha : ‖(vaughanLambda3 N p.1 : ℂ)‖ ≤ lambda3Sup N := by
+        rw [Complex.norm_real, Real.norm_eq_abs]
+        exact abs_vaughanLambda3_le_lambda3Sup hpN
+      have hb : ‖(rhoWeight N p.2 : ℂ)‖ ≤ 1 := abs_rhoWeight_le_one N p.2 hq1 hqN (by omega)
+      calc ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖
+          ≤ lambda3Sup N * ‖(rhoWeight N p.2 : ℂ)‖ := mul_le_mul_of_nonneg_right ha (norm_nonneg _)
+        _ ≤ lambda3Sup N * 1 := mul_le_mul_of_nonneg_left hb (zero_le_lambda3Sup N)
+    have hc : (Finset.Icc (1 : ℕ) N).card = N := by
+      rw [Nat.card_Icc]; omega
+    have hcp : ((Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N)).card
+        = (Finset.Icc (1 : ℕ) N).card * (Finset.Icc (1 : ℕ) N).card := Finset.card_product _ _
+    calc (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+            ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖)
+        ≤ ∑ _p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N), lambda3Sup N * 1 :=
+          Finset.sum_le_sum hterm
+      _ = (((Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N)).card : ℝ)
+            * (lambda3Sup N * 1) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ = ((N : ℝ) * (N : ℝ)) * (lambda3Sup N * 1) := by
+          rw [hcp, hc]
+          push_cast
+          ring
+      _ = (N : ℝ) ^ 2 * lambda3Sup N := by ring
+  refine ⟨max (max tildeD31BoxConst 1) 1, lt_of_lt_of_le zero_lt_one (le_max_right _ 1), ?_⟩
+  filter_upwards [hlog1, hpair] with N hL1 h2
+  have hnn : 0 ≤ (N : ℝ) ^ 2 * lambda3Sup N :=
+    mul_nonneg (by positivity) (zero_le_lambda3Sup N)
+  have hC1 : tildeD31BoxConst ≤ max (max tildeD31BoxConst 1) 1 :=
+    le_trans (le_max_left _ _) (le_max_left _ _)
+  have hC2 : (1 : ℝ) ≤ max (max tildeD31BoxConst 1) 1 := le_max_right _ _
+  have hbox := tildeD31BoxBound_le N hL1
+  unfold paperHorizCrudeBound
+  calc (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+          ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) + tildeD31BoxBound N
+      ≤ (N : ℝ) ^ 2 * lambda3Sup N + tildeD31BoxConst * ((⌈paramP N⌉₊ : ℝ) + 1) :=
+        add_le_add h2 hbox
+    _ ≤ (N : ℝ) ^ 2 * lambda3Sup N * max (max tildeD31BoxConst 1) 1
+        + max (max tildeD31BoxConst 1) 1 * ((⌈paramP N⌉₊ : ℝ) + 1) := by
+        refine add_le_add ?_ (mul_le_mul_of_nonneg_right hC1 (by positivity))
+        calc (N : ℝ) ^ 2 * lambda3Sup N = (N : ℝ) ^ 2 * lambda3Sup N * 1 := by ring
+          _ ≤ (N : ℝ) ^ 2 * lambda3Sup N * max (max tildeD31BoxConst 1) 1 :=
+            mul_le_mul_of_nonneg_left hC2 hnn
+    _ = max (max tildeD31BoxConst 1) 1
+          * ((N : ℝ) ^ 2 * lambda3Sup N + (⌈paramP N⌉₊ : ℝ) + 1) := by ring
+
 end Goldbach.TypeIReduction
