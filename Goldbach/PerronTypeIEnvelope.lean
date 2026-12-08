@@ -1,7 +1,7 @@
 import Goldbach.PerronTypeIReduction
 
 /-!
-# §2gg19e + §2gg19f + §2gg20a — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
+# §2gg19e + §2gg19f + §2gg20a + §2gg20b — 18.4b envelope 尺度上，仓库对象 `smoothDiffCoeff` 与论文对象
 # `paperEpsilonSmooth` 的**双向**桥（零点层那一格无条件），并接上论文显示式
 
 `§2gg19c` 定义了归一化包络
@@ -375,6 +375,13 @@ open Goldbach TypeIReduction
 --! depend on `N`: `perronChalf N = 2 + log(logN N)/(2 logN N)` is admissible for all `N ≥ 3`
 --! (`perronChalf_admissible`), and `perronHSegL1_seq_o`/`vertSegAsym_model_line_o_of_perronHSegL1_seq_o`
 --! re-run the whole `L¹` sandwich on such a sequence.  Still no axiom is used.
+--! **§2gg20b** turns the remaining horizontal-segment `L¹` gap into a *pointwise* gap:
+--! `intervalIntegral.norm_integral_le_of_norm_le_const` needs only `∀ x ∈ Ι a b, ‖f x‖ ≤ C` — no
+--! measurability or integrability side condition — so `intervalIntegral_nonneg_le_width` bounds the
+--! strip integral by (width)·(pointwise bound), and `perronHSegL1_seq_o_of_pointwise_bound` deduces
+--! `perronHSegL1_seq_o perronChalf` from `‖tildeD31 N s‖·‖residuePhi N s‖ ≤ B N` on the two levels
+--! plus `B N · log L/(2L) = o(N/L)`.  (The earlier claim that a missing integrability fact blocked
+--! this reduction was wrong and has been removed.)
 /-- `log x / x → 0`（`x → ∞`）：由 `log =o[atTop] x ↦ x¹`。 -/
 private lemma tendsto_log_div_id_atTop :
     Tendsto (fun x : ℝ => Real.log x / x) atTop (nhds 0) := by
@@ -593,10 +600,102 @@ theorem perronChalf_width_pos {N : ℕ} (hN : 3 ≤ N) : (0 : ℝ) < perronC N -
   rw [perronChalf_width]
   exact div_pos (Real.log_pos h1) (by linarith)
 
---! **薄条的定量含义（记录，不作定理）**：条宽 `= log L/(2L)`，所以若水平段上逐点
+--! **§2gg20b**：薄条的定量含义——条宽 `= log L/(2L)`，所以若水平段上逐点
 --! `‖tildeD31 N s‖·‖residuePhi N s‖ ≤ B N`，`L¹` 质量至多 `B N · log L/(2L)`，即
---! `perronHSegL1_seq_o perronChalf` 只需 `B N = o(N / log L)`——比固定宽度 strip 少一个 `L` 因子。
---! **这条推理没有在仓库里形式化**：把逐点界换成区间积分界需要
---! `x ↦ ‖tildeD31 N (x + I·N·logN N)‖` 在 `[perronChalf N, perronC N]` 上可积
---! （`setIntegral.integral_mono_on` 的侧条件），而仓库里没有 `tildeD31` 的连续性/可积性结论。
+--! `perronHSegL1_seq_o perronChalf` 只需 `B N · log L/(2L) = o(N/L)`。
+/-- 非负函数在 strip 上的区间积分 ≤ 条宽 × 逐点上界。**不需要**连续性或可积性：
+    `intervalIntegral.norm_integral_le_of_norm_le_const`（Mathlib
+    `MeasureTheory/Integral/IntervalIntegral/Basic.lean:769`）只需要
+    `∀ x ∈ Ι a b, ‖f x‖ ≤ C`，不可测时积分为 `0` 也自洽。 -/
+private lemma intervalIntegral_nonneg_le_width {g : ℝ → ℝ} {a b C : ℝ} (hab : a ≤ b)
+    (hg : ∀ x ∈ Set.Icc a b, 0 ≤ g x) (hge : ∀ x ∈ Set.Icc a b, g x ≤ C) :
+    ∫ x in a..b, g x ≤ C * (b - a) := by
+  have hnorm : ∀ x ∈ Set.Icc a b, ‖(g x : ℝ)‖ ≤ C := by
+    intro x hx
+    rw [Real.norm_eq_abs, abs_of_nonneg (hg x hx)]
+    exact hge x hx
+  have hconv : ∀ x ∈ Set.uIoc a b, x ∈ Set.Icc a b := by
+    intro x hx
+    rw [Set.uIoc_of_le hab] at hx
+    exact Set.Ioc_subset_Icc_self hx
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const
+      (a := a) (b := b) (C := C) (fun x hx => hnorm x (hconv x hx))
+  have hab2 : |b - a| = b - a := abs_of_nonneg (by linarith)
+  rw [hab2] at h
+  have h2 : ∫ x in a..b, g x ≤ ‖∫ x in a..b, g x‖ := by
+    rw [Real.norm_eq_abs]; exact le_abs_self _
+  linarith
+
+/-- **§2gg20b 主定理（围道移动链的可用形式）**：把 `perronHSegL1_seq_o perronChalf`
+    这条 `L¹` 缺口**降为逐点缺口**。只要存在 `B : ℕ → ℝ` 使得在 strip
+    `[perronChalf N, perronC N]` 内、高度 `±N·logN N` 的两条水平段上逐点
+    `‖tildeD31 N s‖ · ‖residuePhi N s‖ ≤ B N`，并且
+    `B N · log L/(2L) = o(N/L)`（条宽带来的 `log L/(2L)` 节省已显式出现在假设里），
+    则缺口成立。 -/
+theorem perronHSegL1_seq_o_of_pointwise_bound {B : ℕ → ℝ}
+    (hT : Tendsto (fun N : ℕ =>
+        B N * (Real.log (logN N) / (2 * logN N)) / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (h1 : ∀ (N : ℕ) (x : ℝ), x ∈ Set.Icc (perronChalf N) (perronC N) →
+        ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ ≤ B N)
+    (h2 : ∀ (N : ℕ) (x : ℝ), x ∈ Set.Icc (perronChalf N) (perronC N) →
+        ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ ≤ B N) :
+    perronHSegL1_seq_o perronChalf := by
+  classical
+  set q : ℕ → ℝ := fun N : ℕ =>
+    B N * (Real.log (logN N) / (2 * logN N)) / ((N : ℝ) / logN N) with hq_def
+  have hq : Tendsto q atTop (nhds 0) := by
+    simpa [q, hq_def] using hT
+  have hq2 : Tendsto (fun N : ℕ => q N + q N) atTop (nhds 0) := by simpa using hq.add hq
+  refine squeeze_zero_norm'
+      (f := fun N : ℕ =>
+          (∫ x : ℝ in perronChalf N..perronC N,
+              ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+                * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+            + (∫ x : ℝ in perronChalf N..perronC N,
+                ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+                  * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N))
+      (a := fun N : ℕ => q N + q N) ?_ hq2
+  filter_upwards [eventually_ge_atTop 3] with N hN
+  have hab : perronChalf N ≤ perronC N := (perronChalf_admissible N hN).2
+  have hL : (1 : ℝ) < logN N := one_lt_logN hN
+  have hden : (0 : ℝ) < (N : ℝ) / logN N :=
+    div_pos (by exact_mod_cast (by omega : (0 : ℕ) < N)) (by linarith)
+  have hw_eq : perronC N - perronChalf N = Real.log (logN N) / (2 * logN N) :=
+    perronChalf_width N
+  have hI1 : ∫ x : ℝ in perronChalf N..perronC N,
+        ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+      ≤ B N * (Real.log (logN N) / (2 * logN N)) := by
+    refine le_trans (intervalIntegral_nonneg_le_width hab
+        (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _)) (h1 N)) ?_
+    rw [← hw_eq]
+  have hI2 : ∫ x : ℝ in perronChalf N..perronC N,
+        ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+          * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+      ≤ B N * (Real.log (logN N) / (2 * logN N)) := by
+    refine le_trans (intervalIntegral_nonneg_le_width hab
+        (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _)) (h2 N)) ?_
+    rw [← hw_eq]
+  have h01 : (0 : ℝ) ≤ ∫ x : ℝ in perronChalf N..perronC N,
+      ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+        * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖ :=
+    intervalIntegral.integral_nonneg hab (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  have h02 : (0 : ℝ) ≤ ∫ x : ℝ in perronChalf N..perronC N,
+      ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+        * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖ :=
+    intervalIntegral.integral_nonneg hab (fun x hx => mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  have hd1 : (∫ x : ℝ in perronChalf N..perronC N,
+          ‖tildeD31 N (x + (((N : ℝ) * logN N) : ℂ) * I)‖
+            * ‖residuePhi N (x + (((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+      ≤ q N := div_le_div_of_nonneg_right hI1 hden.le
+  have hd2 : (∫ x : ℝ in perronChalf N..perronC N,
+          ‖tildeD31 N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖
+            * ‖residuePhi N (x + (-((N : ℝ) * logN N) : ℂ) * I)‖) / ((N : ℝ) / logN N)
+      ≤ q N := div_le_div_of_nonneg_right hI2 hden.le
+  rw [Real.norm_eq_abs]
+  rw [abs_of_nonneg (add_nonneg (div_nonneg h01 hden.le) (div_nonneg h02 hden.le))]
+  exact add_le_add hd1 hd2
+
 end Goldbach.TypeIReduction.T31g
