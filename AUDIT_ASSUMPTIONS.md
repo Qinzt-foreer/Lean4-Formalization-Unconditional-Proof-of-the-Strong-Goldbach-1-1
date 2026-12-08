@@ -12186,9 +12186,12 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
   `Chapter19_ZeroResidual.lean:644` 原样）。得到的只是"缺口的围道无关性"，
   缺口仍然是开的：把主弧上的 `V^{(3,1)}` 认成 Perron 型围道积分
   （论文 Appendix B.1+B.3 的截断反转）仍是唯一缺失的解析输入。
-- `rectStrictsPoles31 a b T` 仍是假设；本仓库没有任何一对具体
-  `(a,b,T)` 被证明满足它（`zetaZeros` 是 `noncomputable`）。
-  因此 §2zZW(3) 是"条件式围道移动"，不是无条件定理。
+- `rectStrictsPoles31 a b T` 本节仍按假设使用。
+  因此 §2zZW(3) 在本节写作"条件式围道移动"。
+  > **修订记录（§2zZY）**：本条第二句已失效。
+  > `rectStrictsPoles31 (-1) 3 21` 是**可证的**（`rectStrictsPoles31_witness`）——
+  > 只需已证的 `zeta_zeros_critical_strip` 与截断定义给出的 `|ρ.im| ≤ 20`。
+  > §2zZW(2)–(5) 的无条件版本见 §2zZY(3)–(5)、(8)、(9)。
 - 留数和 `centeredExplicitResidue + centeredR1 + centeredRhoResidue`
   与 §2zZV(6) 的 `resSumTilde31` 之间的关系（差 `Φ` 权与二阶层的 `Φ'` 项）
   没有在本节写成定理。
@@ -12205,7 +12208,7 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 |---|------|------|-----------------|
 | 1 | `typeI_perronRectInversion_o_eq_residueForm` | 在 `rectStrictsPoles31 a b T` 下，截断 Perron 反转缺口 ⟺ 一个不含围道积分的 `Tendsto` 断言（`V^{(3,1)}` 减三个留数和是 `o(N/log N)`） | `[propext, choice, Quot.sound]` |
 | 2 | `Vmin_31_perron_of_residueFormGap` | 同一条无围道缺口 ⟹ `Vmin_31_perron_axiom` 的**结论**（`V^{(3,1)} - R₁ = o(N/log N)`） | `[pnt_effective, propext, choice, Quot.sound]` |
-| 3 | `Vmin_31_target_of_residueFormGap` | 无围道缺口 + `hZ`（零点在临界带内，仓库里同样作为未证假设保留） ⟹ Theorem 19.6 的目标 `V^{(3,1)} = o(N/log N)` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 3 | `Vmin_31_target_of_residueFormGap` | 无围道缺口 + `hZ`（零点在临界带内） ⟹ Theorem 19.6 目标；注意 `hZ` 在仓库里**已是定理** `zeta_zeros_critical_strip`，故 §2zZY(7) 把它去掉 | `[pnt_effective, propext, choice, Quot.sound]` |
 
 ### 这一节在公理消除路线上的位置
 
@@ -12234,8 +12237,11 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
   本来就依赖它），不是本节新引入的假设；(1) 完全干净。
 - 我没有再为"无围道缺口"造一个具名 `def`：直接写成 `Tendsto` Term，
   以免再造一个与 `typeI_perronRectInversion_o` 同义的名字。
-- `rectStrictsPoles31 a b T` 仍是未 discharge 的假设（`zetaZeros` 是 `noncomputable`，
-  没有任何具体 `(a,b,T)` 被证明满足它），所以 (1)–(3) 都是条件式陈述。
+- `rectStrictsPoles31 a b T` 在本节仍写作未 discharge 的假设，因此 (1)–(3) 是条件式陈述。
+  > **修订记录（§2zZY）**：`rectStrictsPoles31` 其实可证
+  > （`rectStrictsPoles31_witness`，取 `(a,b,T) = (-1,3,21)`）。
+  > 本节 (1)–(3) 的无条件版本即 §2zZY(5)–(7)，且 §2zZY(7) 连
+  > `hZ`（零点在临界带内）都不需要——`zeta_zeros_critical_strip` 已是定理。
 - §2zZW 记录的两件事仍然开着：(i) `centeredExplicitResidue + centeredR1 + centeredRhoResidue`
   与 §2zZV(6) 的 `resSumTilde31` 的关系（差 `Φ` 权与二阶层的 `Φ'` 项）**没有**写成定理；
   (ii) 真正的解析难点没有变——`centeredR1` 与目标 `R₁` 的差已由
@@ -12267,3 +12273,84 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 模块行数 6694（`end Goldbach.TypeIReduction.T31h` 在 6563）；
 新增 3 条 `#print axioms` 如上表，其中均不含 `Vmin_31_perron_axiom`
 （该公理名在构建日志里只出现于模块 6601/6608 处原有的自我 `#check`/`#print`）。
+
+## §2zZY 几何假设的落地：具体可用矩形 `(-1, 3, 21)`（`Goldbach/PerronTypeIHorizontal.lean` 6561–6669）
+
+### 声明
+
+| # | 声明 | 内容 | `#print axioms` |
+|---|------|------|-----------------|
+| 1 | `im_zetaZeros_bounded` | `ρ ∈ zetaZeros → -20 ≤ ρ.im ∧ ρ.im ≤ 20`（纯定义事实：`zetaZeros = zetaZerosUpTo zetaTruncRadius`，`zetaTruncRadius = 20`） | `[propext, choice, Quot.sound]` |
+| 2 | **`rectStrictsPoles31_witness`** | `rectStrictsPoles31 (-1) 3 21` —— §2zZU(6) 的几何假设被**证明**，不再是空假设 | `[propext, choice, Quot.sound]` |
+| 3 | `rectBoundary_tildeD31_mulPhi_eq_two_pi_I_witness` | 带权矩形积分在该矩形上精确等于 `(2πi)·(三个留数和)`（无条件） | `[propext, choice, Quot.sound]` |
+| 4 | `rectBoundary_tildeD31_mulPhi_independent_of_rect_witness` | 该矩形 ↔ 任意满足 `rectStrictsPoles31` 的矩形（无条件的一侧） | `[propext, choice, Quot.sound]` |
+| 5 | `typeI_perronRectInversion_o_eq_residueForm_witness` | 缺口的去围道等价式，**无几何假设** | `[propext, choice, Quot.sound]` |
+| 6 | `Vmin_31_perron_of_residueFormGap_witness` | 纯算术缺口 ⟹ `Vmin_31_perron_axiom` 的结论（无几何假设） | `[pnt_effective, propext, choice, Quot.sound]` |
+| 7 | **`Vmin_31_target_of_residueFormGap_witness`** | 纯算术缺口 ⟹ Theorem 19.6 目标；**无围道、无几何假设、无 `hZ`** | `[pnt_effective, propext, choice, Quot.sound]` |
+| 8 | `rectBoundary_tildeD31_eq_two_pi_I_mul_resSumTilde31_witness` | §2zZV 的裸模型装配在该矩形上无条件可用 | `[propext, choice, Quot.sound]` |
+| 9 | `typeI_perronRectInversion_o_iff_paperPerron_witness` | 矩形版缺口 ⟺ 纸面竖线版缺口（§2yy3(2) 的无条件实例） | `[pnt_effective, propext, choice, Quot.sound]` |
+
+### 这一节在公理消除路线上的位置
+
+1. **几何假设本来是可以证的，此前只是没人写。** `zetaZeros` 不是抽象的零点集，而是
+   `zetaZerosUpTo 20`（`Chapter18_PoleCancellation.lean:46,50`）；
+   `Goldbach.mem_zetaZerosUpTo`（`ZetaZeros.lean:266`）把成员条件写成
+   `ρ.re ∈ Icc (-1) 2 ∧ ρ.im ∈ Icc (-20) 20`，于是高度方向自动有界；
+   水平方向用**已证**的 `zeta_zeros_critical_strip`
+   （`Chapter19_ZeroResidual.lean:582`，注释明确写 "formerly an axiom"）给 `0 < ρ.re < 1`。
+   取 `a = -1`（严格小于 `min ρ.re = 0⁺` 与 `1 + ρ.re` 的下界）、
+   `b = 3`（严格大于 `2` 与 `1 + ρ.re < 2`）、`T = 21`（严格大于 `20`）即可。
+   之所以不必担心 `zetaZeros` 是 `noncomputable`：我们从不枚举它，只用成员条件。
+2. **效果是把 §2zZU–§2zZX 全部实例化成无条件定理。** (3)–(5)、(8)、(9) 里
+   已经没有任何围道存在性/几何侧条件；(6)/(7) 则说明公理的剩余内容
+   恰好就是 (5) 右端那一条 `Tendsto`。
+3. **`hZ` 不是侧条件。** §2zZX(3) 需要的 `hZ` 在仓库里是定理
+   `zeta_zeros_critical_strip`，所以 (7) 是**单假设**陈述：
+   唯一的剩余假设就是那条纯算术缺口。这是本目标目前把
+   `Vmin_31_perron_axiom` 替换得最彻底的一步。
+
+### 诚实说明
+
+- **本节没有证明公理，也没有证明缺口。** `typeI_perronRectInversion_o (-1) 3 21`
+  仍是开的；`Vmin_31_perron_axiom` 原样保留（15 条 `^axiom `，
+  `Chapter19_ZeroResidual.lean:644` 不变），且不出现在 (1)–(9) 的
+  `#print axioms` 里。(7) 只说明"若这条算术缺口成立，则 Theorem 19.6 的目标成立"。
+- 具体矩形 `(-1,3,21)` 只是**存在性 witness**，与论文正文使用的
+  `a = -1/2`、`b = 2 + ε`、`T = N^{4+ε}` 一类取值不同；围道无关性 (4)/(9)
+  说明这种差别不影响缺口，但**没有**说明该矩形上的估计强度与论文取值相当
+  ——要复刻论文的定量选取，仍需把 `T` 取成依赖 `N` 的族，那会改写
+  `rectStrictsPoles31` 的谓词形状（`T` 必须与 `N` 无关才能进入 `rectBoundary`）。
+- `pnt_effective` 仍是 §2yy 归约链的既有依赖，不是本节引入的。
+- 前面记录的三件事依旧开着：(i) `resSumTilde31` 与带权留数和的关系未写成定理；
+  (ii) `∃ A, 11/2 < A ∧ circleD31DiffPow A` 仍未提供；
+  (iii) `typeI_perronRectInversion_o` 本身（Appendix B.1+B.3）仍未证。
+- 顺带发现（未在本节展开）：`PerronContour.lean` §2abu–§2abx 已经有
+  **矩形版**的 Perron 表示 `rectBoundary_perronWeightedDirichletKernel_eq`
+  （:2437 处使用），以及单加权核的 `perronWeightedVert_tendsto_max`（:2689+，
+  证明 `y ≤ 1` 时为 0、`y > 1` 时趋于 `max(0,1-1/y)`）。也就是说
+  Appendix B.1 的"截断求和"机制在竖线代表元上已经建好；
+  与本节的矩形代表元之间的桥梁（`T → ∞` 时限段消失、竖线段的
+  `A`-求和与 `VminComp` 的识别）仍缺，这正是 §2abx 末尾自己写明
+  "Not done here" 的部分。
+
+### 工具链补充
+
+- `rw [zetaTruncRadius] at h` 是把 `|ρ.im| ≤ zetaTruncRadius` 变成可 `linarith`
+  的形式的关键（`PerronCoefficientHorizontal.lean:714` 已有同样用法）；
+  注意 `zetaZeros_im_abs_le_trunc`（`PerronCoefficientKernel.lean:2960`）
+  **不在** `PerronTypeIHorizontal` 的导入闭包里，直接用会 `unknown identifier`，
+  改用 `Goldbach.mem_zetaZerosUpTo.mp` 自己推三行即可。
+- 处理 `(1 + ρ).im` 时用
+  `simpa only [Complex.add_im, Complex.one_im, zero_add] using (show (-21 : ℝ) < ρ.im by linarith)`；
+  直接 `linarith` 打不过去，因为 `((1:ℂ)+ρ).im` 还没约化。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` exit 0（0 `error:`、0 `sorryAx`）；
+`lake build` 全量 exit 0，`Build completed successfully (8803 jobs)`；
+全量日志中 `sorryAx` 出现 0 次（整个仓库 sorry-free）；
+`grep -rn "by sorry" Goldbach/*.lean | wc -l` = 0；
+`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`；
+模块行数 6816（`end Goldbach.TypeIReduction.T31h` 在 6676）；
+新增 9 条 `#print axioms` 见上表，均不含 `Vmin_31_perron_axiom`。

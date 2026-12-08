@@ -6546,8 +6546,8 @@ theorem Vmin_31_perron_of_residueFormGap {a b T : ℝ} (h : rectStrictsPoles31 a
     ((typeI_perronRectInversion_o_eq_residueForm h).mpr hg)
 
 /-- **§2zZX(3)** 直通 Theorem 19.6 的目标：算术缺口 + 零点落在临界带内（`hZ`，
-仓库里同样作为未证假设保留）⟹ `V^{(3,1)}(N) = o(N/log N)`。全程不使用
-`Vmin_31_perron_axiom`，也不出现围道。 -/
+在仓库里已是定理 `zeta_zeros_critical_strip`，故 §2zZY(7) 把它消掉）⟹
+`V^{(3,1)}(N) = o(N/log N)`。全程不使用 `Vmin_31_perron_axiom`，也不出现围道。 -/
 theorem Vmin_31_target_of_residueFormGap {a b T : ℝ} (h : rectStrictsPoles31 a b T)
     (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
     (hg : Tendsto (fun N : ℕ =>
@@ -6557,6 +6557,119 @@ theorem Vmin_31_target_of_residueFormGap {a b T : ℝ} (h : rectStrictsPoles31 a
     Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
       atTop (nhds 0) :=
   Vmin_31_target hZ (Vmin_31_perron_of_residueFormGap h hg)
+
+/-! ## §2zZY 几何假设的落地：一个具体的可用矩形
+
+§2zZU 到 §2zZX 的每一条围道结论都挂在 `rectStrictsPoles31 a b T` 上，而这个假设此前
+在仓库里**没有任何具体实例**（`zetaZeros` 是 `noncomputable`，不能 `decide`）。
+本节指出它其实可以直接证明：`zetaZeros` 按定义就是
+`zetaZerosUpTo zetaTruncRadius`，`zetaTruncRadius = 20`（`Chapter18_PoleCancellation.lean:46,50`），
+于是每个零点都满足 `|ρ.im| ≤ 20`；又 `zeta_zeros_critical_strip`
+（`Chapter19_ZeroResidual.lean:582`，注记里写明 "formerly an axiom"，现已是定理）
+给出 `0 < ρ.re ∧ ρ.re < 1`。取 `(a,b,T) = (-1,3,21)` 即严格包住
+`{2,1} ∪ {ρ,1+ρ | ρ ∈ zetaZeros}`。
+于是前面所有条件式陈述在本节变成无条件陈述，公理剩余内容被压成
+一条不含围道、不含几何假设、不含 RH 型侧条件的算术缺口。 -/
+
+/-- **§2zZY(1)** 零点的截断高度界：`ρ ∈ zetaZeros → -20 ≤ ρ.im ∧ ρ.im ≤ 20`。
+来自 `zetaZeros = zetaZerosUpTo zetaTruncRadius` 与 `zetaTruncRadius = 20`
+（`Chapter18_PoleCancellation.lean:46,50`），因此是**定义级别**的事实，
+不需要任何未证假设。 -/
+theorem im_zetaZeros_bounded (ρ : ℂ) (hρ : ρ ∈ zetaZeros) :
+    (-20 : ℝ) ≤ ρ.im ∧ ρ.im ≤ (20 : ℝ) := by
+  have h := (Goldbach.mem_zetaZerosUpTo.mp hρ).2.2
+  rw [zetaTruncRadius] at h
+  exact h
+
+/-- **§2zZY(2) 具体矩形**：`rectStrictsPoles31` 不是空假设——`(a,b,T) = (-1,3,21)`
+严格包住 `{2,1} ∪ {ρ,1+ρ | ρ ∈ zetaZeros}`。用已证的
+`zeta_zeros_critical_strip`（`Chapter19_ZeroResidual.lean:582`，"formerly an axiom"）
+与 §2zZY(1) 的截断高度界，几何假设被**彻底 discharge**。 -/
+theorem rectStrictsPoles31_witness : rectStrictsPoles31 (-1) 3 21 := by
+  classical
+  refine ⟨⟨by norm_num, by norm_num, by norm_num, by norm_num⟩,
+    ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩, ?_, ?_⟩
+  · intro ρ hρ
+    have hstrip := zeta_zeros_critical_strip ρ hρ
+    have hheight := im_zetaZeros_bounded ρ hρ
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  · intro ρ hρ
+    have hstrip := zeta_zeros_critical_strip ρ hρ
+    have hheight := im_zetaZeros_bounded ρ hρ
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · simp only [Complex.add_re, Complex.one_re]
+      linarith
+    · simp only [Complex.add_re, Complex.one_re]
+      linarith
+    · simpa only [Complex.add_im, Complex.one_im, zero_add] using
+        (show (-21 : ℝ) < ρ.im by linarith)
+    · simpa only [Complex.add_im, Complex.one_im, zero_add] using
+        (show ρ.im < (21 : ℝ) by linarith)
+
+/-- **§2zZY(3)** 具体矩形上的带权留数等式（无条件）。 -/
+theorem rectBoundary_tildeD31_mulPhi_eq_two_pi_I_witness (N : ℕ) :
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) (-1) 3 21
+      = (2 * Real.pi * Complex.I : ℂ)
+        * (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N) :=
+  rectBoundary_tildeD31_mulPhi_eq_two_pi_I (N := N) rectStrictsPoles31_witness
+
+/-- **§2zZY(4)** 具体矩形上的围道移动（无条件）。 -/
+theorem rectBoundary_tildeD31_mulPhi_independent_of_rect_witness {N : ℕ} {a' b' T' : ℝ}
+    (h' : rectStrictsPoles31 a' b' T') :
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) (-1) 3 21
+      = rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a' b' T' :=
+  rectBoundary_tildeD31_mulPhi_independent_of_rect rectStrictsPoles31_witness h'
+
+/-- **§2zZY(5)** 缺口的去围道等价式（**无条件**版本）。 -/
+theorem typeI_perronRectInversion_o_eq_residueForm_witness :
+    typeI_perronRectInversion_o (-1) 3 21 ↔
+      Tendsto (fun N : ℕ =>
+          ‖VminComp (majorArcs N) N 3 1
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  typeI_perronRectInversion_o_eq_residueForm rectStrictsPoles31_witness
+
+/-- **§2zZY(6)** 无几何假设的归约：纯算术缺口 ⟹ `Vmin_31_perron_axiom` 的结论。 -/
+theorem Vmin_31_perron_of_residueFormGap_witness
+    (hg : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_residueFormGap rectStrictsPoles31_witness hg
+
+/-- **§2zZY(7)** 终点形态：只剩一条**不含围道、不含几何假设、不含 RH 型侧条件**的
+算术缺口 ⟹ Theorem 19.6 的目标 `V^{(3,1)}(N) = o(N/log N)`。
+`zeta_zeros_critical_strip` 在仓库里已是定理，故 `hZ` 不需要作为假设出现。 -/
+theorem Vmin_31_target_of_residueFormGap_witness
+    (hg : Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target_of_residueFormGap rectStrictsPoles31_witness
+    zeta_zeros_critical_strip hg
+
+
+/-- **§2zZY(8)** 具体矩形上的**不带权**模型留数等式（无条件）：
+§2zZV 的装配在 `(a,b,T) = (-1,3,21)` 上直接可用。 -/
+theorem rectBoundary_tildeD31_eq_two_pi_I_mul_resSumTilde31_witness (N : ℕ) :
+    rectBoundary (fun s : ℂ => tildeD31 N s) (-1) 3 21
+      = (2 * (Real.pi : ℂ) * I : ℂ) * resSumTilde31 N :=
+  rectBoundary_tildeD31_eq_two_pi_I_mul_resSumTilde31 rectStrictsPoles31_witness
+
+/-- **§2zZY(9)** §2yy3(2) 的两个具名缺口在具体矩形上的等价式（无条件）：
+"矩形边界版 Perron 反转" ⟺ "纸面竖线版 Perron 反转"。 -/
+theorem typeI_perronRectInversion_o_iff_paperPerron_witness :
+    typeI_perronRectInversion_o (-1) 3 21 ↔ typeI_Vmin_eq_paperPerron_o :=
+  typeI_perronRectInversion_o_iff rectStrictsPoles31_witness.1
+    rectStrictsPoles31_witness.2.1 rectStrictsPoles31_witness.2.2.1
+    rectStrictsPoles31_witness.2.2.2
+
+
+
 
 
 
@@ -6692,3 +6805,12 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_eq_residueForm
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_residueFormGap
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_residueFormGap
+#print axioms Goldbach.TypeIReduction.T31h.im_zetaZeros_bounded
+#print axioms Goldbach.TypeIReduction.T31h.rectStrictsPoles31_witness
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_eq_two_pi_I_witness
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_mulPhi_independent_of_rect_witness
+#print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_eq_residueForm_witness
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_residueFormGap_witness
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_residueFormGap_witness
+#print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_eq_two_pi_I_mul_resSumTilde31_witness
+#print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_iff_paperPerron_witness
