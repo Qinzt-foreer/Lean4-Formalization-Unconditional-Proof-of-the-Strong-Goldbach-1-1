@@ -9753,10 +9753,10 @@ Goldbach.TypeIReduction.T31h.perronRectInversion_iff_Vmin_31_perron
 
 | 声明 | 行 | 内容 |
 | --- | --- | --- |
-| `typeI_Vmin_eq_paperPerron_o` | 901 | `‖V^{(3,1)} − centeredPerronTildePaper‖ = o(N/logN N)` |
-| `Vmin_31_perron_of_Vmin_eq_paperPerron` | 908 | 缺口 ⟹ 公理陈述 |
-| `vminEqPaperPerron_of_Vmin_31_perron` | 940 | 公理陈述 ⟹ 缺口 |
-| `typeI_Vmin_eq_paperPerron_iff` | 975 | **等价性** |
+| `typeI_Vmin_eq_paperPerron_o` | 897 | `‖V^{(3,1)} − centeredPerronTildePaper‖ = o(N/logN N)` |
+| `Vmin_31_perron_of_Vmin_eq_paperPerron` | 904 | 缺口 ⟹ 公理陈述 |
+| `vminEqPaperPerron_of_Vmin_31_perron` | 933 | 公理陈述 ⟹ 缺口 |
+| `typeI_Vmin_eq_paperPerron_iff` | 969 | **等价性** |
 
 实测（`#print axioms`，对整条链的三条主定理一致）：
 
