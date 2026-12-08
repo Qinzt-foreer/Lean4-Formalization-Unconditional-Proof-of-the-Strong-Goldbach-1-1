@@ -14248,4 +14248,178 @@ theorem tendsto_prop184b_vk (k : ℕ) {c : ℝ} (hc : 0 < c) :
   exact (prop184bQ_eq_exp k c N hN).symm
 
 
+/-! ## §2gg19b — 论文 Prop 18.4b 的第二项（`M_1` 项）
+
+承接 §2gg19a：Prop 18.4b 的误差界有两项，第一项靠 Vinogradov–Korobov 指数，
+第二项
+`|M_1(U)| · P · L^k / (N/L)`（论文 Goldbach.txt:2470–2517 里的
+`|M_1(U)|·L·log(1+N/M)/log²M` 在 `M ≍ N`、`U = P` 处的取值）不需要任何零点free区域，
+只需要 `P = e^{L^{1/4}}` 相对 `N = e^{L}` 是指数小。这里把它的 Lean 形态构造出来：
+`abs_M1U_paramP_le`（论文的 `|M_1(U)| ≪ P`）、
+`tendsto_prop184bExp2_atBot`（`2L^{1/4} + (k+1)log L − L → −∞`）、
+`tendsto_prop184b_m1u`（该项 `→ 0`），最后与 §2gg19a 合成 `tendsto_prop184b_sum`。
+-/
+
+
+/-! ## §2gg19b — 论文 Prop 18.4b 的第二项 `|M_1(U)|·P·L^k/(N/L) = o(1)`。
+这一项不需要 VK 节省，只需要 `P = exp(L^{1/4})` 相对 `N = exp(L)` 是指数小。 -/
+
+/-- 论文 `|M_1(U)| ≪ P`：`abs_M1U_le` + `ceil_paramP_add_one_le_three_mul`。 -/
+lemma abs_M1U_paramP_le (N : ℕ) : |M1U (paramP N)| ≤ 3 * paramP N :=
+  le_trans (abs_M1U_le (paramP N)) (ceil_paramP_add_one_le_three_mul N)
+
+/-- `Real.exp (logN N) = N`（`1 ≤ N`）。 -/
+lemma exp_logN (N : ℕ) (hN : 1 ≤ N) : Real.exp (logN N) = (N : ℝ) :=
+  Real.exp_log (Nat.cast_pos.mpr (by omega : 0 < N))
+
+/-- Prop 18.4b 的第二项（已被 `N/L` 归一化）：`|M_1(P)|·P·L^k/(N/L)`。 -/
+noncomputable def prop184bQ2 (k : ℕ) (N : ℕ) : ℝ :=
+  |M1U (paramP N)| * paramP N * (logN N) ^ k / ((N : ℝ) / logN N)
+
+/-- 其主导指数 `2 L^{1/4} + (k+1) log L − L`。 -/
+noncomputable def prop184bExp2 (k : ℕ) (N : ℕ) : ℝ :=
+  2 * (logN N) ^ ((1 : ℝ) / 4) + ((k : ℝ) + 1) * Real.log (logN N) - logN N
+
+/-- `0 < logN N` 对 `2 ≤ N`（`(1/4) = log exp (1/4) < log N`）。 -/
+lemma logN_pos_of_two_le {N : ℕ} (hN : 2 ≤ N) : 0 < logN N := by
+  have h2 : Real.log 2 ≤ Real.log (N : ℝ) :=
+    Real.log_le_log (by norm_num : (0 : ℝ) < 2) (by exact_mod_cast hN)
+  have h2' : Real.log 2 ≤ logN N := h2
+  have h0 : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num : (1 : ℝ) < 2)
+  linarith
+
+/-- 中项：`|M_1(P)|·P·L^k/(N/L) ≤ 3 P² L^k L/N`。 -/
+lemma prop184bQ2_le_mid (k : ℕ) {N : ℕ} (hN : 2 ≤ N) :
+    prop184bQ2 k N ≤ 3 * (paramP N) ^ 2 * (logN N) ^ k * logN N / (N : ℝ) := by
+  have hLpos : 0 < logN N := logN_pos_of_two_le hN
+  have hNpos : (0 : ℝ) < N := by
+    have : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
+    linarith
+  have hP0 : 0 < paramP N := paramP_pos N
+  have hLe : 0 ≤ (logN N) ^ k := pow_nonneg (le_of_lt hLpos) k
+  have h2a : |M1U (paramP N)| * paramP N ≤ (3 * paramP N) * paramP N :=
+    mul_le_mul_of_nonneg_right (abs_M1U_paramP_le N) (le_of_lt hP0)
+  have h2 : |M1U (paramP N)| * paramP N * (logN N) ^ k
+      ≤ (3 * paramP N) * paramP N * (logN N) ^ k :=
+    mul_le_mul_of_nonneg_right h2a hLe
+  have h3 : (3 * paramP N) * paramP N * (logN N) ^ k / ((N : ℝ) / logN N)
+      = 3 * (paramP N) ^ 2 * (logN N) ^ k * logN N / (N : ℝ) := by
+    field_simp [hNpos.ne', hLpos.ne', pow_two]
+  show |M1U (paramP N)| * paramP N * (logN N) ^ k / ((N : ℝ) / logN N)
+      ≤ 3 * (paramP N) ^ 2 * (logN N) ^ k * logN N / (N : ℝ)
+  refine (div_le_div_of_nonneg_right h2
+    (div_nonneg (le_of_lt hNpos) (le_of_lt hLpos))).trans_eq h3
+
+/-- `exp a · exp b / exp d = exp (a + b − d)`（先在抽象变量上证，避免 `rw` 误改嵌套的 `logN N`）。 -/
+private lemma exp_prod_div (a b d : ℝ) :
+    Real.exp a * Real.exp b / Real.exp d = Real.exp (a + b - d) := by
+  rw [← Real.exp_add, ← Real.exp_sub]
+
+/-- 把三个指数因子合成一个：`3 P² L^k L/N = 3 exp (prop184bExp2 k N)`。 -/
+lemma prop184bQ2_mid_eq_exp (k : ℕ) {N : ℕ} (hN : 2 ≤ N) :
+    3 * (paramP N) ^ 2 * (logN N) ^ k * logN N / (N : ℝ)
+      = 3 * Real.exp (prop184bExp2 k N) := by
+  have hLpos : 0 < logN N := logN_pos_of_two_le hN
+  have h0 : (3 : ℝ) * (paramP N) ^ 2 * (logN N) ^ k * logN N / (N : ℝ)
+      = 3 * ((paramP N) ^ 2 * ((logN N) ^ k * logN N)) / (N : ℝ) := by ring
+  have hP2 : (paramP N) ^ 2 = Real.exp (2 * (logN N) ^ ((1 : ℝ) / 4)) := by
+    rw [pow_two, paramP_eq_exp_rpow, ← Real.exp_add]
+    exact congr_arg Real.exp (by ring)
+  have hLk : (logN N) ^ k * logN N
+      = Real.exp (((k : ℝ) + 1) * Real.log (logN N)) := by
+    rw [← pow_succ (logN N) k, ← Real.exp_log (pow_pos hLpos (k + 1)),
+      Real.log_pow, Nat.cast_add, Nat.cast_one]
+  have hNexp : (N : ℝ) = Real.exp (logN N) :=
+    (exp_logN N (by omega : 1 ≤ N)).symm
+  rw [h0, hP2, hLk, hNexp]
+  have h1 : (3 : ℝ) * (Real.exp (2 * (logN N) ^ ((1 : ℝ) / 4))
+      * Real.exp (((k : ℝ) + 1) * Real.log (logN N))) / Real.exp (logN N)
+      = 3 * (Real.exp (2 * (logN N) ^ ((1 : ℝ) / 4))
+      * Real.exp (((k : ℝ) + 1) * Real.log (logN N)) / Real.exp (logN N)) := by ring
+  rw [h1, exp_prod_div]
+  congr 1
+
+/-- `prop184bQ2 k N ≤ 3 * exp (prop184bExp2 k N)`。 -/
+lemma prop184bQ2_le_exp (k : ℕ) {N : ℕ} (hN : 2 ≤ N) :
+    prop184bQ2 k N ≤ 3 * Real.exp (prop184bExp2 k N) :=
+  (prop184bQ2_le_mid k hN).trans_eq (prop184bQ2_mid_eq_exp k hN)
+
+/-- `prop184bExp2 k N → -∞`：`L` 压过 `L^{1/4}` 与 `(k+1) log L`（无需 VK 节省）。 -/
+lemma tendsto_prop184bExp2_atBot (k : ℕ) :
+    Tendsto (fun N : ℕ => prop184bExp2 k N) atTop atBot := by
+  have hL : Tendsto (fun N : ℕ => logN N) atTop atTop := tendsto_logN_atTop
+  have hX : Tendsto (fun N : ℕ => (logN N) ^ ((1 : ℝ) / 2)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (1 : ℝ) / 2)).comp hL
+  have hbig : ∀ᶠ N : ℕ in atTop,
+      2 * (logN N) ^ ((1 : ℝ) / 4) + ((k : ℝ) + 1) * Real.log (logN N)
+        ≤ logN N / 2 := by
+    have he1 : ∀ᶠ N : ℕ in atTop, (1 : ℝ) ≤ logN N :=
+      hL.eventually (eventually_ge_atTop 1)
+    have he2 : ∀ᶠ N : ℕ in atTop, (4 * (k : ℝ) + 8) ≤ (logN N) ^ ((1 : ℝ) / 2) :=
+      hX.eventually (eventually_ge_atTop (4 * (k : ℝ) + 8))
+    filter_upwards [eventually_ge_atTop (2 : ℕ), he1, he2] with N hN hN1 hXge
+    have hLpos : 0 < logN N := logN_pos_of_two_le hN
+    have hX0 : 0 < (logN N) ^ ((1 : ℝ) / 2) := Real.rpow_pos_of_pos hLpos _
+    have hX2 : (logN N) ^ ((1 : ℝ) / 2) * (logN N) ^ ((1 : ℝ) / 2) = logN N := by
+      rw [← Real.rpow_add hLpos ((1 : ℝ) / 2) ((1 : ℝ) / 2)]
+      rw [show ((1 : ℝ) / 2 + (1 : ℝ) / 2 = (1 : ℝ)) by ring, Real.rpow_one]
+    have hquarter : (logN N) ^ ((1 : ℝ) / 4) ≤ (logN N) ^ ((1 : ℝ) / 2) :=
+      Real.rpow_le_rpow_of_exponent_le hN1 (by norm_num)
+    have hlog : Real.log (logN N) ≤ 2 * (logN N) ^ ((1 : ℝ) / 2) := by
+      have h := Real.log_le_rpow_div (le_of_lt hLpos)
+        (by norm_num : (0 : ℝ) < (1 : ℝ) / 2)
+      have h2 : (logN N) ^ ((1 : ℝ) / 2) / ((1 : ℝ) / 2)
+          = 2 * (logN N) ^ ((1 : ℝ) / 2) := by
+        rw [div_eq_mul_inv, show (((1 : ℝ) / 2))⁻¹ = (2 : ℝ) by norm_num, mul_comm]
+      rw [h2] at h
+      exact h
+    have hsum : 2 * (logN N) ^ ((1 : ℝ) / 2)
+        + ((k : ℝ) + 1) * (2 * (logN N) ^ ((1 : ℝ) / 2))
+        = (2 * (k : ℝ) + 4) * (logN N) ^ ((1 : ℝ) / 2) := by ring
+    have hsmall : (2 * (k : ℝ) + 4) * (logN N) ^ ((1 : ℝ) / 2)
+        ≤ (logN N) ^ ((1 : ℝ) / 2) * (logN N) ^ ((1 : ℝ) / 2) / 2 := by
+      refine (le_div_iff₀ (by norm_num : (0 : ℝ) < (2 : ℝ))).mpr ?_
+      nlinarith
+    have hA : 2 * (logN N) ^ ((1 : ℝ) / 4)
+        ≤ 2 * (logN N) ^ ((1 : ℝ) / 2) :=
+      mul_le_mul_of_nonneg_left hquarter (by norm_num : (0 : ℝ) ≤ 2)
+    have hB : ((k : ℝ) + 1) * Real.log (logN N)
+        ≤ ((k : ℝ) + 1) * (2 * (logN N) ^ ((1 : ℝ) / 2)) :=
+      mul_le_mul_of_nonneg_left hlog (by positivity)
+    have hC : 2 * (logN N) ^ ((1 : ℝ) / 4) + ((k : ℝ) + 1) * Real.log (logN N)
+        ≤ (logN N) ^ ((1 : ℝ) / 2) * (logN N) ^ ((1 : ℝ) / 2) / 2 :=
+      (add_le_add hA hB).trans (le_of_eq hsum) |>.trans hsmall
+    rw [← hX2] at hC
+    linarith
+  have hneg : Tendsto (fun N : ℕ => - prop184bExp2 k N) atTop atTop :=
+    tendsto_atTop.mpr fun b => by
+      filter_upwards [hbig, hL.eventually (eventually_ge_atTop (2 * b))] with N hb hb2
+      unfold prop184bExp2
+      linarith
+  have h2 : Tendsto (fun N : ℕ => - (- prop184bExp2 k N)) atTop atBot :=
+    tendsto_neg_atTop_atBot.comp hneg
+  simpa using h2
+
+/-- **论文 Prop 18.4b 的第二项**：`|M_1(P)|·P·L^k/(N/L) → 0`。 -/
+theorem tendsto_prop184b_m1u (k : ℕ) :
+    Tendsto (fun N : ℕ => prop184bQ2 k N) atTop (nhds 0) := by
+  have hge : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤ prop184bQ2 k N := by
+    filter_upwards [eventually_ge_atTop 2] with N hN
+    refine div_nonneg ?_ ?_
+    · exact mul_nonneg (mul_nonneg (abs_nonneg _) (le_of_lt (paramP_pos N)))
+        (pow_nonneg (log_nat_nonneg N) k)
+    · exact div_nonneg (Nat.cast_nonneg N) (log_nat_nonneg N)
+  have hmaj : Tendsto (fun N : ℕ => 3 * Real.exp (prop184bExp2 k N)) atTop (nhds 0) := by
+    simpa using (Real.tendsto_exp_atBot.comp (tendsto_prop184bExp2_atBot k)).const_mul 3
+  refine squeeze_zero' hge ?_ hmaj
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  exact prop184bQ2_le_exp k hN
+
+/-- 两项合成：Prop 18.4b 归一化主项整体
+`P·L^k·N^{1−δ}/(N/L) + |M_1(P)|·P·L^k/(N/L) → 0`。 -/
+theorem tendsto_prop184b_sum (k : ℕ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun N : ℕ => prop184bQ k c N + prop184bQ2 k N) atTop (nhds 0) := by
+  simpa using (tendsto_prop184b_vk k hc).add (tendsto_prop184b_m1u k)
+
+
 end Goldbach.TypeIReduction
