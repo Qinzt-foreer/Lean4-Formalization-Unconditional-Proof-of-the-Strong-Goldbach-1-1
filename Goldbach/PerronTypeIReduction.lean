@@ -12736,4 +12736,183 @@ theorem D31_norm_le_sum_pairAbs (N : ℕ) {s : ℂ} (hsre : (0 : ℝ) ≤ s.re) 
       rw [mul_one, norm_mul]
     exact h1.trans (h2.trans (le_of_eq h3))
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum hterm)
+
+/- **§2gg9 (2): the second gap-B input, `‖tildeD31 N s‖` on the paper heights, is elementary too.**
+The rational ansatz `tildeD31` (`Chapter18_PoleCancellation.lean:68-74`) is a fixed six-term expression
+whose denominators are `s - 2`, `s - 1`, `s - ρ`, `s - 1 - ρ`.  On the paper heights `‖s‖ ≥ paperHorizHeight N`,
+and `paperHorizHeight N ≥ 81` once `N ≥ 3` and `perronEps N > 0`, while the zeros of the fixed box
+`zetaZeros = zetaZerosUpTo 20` have modulus `≤ 24` (`zetaZeros_rect_mem`: `|Re| < 3`, `|Im| < 21`).
+Hence every denominator is `≥ 1`, and `‖tildeD31 N s‖` is bounded by the explicit constant
+`tildeD31BoxBound N` built from the opaque constants `constC0`, `constC3`, `g0`, `zetaZeroMult`
+and `M1U (paramP N)` — no axiom is weakened or removed, this only turns the ansatz into a number.
+Together with `D31_norm_le_sum_pairAbs` (§2gg9 (1)) this discharges the pointwise half of
+`paperHorizDiff_crude_side`; what remains of gap B is the single asymptotic
+`perronDiffPaperHoriz_decay_sup_o` of §2gg8. -/
+
+lemma norm_add_le_six_sub {a b c d e f : ℂ} :
+    ‖a + b + c - d + e + f‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ + ‖d‖ + ‖e‖ + ‖f‖ := by
+  have h1 := norm_add_le (a + b + c - d + e) f
+  have h2 := norm_add_le (a + b + c - d) e
+  have h3 : ‖a + b + c - d‖ ≤ ‖a + b + c‖ + ‖d‖ := by
+    have e1 : a + b + c - d = (a + b + c) + (-d) := by ring
+    calc ‖a + b + c - d‖ = ‖(a + b + c) + (-d)‖ := by rw [e1]
+      _ ≤ ‖a + b + c‖ + ‖-d‖ := norm_add_le _ _
+      _ = ‖a + b + c‖ + ‖d‖ := by rw [norm_neg]
+  have h4 := norm_add_le (a + b) c
+  have h5 := norm_add_le a b
+  linarith
+
+lemma paperHorizHeight_ge_81 (N : ℕ) (hN : 3 ≤ N) (heps : 0 < perronEps N) :
+    (81 : ℝ) ≤ paperHorizHeight N := by
+  unfold paperHorizHeight
+  have h81 : (81 : ℝ) = (3 : ℝ) ^ (4 : ℕ) := by norm_num
+  have h3 : ((3 : ℝ) ^ (4 : ℕ) : ℝ) = (3 : ℝ) ^ (4 : ℝ) := (Real.rpow_natCast (3 : ℝ) 4).symm
+  calc (81 : ℝ) = (3 : ℝ) ^ (4 : ℝ) := by rw [h81, h3]
+    _ ≤ (N : ℝ) ^ (4 : ℝ) :=
+        Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ (3 : ℝ)) (by exact_mod_cast hN)
+          (by norm_num : (0 : ℝ) ≤ (4 : ℝ))
+    _ ≤ (N : ℝ) ^ (4 + perronEps N) :=
+        Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (by omega : (1 : ℕ) ≤ N))
+          (by linarith)
+
+lemma one_le_norm_sub_of_height {s c : ℂ} {H : ℝ} (hs : H ≤ ‖s‖) (hc : ‖c‖ + 1 ≤ H) :
+    1 ≤ ‖s - c‖ := by
+  have h1 : ‖s‖ ≤ ‖s - c‖ + ‖c‖ := by simpa [sub_add_cancel] using norm_add_le (s - c) c
+  linarith
+
+lemma zetaZeros_norm_le {ρ : ℂ} (hρ : ρ ∈ zetaZeros) : ‖ρ‖ ≤ 24 := by
+  obtain ⟨hre0, hre1, him0, him1⟩ := zetaZeros_rect_mem ρ hρ
+  have h1 : ‖ρ‖ ≤ ‖(ρ.re : ℂ)‖ + ‖(ρ.im : ℂ) * I‖ := by
+    have e : ‖ρ‖ = ‖(ρ.re : ℂ) + (ρ.im : ℂ) * I‖ := by rw [Complex.re_add_im]
+    exact e.trans_le (norm_add_le _ _)
+  have h2 : ‖(ρ.im : ℂ) * I‖ = |ρ.im| := by
+    rw [norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
+  have h3 : ‖(ρ.re : ℂ)‖ = |ρ.re| := by
+    rw [Complex.norm_real, Real.norm_eq_abs]
+  have habs_re : |ρ.re| ≤ 3 := abs_le.mpr ⟨by linarith, by linarith⟩
+  have habs_im : |ρ.im| ≤ 21 := abs_le.mpr ⟨by linarith, by linarith⟩
+  linarith
+
+lemma one_le_sq_of_one_le {x : ℝ} (hx : 1 ≤ x) : 1 ≤ x ^ 2 := by
+  have h0 : 0 ≤ (x - 1) ^ 2 := sq_nonneg _
+  have h1 : (x - 1) ^ 2 = x ^ 2 - 2 * x + 1 := by ring
+  linarith [h0, h1, hx]
+
+lemma div_le_self_of_one_le {a b : ℝ} (ha : 0 ≤ a) (hb : 1 ≤ b) : a / b ≤ a := by
+  rw [div_le_iff₀ (by linarith)]
+  calc a ≤ a * 1 := by rw [mul_one]
+    _ ≤ a * b := mul_le_mul_of_nonneg_left hb ha
+
+lemma div_le_div_of_mul_ge {a L b : ℝ} (ha : 0 ≤ a) (hL : 0 < L) (hb : 1 ≤ b) :
+    a / (L * b) ≤ a / L := by
+  rw [← div_div]
+  exact div_le_self_of_one_le (div_nonneg ha hL.le) hb
+
+lemma tildeD31_term1_le {N : ℕ} {s : ℂ} (hL : 0 < logN N) (hd : 1 ≤ ‖s - 2‖) :
+    ‖-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) / (s - 2)‖
+      ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N := by
+  rw [norm_div, norm_neg]
+  have hLnorm : ‖(logN N : ℂ)‖ = logN N := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hL]
+  have hnum : ‖(M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)‖
+      ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N := by
+    refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+    rw [norm_div, hLnorm]
+  have hnn : (0 : ℝ) ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N := by positivity
+  calc ‖(M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)‖ / ‖s - 2‖
+      ≤ (‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N) / ‖s - 2‖ :=
+        div_le_div_of_nonneg_right hnum (norm_nonneg _)
+    _ ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N := div_le_self_of_one_le hnn hd
+
+lemma tildeD31_term2_le {N : ℕ} {s : ℂ} (hL : 0 < logN N) (hd : 1 ≤ ‖s - 2‖) :
+    ‖(M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * (s - 2) ^ 2)‖
+      ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ / logN N := by
+  rw [norm_div, norm_mul, norm_pow]
+  have hLnorm : ‖(logN N : ℂ)‖ = logN N := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hL]
+  rw [hLnorm]
+  exact div_le_div_of_mul_ge (norm_nonneg _) hL (one_le_sq_of_one_le hd)
+
+lemma tildeD31_term3_le {s : ℂ} (hd : 1 ≤ ‖s - 1‖) :
+    ‖(g0 : ℂ) / (s - 1)‖ ≤ ‖(g0 : ℂ)‖ := by
+  rw [norm_div]
+  exact div_le_self_of_one_le (norm_nonneg _) hd
+
+lemma tildeD31_term4_le {N : ℕ} {s : ℂ} (hd : 1 ≤ ‖s - 1‖) :
+    ‖(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) / (s - 1) ^ 2‖
+      ≤ ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖ := by
+  rw [norm_div, norm_mul, norm_pow]
+  exact div_le_self_of_one_le (by positivity) (one_le_sq_of_one_le hd)
+
+lemma tildeD31_term5_le {N : ℕ} {s : ℂ} (hL : 0 < logN N)
+    (hd : ∀ ρ ∈ zetaZeros, 1 ≤ ‖s - 1 - ρ‖) :
+    ‖∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / (s - 1 - ρ)‖
+      ≤ ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) := by
+  classical
+  have hLnorm : ‖(logN N : ℂ)‖ = logN N := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hL]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun ρ hρ => ?_)
+  rw [norm_div, norm_div, norm_mul, hLnorm]
+  exact div_le_self_of_one_le (by positivity) (hd ρ hρ)
+
+lemma tildeD31_term6_le {s : ℂ} (hd : ∀ ρ ∈ zetaZeros, 1 ≤ ‖s - ρ‖) :
+    ‖∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / (s - ρ)‖
+      ≤ ∑ ρ ∈ zetaZeros, ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖ := by
+  classical
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun ρ hρ => ?_)
+  rw [norm_div, norm_mul, norm_neg]
+  exact div_le_self_of_one_le (by positivity) (hd ρ hρ)
+
+/-- **§2gg9 (2): the crude size of the rational ansatz `tildeD31` on the paper rectangle.** -/
+noncomputable def tildeD31BoxBound (N : ℕ) : ℝ :=
+  (‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N)
+    + ‖(M1U (paramP N : ℝ) : ℂ)‖ / logN N
+    + ‖(g0 : ℂ)‖
+    + ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖
+    + ∑ ρ ∈ zetaZeros,
+        (‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) + ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖)
+
+theorem tildeD31_norm_le_box (N : ℕ) (hN : 1 < N) (hH : (81 : ℝ) ≤ paperHorizHeight N)
+    {s : ℂ} (hs : paperHorizHeight N ≤ ‖s‖) :
+    ‖tildeD31 N s‖ ≤ tildeD31BoxBound N := by
+  classical
+  have hL : (0 : ℝ) < logN N := logN_pos N hN
+  have hd2 : 1 ≤ ‖s - 2‖ := one_le_norm_sub_of_height hs (by
+    have : ‖(2 : ℂ)‖ = 2 := by norm_num
+    linarith)
+  have hd1 : 1 ≤ ‖s - 1‖ := one_le_norm_sub_of_height hs (by
+    have : ‖(1 : ℂ)‖ = 1 := by norm_num
+    linarith)
+  have hdρ : ∀ ρ ∈ zetaZeros, 1 ≤ ‖s - ρ‖ := fun ρ hρ =>
+    one_le_norm_sub_of_height hs (by
+      have := zetaZeros_norm_le hρ
+      linarith)
+  have hdρ1 : ∀ ρ ∈ zetaZeros, 1 ≤ ‖s - 1 - ρ‖ := fun ρ hρ => by
+    have heq : s - 1 - ρ = s - (1 + ρ) := by ring
+    rw [heq]
+    refine one_le_norm_sub_of_height hs ?_
+    have h1 : ‖(1 : ℂ) + ρ‖ ≤ 1 + ‖ρ‖ := by simpa using norm_add_le (1 : ℂ) ρ
+    have := zetaZeros_norm_le hρ
+    linarith
+  have hT1 := tildeD31_term1_le (N := N) (s := s) hL hd2
+  have hT2 := tildeD31_term2_le (N := N) (s := s) hL hd2
+  have hT3 := tildeD31_term3_le (s := s) hd1
+  have hT4 := tildeD31_term4_le (N := N) (s := s) hd1
+  have hT5 := tildeD31_term5_le (N := N) (s := s) hL hdρ1
+  have hT6 := tildeD31_term6_le (s := s) hdρ
+  have hsplit : ∑ ρ ∈ zetaZeros,
+        (‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) + ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖)
+      = (∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖))
+        + (∑ ρ ∈ zetaZeros, ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖) :=
+    Finset.sum_add_distrib
+  have h6 := norm_add_le_six_sub
+    (a := -((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) / (s - 2))
+    (b := (M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * (s - 2) ^ 2))
+    (c := (g0 : ℂ) / (s - 1))
+    (d := (constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) / (s - 1) ^ 2)
+    (e := ∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / (s - 1 - ρ))
+    (f := ∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / (s - ρ))
+  unfold tildeD31 tildeD31BoxBound
+  linarith [h6, hT1, hT2, hT3, hT4, hT5, hT6, hsplit]
+
 end Goldbach.TypeIReduction
