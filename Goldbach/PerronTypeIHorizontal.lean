@@ -2390,4 +2390,61 @@ theorem Vmin_31_perron_of_arith_min
 #print axioms norm_twoPiI_mul_arith_o_iff
 #print axioms Vmin_31_perron_of_arith_min
 
+
+/-- **§2zI(0)**：`D31Coeff` 的第二指标带有素数截断（`rhoWeight`），非素数处为 `0`。 -/
+theorem d31Coeff_notPrime {N : ℕ} {p : ℕ × ℕ} (hp : ¬ p.2.Prime) :
+    D31Coeff N p = 0 := by
+  unfold D31Coeff
+  rw [rhoWeight, if_neg hp]
+  exact mul_zero _
+
+/-- **§2zI**：在算术主项的两个筛选和中，加上“第二指标为素数”这一条件不改变和值。 -/
+private theorem d31_sum_filter_eq_prime (N : ℕ)
+    (f : ℤ × (ℕ × ℕ) → ℂ)
+    (hf : ∀ kp, f kp = (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+    (E : ℤ × (ℕ × ℕ) → Prop) [DecidablePred E] (s : Finset (ℤ × (ℕ × ℕ))) :
+    ∑ kp ∈ s.filter E, f kp
+      = ∑ kp ∈ s.filter (fun kp => E kp ∧ kp.2.2.Prime), f kp := by
+  classical
+  rw [Finset.sum_filter, Finset.sum_filter]
+  refine Finset.sum_congr rfl (fun kp hk => ?_)
+  by_cases hE : E kp
+  · by_cases hpr : kp.2.2.Prime
+    · simp only [if_pos hE, if_pos (⟨hE, hpr⟩ : E kp ∧ kp.2.2.Prime)]
+    · rw [if_pos hE, if_neg (fun h : E kp ∧ kp.2.2.Prime => hpr h.2)]
+      have hcz : D31Coeff N kp.2 = 0 := d31Coeff_notPrime hpr
+      rw [hf kp, hcz, mul_zero]
+  · rw [if_neg hE, if_neg (fun h : E kp ∧ kp.2.2.Prime => hE h.1)]
+
+/-- **§2zI(2)**：算术主项只由 `(m, p)`（`p` 为素数）与整数位移 `k` 组成的项贡献：
+  `d31ArithMainTerm N` 是 `Λ₃(m) · ρ_p` 在筛选条件
+  `p₁ + p₂ ≶ N + k`（`p₂` 取遍素数）下的加权和。 -/
+theorem d31ArithMainTerm_prime (N : ℕ) :
+    d31ArithMainTerm N =
+      ∑ kp ∈ Finset.filter
+          (fun (kp : ℤ × (ℕ × ℕ)) =>
+            ((kp.2.1 + kp.2.2 : ℕ) : ℝ) < (N : ℝ) + (kp.1 : ℝ) ∧ kp.2.2.Prime)
+          ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+        (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) kp
+        + (1 / 2 : ℂ)
+          * ∑ kp ∈ Finset.filter
+              (fun (kp : ℤ × (ℕ × ℕ)) =>
+                (N : ℝ) + (kp.1 : ℝ) = ((kp.2.1 + kp.2.2 : ℕ) : ℝ) ∧ kp.2.2.Prime)
+              ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+            (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) kp := by
+  classical
+  rw [d31ArithMainTerm_filters N,
+    d31_sum_filter_eq_prime N
+      (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+      (fun _ => rfl) (fun kp => ((kp.2.1 + kp.2.2 : ℕ) : ℝ) < (N : ℝ) + (kp.1 : ℝ))
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+    d31_sum_filter_eq_prime N
+      (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+      (fun _ => rfl) (fun kp => (N : ℝ) + (kp.1 : ℝ) = ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N))]
+  try rfl
+
+#print axioms d31_sum_filter_eq_prime
+#print axioms d31ArithMainTerm_prime
+
 end Goldbach.TypeIReduction.T31h

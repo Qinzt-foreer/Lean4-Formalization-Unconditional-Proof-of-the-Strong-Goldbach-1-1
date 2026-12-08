@@ -10105,3 +10105,38 @@ Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 下一步真实目标：把 `d31ArithMainTerm N` 与
 `Σ_{m+n=N} D31Coeff N (m,n)`（以及 `R1 N` 的 `κ`-卷积形式）显式联系起来，
 攻击 `typeI_Vmin_eq_arith_o` 与 `‖d31ArithMainTerm N‖ = o(N/logN N)`。
+
+### §2zI（算术主项的素数支撑结构，已完成）
+
+- `Goldbach/PerronTypeIHorizontal.lean:2395` `d31Coeff_notPrime`：
+  `¬ p.2.Prime → D31Coeff N p = 0`（由 `rhoWeight N n = if n.Prime then weight N n else 0`，
+  见 `Goldbach/Chapter16_LaplaceMellin.lean:43`）。
+- `Goldbach/PerronTypeIHorizontal.lean:2402` `d31_sum_filter_eq_prime`（private）：
+  任意筛选和 `∑ kp ∈ s.filter E, f kp`（`f` 为 `κ N k /(N+k) · D31Coeff N p`）等于把筛选条件
+  加强为 `E kp ∧ kp.2.2.Prime` 后的和。证明用 `Finset.sum_filter` +
+  `Finset.sum_congr` + `by_cases`（`rcases ... with` 会因 `Classical.dec` 实例
+  出现在 `if` 条件里而报 "result is not type correct"）。
+- `Goldbach/PerronTypeIHorizontal.lean:2422` `d31ArithMainTerm_prime`：
+  `d31ArithMainTerm N` 的两个筛选和都可以把筛选条件写成
+  **`p₁ + p₂ < N + k`（或 `= N + k`）且 `p₂` 为素数**；即公理剩余的算术内容
+  是 `Λ₃(p₁) · ρ_{p₂}`（`p₂` 取遍素数）在位移 `k` 下的 Ramanujan 加权和。
+- `#print axioms`（打印于 2447/2448 行）：两条均为 `[propext, choice, Quot.sound]`。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；全仓 `by sorry` = 0，`^axiom ` = 15，
+`lake build` 全量通过（8803 jobs）。
+
+**公理剩余内容的数学定位（§2zH + §2zI 之后）**：要消去公理，只需证明两条纯算术命题
+
+1. `typeI_Vmin_eq_arith_o`：`‖VminComp (majorArcs N) N 3 1 − (2πi)·d31ArithMainTerm N‖ = o(N/logN N)`；
+2. `‖d31ArithMainTerm N‖ = o(N/logN N)`（常数 `2π` 已由 §2zH 脱去）。
+
+而 `d31ArithMainTerm` 的权重 `kappa N k` 正是小弧 Ramanujan 和：
+`kappa N 0 = volume (minorArcs N)`（`Goldbach/Chapter17_Ramanujan.lean:25`）、
+`|kappa N 0| ≤ 1`（同文件 2527）；配合
+`VminComp_eq_D31Conv_sub_major`（`Goldbach/PerronD31.lean:3135`，把 `VminComp` 写成
+`Σ_{m+n=N} D31Coeff N (m,n)` 减去大弧积分）与
+`R1_eq_kappa_swapped`（`Goldbach/Chapter19b_V31Major.lean:109`），
+可见 (1)(2) 等价于论文 Appendix B 中依赖奇异级数下界与有效 PNT 的
+**主弧/素数计数算术估计**本身 —— 这不属于"缺失的复分析/Perron 表示与围道移动引理"，
+因此按目标要求**继续以公理形式保留**，不以 sorry 或弱化命题替代。
