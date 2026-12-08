@@ -10048,3 +10048,28 @@ Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 `typeI_Vmin_eq_arith_o`（+ 主项可忽略），这是一个可以在不改任何解析定义的前提下
 直接攻击的有限和命题。下一步真实目标：证明
 `d31ArithMainTerm N` 与仓库已有的 `R1 N` / `sumRamanujanN` 表达式之间的显式恒等式。
+
+### §2zG（算术主项的筛选条件去除法化，已完成）
+
+`Goldbach/PerronTypeIHorizontal.lean`（现 2334 行）：
+
+* `d31_d_pos`（2289，private）：指标集上的 `0 < (p₁+p₂ : ℝ)`（`Finset.mem_product.mp` +
+  `D31_index_pos`）。
+* `d31ArithMainTerm_filters`（2295）：把 §2zD 的有限算术主项改写成**不含除法**的形式 ——
+  `1 < (N+k)/d` 换成 `d < (N:ℝ)+k`，`(N+k)/d = 1` 换成 `(N:ℝ)+k = d`
+  （`Finset.filter_congr` + `lt_div_iff₀` + `one_mul` + `div_eq_one_iff_eq`）。
+  于是 `typeI_Vmin_eq_arith_o` 的完整内容现在只涉及
+  `κ N k`、`D31Coeff N p`、`(N:ℂ)+(k:ℂ)` 的除法权重，以及整数比较
+  `p₁+p₂ ≶ N+k`：**没有积分、没有围道、没有 `Real.log`、没有零点**。
+  `#print axioms = [propext, choice, Quot.sound]`（2332）。
+
+顺带记录的对接点（供下一阶段攻击算术部分）：`Goldbach/PerronD31.lean:3131` 已有
+`VminComp (majorArcs N) N 3 1 = Σ_{m+n=N} D31Coeff N (m,n) − ∫_{majorArcs} F₃·E₁·e(−Nα)`
+的精确分解，`Goldbach/Chapter19b_V31Major.lean:109` 有 `R1 N` 的 `Icc (2−N) N` 求和展开；
+`typeI_Vmin_eq_arith_o` 正是连接这两个表达式与 `d31ArithMainTerm` 的桥梁。
+
+**公理仍未消除**：`Vmin_31_perron_axiom` 在 `Goldbach/Chapter19_ZeroResidual.lean:644`
+原样保留；`by sorry` = **0**，`^axiom ` = **15**，`lake build` 全绿（8803 jobs）。
+§2zF+§2zG 之后，消除该公理**只需要**两个纯算术命题
+（`typeI_Vmin_eq_arith_o` 与 `‖d31ArithMainTerm N‖ = o(N / logN N)`）；
+本阶段没有证明其中任何一个，因此公理必须保留。

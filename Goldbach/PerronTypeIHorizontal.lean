@@ -2283,4 +2283,52 @@ theorem Vmin_31_perron_of_arith_only
 #print axioms typeI_Vmin_eq_d31PerronVert_iff_arith
 #print axioms Vmin_31_perron_of_arith_only
 
+
+/-- **§2zG**：把 `d31ArithMainTerm` 的筛选条件写成**不含除法**的比较。
+  `1 < (N+k)/d ⟺ d < N+k`、`(N+k)/d = 1 ⟺ N+k = d`（`d = p₁+p₂ ≥ 2 > 0`）。 -/
+private theorem d31_d_pos (N : ℕ) (kp : ℤ × (ℕ × ℕ))
+    (h : kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)) :
+    (0 : ℝ) < ((kp.2.1 + kp.2.2 : ℕ) : ℝ) := by
+  obtain ⟨_, hp⟩ := Finset.mem_product.mp h
+  exact D31_index_pos N kp.2 hp
+
+theorem d31ArithMainTerm_filters (N : ℕ) :
+    d31ArithMainTerm N =
+      Finset.sum
+        (Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+            ((kp.2.1 + kp.2.2 : ℕ) : ℝ) < (N : ℝ) + (kp.1 : ℝ))
+          ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)))
+        (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2)
+        + (1 / 2 : ℂ)
+          * Finset.sum
+            (Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+                (N : ℝ) + (kp.1 : ℝ) = ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+              ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)))
+            (fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) := by
+  unfold d31ArithMainTerm
+  have hg : Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+        (1 : ℝ) < ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N))
+      = Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+        ((kp.2.1 + kp.2.2 : ℕ) : ℝ) < (N : ℝ) + (kp.1 : ℝ))
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)) := by
+    refine Finset.filter_congr ?_
+    intro kp hk
+    have hpos := d31_d_pos N kp hk
+    rw [lt_div_iff₀ hpos, one_mul]
+  have he : Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+        ((N : ℝ) + (kp.1 : ℝ)) / ((kp.2.1 + kp.2.2 : ℕ) : ℝ) = 1)
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N))
+      = Finset.filter (fun (kp : ℤ × (ℕ × ℕ)) =>
+        ((N : ℝ) + (kp.1 : ℝ)) = ((kp.2.1 + kp.2.2 : ℕ) : ℝ))
+      ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)) := by
+    refine Finset.filter_congr ?_
+    intro kp hk
+    have hpos := d31_d_pos N kp hk
+    rw [div_eq_one_iff_eq (ne_of_gt hpos)]
+  rw [hg, he]
+  try rfl
+
+#print axioms d31ArithMainTerm_filters
+
 end Goldbach.TypeIReduction.T31h
