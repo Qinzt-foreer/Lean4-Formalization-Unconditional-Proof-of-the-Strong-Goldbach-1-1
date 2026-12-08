@@ -34,6 +34,15 @@ import Goldbach.PerronCenteredR1
 围道截断）已经是定理，剩余的唯一内容是截断 Perron 反转 `typeI_perronRectInversion_o`；
 该归约既不用 `Vmin_31_perron_axiom`，也不用 RH 型假设 `zeta_zeros_critical_strip`。
 
+§2zz 把仓库里**已证**的 Perron 截断定理 `D31_phi_perron_truncation_endpoint_rpow`
+（PerronD31.lean:7234，无公理）在纸面高度 `T = N^(4 + perronEps N)`、实部 `c = perronC N`
+处定量化：其右端是 `o(N / logN N)`（`d31_perronTrunc_endpoint_bound_o`），从而
+纸面竖线 Perron 积分 `d31PerronTruncVert` 与 Perron 端点留数和 `d31PerronEndpoint`
+之差满足 `D31_phi_perron_truncation_endpoint_o`——**真正的**（非模型被积函数）截断
+Perron 表示第一次成为定理，且 `#print axioms` 只有 `[propext, choice, Quot.sound]`。
+这一步补的是附录 B.2 的 Perron 截断一侧；`VminComp` 与该竖线之间的比较
+（即 `typeI_Vmin_eq_paperPerron_o` / `typeI_perronRectInversion_o`）仍未证。
+
 `Vmin_31_perron_axiom` 仍是公理（本模块只补解析一侧，且只把缺口**改名/定位**，
 不删公理、不弱化陈述），算术一侧（§2m/§2n 的 `Λ₃` 质量/第二矩）不受影响。 -/
 
@@ -999,5 +1008,238 @@ theorem typeI_perronRectInversion_o_iff {a b T : ℝ}
 
 #print axioms Vmin_31_target_of_Vmin_eq_paperPerron
 #print axioms typeI_perronRectInversion_o_iff
+
+
+/-- §2zz 的纸面围道高度（与 §2abc 的 `centeredPerronTildePaper` 一致）。 -/
+noncomputable def paperImHeight (N : ℕ) : ℝ := (N : ℝ) ^ (4 + perronEps N)
+
+theorem logN_pos (N : ℕ) (hN : (1 : ℕ) < N) : (0 : ℝ) < logN N :=
+  Real.log_pos (by exact_mod_cast hN)
+
+theorem logN_ge_one (N : ℕ) (hN : (9 : ℕ) ≤ N) : (1 : ℝ) ≤ logN N := by
+  have h9 : (Real.exp 1 : ℝ) ≤ 9 := by linarith [Real.exp_one_lt_d9]
+  have hN9 : (Real.exp 1 : ℝ) ≤ (N : ℝ) := le_trans h9 (by exact_mod_cast hN)
+  have h1 : Real.log (Real.exp 1) ≤ Real.log (N : ℝ) :=
+    Real.log_le_log (Real.exp_pos 1) hN9
+  rw [Real.log_exp] at h1
+  simpa only [show logN N = Real.log (N : ℝ) from rfl] using h1
+
+/-- **§2zz(0)**：已证定理 `D31_phi_perron_truncation_endpoint_rpow`（PerronD31.lean:7234）的右端
+在纸面围道高度 `T = N^(4 + perronEps N)` 处是 `o(N / logN N)`。 -/
+theorem d31_perronTrunc_endpoint_bound_o :
+    Tendsto (fun N : ℕ =>
+        (4096 * (N : ℝ) ^ (perronC N) / paperImHeight N
+          * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+          * (Real.log (N : ℝ)) ^ 4) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hgm : Tendsto (fun N : ℕ =>
+      (paramP N) ^ (1 : ℝ) * (Real.log (N : ℝ)) ^ (7 : ℝ) / (N : ℝ))
+      atTop (nhds 0) := CrossTerm.tendsto_P_pow_mul_poly_div_N 1 7 (by norm_num) (by norm_num)
+  have hg : Tendsto (fun N : ℕ =>
+      (40960 : ℝ) * (paramP N * (Real.log (N : ℝ)) ^ 7 / (N : ℝ))) atTop (nhds 0) := by
+    simpa [Real.rpow_one, Real.rpow_natCast] using hgm.const_mul (40960 : ℝ)
+  refine squeeze_zero' ?_ ?_ hg
+  · filter_upwards [eventually_ge_atTop 2] with N hN
+    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+    have hP : (0 : ℝ) ≤ paramP N := by
+      have := paramP_ge_one N; linarith
+    have hA : (0 : ℝ) ≤ (N : ℝ) ^ (perronC N) := Real.rpow_nonneg (by positivity) _
+    have hB : (0 : ℝ) ≤ paperImHeight N := by
+      unfold paperImHeight; exact Real.rpow_nonneg (by positivity) _
+    have hC : (0 : ℝ) ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+      add_nonneg (by norm_num) (mul_nonneg hP (sq_nonneg _))
+    have hn1 : (0 : ℝ) ≤ (4096 : ℝ) * (N : ℝ) ^ (perronC N) :=
+      mul_nonneg (by norm_num) hA
+    have hn2 : (0 : ℝ) ≤ (4096 : ℝ) * (N : ℝ) ^ (perronC N) / paperImHeight N :=
+      div_nonneg hn1 hB
+    have hn3 : (0 : ℝ) ≤ (4096 : ℝ) * (N : ℝ) ^ (perronC N) / paperImHeight N
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := mul_nonneg hn2 hC
+    have hn4 : (0 : ℝ) ≤ (4096 : ℝ) * (N : ℝ) ^ (perronC N) / paperImHeight N
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4 := mul_nonneg hn3 (by positivity)
+    refine div_nonneg hn4 ?_
+    exact div_nonneg (by positivity) (Real.log_nonneg hN1)
+  · filter_upwards [eventually_ge_atTop 9, eventually_perronEps_pos] with N hN heps
+    have hN9 : (9 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    have hN1 : (1 : ℝ) ≤ (N : ℝ) := by linarith
+    have hN0 : (0 : ℝ) < (N : ℝ) := by linarith
+    have hL : (1 : ℝ) ≤ logN N := logN_ge_one N hN
+    have hLa : (1 : ℝ) ≤ Real.log (N : ℝ) := hL
+    have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+    -- perronC N ∈ [2, 3]
+    have hsub : Real.log (logN N) ≤ logN N - 1 := Real.log_le_sub_one_of_pos hLp
+    have hc3 : perronC N ≤ 3 := by
+      unfold perronC
+      have : Real.log (logN N) / logN N ≤ 1 := by
+        rw [div_le_one hLp]; linarith
+      linarith
+    have hc2 : (2 : ℝ) ≤ perronC N := by
+      unfold perronC
+      have : (0 : ℝ) ≤ Real.log (logN N) / logN N :=
+        div_nonneg (Real.log_nonneg hL) (le_of_lt hLp)
+      linarith
+    -- log (N+1) ≤ 2 log N
+    have hLp2 : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * Real.log (N : ℝ) := by
+      have hp : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+      have hle : ((N + 1 : ℕ) : ℝ) ≤ (N : ℝ) ^ 2 := by
+        have h : (N : ℕ) + 1 ≤ N * N := by nlinarith
+        push_cast
+        rw [pow_two]
+        exact_mod_cast h
+      have h1 := Real.log_le_log hp hle
+      have h2 : Real.log ((N : ℝ) ^ 2) = 2 * Real.log (N : ℝ) := by
+        rw [Real.log_pow] <;> norm_num
+      linarith
+    -- 分子估计： N^c / T ≤ 1 / N
+    have hA : (N : ℝ) ^ (perronC N) / paperImHeight N ≤ 1 / (N : ℝ) := by
+      unfold paperImHeight
+      have hT : (0 : ℝ) < (N : ℝ) ^ ((4 : ℝ) + perronEps N) :=
+        Real.rpow_pos_of_pos hN0 _
+      refine (div_le_div_iff₀ hT hN0).mpr ?_
+      have h1 : (N : ℝ) ^ (perronC N) * (N : ℝ) ≤ (N : ℝ) ^ (3 : ℝ) * (N : ℝ) :=
+        mul_le_mul_of_nonneg_right
+          (Real.rpow_le_rpow_of_exponent_le hN1 hc3) (le_of_lt hN0)
+      have h2 : (N : ℝ) ^ (4 : ℝ) ≤ (N : ℝ) ^ ((4 : ℝ) + perronEps N) :=
+        Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
+      have h4 : (N : ℝ) ^ (3 : ℝ) * (N : ℝ) = (N : ℝ) ^ (4 : ℝ) := by
+        have hh : (N : ℝ) ^ (4 : ℝ) = (N : ℝ) ^ ((3 : ℝ) + (1 : ℝ)) := by
+          congr 1
+          norm_num
+        rw [hh, Real.rpow_add hN0, Real.rpow_one]
+      rw [one_mul]
+      refine le_trans ?_ h2
+      rw [← h4]
+      exact h1
+    -- 括号估计： 1 + P (1 + log (N+1))² ≤ 10 P (log N)²
+    have hB : (1 : ℝ) + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ 10 * paramP N * (Real.log (N : ℝ)) ^ 2 := by
+      have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+      have hP0 : (0 : ℝ) ≤ paramP N := by linarith
+      have h1 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * Real.log (N : ℝ) := by
+        nlinarith [hLp2, hLa]
+      have hs : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) :=
+        add_nonneg zero_le_one (Real.log_nonneg (by
+          push_cast; norm_cast; omega))
+      have hb : (0 : ℝ) ≤ 3 * Real.log (N : ℝ) := by nlinarith
+      have h2 : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (3 * Real.log (N : ℝ)) ^ 2 := by
+        rw [pow_two, pow_two]
+        exact mul_le_mul h1 h1 hs hb
+      have hLsq : (1 : ℝ) ≤ (Real.log (N : ℝ)) ^ 2 := by nlinarith
+      have hleft : (1 : ℝ) ≤ paramP N * (Real.log (N : ℝ)) ^ 2 := by
+        simpa using (mul_le_mul hP1 hLsq (by norm_num) (by positivity) :
+          (1 : ℝ) * 1 ≤ paramP N * (Real.log (N : ℝ)) ^ 2)
+      have hmul : paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+          ≤ paramP N * (3 * Real.log (N : ℝ)) ^ 2 :=
+        mul_le_mul_of_nonneg_left h2 hP0
+      nlinarith [hmul, hleft]
+    have hmain : (4096 * (N : ℝ) ^ (perronC N) / paperImHeight N
+        * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * (Real.log (N : ℝ)) ^ 4) / ((N : ℝ) / logN N)
+        ≤ 40960 * (paramP N * (Real.log (N : ℝ)) ^ 7 / (N : ℝ)) := by
+      have hC0 : (0 : ℝ) ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+        add_nonneg (by norm_num)
+          (mul_nonneg (by have := paramP_ge_one N; linarith) (sq_nonneg _))
+      calc
+        (4096 * (N : ℝ) ^ (perronC N) / paperImHeight N
+            * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+            * (Real.log (N : ℝ)) ^ 4) / ((N : ℝ) / logN N)
+            = (4096 * ((N : ℝ) ^ (perronC N) / paperImHeight N)
+              * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+              * (Real.log (N : ℝ)) ^ 4) * (logN N / (N : ℝ)) := by
+          field_simp [hN0.ne', hLp.ne']
+        _ ≤ (4096 * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2)
+              * (Real.log (N : ℝ)) ^ 4) * (Real.log (N : ℝ) / (N : ℝ)) := by
+          have h4096 : (4096 : ℝ) * ((N : ℝ) ^ (perronC N) / paperImHeight N)
+              ≤ 4096 * (1 / (N : ℝ)) :=
+            mul_le_mul_of_nonneg_left hA (by norm_num : (0 : ℝ) ≤ (4096 : ℝ))
+          have hAC : (4096 : ℝ) * ((N : ℝ) ^ (perronC N) / paperImHeight N)
+              * (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+              ≤ 4096 * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2) := by
+            refine le_trans (mul_le_mul_of_nonneg_right h4096 hC0) ?_
+            refine mul_le_mul_of_nonneg_left hB ?_
+            exact mul_nonneg (by norm_num)
+              (div_nonneg zero_le_one (le_of_lt hN0))
+          refine mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_right hAC (by positivity
+              : (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ 4))
+            (div_nonneg (le_of_lt hLp) (le_of_lt hN0))
+        _ ≤ 40960 * (paramP N * (Real.log (N : ℝ)) ^ 7 / (N : ℝ)) := by
+          have hL7 : (0 : ℝ) ≤ paramP N * (Real.log (N : ℝ)) ^ 7 := by
+            refine mul_nonneg ?_ (by positivity)
+            have := paramP_ge_one N; linarith
+          have hcalc : (4096 * (1 / (N : ℝ)) * (10 * paramP N * (Real.log (N : ℝ)) ^ 2)
+              * (Real.log (N : ℝ)) ^ 4) * (Real.log (N : ℝ) / (N : ℝ))
+              = (40960 : ℝ) * (paramP N * (Real.log (N : ℝ)) ^ 7 / ((N : ℝ) * (N : ℝ))) := by
+            field_simp [hN0.ne']
+            ring_nf
+          rw [hcalc]
+          refine mul_le_mul_of_nonneg_left ?_ (by norm_num : (0 : ℝ) ≤ (40960 : ℝ))
+          refine (div_le_iff₀ (by positivity : (0 : ℝ) < (N : ℝ) * (N : ℝ))).mpr ?_
+          have h1 : (paramP N * (Real.log (N : ℝ)) ^ 7 / (N : ℝ)) * ((N : ℝ) * (N : ℝ))
+              = paramP N * (Real.log (N : ℝ)) ^ 7 * (N : ℝ) := by
+            field_simp [hN0.ne']
+          rw [h1]
+          nlinarith [hL7, hN1]
+    exact hmain
+
+#print axioms d31_perronTrunc_endpoint_bound_o
+
+/-- §2zz(1)：纸面竖线（高度 `T = N^(4 + perronEps N)`、实部 `perronC N`）上的截断 Perron
+积分与 Perron 端点留数和之差是 `o(N / logN N)`。这是**真正**（非模型）的截断 Perron 表示。 -/
+noncomputable def d31PerronTruncVert (N : ℕ) : ℂ :=
+  ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) *
+      perronVert (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ)) (perronC N)
+        (paperImHeight N)
+
+noncomputable def d31PerronEndpoint (N : ℕ) : ℂ :=
+  (((2 * Real.pi : ℝ) : ℂ) * Complex.I) *
+    ∑ kp ∈ (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N),
+      ((kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) *
+      perronEndpointWeight (((N : ℝ) + (kp.1 : ℝ)) / (kp.2.1 + kp.2.2 : ℕ))
+
+theorem hc2_perronC_eventually : ∀ᶠ N : ℕ in atTop, (2 : ℝ) ≤ perronC N := by
+  filter_upwards [eventually_ge_atTop 9] with N hN
+  have hL : (1 : ℝ) ≤ logN N := logN_ge_one N hN
+  have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+  unfold perronC
+  have : (0 : ℝ) ≤ Real.log (logN N) / logN N :=
+    div_nonneg (Real.log_nonneg hL) (le_of_lt hLp)
+  linarith
+
+theorem hc3_perronC_eventually : ∀ᶠ N : ℕ in atTop, perronC N ≤ 3 := by
+  filter_upwards [eventually_ge_atTop 9] with N hN
+  have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+  have hsub : Real.log (logN N) ≤ logN N - 1 := Real.log_le_sub_one_of_pos hLp
+  unfold perronC
+  have : Real.log (logN N) / logN N ≤ 1 := by
+    rw [div_le_one hLp]; linarith
+  linarith
+
+theorem D31_phi_perron_truncation_endpoint_o :
+    Tendsto (fun N : ℕ => ‖d31PerronTruncVert N - d31PerronEndpoint N‖ /
+      ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  refine squeeze_zero' ?_ ?_ d31_perronTrunc_endpoint_bound_o
+  · filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (norm_nonneg _) ?_
+    exact div_nonneg (by exact_mod_cast Nat.zero_le N)
+      (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N)))
+  · filter_upwards [eventually_ge_atTop 9, CrossTerm.eventually_two_paramP_sq_le_N,
+      hc2_perronC_eventually, hc3_perronC_eventually] with N hN hP hc2 hc3
+    have hN0 : (0 : ℝ) < (N : ℝ) := by
+      exact_mod_cast (by omega)
+    have hLp : (0 : ℝ) < logN N := logN_pos N (by omega)
+    have hT : (0 : ℝ) < paperImHeight N := by
+      unfold paperImHeight; exact Real.rpow_pos_of_pos hN0 _
+    have hden : (0 : ℝ) ≤ (N : ℝ) / logN N :=
+      div_nonneg (le_of_lt hN0) (le_of_lt hLp)
+    have hbound :=
+      D31_phi_perron_truncation_endpoint_rpow N (by omega : 2 < N)
+        (c := perronC N) (hc := hc2) (hc3 := hc3) (T := paperImHeight N)
+        (hT := hT) hP
+    refine div_le_div_of_nonneg_right ?_ hden
+    exact hbound
+
+#print axioms D31_phi_perron_truncation_endpoint_o
 
 end Goldbach.TypeIReduction.T31h
