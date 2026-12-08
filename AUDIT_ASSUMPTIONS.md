@@ -10509,3 +10509,47 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 **本阶段不变量**：`by sorry` = 0（全仓库）；`^axiom ` = 15（未增未删）；
 `Goldbach/Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 陈述原样保留；
 模块与全量 `lake build` 均通过（8780 / 8803 jobs）；提交仅在本地（无 push）。
+
+### §2zR（把 (A) 的**充分条件**量化为纸面线上 `D31 − tildeD31` 的 sup 界，已完成）
+
+§2zQ 把义务收敛到 `D31 − tildeD31`。本节给出**它需要多小**的显式答案，
+并把 §2zO 的两件工具（竖线段一致界 + 纸面线上 `Φ` 的均匀界）第一次真正用在
+论文自己的单一积分上
+（`centeredPerronErrorPaperSingle N = (1/(2πi)) · vertSeg ((D31 N − tildeD31 N) · Φ N)
+(2 + perronEps N/2) N^(4+perronEps N)`，`Goldbach/PerronTypeIReduction.lean:8754`）。
+全部在 `Goldbach/PerronTypeIHorizontal.lean`：
+
+1. `norm_centeredPerronErrorPaperSingle_le`（3216）：**无条件逐点放大**
+   `‖centeredPerronErrorPaperSingle N‖ ≤ 2·N^(4+perronEps N) ·
+   (δ N · 3·(4N)^(1+perronEps N/2) · (1 + P·(2/π)(1+log(N+1))²))`，
+   假设只有 `9 ≤ N`、`2·P²≤N` 与线上 sup 界 `‖D31−tildeD31‖ ≤ δ N`。
+   证明链：`norm_mul_le` → `mul_le_mul_of_nonneg_right (hd t) (norm_nonneg _)`
+   → `mul_le_mul_of_nonneg_left (phiExt_norm_le_paperLine …) hδ0`
+   → `norm_vertSeg_le_twoT_csup`（§2zO(6)，具名隐式参数 `f`/`c`/`T`/`M`）
+   → `norm_mul_one_div_two_pi_I_le`（`:8486`，故无需算 `‖2πi‖`）；
+   `hδ0 : 0 ≤ δ N` 由 `hd 0` 与 `norm_nonneg` 直接得到（不需额外假设）。
+2. `errorPaperVertSingle_of_paperLineD31Diff`（3252）：把上式除以 `N/logN N`
+   并用 `squeeze_zero'` + 显式速率假设 ⟹ `centeredErrorPaperVertSingle_o`。
+3. `Vmin_31_perron_of_paperLineD31Diff`（3273）：⟹ **公理的陈述本身**
+   （经 §2abd 的 `Vmin_31_perron_of_errorPaperVert_single`）。
+
+`#print axioms`（3290–3292）：(1)(2) = `[propext, choice, Quot.sound]`；
+(3) = `[pnt_effective, propext, choice, Quot.sound]`（`pnt_effective` 为既有公理，
+**不含** `Vmin_31_perron_axiom`，亦无 `sorryAx`）。
+
+**量化结论（本阶段的新信息）**：要使这条「朴素 sup 界」路线闭合，需要
+```
+δ N = o( (N/logN N) / (N^(4+perronEps N) · (4N)^(1+perronEps N/2) · P·log²N) )
+    ≈ o( N^-(5+3/2·perronEps N) · log^-3 N · P^-1 )
+```
+即 `D31 N − tildeD31 N` 必须在整条纸面竖线（`|t| ≤ N^(4+perronEps N)`）上有
+**多项式级 `≈ N^{-5.5}` 衰减**。仓库目前对 `D31 − tildeD31` 没有任何直线估计
+（§2abf 普查），所以公理不能靠继续做围道移动消除——这一步现在有了**可核对的定量门槛**。
+
+**tactic 记录**：`Real.rpow_nonneg (Nat.cast_nonneg N) _`（不要试图对 `(N:ℝ)` 用 `omega`/`exact_mod_cast`）；
+`norm_vertSeg_le_twoT_csup` 的隐式 `f c T` 必须具名给出，否则 `Set.Icc (-T) T` 的形状无法匹配；
+把带显式首参 `δ : ℕ → ℝ` 的定理当纯假设链调用时必须显式传 `δ`。
+
+**本阶段不变量**：`by sorry` = 0（全仓库）；`^axiom ` = 15（未增未删）；
+`Goldbach/Chapter19_ZeroResidual.lean:644` 的 `Vmin_31_perron_axiom` 陈述原样保留；
+模块与全量 `lake build` 均通过（8780 / 8803 jobs）；提交仅在本地（无 push）。

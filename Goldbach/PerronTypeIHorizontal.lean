@@ -3193,8 +3193,103 @@ theorem Vmin_31_target_of_paperPerron (h : typeI_Vmin_eq_paperPerron_o) :
       atTop (nhds 0) :=
   Vmin_31_target_of_smooth (paperPerron_iff_smoothLayerSum.mp h)
 
+
+/-! ### §2zR：把缺口 (A) 的**充分条件**量化成纸面线上 `D31 − tildeD31` 的 sup 界
+
+§2zQ 说明唯一待证的解析内容是 `D31 − tildeD31`（等价地 `smoothDiffCoeff`）。
+本节给出它需要的**显式速率**：论文的单一积分义务
+`centeredPerronErrorPaperSingle N = (1/(2πi)) · vertSeg ((D31 N − tildeD31 N) · Φ N)
+ (2 + perronEps N/2) N^(4+perronEps N)`（`PerronTypeIReduction.lean:8754`）
+由 §2zO(6)（竖线段一致界）+ §2zO(5)（纸面线上 `‖Φ‖ ≤ 3(4N)^{1+eps/2}(1+P(2/π)(1+log(N+1)²)`）
+直接放大，于是
+
+    `‖D31 N (c + it) − tildeD31 N (c + it)‖ ≤ δ N`（对**一切** `|t| ≤ N^{4+eps}`）且
+    `2 · N^{4+eps} · δ N · 3(4N)^{1+eps/2} · (1 + P(2/π)(1+log(N+1))²) = o(N/logN N)`
+    ⟹ `centeredErrorPaperVertSingle_o` ⟹ 公理的陈述（§2abd 的
+    `Vmin_31_perron_of_errorPaperVert_single`）。
+
+所需幂次：`δ N = o(N^{-(5+3eps/2)} · log^{-2}N · P^{-1})` —— 这比 `o(1)` 强得多，
+说明「朴素 sup 界」路线需要 `D31 − tildeD31` 的**多项式级**衰减，
+仓库目前对 `D31 − tildeD31` 无任何逐点估计（§2abf 普查）。 -/
+
+/-- **§2zR(1)** 论文单一积分的显式放大（纸面竖线 + `Φ` 的均匀界）。 -/
+theorem norm_centeredPerronErrorPaperSingle_le (N : ℕ) (hN9 : (9 : ℕ) ≤ N)
+    (hP : 2 * paramP N * paramP N ≤ (N : ℝ)) (δ : ℕ → ℝ)
+    (hd : ∀ t : ℝ, ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+        - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ δ N) :
+    ‖centeredPerronErrorPaperSingle N‖
+      ≤ 2 * (N : ℝ) ^ (4 + perronEps N)
+          * (δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+              * (1 + paramP N * (2 / Real.pi)
+                  * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))) := by
+  have hδ0 : (0 : ℝ) ≤ δ N := le_trans (norm_nonneg _) (hd 0)
+  have hT0 : (0 : ℝ) ≤ (N : ℝ) ^ (4 + perronEps N) :=
+    Real.rpow_nonneg (Nat.cast_nonneg N) _
+  have hpint : ∀ t ∈ Set.Icc (-((N : ℝ) ^ (4 + perronEps N))) ((N : ℝ) ^ (4 + perronEps N)),
+      ‖(fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+          ((2 + perronEps N / 2 : ℝ) + t * I)‖
+        ≤ δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+            * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) := by
+    intro t _
+    refine le_trans (norm_mul_le _ _) ?_
+    refine le_trans (mul_le_mul_of_nonneg_right (hd t) (norm_nonneg _)) ?_
+    exact mul_le_mul_of_nonneg_left (phiExt_norm_le_paperLine N hN9 t hP) hδ0
+  have hseg := norm_vertSeg_le_twoT_csup (f := fun s =>
+      (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (c := (2 + perronEps N / 2 : ℝ)) (T := (N : ℝ) ^ (4 + perronEps N))
+      (M := δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+        * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))
+      hT0 hpint
+  have hnorm := norm_mul_one_div_two_pi_I_le (vertSeg (fun s =>
+      (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+      (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)))
+  show ‖(1 / (2 * Real.pi * Complex.I : ℂ))
+      * vertSeg (fun s => (D31 N s - tildeD31 N s) * centeredResiduePhiExt N s)
+        (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N))‖ ≤ _
+  exact le_trans hnorm hseg
+
+/-- **§2zR(2)** 量化充分条件 ⟹ 论文的单一积分义务。 -/
+theorem errorPaperVertSingle_of_paperLineD31Diff (δ : ℕ → ℝ)
+    (hd : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+          - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ δ N)
+    (hrate : Tendsto (fun N : ℕ =>
+        (2 * (N : ℝ) ^ (4 + perronEps N)
+            * (δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+                * (1 + paramP N * (2 / Real.pi)
+                    * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))) / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    centeredErrorPaperVertSingle_o := by
+  refine squeeze_zero'
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN) ?_ hrate
+  filter_upwards [hd, CrossTerm.eventually_two_paramP_sq_le_N,
+    eventually_ge_atTop 9, hden_eventually] with N hdt hPN hN9 hden
+  refine div_le_div_of_nonneg_right
+    (norm_centeredPerronErrorPaperSingle_le N hN9 hPN δ hdt) hden
+
+/-- **§2zR(3)** 因此：纸面线上 `D31 − tildeD31` 的 sup 界 + 该显式速率 ⟹ 公理的陈述。 -/
+theorem Vmin_31_perron_of_paperLineD31Diff (δ : ℕ → ℝ)
+    (hd : ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+        ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+          - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ δ N)
+    (hrate : Tendsto (fun N : ℕ =>
+        (2 * (N : ℝ) ^ (4 + perronEps N)
+            * (δ N * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+                * (1 + paramP N * (2 / Real.pi)
+                    * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))) / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_errorPaperVert_single
+    (errorPaperVertSingle_of_paperLineD31Diff δ hd hrate)
+
 end Goldbach.TypeIReduction.T31h
 
+#print axioms Goldbach.TypeIReduction.T31h.norm_centeredPerronErrorPaperSingle_le
+#print axioms Goldbach.TypeIReduction.T31h.errorPaperVertSingle_of_paperLineD31Diff
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_paperLineD31Diff
 #print axioms centeredPerronTildePaper_R1_o
 #print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_Vmin_31_perron
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_iff_paperPerron
