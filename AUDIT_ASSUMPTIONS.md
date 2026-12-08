@@ -10590,3 +10590,27 @@ N 相关实部 `2 + perronEps N / 2`（见 `Goldbach/PerronCenteredHorizontal.le
 才能推出 Theorem 21.1 / 21.7 一侧的 `V_𝔪 = o(N/logN N)`。
 全局不变量：`by sorry` = 0、`^axiom ` = 15、模块与全量 `lake build` 通过（8780 / 8803 jobs）、
 提交仅在本地分支 `perron-typei-on-main`（272 个本地提交，未 push）。
+
+### §2zT（把 §2zR 的门槛实例化为一条具名幂次假设，已完成）
+
+§2zS 之后继续新增三条 Lean 声明，让「唯一真实义务」变成一句可以**直接引用**的陈述
+（`Goldbach/PerronTypeIHorizontal.lean`）：
+
+1. `paperLineD31DiffPow6`（3296）：具名假设
+   `∀ᶠ N, ∀ t : ℝ, ‖D31 N ((2 + perronEps N/2) + it) − tildeD31 N ((2 + perronEps N/2) + it)‖ ≤ N^(-6)`。
+2. `Vmin_31_perron_of_pow6`（3302）：该假设 + 对应的显式速率 ⟹ **公理的陈述**
+   （`Vmin_31_perron_of_paperLineD31Diff` 的 `δ N = N^(-6)` 实例）。
+3. `pow6_suffices`（3315）：同前提 ⟹ **缺口 (A)** `typeI_Vmin_eq_paperPerron_o`
+   （即不再提及公理名字，直接给出 §2zQ 等价类中的成员）。
+
+`#print axioms`（3327–3328）= `[pnt_effective, propext, choice, Quot.sound]`
+（无 `sorryAx`、无 `Vmin_31_perron_axiom` 依赖）。
+
+**意义**：从此「消除 `Vmin_31_perron_axiom`」在仓库里有两种等价的、可核对的目标写法——
+要么证 `paperLineD31DiffPow6` 加上那条速率（它把围道侧全部吸收，已由 §2zO/§2zR 机械完成），
+要么证 §2zS 表里的 `smoothLayerSum_o`。二者之间的一切 Perron 表示/围道移动/尺度换算
+都已是 sorry-free 定理。
+
+**本阶段不变量**：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom`
+（`Chapter19_ZeroResidual.lean:644`）原样保留；模块与全量 `lake build` 通过（8780 / 8803 jobs）；
+仅本地提交，未 push。

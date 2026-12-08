@@ -3285,7 +3285,47 @@ theorem Vmin_31_perron_of_paperLineD31Diff (δ : ℕ → ℝ)
   Vmin_31_perron_of_errorPaperVert_single
     (errorPaperVertSingle_of_paperLineD31Diff δ hd hrate)
 
+
+/-! ### §2zT：把 §2zR 的门槛实例化成一条**具名可核对**的假设
+
+`smoothDiffCoeff` / `D31 − tildeD31` 在仓库里没有任何界（§2abf）。本节把 §2zR(3) 的
+抽象速率条件写成一个**具体的幂次假设**，使得未来的工作只需要面对一条陈述：
+纸面竖线上 `‖D31 N s − tildeD31 N s‖ ≤ N^(-6)`。 -/
+
+/-- **§2zT(1)** 纸面竖线上的 `N^(-6)` sup 假设（具体、可直接引用）。 -/
+noncomputable def paperLineD31DiffPow6 : Prop :=
+  ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+      ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+        - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-6 : ℝ)
+
+/-- **§2zT(2)** 具名幂次假设 + 该幂次产生的速率 ⟹ 公理的陈述。 -/
+theorem Vmin_31_perron_of_pow6 (h : paperLineD31DiffPow6)
+    (hrate : Tendsto (fun N : ℕ =>
+        (2 * (N : ℝ) ^ (4 + perronEps N)
+            * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+                * (1 + paramP N * (2 / Real.pi)
+                    * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))) / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_paperLineD31Diff (fun N => (N : ℝ) ^ (-6 : ℝ)) h hrate
+
+/-- **§2zT(3)** 同一个具名假设直接推出**缺口 (A)**（不必经过公理名字）：
+`paperLineD31DiffPow6` + 速率 ⟹ `typeI_Vmin_eq_paperPerron_o`。 -/
+theorem pow6_suffices (h : paperLineD31DiffPow6)
+    (hrate : Tendsto (fun N : ℕ =>
+        (2 * (N : ℝ) ^ (4 + perronEps N)
+            * ((N : ℝ) ^ (-6 : ℝ) * (3 * (4 * (N : ℝ)) ^ (1 + perronEps N / 2)
+                * (1 + paramP N * (2 / Real.pi)
+                    * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)))) / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :
+    typeI_Vmin_eq_paperPerron_o :=
+  paperPerron_of_Vmin_31_perron (Vmin_31_perron_of_pow6 h hrate)
+
 end Goldbach.TypeIReduction.T31h
+
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_pow6
+#print axioms Goldbach.TypeIReduction.T31h.pow6_suffices
 
 #print axioms Goldbach.TypeIReduction.T31h.norm_centeredPerronErrorPaperSingle_le
 #print axioms Goldbach.TypeIReduction.T31h.errorPaperVertSingle_of_paperLineD31Diff
