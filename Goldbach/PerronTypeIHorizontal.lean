@@ -4336,6 +4336,43 @@ theorem contourMoveData_eventually_of_strip
               ≤ tildeD31BoxBound N / (perronEps N / 2) ^ 2) :=
   contourMoveData_eventually (rhoRe_le_one_of_strip h)
 
+/-- **§2zZD** Cauchy 表示：若闭圆盘 `\`overline{B}(c,R)` 整体落在极点半平面之外
+    （即 `2 < c.re − R`），则差 `D31 N − tildeD31 N` 在圆周上满足 Cauchy 积分公式，
+    且右端**不含任何极点残差项**——这正是 Appendix B 中「在 `Re > 2` 一侧平移积分线
+    不产生残差」一步的精确形式（与 `centeredD31_sub_tildeD31_residue` 里
+    跨越极点时必须补残差的情形互补）。 -/
+theorem circleIntegral_D31_sub_tildeD31 {N : ℕ} (hN : 1 < N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (hc : (2 : ℝ) < c.re - R) :
+    ∮ z in C(c, R), (z - c)⁻¹ • (D31 N z - tildeD31 N z)
+      = (2 * (Real.pi : ℂ) * I : ℂ) • (D31 N c - tildeD31 N c) := by
+  classical
+  have hre : ∀ w : ℂ, w ∈ Metric.ball c R → (2 : ℝ) < w.re := by
+    intro w hw
+    have hb : ‖w - c‖ < R := by
+      have := Metric.mem_ball.mp hw
+      rwa [dist_eq_norm] at this
+    have hnr : |(w - c).re| ≤ ‖w - c‖ := Complex.abs_re_le_norm (w - c)
+    have hsplit := abs_le.mp hnr
+    rw [show (w - c).re = w.re - c.re from by simp] at hsplit
+    linarith [hc, hsplit.1, hsplit.2, hb]
+  refine Complex.circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable
+    (E := ℂ) hR Set.countable_empty ?_ ?_
+  · refine ContinuousOn.mono (continuousOn_D31_sub_tildeD31_halfPlane hN hZ) ?_
+    intro w hw
+    have hk : (2 : ℝ) < w.re := by
+      have h1 : ‖w - c‖ ≤ R := by
+        have := Metric.mem_closedBall.mp hw
+        rwa [dist_eq_norm] at this
+      have hnr : |(w - c).re| ≤ ‖w - c‖ := Complex.abs_re_le_norm (w - c)
+      have hsplit := abs_le.mp hnr
+      rw [show (w - c).re = w.re - c.re from by simp] at hsplit
+      linarith [hc, hsplit.1, hsplit.2, h1]
+    exact hk
+  · intro w hw
+    exact differentiableAt_D31_sub_tildeD31_of_re_gt_two hN hZ (hre w hw.1)
+
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_D31_sub_tildeD31
 #print axioms Goldbach.TypeIReduction.T31h.rhoRe_le_one_of_strip
 #print axioms Goldbach.TypeIReduction.T31h.differentiableOn_D31_sub_tildeD31_halfPlane_of_strip
 #print axioms Goldbach.TypeIReduction.T31h.contourMoveData_eventually_of_strip
