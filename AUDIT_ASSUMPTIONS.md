@@ -9396,3 +9396,79 @@ PTI:10042 把 `M^{1−δ_c(M)}` 压成 `2N·e^{−c₀·deltaFac L}`）→ `rpow
   `prop184bPointwise c₁ C₂ A₂ B₂` type mismatch）：`hpt_paper` 给的是更小的 `c₀`，
   所以结论必须再套一层 `∃ c₁, 0 < c₁ ∧ …`，与既有 `prop184bPointwise_of_paperShape`
   的做法一致。
+
+## §2gg20a — §2aaj 的固定横坐标被证明**取用不到**，换成序列横坐标
+
+commit `3d7bf7e`。写进 `Goldbach/PerronTypeIEnvelope.lean`（365 → 553 行），新
+`namespace Goldbach.TypeIReduction.T31g`。零新公理、零新 `sorry`。
+
+### 出发点：一条**负**的结构性事实
+
+§2aaj（PTI:5699-5797）把"模型竖线 `o(N/logN)`"归约到具名缺口 `perronHSegL1_o c`
+（PTI:5757），消费者是 `vertSegAsym_model_line_o_of_perronHSegL1_o`（PTI:5764），它吃两条假设
+`hc : (2 : ℝ) < c` 和 `hev : ∀ᶠ N in atTop, c ≤ perronC N`。而仓库里
+`perronC N = 2 + Real.log (logN N) / logN N`（PerronD31.lean:6487），第二项 `→ 0`，
+所以 `perronC N → 2`。于是对**任何固定** `c > 2`，`hc` 与 `hev` 不能同时成立：
+`2 < c ≤ lim perronC = 2`。整条链（`norm_vertSegAsym_model_line_le` PTI:5719、
+`norm_perronHSeg_pair_sub_le_L1` PTI:5737、`norm_vertSegAsym_model_line_le_L1` PTI:5748、
+PTI:5764）在固定横坐标下是**空转**的——`perronHSegL1_o` 就算证出来也无处可放。
+这条事实以前只在 AUDIT 的缺口清单里被登记为"未证"，从没被指出它其实**不可用**。
+
+### 做了什么
+
+| 声明 | 行号 | 陈述（口语） | 用了未证明的公理/假设？ |
+| --- | --- | --- | --- |
+| `tendsto_log_div_id_atTop` (private) | :379 | `log x / x → 0`（`x → ∞`），取自 `Real.isLittleO_log_id_atTop` | 否 |
+| `tendsto_logL_div_L` (private) | :384 | `log L / L → 0`（`L = logN N → ∞`） | 否 |
+| `perronC_tendsto_two` | :390 | `Tendsto perronC atTop (𝓝 2)` | 否 |
+| `not_eventually_le_perronC` | :401 | `2 < c ⟹ ¬∀ᶠ N, c ≤ perronC N`（§2aaj 假设矛盾） | 否 |
+| `one_lt_log_three` / `one_lt_logN` (private) | :415 / :421 | `1 < log 3`（`e < 3`）；`3 ≤ N ⟹ 1 < logN N` | 否 |
+| `perronChalf` | :427 | `2 + log L/(2L)`：落在 `(2, perronC N]` 里的序列横坐标 | 否 |
+| `perronChalf_admissible` | :430 | `3 ≤ N ⟹ 2 < perronChalf N ≤ perronC N`（strip 非空） | 否 |
+| `perronHSegL1_seq_o` | :458 | **新具名缺口**：两条水平段在 `[c N, perronC N]` 上的 `L¹` 质量 = `o(N/L)` | 它自身未证，但假设**可满足** |
+| `norm_vertSegAsym_model_line_le_L1_seq` | :469 | 把 PTI:5748 逐 N 实例化到序列横坐标 | 否 |
+| `vertSegAsym_model_line_o_of_perronHSegL1_seq_o` | :485 | 序列缺口 ⟹ 模型竖线 `‖vertSegAsym …‖ / (N/L) → 0` | 只用既有 `pnt_effective` |
+| `vertSegAsym_model_line_perronChalf_o` | :543 | 上一条在 `c = perronChalf` 处的具体形式（假设已核实非空） | 同上 |
+
+关键技巧：`perronChalf_admissible` 的右半不需要任何 `inv` 单调引理，只要
+`log L/(2L) = (1/2)·(log L/L)`（`field_simp` 一步给出）＋ `mul_le_mul_of_nonneg_right`。
+
+### 门禁（提交前实测）
+
+* `lake build Goldbach`：`Build completed successfully (8802 jobs)`，`: error` = 0。
+* `grep -c sorry Goldbach/PerronTypeIEnvelope.lean` = **0**。
+* `#print axioms`（`~/tmp/AxEnv3.lean`）：`perronC_tendsto_two`、`not_eventually_le_perronC`、
+  `perronChalf_admissible`、`norm_vertSegAsym_model_line_le_L1_seq` =
+  `[propext, Classical.choice, Quot.sound]`；两条 `Tendsto` 落点 =
+  `[pnt_effective, propext, Classical.choice, Quot.sound]`（`pnt_effective` 来自既有的
+  `perronConvRight_o`）。**均不含** `Vmin_31_perron_axiom`，不含 `sorryAx`。
+* `grep -hc '^axiom\|^opaque' Goldbach/*.lean` 合计仍 **28**。
+* `Vmin_31_perron_axiom` 仍是 `axiom`（Chapter19_ZeroResidual.lean:644）。
+
+### 仍然没有证明的东西（如实记录）
+
+* `perronHSegL1_seq_o perronChalf` 本身没证。它需要的不是常数盒界，而是
+  `|Im s| = N·logN N` 上的**衰减**：仓库现有 `tildeD31BoxBound_le`（PTI:13024）与 `Im s` 无关，
+  而 `tildeD31_term{1..6}_le`（PTI:12811-12860）每条都要求 `1 ≤ ‖s − p‖` 且只给常数界，
+  放进长度 `≈ log L`、高度 `≈ N L` 的 strip 里得到的是 `O(N·L·log L)` 量级，
+  除以 `N/L` 后发散。所以缺口是**真实的解析内容**，不是包装。
+* 本节**一格都没前进**：没消去 `Vmin_31_perron_axiom`，没新增可证定理去替代任何 `def … : Prop` 缺口。
+  净效果是把一个"永远无法被使用的缺口"换成一个"至少能被陈述、且陈述后可直接喂给围道夹逼"的缺口。
+* 序列横坐标与 §2aaj 的固定横坐标之间**没有**任何蕴含被声称：`perronHSegL1_o c` 与
+  `perronHSegL1_seq_o (fun _ => c)` 在 `2 < c ≤ perronC N` 不成立时都是空话，无法互推。
+
+### 死路和修正
+
+* `Asymptotics.isLittleO_log_rpow_atTop` 这个名字在本 mathlib 版本里取不到
+  （`Pow/Asymptotics.lean:367` 在 `namespace Asymptotics` 之外）；用
+  `Real.isLittleO_log_id_atTop`（`Log/Basic.lean:450`）直接给 `log =o[atTop] id`，
+  再 `.tendsto_div_nhds_zero`（该引理**无**侧条件，`x = 0` 处由 `div_self_le_one` 兜住）。
+* `inv_le_inv_of_le` 不存在。别去证 `a⁻¹ ≤ b⁻¹`，改成把系数提到外面：
+  `x/(2y) = (1/2)·(x/y)` 由 `field_simp` 单独成式（对 `y = 0` 也成立，因为 `0⁻¹ = 0`）。
+* `hc.add tendsto_logL_div_L` 的结论落在 `𝓝 (2 + 0)`，与 `𝓝 2` **不是** defeq，
+  `exact` 失败；`simpa using …` 一步解决。
+* `linarith` 看不见 `perronChalf`/`perronC` 的定义，必须先 `show` 展开成
+  `2 + log L/(2L) ≤ 2 + log L/L` 再线化；同样地 `add_le_add_left ?_ 2` 这一版统一成
+  `?a + 2 ≤ ?b + 2`（与目标形状相反），不要用它。
+* 公理探针要在模块真的含新 namespace 之后再跑：先 `lake build`，再 `lake env lean ~/tmp/AxEnv3.lean`，
+  否则 `Unknown constant …T31g.…`。
