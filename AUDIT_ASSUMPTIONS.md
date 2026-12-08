@@ -13454,6 +13454,80 @@ h := min ((2 + A) / 2) 3      ⟹  2 < h ≤ 3 < 5 且 h < A
 `Goldbach/PerronTypeIHorizontal.lean`（8164 → 8395）、`AUDIT_ASSUMPTIONS.md`；
 四个非本任务创建的未跟踪文件保持未跟踪。
 
+## §2zZBM —— 开始攻 `D31` 本身（第一轮：结构分解 + 必要条件的极限形式）
+
+前 22 节（§2zZBH…§2zZBL）做的都是**削弱假设**（`11/2 → 5 → 4 → 2`）。
+从本节起按 §5.2 的第 1 条路线，直接研究缺口 `D31 − tildeD31` 自身的结构。
+
+### §2zZBM(1) 落点（`Goldbach/PerronTypeIHorizontal.lean`，namespace `…T31h`）
+
+| 声明 | 行号 | 内容 | `#print axioms` |
+|---|---|---|---|
+| `tendsto_sub_atTop'` | 8209 | private：`t − b → +∞` | — |
+| `D31_apply_eq` | 8214 | `D31 N s = ∑_{p ∈ D31Idx N} D31Coeff N p · (m+n)^{-s}`（`rfl` 级） | `[propext, choice, Quot.sound]` |
+| `norm_tildeD31_tendsto_atImTop` | 8221 | **任意实部**的竖线上 `‖tildeD31 N (x + t·I)‖ → 0`（`t → +∞`） | 同上 |
+| `norm_D31_paperLine_le_pow_add_eps_atImTop` | 8236 | 逐点缺口 ⟹ `∀ᶠ t, ‖D31 N (纸面线 t)‖ ≤ N^{-A} + ε` | 同上 |
+| `eventually_norm_D31_paperLine_le_pow_of_paperLine` | 8258 | 同一结论的 `paperLineD31DiffPow A` 版本（双层 `∀ᶠ`） | 同上 |
+| `D31_eq_sum_convDiag` | 8271 | `D31 N s = ∑_{2 ≤ M ≤ 2N} convDiag N M · M^{-s}`（按 `m+n` 分组） | 同上 |
+
+数学内容（三条都是**无条件**的，没有引入任何新假设）：
+
+1. **`D31` 是有限 Dirichlet 多项式**。(a) 把 `Chapter16_LaplaceMellin.lean:71` 的二重和
+   按 `M = m+n` 分组，系数恰是既有的对角纤维 `convDiag N M`
+   （`Chapter19b_V31Major.lean:291`）。归档此前只有 `V31 = ∑ κ·convDiag`（:514），
+   **没有** `D31` 的 Dirichlet-多项式形式——普查 `grep -rn "convDiag N M \* "` 为 0 命中。
+   支持集 `[2, 2N]` 由既有的 `convDiag_eq_zero_of_gt`（:322）/`_of_lt_two`（:358）给出。
+2. **模型项沿线衰减到 0**。唯一输入是既有的 `tildeD31_norm_le_box_div_horiz`
+   （`T31h:299`，`‖tildeD31 N (x+TI)‖ ≤ C_N/(|T|−26)`，来自「六个极点虚部 ≤ 26」）；
+   该界此前只用于水平段的积分估计，**从未**被写成极限。(b) 是第一次。
+3. **缺口的极限后果**。(c)/(d)：`(a)+(b)` 与三角不等式 ⟹ 若纸面线缺口成立，
+   则**这个有限 Dirichlet 多项式本身**沿纸面线在 `Im → ∞` 时必须衰减到 `N^{-A}` 量级。
+
+### §2zZBM(1) 的诚实说明
+
+* **`Vmin_31_perron_axiom` 没有被消除**，仍在 `Chapter19_ZeroResidual.lean:644`；
+  本节的五条声明都不依赖它（`#print axioms` 见上表），也不依赖 `sorryAx`。
+* 本节**没有**削弱任何假设的门槛（仍 `A > 2`），也**没有**证明 `circleD31DiffPow`/
+  `paperLineD31DiffPow` 对任何 `A` 成立——普查计数与上轮完全相同（22 / 11 条命中，
+  全部形如 `(h : <缺口>) → …`）。
+* 与 §2zZBH 红线 2 的相容性：本节不是「换名字」。它新增的是**结构事实**
+  （Dirichlet-多项式分组 + 模型项的逐点极限），这两条都不逻辑等价于缺口本身，
+  并且是下一轮（§2zZBM(2)）Bohr 均值提取的前提。
+* (c)/(d) 是**必要条件**方向（缺口 ⟹ 衰减），不是充分方向；单靠它推不出公理，
+  也推不出公理的否定。它的用途是把「解析缺口」翻译成「系数陈述」，
+  从而可以用算术去检验。
+
+### §2zZBM(2) 计划（下一轮，尚未开始形式化）
+
+Bohr 均值提取：对 `σ = 2 + perronEps N/2`、`a_M := convDiag N M · M^{-σ}`、
+`P(t) := ∑_M a_M e^{−it log M}`、`Q(t) := tildeD31 N (σ + it)`，
+
+```
+a_{M₀} = lim_{T→∞} (1/2T) ∫_{-T}^{T} P(t)·M₀^{it} dt            （正交性：M ≠ M₀ 项
+                                                                    ≤ 2/(T·|log(M/M₀)|) → 0）
+‖a_{M₀}‖ ≤ N^{-A} + lim_{T} (1/2T)∫_{-T}^{T} ‖Q(t)‖ dt           （逐点界，无需振荡）
+           = N^{-A} + 0，  因为 ∫‖Q‖ ≤ 52·C_box + 2C_N·log(T−26) = o(T)      ⟸ (b)
+```
+
+⟹ **`paperLineD31DiffPow A ⟹ ∀ᶠ N, ∀ M ∈ [2,2N], ‖convDiag N M‖ ≤ N^{-A}·(2N)^{2+ε}`**。
+需要的机器（仓库现状）：`intervalIntegral.integral_eq_sub_of_hasDerivAt` +
+`t ↦ Complex.exp (z·t)` 的实导数、`Complex.abs_exp_ofReal_mul_I`、
+`norm_cpow_eq_rpow_re_of_pos`、`tendsto_log_div_id_atTop`；
+既有正交性只在 `[0,1]`（`Definitions.lean:460`），**没有** `[T,3T]` 上的均值机器。
+风险：`∫_{-T}^{T} exp(z t)` 的原函数在 Lean 里要手工构造，`1/|log(M/M₀)|` 在
+`M` 遍历 `[2,2N]` 时的下界 `≥ log(1+1/(2N))` 需要 `Real.log` 单调性的额外整理。
+
+### 不变量核对（§2zZBM(1) 提交时）
+
+全量 `lake build` 通过（exit 0，8803 jobs）；日志里 `error:` = **0**、`sorryAx` = **0**；
+`by sorry` = 0；`^axiom ` 总数 = 15（语义公理仍 7 条，未增未删未改）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+新增 5 条声明的 `#print axioms` 全部是 `[propext, choice, Quot.sound]`，**不含**
+`Vmin_31_perron_axiom`；缺口普查命中数不变（`circleD31DiffPow` 22、`paperLineD31DiffPow` 11）；
+被修改文件：`Goldbach/PerronTypeIHorizontal.lean`（8395 → 8491）、`AUDIT_ASSUMPTIONS.md`；
+四个非本任务创建的未跟踪文件保持未跟踪。
+
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：

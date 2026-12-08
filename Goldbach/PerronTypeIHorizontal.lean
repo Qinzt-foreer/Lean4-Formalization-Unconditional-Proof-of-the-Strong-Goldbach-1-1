@@ -8197,6 +8197,96 @@ theorem axiomPerronStmt_of_any_route_gt2_of_any_route_gt4
   exact axiomPerronStmt_of_any_route_gt2 (Or.inr (Or.inr ⟨hshift, hmajor⟩))
 
 
+/-! ## §2zZBM —— 攻 `D31` 本身：缺口左端的结构与它的竖线衰减
+
+前 22 个 §2zZ… 阶段一直在削弱「需要什么假设」，本节开始把
+`paperLineD31DiffPow` / `circleD31DiffPow` 这两条缺口**自身**拆开研究：
+`D31 N` 是有限 Dirichlet 多项式（基为 `m+n ∈ [2,2N]`，系数为对角纤维 `convDiag`），
+而模型项 `tildeD31 N` 沿**任意**竖线趋于 `0`。于是缺口成立 ⟹ `D31` 自己沿线必须衰减。
+
+### §2zZBM(1) 结构分解与必要条件（无条件、纯定义层）
+-/
+private lemma tendsto_sub_atTop' (b : ℝ) : Tendsto (fun t : ℝ => t - b) atTop atTop :=
+  tendsto_atTop_atTop.mpr fun c => ⟨c + b + 1, fun a ha => show c ≤ a - b from by linarith⟩
+
+/-- **§2zZBM(1)(a′)** `D31 N s` 的定义性展开：它是以 `M = m + n ∈ [2, 2N]` 为基的**有限** Dirichlet
+    多项式，系数 `D31Coeff N (m,n) = Λ₃(m)·ρ_n`；按 `M` 分组的版本是下面的 (a)。 -/
+theorem D31_apply_eq (N : ℕ) (s : ℂ) :
+    D31 N s = ∑ p ∈ D31Idx N, D31Coeff N p * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s) := rfl
+
+/-- **§2zZBM(1)(b)** 模型项沿**任意**竖线趋于 `0`：`‖tildeD31 N (x + t·I)‖ → 0`（`t → +∞`，任意实部 `x`）。
+    定量来源是已有的 `tildeD31_norm_le_box_div_horiz`（`T31h:299`，界 `≤ C_N/(|t|−26)`，唯一输入是
+    「六个极点虚部 `≤ 26`」）；此前该界只用于水平段的积分估计，**从未**被写成沿线的极限。
+    这是「`D31 − tildeD31 = O(N^{-A})` 之所以难」的一半原因：缺口左边在这一线上**必然**趋于 `0`。 -/
+theorem norm_tildeD31_tendsto_atImTop (N : ℕ) (hN : 1 < N) (x : ℝ) :
+    Tendsto (fun t : ℝ => ‖tildeD31 N (↑x + ↑t * I)‖) atTop (𝓝 0) := by
+  have heq : ∀ᶠ t : ℝ in atTop, tildeD31BoxBound N / (t - 26) = tildeD31BoxBound N / (|t| - 26) :=
+    eventually_atTop.mpr ⟨0, fun t ht => by rw [abs_of_nonneg ht]⟩
+  have hB : Tendsto (fun t : ℝ => tildeD31BoxBound N / (|t| - 26)) atTop (𝓝 0) :=
+    ((tendsto_sub_atTop' (26 : ℝ)).const_div_atTop (tildeD31BoxBound N)).congr' heq
+  refine squeeze_zero' (eventually_atTop.mpr ⟨0, fun _ _ => norm_nonneg _⟩) ?_ hB
+  filter_upwards [eventually_ge_atTop (27 : ℝ)] with t ht
+  have ht0 : (0 : ℝ) ≤ t := le_trans (by norm_num : (0 : ℝ) ≤ 27) ht
+  exact tildeD31_norm_le_box_div_horiz hN (ht.trans_eq (abs_of_nonneg ht0).symm)
+
+/-- **§2zZBM(1)(c)** 缺口在竖线方向的**必要条件**：假设纸面线缺口成立，则**有限 Dirichlet 多项式**
+    `t ↦ D31 N (2 + ε/2 + it)` 在 `t → ∞` 时不超过 `N^{-A} + ε`。
+    即：`paperLineD31DiffPow A` 蕴含 `D31` 自己沿纸面线衰减（到 `N^{-A}` 量级）。
+    这是新信息：以前各阶段只用缺口的「积分」形式，从未提取它的逐点极限后果。 -/
+theorem norm_D31_paperLine_le_pow_add_eps_atImTop (N : ℕ) (hN : 1 < N) (A : ℝ)
+    (hd : ∀ t : ℝ, ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+      - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-A))
+    (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ t : ℝ in atTop,
+      ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-A) + ε := by
+  classical
+  have hlim : Tendsto (fun t : ℝ => ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖)
+      atTop (𝓝 0) := norm_tildeD31_tendsto_atImTop N hN _
+  obtain ⟨T0, hT0⟩ := Metric.tendsto_atTop.1 hlim ε hε
+  refine eventually_atTop.mpr ⟨T0, fun t ht => ?_⟩
+  have h1 : ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ < ε := by
+    simpa using hT0 t ht
+  have h2 : ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+      ≤ ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+          - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ + ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ := by
+    have := norm_add_le (D31 N ((2 + perronEps N / 2 : ℝ) + t * I)
+        - tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)) (tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I))
+    rwa [sub_add_cancel] at this
+  exact h2.trans (add_le_add (hd t) h1.le)
+
+/-- **§2zZBM(1)(d)** 用缺口 Prop 陈述的同一结论（`∀ᶠ N` 展开）。 -/
+theorem eventually_norm_D31_paperLine_le_pow_of_paperLine (A : ℝ) (hb : paperLineD31DiffPow A)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ N : ℕ in atTop, ∀ᶠ t : ℝ in atTop,
+      ‖D31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖ ≤ (N : ℝ) ^ (-A) + ε := by
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp (by simpa only [paperLineD31DiffPow] using hb)
+  refine Filter.eventually_atTop.mpr ⟨max N0 2, fun N hN => ?_⟩
+  exact norm_D31_paperLine_le_pow_add_eps_atImTop N (by omega) A
+    (fun t => hN0 N (le_trans (le_max_left _ _) hN) t) ε hε
+
+/-- **§2zZBM(1)(a)** 按 `M = m+n` 分组：`D31 N s = ∑_{2 ≤ M ≤ 2N} convDiag N M · M^{-s}`。
+    归档此前只有 `V31 = ∑ κ·convDiag`（`Chapter19b_V31Major.lean:514`），**没有** `D31` 本身的
+    Dirichlet-多项式形式；这条把解析缺口 `D31 − tildeD31` 直接翻译成**有限多个整数纤维
+    `convDiag N M`** 的陈述。 -/
+theorem D31_eq_sum_convDiag (N : ℕ) (s : ℂ) :
+    D31 N s = ∑ M ∈ Finset.Icc (2 : ℕ) (2 * N), convDiag N M * ((M : ℕ) : ℂ) ^ (-s) := by
+  classical
+  have hbound : ∀ p ∈ D31Idx N, 2 ≤ p.1 + p.2 ∧ p.1 + p.2 ≤ 2 * N := by
+    intro p hp
+    obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp (Finset.mem_product.mp hp).1
+    obtain ⟨h3, h4⟩ := Finset.mem_Icc.mp (Finset.mem_product.mp hp).2
+    exact ⟨by omega, by omega⟩
+  have hmaps : Set.MapsTo (fun p : ℕ × ℕ => p.1 + p.2) (↑(D31Idx N))
+      (↑(Finset.Icc (2 : ℕ) (2 * N))) := fun p hp => Finset.mem_Icc.mpr (hbound p hp)
+  refine (Finset.sum_fiberwise_of_maps_to hmaps _).symm.trans ?_
+  apply Finset.sum_congr rfl
+  intro M _
+  rw [convDiag, ← Finset.sum_filter]
+  conv_rhs => rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [← (Finset.mem_filter.mp hp).2]
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -8393,3 +8483,9 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_exists_circleD31DiffPow_gt2
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route_gt2
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_any_route_gt2_of_any_route_gt4
+
+#print axioms Goldbach.TypeIReduction.T31h.D31_eq_sum_convDiag
+#print axioms Goldbach.TypeIReduction.T31h.D31_apply_eq
+#print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_tendsto_atImTop
+#print axioms Goldbach.TypeIReduction.T31h.norm_D31_paperLine_le_pow_add_eps_atImTop
+#print axioms Goldbach.TypeIReduction.T31h.eventually_norm_D31_paperLine_le_pow_of_paperLine

@@ -12,6 +12,7 @@
 所需圆周衰减指数从 `A > 11/2` 降到 **`A > 4`**（§2zZBI → §2zZBJ），并把截断误差侧的
 围道高度从钉死 `h = 4` 参数化到任意 `h > 2`（§2zZBK，为 §2zZBL 铺路）。
 
+> 自 §2zZBM 起多了一条**平行**方向：不再只削弱假设，而是分解 `D31` 自身（见审计 §2zZBM 小节）；目前只落了 (1)，门槛仍是 `A > 2`。
 > **`Vmin_31_perron_axiom` 没有被消除。** 它仍原样声明在
 > `Goldbach/Chapter19_ZeroResidual.lean:644`；`#print axioms` 对
 > `theorem Vmin_31_target_unconditional`（:701，是个「套公理」的陷阱定理）仍打印
@@ -99,6 +100,7 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 | §2zZBL(1)+(2) | `a54fb8d` | （仍 `A > 4`） | 左竖边 `2 < h < 5`、上下横边 `2 ≤ h` 参数化 |
 | §2zZBL(3) | 本次 | （仍 `A > 4`） | 模型侧 `paper_contour_conditions` / `centeredPerronTildePaperAt_R1_o` 按 `h` 重写，入口 `Vmin_31_perron_of_errorPaperVertSingle_at`（`PerronTypeIReduction.lean:15128`） |
 | **§2zZBL(4)** | 本次 | `A > 4` → **`A > 2`** | `T31h:8134` `Vmin_31_perron_of_exists_circleD31DiffPow_gt2`；取 `h = min((2+A)/2) 3`、`δ = min((A−h)/3) 1` |
+| **§2zZBM(1)** | 本次 | （仍 `A > 2`；**转向攻缺口自身**） | `D31` = 有限 Dirichlet 多项式（按 `m+n` 分组，系数 `convDiag`）+ `tildeD31` 沿任意竖线 `→ 0` ⟹ 缺口的极限必要条件 |
 
 §2zZBJ 的速率账目（把 §2zZBI 的 `hB: 18·N·log²N` 换成 `18·N^δ·log²N`）：
 
@@ -194,9 +196,11 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 | **8001 / 8037 / 8059** | §2zR(1)/(2)/(3) 的高度版本：`norm_centeredPerronErrorPaperSingle_le_of_height` / `errorPaperVertSingleAt_of_paperLineD31Diff_of_height` / `Vmin_31_perron_of_paperLineD31Diff_of_height` |
 | **8076 / 8085** | `Vmin_31_perron_of_pow_rate_of_delta_pow_of_height` / `…_of_circleD31DiffPow_of_delta_pow_of_height` |
 | **8099 / 8134** | **门槛 `A > 2`**：`Vmin_31_perron_of_paperLineD31DiffPow_gt2` / `Vmin_31_perron_of_exists_circleD31DiffPow_gt2` |
+| **8209–8290** | §2zZBM(1) 攻缺口本身：`D31_apply_eq` :8214、`norm_tildeD31_tendsto_atImTop` :8221、`norm_D31_paperLine_le_pow_add_eps_atImTop` :8236、`eventually_norm_D31_paperLine_le_pow_of_paperLine` :8258、**`D31_eq_sum_convDiag` :8271**；证书 :8487–8491（文件现 8491 行）|
 | **8170 / 8176 / 8188** | `axiomPerronStmt_of_exists_circleD31DiffPow_gt2` / `…_of_any_route_gt2` / `…_of_any_route_gt2_of_any_route_gt4` |
 | 7919–7927 / 8386–8395 | 各节 `#print axioms` 证书 |
 
+`D31` 定义在 `Chapter16_LaplaceMellin.lean:71`（二重和）；`D31Idx`/`D31Coeff` 是 `PerronD31.lean:26/29` 的 **abbrev**；`convDiag` = 纤维 `m+n=M`（`Chapter19b_V31Major.lean:291`，支持集 :322/:358）。
 其它文件：`PerronD31.lean:8379`（`paramP_eq_exp_log_rpow`，`rfl` 级透明）、
 `PerronD31.lean:8384`（`eventually_paramP_le_rpow` **规范证明**）、
 `PerronCenteredTruncation.lean:253 / 430 / 548 / 683 / 843`、
