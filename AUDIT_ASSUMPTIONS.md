@@ -8342,3 +8342,54 @@ all still present and unweakened.
   `e.trans_le (norm_add_le _ _)`。
 - 最后一步 `linarith` 需要把 `∑ ρ, (f ρ + g ρ)` 拆开，直接给两个单向不等式不够（会得到 `S + S`）→
   改用 `Finset.sum_add_distrib` 的等式。
+
+## §2gg9 (3) — 两个输入装配成 `paperHorizDiff_crude_side`，gap B 只剩一条渐近（已过门禁）
+
+日期：2026-12-08。提交：`2199ae4`（代码，本地，未推送）。PTI：12918 → 12980 行。
+
+### 做了什么
+
+新增 4 个声明：
+
+- `paperHorizCrudeBound (N : ℕ) : ℝ := (∑ p ∈ (Icc 1 N).product (Icc 1 N), ‖vaughanLambda3 N p.1‖ * ‖rhoWeight N p.2‖) + tildeD31BoxBound N`
+  —— 一个完全显式的常数（没有引入任何新公理）。
+- `paperHorizDiff_crude_side_of_box (N) (hN : 3 ≤ N) (heps0 : 0 < perronEps N) (heps2 : perronEps N ≤ 2) : paperHorizDiff_crude_side N (paperHorizCrudeBound N)`：
+  在 paper 的两条水平边 `s = x + h·I`（`h = ±paperHorizHeight N`）上，`Re s = x ≥ 0`
+  （`x ∈ uIcc 3 (2 + ε/2) = [2 + ε/2, 3]`，用 `min_eq_right` 与 `perronEps N ≤ 2`），
+  且 `‖s‖ ≥ |h| = paperHorizHeight N`（`Complex.abs_im_le_norm`），于是
+  `‖D31 N s‖` 用 `D31_norm_le_sum_pairAbs`、`‖tildeD31 N s‖` 用 `tildeD31_norm_le_box`，
+  再用 `norm_sub_le` 相加。
+- `paperHorizDiff_crude_side_eventually : ∀ᶠ N in atTop, paperHorizDiff_crude_side N (paperHorizCrudeBound N)`
+  （`eventually_ge_atTop 3` + `eventually_perronEps_pos` + `eventually_perronEps_lt_one`）。
+- `perronDiffPaperHoriz_o_of_crude_box (hasy : perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound) : perronDiffPaperHoriz_o`
+  —— 直接套用 §2gg8 的 `perronDiffPaperHoriz_o_of_crude_sup`。
+
+结论（结构上）：`perronDiffPaperHoriz_o` 现在等价于**一条**显式渐近
+`perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound`，即
+`paperHorizCrudeBound N * (2 * (4N)^3 * ∑|κ|) / paperHorizHeight N` 相对于 §2gg7 的目标量是 `o(·)`。
+按论文 Appendix B.3，这正是 `(N^c P L²)/T = o(N/L²)`（`c = 2+ε'`，`T = N^{1+ε}`）在仓库里的对应物：
+`(4N)^3 / N^{4+ε} = 64 N^{-1-ε}`，所以只差 `∑|κ|`（论文推论 17.2 的 `∑|κ(k)| ≪ P L²`）与
+`paperHorizCrudeBound N` 中 `∑‖Λ₃‖`、`∑‖rhoWeight‖`、`‖M1U (paramP N)‖` 的增长界。
+
+### 门禁（提交前实测）
+
+- 探针 `~/tmp/Check_ll1.lean`：`PROBE_EXIT=0`，`error:`=0。
+- PTI 单文件：`PTI_EXIT=0`，`error:`=0；`sorry` 仍为 3 行注释文字。
+- `lake build`：`BUILD_EXIT=0`，`error:`=0，`declaration uses 'sorry'`=0，`Build completed successfully (8801 jobs)`。
+- `Check.lean`：`CHECK_EXIT=0`，`error:`=0，`sorryAx`=0；三条 `#print axioms` 均为
+  `[propext, Classical.choice, Quot.sound]`。
+
+### 仍然没有证明的东西（如实记录）
+
+- `perronDiffPaperHoriz_o` / `centeredPaperHoriz_o` 仍是条件命题（条件已缩到一条渐近）。
+- `Vmin_31_perron_axiom` 仍是公理（`Chapter19_ZeroResidual.lean:644`），本阶段没碰。
+- `smoothLayer_o`（`PerronTypeIReduction.lean:1927`）、`centeredErrorPaperVertSingle_o` 未动。
+- 公理/不透明常量计数仍为 21。
+
+### 修正
+
+- `Real.rpow_pos_of_pos` 在这个快照里指数是**显式**参数：`Real.rpow_pos_of_pos hNpos (4 + perronEps N)`
+  （写成 `Real.rpow_pos_of_pos hNpos` 会报 `has type ∀ (y : ℝ), 0 < ↑N ^ y`）。
+- `paperHorizDiff_crude_side` 里的区间是 `uIcc 3 (2 + ε/2)`；在 `ε ≤ 2` 时它是 `[2 + ε/2, 3]`，
+  所以只能得到 `x ≤ 3`（§2gg8 需要的就是这个）和 `x ≥ 2 + ε/2 > 0`（本步需要的 `0 ≤ Re s`），
+  **不能**得到 `x ≥ 3`。
