@@ -14634,4 +14634,132 @@ theorem Vmin_31_perron_stmt_of_prop184bEnvelope (c : ℝ) (hc : 0 < c) (C : ℝ)
       atTop (nhds 0) :=
   Vmin_31_perron_of_smoothCoeff_o (smoothCoeff_o_of_prop184bEnvelope c hc C hC A B h)
 
+/-! ## §2gg19d（18.4b 骨架的渐近比较 + `constC0` 障碍）
+
+对齐论文 `Goldbach.txt` Appendix B.2/B.3 与 Prop 18.4b：本段只做"骨架量之间谁大谁小"
+的渐近事实，不引入任何新假设，也不消去任何既有公理。
+
+* `eventually_prop184bQ_lt`：§2gg19a 的归一化量 `prop184bQ k c N` 最终小于任意正数。
+* `eventually_Psaved_lt_div_logN`：带 `P` 放大因子的 18.4b 形状
+  `C·P·L^k·N^{1−δ_c(N)}` 仍严格低于归一化尺度 `N/L`。
+* `eventually_poleTerm_gt_savedShape`（障碍）：若 `constC0 ≠ 0`，
+  `difference_term_coefficient_bound` 里 pole layer 的那一格
+  `|constC0|·N/(logN N)` 严格高于**任意** 18.4b 形状的界
+  `C·L^k·N^{1−δ_c(N)}`（VK 节省 `L^{1/3}(log L)^{-1/3}` 高于任何 polylog，
+  所以 `N^{δ}` 压倒 `L^{k+1}`）。结论：逐格取绝对值不可能推出 Prop 18.4b 的点态界，
+  必须依赖 pole layer 内部相消；`constC0 = 0` 是必要条件之一。
+-/
+
+/-- §2gg19a 的归一化量 `prop184bQ` 最终任意小（`< a` 形式）。 -/
+theorem eventually_prop184bQ_lt {k : ℕ} {c : ℝ} (hc : 0 < c) {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ N : ℕ in atTop, prop184bQ k c N < a := by
+  have h := (tendsto_prop184b_vk k hc).eventually (Metric.ball_mem_nhds (0 : ℝ) ha)
+  filter_upwards [h] with N hN
+  rw [Real.dist_eq, sub_zero] at hN
+  exact (le_abs_self _).trans_lt hN
+
+private lemma pole_div_logN_pos {N : ℕ} (hN : 3 ≤ N) : (0 : ℝ) < (N : ℝ) / logN N :=
+  div_pos (by exact_mod_cast (by omega : (0 : ℕ) < N))
+    (logN_pos_of_two_le (by omega : 2 ≤ N))
+
+/-- 骨架等式：`N ≥ 3` 时 `(N/L)·prop184bQ k c N = P·L^k·N^{1−δ_c(N)}`。 -/
+private lemma pole_hWD (k : ℕ) {c : ℝ} (hc : 0 < c) {N : ℕ} (hN : 3 ≤ N) :
+    ((N : ℝ) / logN N) * prop184bQ k c N
+      = paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N) := by
+  have hD := pole_div_logN_pos hN
+  have hL : (logN N : ℝ) ≠ 0 :=
+    (logN_pos_of_two_le (by omega : (2 : ℕ) ≤ N)).ne'
+  show ((N : ℝ) / logN N) * (paramP N * (logN N) ^ k
+      * (N : ℝ) ^ (1 - vkDeltaN c N) / ((N : ℝ) / logN N))
+    = paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)
+  field_simp [ne_of_gt hD, hL]
+
+/-- 骨架不等式：18.4b 形状的界被 `C·(N/L)·prop184bQ k c N` 控制。 -/
+private lemma pole_le_mul_Q (k : ℕ) (C : ℝ) (hC : 0 ≤ C) {c : ℝ} (hc : 0 < c) {N : ℕ}
+    (hN : 3 ≤ N) :
+    C * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)
+      ≤ C * ((N : ℝ) / logN N) * prop184bQ k c N := by
+  have pole_hWD' := pole_hWD k hc hN
+  have hp : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hW : 0 ≤ (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N) :=
+    mul_nonneg (pow_nonneg (log_nat_nonneg N) k)
+      (Real.rpow_nonneg (Nat.cast_nonneg N) _)
+  have h0 : 0 ≤ C * ((logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)) := by nlinarith
+  calc C * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)
+      = C * ((logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)) := by ring
+    _ ≤ C * (paramP N * ((logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N))) :=
+        mul_le_mul_of_nonneg_left (le_mul_of_one_le_left hW hp) hC
+    _ = C * (paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)) := by ring
+    _ = C * (((N : ℝ) / logN N) * prop184bQ k c N) := by rw [← pole_hWD']
+    _ = C * ((N : ℝ) / logN N) * prop184bQ k c N := by ring
+
+/-- **18.4b 形状（连 `P` 放大因子都允许）严格低于归一化尺度 `N/L`**。 -/
+theorem eventually_Psaved_lt_div_logN (k : ℕ) (C : ℝ) (hC : 0 ≤ C) {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ N : ℕ in atTop,
+      C * paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N) < (N : ℝ) / logN N := by
+  filter_upwards [eventually_prop184bQ_lt hc
+    (div_pos zero_lt_one (by linarith : (0 : ℝ) < C + 1)), eventually_ge_atTop 3] with N hq hN
+  have hD := pole_div_logN_pos hN
+  have hrew : C * paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)
+      = C * ((N : ℝ) / logN N) * prop184bQ k c N := by
+    calc C * paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)
+        = C * (paramP N * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)) := by ring
+      _ = C * (((N : ℝ) / logN N) * prop184bQ k c N) := by rw [← pole_hWD k hc hN]
+      _ = C * ((N : ℝ) / logN N) * prop184bQ k c N := by ring
+  have hmul : C * ((N : ℝ) / logN N) * prop184bQ k c N
+      ≤ C * ((N : ℝ) / logN N) * (1 / (C + 1)) :=
+    mul_le_mul_of_nonneg_left hq.le (by positivity)
+  have hlt : C * ((N : ℝ) / logN N) * (1 / (C + 1)) < (N : ℝ) / logN N := by
+    have h2 : C * ((N : ℝ) / logN N) * (1 / (C + 1))
+        = (C * (1 / (C + 1))) * ((N : ℝ) / logN N) := by ring
+    rw [h2]
+    have h1 : C * (1 / (C + 1)) < 1 := by
+      rw [mul_one_div, div_lt_one (by linarith : (0 : ℝ) < C + 1)]
+      nlinarith
+    have h5 : (C * (1 / (C + 1))) * ((N : ℝ) / logN N) < 1 * ((N : ℝ) / logN N) :=
+      mul_lt_mul_of_pos_right h1 hD
+    rw [one_mul] at h5
+    exact h5
+  rw [hrew]
+  exact hmul.trans_lt hlt
+
+/-- pole layer 的 `|constC0|/(logN N)·M` 那一格在 `M = N` 处的等价写法。 -/
+lemma poleTerm_eq_mul_div_logN (N : ℕ) :
+    |constC0| / logN N * (N : ℝ) = |constC0| * ((N : ℝ) / logN N) := by
+  rw [div_mul_eq_mul_div, mul_div_assoc']
+
+/-- **障碍（§2gg19d 主结果）**：若 `constC0 ≠ 0`，则 pole layer 的
+    `|constC0|·N/(logN N)` 那一格在 `M = N` 处严格高于**任何** 18.4b 形状的界
+    `C·L^k·N^{1−δ_c(N)}`（连 `P` 因子都不需要允许）。
+    因此 `difference_term_coefficient_bound` 那种逐格取绝对值的估计给不出
+    Prop 18.4b 的点态界：必须靠 pole layer 内部相消，`constC0 = 0` 是必要条件之一。
+    这把 §2abn 与 `PerronProductDecomposition` 里"可积性卡在 `constC0`"的非正式
+    说明变成可检验的渐近事实。 -/
+theorem eventually_poleTerm_gt_savedShape (hC0 : constC0 ≠ 0) (k : ℕ) (C : ℝ) (hC : 0 ≤ C)
+    {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ N : ℕ in atTop, C * (logN N) ^ k * (N : ℝ) ^ (1 - vkDeltaN c N)
+      < |constC0| / logN N * (N : ℝ) := by
+  have hc0 : (0 : ℝ) < |constC0| := abs_pos.mpr hC0
+  filter_upwards [eventually_prop184bQ_lt hc
+    (div_pos hc0 (by positivity : (0 : ℝ) < 2 * (C + 1))), eventually_ge_atTop 3] with N hq hN
+  have hD := pole_div_logN_pos hN
+  refine lt_of_le_of_lt (pole_le_mul_Q k C hC hc hN) ?_
+  have hstep : C * ((N : ℝ) / logN N) * prop184bQ k c N
+      ≤ C * ((N : ℝ) / logN N) * (|constC0| / (2 * (C + 1))) :=
+    mul_le_mul_of_nonneg_left hq.le (by positivity)
+  have hfrac : C * ((N : ℝ) / logN N) * (|constC0| / (2 * (C + 1)))
+      ≤ (|constC0| / 2) * ((N : ℝ) / logN N) := by
+    have h1 : C * (|constC0| / (2 * (C + 1))) ≤ |constC0| / 2 := by
+      rw [mul_div_assoc']
+      refine (div_le_div_iff₀ (by positivity) (by positivity)).mpr ?_
+      nlinarith [abs_nonneg (constC0)]
+    rw [show C * ((N : ℝ) / logN N) * (|constC0| / (2 * (C + 1)))
+        = (C * (|constC0| / (2 * (C + 1)))) * ((N : ℝ) / logN N) from by ring]
+    exact mul_le_mul_of_nonneg_right h1 hD.le
+  have hlt2 : (|constC0| / 2) * ((N : ℝ) / logN N)
+      < |constC0| * ((N : ℝ) / logN N) :=
+    mul_lt_mul_of_pos_right (half_lt_self hc0) hD
+  rw [poleTerm_eq_mul_div_logN]
+  exact (le_trans hstep hfrac).trans_lt hlt2
+
 end Goldbach.TypeIReduction
