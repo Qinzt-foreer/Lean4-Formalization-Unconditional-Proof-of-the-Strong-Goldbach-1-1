@@ -13526,4 +13526,78 @@ theorem exists_paperHorizCrudeBound_le_log4 :
   calc paperHorizCrudeBound N ≤ C * ((N : ℝ) * lambda3AbsSum N + (⌈paramP N⌉₊ : ℝ) + 1) := hN
     _ ≤ max C 1 * (X + (⌈paramP N⌉₊ : ℝ) + 1) := mul_le_mul hC1 hsum hsum0 (le_trans hCpos (le_max_left _ _))
 
+
+/- **§2gg14: the scalar core of gap B.**  With `u = (log N)^{1/4}` and
+`perronEps N = log log N / (log N)^{3/4}` (`PerronD31.lean:7401`), the paper's horizontal bound gives
+`paramP N · N^{-perronEps N} = exp(u) · exp(-u · log log N) = exp(-u · (log log N - 1))`, which beats
+every power of `log N`.  `tendsto_logN_pow_mul_exp_neg` proves exactly this, for an arbitrary power
+`k`: eventually `log log N ≥ 2` and `u ≥ 4k`, so
+`exp(-u(log log N - 1)) ≤ (log N)^{-u/2}` and `(log N)^k · (log N)^{-u/2} = (log N)^{k - u/2}
+≤ exp(-u/4) → 0`.  No axiom is weakened or removed. -/
+
+
+/-- `L ↦ L ^ (1/4)` tends to infinity along `N ↦ logN N`. -/
+lemma tendsto_logN_rpow_quarter_atTop :
+    Tendsto (fun N : ℕ => (logN N) ^ (1 / 4 : ℝ)) atTop atTop :=
+  (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 4)).comp tendsto_logN_atTop
+
+/-- The scalar core of gap B: with `u = (log N)^{1/4}`,
+`(log N)^k · exp(-u · (log log N - 1)) → 0`. -/
+lemma tendsto_logN_pow_mul_exp_neg (k : ℕ) :
+    Tendsto (fun N : ℕ => (logN N) ^ k *
+      Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) * (Real.log (logN N) - 1))) atTop (nhds 0) := by
+  have hu : Tendsto (fun N : ℕ => (logN N) ^ (1 / 4 : ℝ)) atTop atTop :=
+    tendsto_logN_rpow_quarter_atTop
+  have hlog : Tendsto (fun N : ℕ => Real.log (logN N)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_logN_atTop
+  have hL : Tendsto (fun N : ℕ => logN N) atTop atTop := tendsto_logN_atTop
+  have h1 : ∀ᶠ N : ℕ in atTop, (1 : ℝ) ≤ logN N := hL.eventually (eventually_ge_atTop 1)
+  have h2 : ∀ᶠ N : ℕ in atTop, (2 : ℝ) ≤ Real.log (logN N) :=
+    hlog.eventually (eventually_ge_atTop 2)
+  have h3 : ∀ᶠ N : ℕ in atTop, (4 : ℝ) * (k : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) :=
+    hu.eventually (eventually_ge_atTop ((4 : ℝ) * (k : ℝ)))
+  have htop : Tendsto (fun N : ℕ => Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) / 4)) atTop (nhds 0) := by
+    have hneg : Tendsto (fun N : ℕ => - ((logN N) ^ (1 / 4 : ℝ)) / 4) atTop atBot := by
+      have h0 : Tendsto (fun N : ℕ => - ((logN N) ^ (1 / 4 : ℝ))) atTop atBot :=
+        tendsto_neg_atTop_atBot.comp hu
+      have h1' := h0.const_mul_atBot (r := (1 / 4 : ℝ)) (by norm_num)
+      simpa [div_eq_inv_mul] using h1'
+    exact Real.tendsto_exp_atBot.comp hneg
+  refine squeeze_zero' (f := fun N : ℕ => (logN N) ^ k *
+    Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) * (Real.log (logN N) - 1)))
+    (g := fun N : ℕ => Real.exp (- ((logN N) ^ (1 / 4 : ℝ)) / 4)) ?_ ?_ htop
+  · filter_upwards [h1] with N hN
+    have hk : 0 ≤ (logN N) ^ k := by positivity
+    exact mul_nonneg hk (Real.exp_nonneg _)
+  · filter_upwards [h1, h2, h3] with N hN1 hN2 hN3
+    set L := logN N
+    set u := L ^ (1 / 4 : ℝ)
+    have hLpos : 0 < L := by linarith
+    have hupos : 0 < u := Real.rpow_pos_of_pos hLpos (1 / 4 : ℝ)
+    have hlogL1 : (1 : ℝ) ≤ Real.log L := by linarith
+    have hlogL0 : 0 ≤ Real.log L := by linarith
+    have hstep1 : Real.exp (- u * (Real.log L - 1)) ≤ L ^ (-(u / 2)) := by
+      rw [Real.rpow_def_of_pos hLpos]
+      apply Real.exp_le_exp.mpr
+      nlinarith
+    have hstep2 : L ^ k * L ^ (-(u / 2)) = L ^ ((k : ℝ) - u / 2) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_add hLpos]
+      congr 1
+    have hstep3 : L ^ ((k : ℝ) - u / 2) ≤ Real.exp (- u / 4) := by
+      rw [Real.rpow_def_of_pos hLpos]
+      apply Real.exp_le_exp.mpr
+      have hk4 : (k : ℝ) - u / 2 ≤ -(u / 4) := by linarith
+      have hmul : Real.log L * ((k : ℝ) - u / 2) ≤ Real.log L * (-(u / 4)) :=
+        mul_le_mul_of_nonneg_left hk4 hlogL0
+      have hmul2 : Real.log L * (-(u / 4)) ≤ -(u / 4) := by
+        have heq : Real.log L * (-(u / 4)) = (-(u / 4)) * Real.log L := by ring
+        rw [heq]
+        have hneg : -(u / 4) ≤ 0 := by linarith
+        nlinarith
+      linarith
+    calc L ^ k * Real.exp (- u * (Real.log L - 1))
+        ≤ L ^ k * L ^ (-(u / 2)) := mul_le_mul_of_nonneg_left hstep1 (by positivity)
+      _ = L ^ ((k : ℝ) - u / 2) := hstep2
+      _ ≤ Real.exp (- u / 4) := hstep3
+
 end Goldbach.TypeIReduction
