@@ -9058,3 +9058,96 @@ Prop 18.4b 的点态界 `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M_1(U)|·L·log(1+N/M
 - `Tendsto.add` 的结论是 `nhds (0 + 0)`，与 `nhds 0` 不是同一个 term，需 `simpa using`。
 - `rw` 链已经闭合目标后再写 `congr 1`/`ring` 会得到 "No goals to be solved"；
   逐段编译、按报错删多余收尾比一次写完更省时间。
+
+## §2gg19c —— 论文 Prop 18.4b 的显式归一化包络接入 `smoothCoeff_o` 链
+
+提交：`e688d11`（代码）。改动文件只有 `Goldbach/PerronTypeIReduction.lean`，
+14425 → 14637 行（+212），`git diff -U0 | grep -c '^-[^-]'` = 0（纯新增）。
+
+### 做了什么
+
+Appendix B `:3673` "Derivation (explicit)" 与 `:3675-3685` 的
+`N^c P L²/T = o(N/L²)` 那一行需要一个**具体**包络 `E`。本节按论文的记法把它写成
+
+```
+prop184bEnvelope c C A B N = C · (L^A · N^{1−δ_c(N)} + L^B · |M_1(P)|)
+```
+
+并落 10 条声明（2 个 def + 8 个 lemma/theorem）：
+
+| 声明 | 内容 | 是否用到未证明公理 |
+| --- | --- | --- |
+| `vkCore_eq_deltaFac_logN` | `vkCore N = deltaFac (logN N)`，`rfl` | 否 |
+| `prop184bEnvelope_nonneg` | 包络非负（对全体 `N`，含 `N = 0,1`） | 否 |
+| `rpow_one_sub_vkDeltaN_eq` | `N^{1−δ_c(N)} = N·e^{−c·v(N)}`，幂形式 ↔ 指数形式 | 否 |
+| `kappaL1Major_le_ten_mul` | `kappaL1Major N ≤ 10·P·L²`（显式常数） | 否 |
+| `tendsto_kappaL1_mul_prop184bEnvelope` | **无条件**：`kappaL1Major·E = o(N/L)` | 否 |
+| `prop184bPointwise` | 论文 Prop 18.4b 的点态内容，**只作为陈述** | — |
+| `smoothCoeff_o_of_prop184bEnvelope` | 点态界 ⟹ `smoothCoeff_o` | 否 |
+| `prop184bPointwise_of_paperShape` | 既有 paperShape 点态界 ⟹ 本节形式 | 否 |
+| `Vmin_31_perron_stmt_of_prop184bEnvelope` | 点态界 ⟹ 公理的**结论语句** | 是（`pnt_effective`） |
+
+技术路径：`kappaL1Major_le_ten_mul` 用 `2/π ≤ 1`、`log_add_one_le_two_logN`、
+`one_le_logN` 直接放缩（**不**经过既有的 `kappaL1Major_le_exp_mul_log_sq`），
+把目标压成 `10·C·(prop184bQ (A+2) c N + prop184bQ2 (B+2) N)`，
+再交给 §2gg19a 的 `tendsto_prop184b_vk` 与 §2gg19b 的 `tendsto_prop184b_m1u`
+做 `squeeze_zero'`。`smoothCoeff_o` 的 `∀ C₀` 那一格由
+`Tendsto.const_mul` + `mul_div_assoc'` 逐点搬运，不需要额外假设。
+
+### 门禁（提交前实测）
+
+- `lake env lean Goldbach/PerronTypeIReduction.lean`：`: error` = 0，`sorry` = 0；
+- `lake build`：`Build completed successfully (8801 jobs)`；
+- `lake env lean Check.lean`（现 628 行，含 7 条新 `#print axioms`）：
+  `: error` = 0，`sorryAx` = 0，共 491 条 depends-on-axioms 记录；
+- 新增 8 条 lemma/theorem 的 `#print axioms`：其中 7 条为
+  `[propext, Classical.choice, Quot.sound]`；
+  `Vmin_31_perron_stmt_of_prop184bEnvelope` 额外含 **`pnt_effective`**，
+  它来自既有下游 `Vmin_31_perron_of_smooth_route`，**不是**本阶段引入；
+  关键是它**不含** `Vmin_31_perron_axiom`；
+- `grep -hc '^axiom\|^opaque' Goldbach/*.lean` 求和 = 28，`git show HEAD~…` 基线同为 28；
+  `git diff` 里含 `axiom|opaque` 的 `+` 行只有 1 处，是我写的中文文档串提到
+  `Vmin_31_perron_axiom` 这个名字，不是新的公理声明；
+- `git status --porcelain` 仍是恰好 4 个 untracked
+  （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+  `Goldbach/_frag_remainder.lean`）。
+
+### 仍然没有证明的东西（如实记录）
+
+1. **`Vmin_31_perron_axiom` 一条都没有被消去**，15 条未证明 `axiom`/`opaque` 全部逐字保留。
+   本阶段产物仍是"归约 + 无条件垫片"，不是证明。
+2. `prop184bPointwise` 本身没证。它是 `smoothDiffCoeff` 的点态上界，
+   在论文里由围道移动 + `1/ζ` 残差估计给出；本仓库目前只能把它当假设用。
+3. 重要发现（修正了本阶段的定位）：仓库里**早就存在**同一条归约链
+   —— `prop184b_smoothLayer`（`PerronTypeIReduction.lean:10168`）、
+   `hpt_of_prop184b`（:10247）、`smoothCoeff_o_of_prop184b`（:10328）、
+   `smoothLayerSum_o_of_prop184b`（:10335）、`Vmin_31_perron_of_prop184b`（:10340）、
+   以及 `smoothCoeff_o_of_paperShape`（:9717）。
+   所以"点态界 ⟹ smoothCoeff_o"**不是新结果**；我最初的命名
+   `smoothCoeff_o_of_prop184b` 直接撞车，已改名并把本阶段重新定位为
+   (a) 衰减半边的**第二条独立证明**（不借 `eventually_rpow_one_sub_vkDelta_le_paperShape`
+   与 `kappaL1Major_le_exp_mul_log_sq`，因此可当作对既有估计的交叉校验）、
+   (b) `prop184bPointwise_of_paperShape` 说明新形式不比既有假设更强、
+   (c) `vkCore = deltaFac∘logN` 说明 §2gg19a 与 §2ae 用的是同一个 VK 核。
+   这三条都是"整理与校验"，不是数学进展。
+4. 换言之：§2gg19a/§2gg19b/§2gg19c 三个阶段合起来把论文 Prop 18.4b 的
+   **归一化主项衰减**做成无条件 Lean 定理，但目标（消去 `Vmin_31_perron_axiom`）
+   没有向前推进一格。
+
+### 死路和修正
+
+- `mul_le_mul_of_nonneg_left hsq (by positivity)`：想把 `2/π ≤ 1` 乘进去，
+  但期望型是 `2/π·X² ≤ 1·X²`（左因子不同），必须用 `mul_le_mul_of_nonneg_right hpi _`。
+- `Real.rpow_nat_cast` 在本 Mathlib 快照里不存在，正确名字是
+  `Real.rpow_natCast`（大写 C），且**不要** `.symm`：
+  它本身就是 `x ^ (n : ℝ) = x ^ n`，`rw [← h] at h` 会找不到模式。
+- `unfold prop184bEnvelope` 只在"目标里还有 `prop184bEnvelope`"时才成立；
+  我把待证型别预先展开了，于是 `unfold` 报 "failed to unfold"、
+  随后的 `rw [h2] at h1` 又因为 `h1` 里是折叠形态而 "did not find an occurrence"。
+  修法：`unfold prop184bEnvelope at h1`，其余 `have` 保持展开形态。
+- `convert hX.const_mul C₀ using 1` 会额外留下子目标 `𝓝 0 = 𝓝 (C₀ * 0)`；
+  改成显式 `have h2 := hX.const_mul C₀` + `rw [h3, mul_zero] at h2` 更省一轮。
+- `ring` 处理不了 `a * (b / c)` 与 `a * b / c` 的差异，用 `mul_div_assoc'`；
+  `mul_add` 之后两侧结合顺序不同，补 `simp only [mul_assoc]` 再
+  `le_add_of_nonneg_right (by positivity)`。
+- `field_simp` 已经把 `h4` 闭合，再写 `ring` 得到 "No goals to be solved"。
