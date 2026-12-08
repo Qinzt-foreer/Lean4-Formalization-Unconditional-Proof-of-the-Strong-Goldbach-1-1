@@ -11653,3 +11653,90 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
 上述 8 条 §2zZQ 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`
 （既不含 `Vmin_31_perron_axiom`，也不含 `pnt_effective`），且采集自 0 error 的运行。
+
+## §2zZR　把 §2zZQ 的抽象全纯前提换成显式极点排除
+
+文件：`Goldbach/PerronTypeIHorizontal.lean`，模块 `Goldbach.TypeIReduction.T31h`（叶子模块，
+没有任何文件 import 它）。本节把 §2zZQ(5) 里作为**假设**出现的两条前提
+（`hhd : ∀ z ∈ ball c R, DifferentiableAt ℂ (tildeD31Hol2 N) z` 与
+`hhc : ContinuousOn (tildeD31Hol2 N) (closedBall c R)`）**证明**掉，
+依据只是 `tildeD31` 的六项定义（`Chapter18_PoleCancellation.lean:68`）与极点位置。
+
+### 新增声明与机器证据
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `tildeD31Hol2_eq_rest` | Laurent 相消：`tildeD31Hol2 N s` 恰等于 `tildeD31` 去掉 `s=2` 两阶极点后的四项（`s=1` 一阶、`s=1` 二阶、`s=1+ρ`、`s=ρ`） | `[propext, choice, Quot.sound]` |
+| `differentiableAt_tildeD31Hol2` | 只要 `z ≠ 1` 且 `z ≠ ρ`、`z ≠ 1 + ρ`（`ρ ∈ zetaZeros`），`tildeD31Hol2 N` 在 `z` 全纯——**允许 `z = 2`** | `[propext, choice, Quot.sound]` |
+| `continuousOn_tildeD31Hol2` | 闭圆盘避开三族极点 ⇒ `ContinuousOn (tildeD31Hol2 N) (closedBall c R)` | `[propext, choice, Quot.sound]` |
+| `circleIntegrable_tildeD31Hol2` | 同上 ⇒ `CircleIntegrable (tildeD31Hol2 N) c R` | `[propext, choice, Quot.sound]` |
+| `circleIntegrable_res31Two_mul_sub_inv` | `2` 严格在圆内 ⇒ `(s−2)⁻¹` 项在圆上可积（圆上不碰极点） | `[propext, choice, Quot.sound]` |
+| `circleIntegrable_tildeD31Hol2_dbl` | 同上 ⇒ `(s−2)^(−2)` 项在圆上可积 | `[propext, choice, Quot.sound]` |
+| `circleIntegrable_tildeD31_of_poles_outside` | 三条合并 ⇒ `tildeD31 N` 在该圆上可积 | `[propext, choice, Quot.sound]` |
+| `circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two_of_poles_outside` | **显式几何版模型留数定理**：`R > 0`，`2 ∈ ball c R`，`1` 与所有 `ρ`、`1 + ρ` 均在 `closedBall c R` 外，则 `∮_{C(c,R)} tildeD31 N z dz = −(2πI)·res31Two N` | `[propext, choice, Quot.sound]` |
+| `norm_res31Two_le_of_pole_circle_bound` | **定量约束**：在上述几何下若 `∀ z ∈ sphere c R, ‖D31 N z − tildeD31 N z‖ ≤ B`，则 `‖res31Two N‖ ≤ R · B` | `[propext, choice, Quot.sound]` |
+
+`res31Two N = (M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)`，
+即论文里说「被 `R₁` 吸收」的那个 `s = 2` 一阶留数。
+
+### 这一节在公理消除路线上的位置
+
+1. §2zZQ 的留数定理是**条件式**的（条件是关于 `tildeD31Hol2` 的全纯/连续前提），
+   逻辑上等价于「有人验证了那六项」。本节把验证真的写出来，于是模型留数定理
+   的前提只剩下**圆与极点的位置关系**——这正是 Appendix B 里「把围道从 `c = 2 + 1/logN`
+   向左推到 `c = 1/2`，途中跨过 `s = 2`」这一步在形式化里必须交代的几何内容。
+2. `norm_res31Two_le_of_pole_circle_bound` 是本仓库第一次得到一个**关于 `opaque` 常数的不等式**：
+   如果路线 I 允许把积分圆推到**越过** `s = 2`（即 `2` 落入圆内而 `1, ρ, 1+ρ` 留在圆外），
+   且 `D31 − tildeD31` 在该圆上一致 `≤ B`，那么 `M₁(U(P N)) + c₀/logN N` 的模就被 `R·B` 压住。
+   反过来说：只要 `M₁(U) + c₀/logN` 不趋于 `0`，路线 I 的圆就**不能**跨过极点线——
+   这把论文中「围道移动时留下的留数项必须单独记账」从口头论证变成定理。
+3. 本节 9 条声明全部不依赖 `Vmin_31_perron_axiom`，也不依赖 `pnt_effective`。
+
+### 诚实说明
+
+1. 几何前提（`2` 在圆内、`1`/`ρ`/`1+ρ` 在闭圆盘外）是**假设**，不是结论。
+   真实的围道是矩形 `□_{ε,T}` 而非圆，因此这一步还没有直接用于 `Vmin_31_perron_axiom`
+   的消除；它提供的是「圆版」内核，矩形化仍需 §2zS 系列的线段估计。
+2. `ρ ∉ closedBall c R` 里用到的 `zetaZeros` 是**截断**零点集
+   （`zetaTruncRadius = 20`），所以本节的极点排除是有限条、可判定的；
+   真实 Perron 围道要避开的是全部临界带零点，这一步在仓库里仍由
+   `perronEps`/`arcCutoff` 的取整假设承担，没有在此节证明。
+3. 公理 `Vmin_31_perron_axiom` 原样保留（`Chapter19_ZeroResidual.lean:644`），
+   未削弱、未删除、未绕过。消除它仍缺的唯一解析输入是
+   `∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A`（等价于竖条版 / `ℓ¹`+留数拆分）。
+
+### 本轮新增的工具链注意事项
+
+- `tildeD31Hol2` 的 Laurent 相消用 **`ring`** 一步关闭；`abel` 不行，
+  因为 `/` 展开成 `•` 后出现 `(-a + -b) * x⁻¹` 这种需要分配律的形。
+- `fun_prop` 不会自己用 `h1 : z ≠ 1` 证 `z − 1 ≠ 0`，要先打包
+  `hne : (z−1) ≠ 0 ∧ (z−1)² ≠ 0 ∧ ∀ ρ ∈ zetaZeros, (z−ρ) ≠ 0 ∧ (z−1−ρ) ≠ 0`，
+  再写 `fun_prop (disch := first | exact hne.1 | exact hne.2.1 | (apply (hne.2.2 _ _).1; assumption) | ...)`。
+- `rw [某引理]` 对**部分应用**的函数无效（目标里是 `DifferentiableAt ℂ (tildeD31Hol2 N) z`，
+  而引理给的是 `tildeD31Hol2 N s = ...`）；对策是先 `funext` 提升成函数级等式
+  `rw [show (tildeD31Hol2 N : ℂ → ℂ) = (fun w => ...) by funext w; exact ...]`。
+- `have hd : DifferentiableAt ℂ f z` 会被 whnf 成 `∃ f', HasFDerivAt ...`，
+  于是 `hd.continuous` 解析到 `Exists.continuous`；必须写
+  `(DifferentiableAt.continuousAt hd : DifferentiableAt ℂ f z).continuousWithinAt`（带类型注解）。
+- 本 Mathlib **没有** `Complex.abs` / `Complex.norm_eq_abs` / `norm_two` / `norm_ofReal`；
+  正确的名字是 `RCLike.norm_ofReal : ‖(r : K)‖ = |r|`，配合 `abs_of_nonneg`。
+  另外 `‖(2 * (π : ℂ) * I : ℂ)‖` 要先 `push_cast; ring` 把常数打包成
+  `(↑(2 * Real.pi) : ℂ) * I`，否则 `RCLike.norm_ofReal` 匹配不上分散的两个 `↑`。
+- `ContinuousOn.circleIntegrable` 需要的是**圆上**（`Metric.sphere`）的连续性，
+  且第一个显式参数是 `0 ≤ R`；可靠写法是点投射
+  `hfs.circleIntegrable hR`，其中 `hfs := hf.mono (fun z hz =>
+  Metric.mem_closedBall.mpr (le_of_eq (Metric.mem_sphere.mp hz)))`。
+- 点号链换行写（`(a)` 之后另起一行再 `.sub (b)`）在本 Lean 解析失败
+  （报 `Function expected at ... being applied to the argument .sub`）；
+  改成 `refine CircleIntegrable.sub ?_ ?_` 展开目标。
+  另：`circleIntegrable_tildeD31Hol2 hR.le h1 hρ` 的 `N` 不出现在参数里，
+  点号链里推断不出，需显式 `(N := N)`。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` 与全量 `lake build` 均通过
+（`Build completed successfully (8803 jobs)`）；日志 `^error` = 0，`sorryAx` = 0；
+`grep -rn "by sorry" Goldbach/*.lean` = 0；`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`。
+上述 9 条 §2zZR 声明的 `#print axioms` 全部为 `[propext, choice, Quot.sound]`，
+且采集自 0 error 的运行。文件长度 5734 行。

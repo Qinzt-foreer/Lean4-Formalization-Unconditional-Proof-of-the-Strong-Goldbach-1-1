@@ -5497,6 +5497,168 @@ theorem circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two {N : ℕ} {c : ℂ}
       _ = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) := add_zero _
 
 
+/-!
+### §2zZR：消掉 §2zZQ(5) 的抽象前提——`tildeD31Hol2` 的全纯性由极点排除给出
+
+§2zZQ(5) 把「剩余部分在圆盘内全纯」当作假设。本节按 `tildeD31` 的六项定义把它**证明**出来：
+先用 Laurent 相消把 `tildeD31Hol2` 改写成不含 `s = 2` 项的「其余四项」，
+再逐项 `fun_prop`。于是留数定理变成只含**显式几何极点排除**的定理。
+-/
+
+/-- **§2zZR(1) Laurent 相消**：`tildeD31Hol2` 等于 `tildeD31` 去掉 `s = 2` 两阶极点后的四项。
+（一阶项 `−res31Two/(s−2)` 与定义里加的 `+res31Two/(s−2)` 相消；
+二阶项 `+M₁/(logN·(s−2)²)` 与 `−M₁/(logN·(s−2)²)` 相消。） -/
+theorem tildeD31Hol2_eq_rest (N : ℕ) (s : ℂ) :
+    tildeD31Hol2 N s
+      = (g0 : ℂ) / (s - 1) - (constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) / (s - 1) ^ 2
+        + ∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / (s - 1 - ρ)
+        + ∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / (s - ρ) := by
+  classical
+  unfold tildeD31Hol2 tildeD31 res31Two
+  ring
+
+/-- **§2zZR(2) 剩余部分的全纯性**：只要避开 `s = 1` 与 `ρ`、`1 + ρ` 两族极点，
+`tildeD31Hol2 N` 就在该点全纯（**允许 `z = 2`**，因为 `s = 2` 的极点已被 §2zZR(1) 消去）。 -/
+theorem differentiableAt_tildeD31Hol2 {N : ℕ} {z : ℂ}
+    (h1 : z ≠ (1 : ℂ))
+    (hρ : ∀ ρ ∈ zetaZeros, z ≠ ρ ∧ z ≠ (1 : ℂ) + ρ) :
+    DifferentiableAt ℂ (tildeD31Hol2 N) z := by
+  classical
+  have hne : (z - (1 : ℂ)) ≠ 0 ∧ (z - (1 : ℂ)) ^ 2 ≠ 0
+      ∧ ∀ ρ ∈ zetaZeros, (z - ρ) ≠ 0 ∧ (z - 1 - ρ) ≠ 0 := by
+    refine ⟨sub_ne_zero.mpr h1, pow_ne_zero 2 (sub_ne_zero.mpr h1), ?_⟩
+    intro ρ hρz
+    refine ⟨sub_ne_zero.mpr (hρ ρ hρz).1, sub_ne_zero.mpr ?_⟩
+    intro h
+    have h1 : z = z - 1 + 1 := (sub_add_cancel z (1 : ℂ)).symm
+    have h2 : z - 1 + 1 = ρ + 1 := congrArg (fun t : ℂ => t + 1) h
+    have h3 : ρ + 1 = 1 + ρ := add_comm ρ (1 : ℂ)
+    exact (hρ ρ hρz).2 (h1.trans (h2.trans h3))
+  rw [show (tildeD31Hol2 N : ℂ → ℂ) = (fun w : ℂ =>
+        (g0 : ℂ) / (w - 1) - (constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) / (w - 1) ^ 2
+          + ∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / (w - 1 - ρ)
+          + ∑ ρ ∈ zetaZeros, (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / (w - ρ))
+      by funext w; exact tildeD31Hol2_eq_rest N w]
+  fun_prop (disch := first
+    | exact hne.1
+    | exact hne.2.1
+    | (apply (hne.2.2 _ _).1; assumption)
+    | (apply (hne.2.2 _ _).2; assumption))
+
+/-- **§2zZR(3a)** 剩余部分在避开 `1`、`ρ`、`1 + ρ` 的闭圆盘上连续。 -/
+theorem continuousOn_tildeD31Hol2 {N : ℕ} {c : ℂ} {R : ℝ}
+    (h1 : (1 : ℂ) ∉ Metric.closedBall c R)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ ∉ Metric.closedBall c R ∧ (1 : ℂ) + ρ ∉ Metric.closedBall c R) :
+    ContinuousOn (tildeD31Hol2 N) (Metric.closedBall c R) := by
+  classical
+  refine fun z hz => (DifferentiableAt.continuousAt
+    (differentiableAt_tildeD31Hol2 (fun h => h1 (h ▸ hz))
+      (fun ρ hρz => ⟨fun h => (hρ ρ hρz).1 (h ▸ hz), fun h => (hρ ρ hρz).2 (h ▸ hz)⟩)
+      : DifferentiableAt ℂ (tildeD31Hol2 N) z)).continuousWithinAt
+
+/-- **§2zZR(3b)** 剩余部分在 such 圆的内部可积。 -/
+theorem circleIntegrable_tildeD31Hol2 {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) ≤ R)
+    (h1 : (1 : ℂ) ∉ Metric.closedBall c R)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ ∉ Metric.closedBall c R ∧ (1 : ℂ) + ρ ∉ Metric.closedBall c R) :
+    CircleIntegrable (tildeD31Hol2 N) c R := by
+  classical
+  have hcs : ContinuousOn (tildeD31Hol2 N) (Metric.sphere c R) :=
+    (continuousOn_tildeD31Hol2 h1 hρ).mono
+      (fun z hz => Metric.mem_closedBall.mpr (le_of_eq (Metric.mem_sphere.mp hz)))
+  exact hcs.circleIntegrable hR
+
+/-- **§2zZR(3c)** 两个 `s = 2` 极点项在圆上可积（只要 `2` 严格在圆内，圆上就不碰极点）。 -/
+theorem circleIntegrable_res31Two_mul_sub_inv {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (h2 : (2 : ℂ) ∈ Metric.ball c R) :
+    CircleIntegrable (fun z : ℂ => res31Two N * (z - (2 : ℂ))⁻¹) c R :=
+  ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+    ((continuousOn_id.sub continuousOn_const).inv₀
+      (fun z hz => sub_ne_zero_of_mem_ball_of_mem_sphere hR h2 hz)))
+
+theorem circleIntegrable_tildeD31Hol2_dbl {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (h2 : (2 : ℂ) ∈ Metric.ball c R) :
+    CircleIntegrable (fun z : ℂ => ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ))
+      * (z - (2 : ℂ)) ^ (-2 : ℤ)) c R :=
+  ContinuousOn.circleIntegrable hR.le (ContinuousOn.mul continuousOn_const
+    ((continuousOn_id.sub continuousOn_const).zpow₀ (-2)
+      (fun z hz => Or.inl (sub_ne_zero_of_mem_ball_of_mem_sphere hR h2 hz))))
+
+/-- **§2zZR(3d)** 模型 `D̃_{3,1}` 本身在圆上可积（极点排除 + `2` 在圆内）。 -/
+theorem circleIntegrable_tildeD31_of_poles_outside {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R)
+    (h2 : (2 : ℂ) ∈ Metric.ball c R)
+    (h1 : (1 : ℂ) ∉ Metric.closedBall c R)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ ∉ Metric.closedBall c R ∧ (1 : ℂ) + ρ ∉ Metric.closedBall c R) :
+    CircleIntegrable (tildeD31 N) c R := by
+  classical
+  have hkey : (tildeD31 N) = (fun z : ℂ => tildeD31Hol2 N z - res31Two N * (z - (2 : ℂ))⁻¹
+      + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) * (z - (2 : ℂ)) ^ (-2 : ℤ)) := by
+    funext z; exact tildeD31_eq_tildeD31Hol2_sub N z
+  rw [hkey]
+  refine CircleIntegrable.add ?_ (circleIntegrable_tildeD31Hol2_dbl hR h2)
+  refine CircleIntegrable.sub (circleIntegrable_tildeD31Hol2 (N := N) hR.le h1 hρ) ?_
+  exact circleIntegrable_res31Two_mul_sub_inv hR h2
+
+/-- **§2zZR(3) 显式几何版模型留数定理**：设 `R > 0`，圆心 `c` 满足
+`2` 在圆**内**，而 `1` 与所有 `ρ`、`1 + ρ`（`ρ ∈ zetaZeros`）都在闭圆盘**外**，则
+`∮_{C(c,R)} D̃_{3,1}(N,z) dz = −(2πI)·res31Two N`。
+这把 §2zZQ(5) 的抽象全纯假设换成了可检查的几何条件——
+即论文 Appendix B 里「围道推过 `s = 2`、但把 `s = 1` 与平凡/非平凡零点留在右侧」这一步。 -/
+theorem circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two_of_poles_outside
+    {N : ℕ} {c : ℂ} {R : ℝ} (hR : (0 : ℝ) < R) (h2 : (2 : ℂ) ∈ Metric.ball c R)
+    (h1 : (1 : ℂ) ∉ Metric.closedBall c R)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ ∉ Metric.closedBall c R
+      ∧ (1 : ℂ) + ρ ∉ Metric.closedBall c R) :
+    ∮ (z : ℂ) in C(c, R), tildeD31 N z = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) := by
+  classical
+  refine circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two hR h2 ?_ ?_
+  · intro z hz
+    refine differentiableAt_tildeD31Hol2 (fun h => h1
+      (Metric.mem_closedBall.mpr (le_of_lt (h ▸ hz)))) ?_
+    intro ρ hρz
+    exact ⟨fun h => (hρ ρ hρz).1 (Metric.mem_closedBall.mpr (le_of_lt (h ▸ hz))),
+      fun h => (hρ ρ hρz).2 (Metric.mem_closedBall.mpr (le_of_lt (h ▸ hz)))⟩
+  · exact continuousOn_tildeD31Hol2 h1 hρ
+
+/-- **§2zZR(4) 定量约束**：设 `R > 0`、`2` 在圆内、`1` 与所有 `ρ`、`1 + ρ` 在闭圆盘外，
+且在该圆上 `‖D31 N − D̃_{3,1} N‖ ≤ B`。则
+`‖res31Two N‖ ≤ R · B`，即 **`‖M₁(U(P N)) + c₀/logN N‖ ≤ R · B`**。
+换言之：把路线 I 的「圆周逐点衰减」假设搬到跨越极点线的圆上，
+会额外强制论文里那两个未给值的常数满足一个非平凡恒等式；
+这正是论文坚持「围道只走 `Re > 2`、极点全部留在左侧」的定量原因。 -/
+theorem norm_res31Two_le_of_pole_circle_bound {N : ℕ} {c : ℂ} {R B : ℝ} (hR : (0 : ℝ) < R)
+    (h2 : (2 : ℂ) ∈ Metric.ball c R)
+    (h1 : (1 : ℂ) ∉ Metric.closedBall c R)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ ∉ Metric.closedBall c R ∧ (1 : ℂ) + ρ ∉ Metric.closedBall c R)
+    (hB : ∀ z ∈ Metric.sphere c R, ‖D31 N z - tildeD31 N z‖ ≤ B) :
+    ‖res31Two N‖ ≤ R * B := by
+  classical
+  have hT : ∮ (z : ℂ) in C(c, R), tildeD31 N z = -((2 * (Real.pi : ℂ) * I : ℂ) * res31Two N) :=
+    circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two_of_poles_outside hR h2 h1 hρ
+  have hD : ∮ (z : ℂ) in C(c, R), D31 N z = 0 := circleIntegral_D31_eq_zero hR
+  have hTint : CircleIntegrable (tildeD31 N) c R :=
+    circleIntegrable_tildeD31_of_poles_outside hR h2 h1 hρ
+  have hDint : CircleIntegrable (D31 N) c R :=
+    (differentiable_D31 N).continuous.continuousOn.circleIntegrable hR.le
+  have hsub : ∮ (z : ℂ) in C(c, R), (D31 N z - tildeD31 N z)
+      = (2 * (Real.pi : ℂ) * I : ℂ) * res31Two N := by
+    rw [circleIntegral.integral_sub hDint hTint, hD, hT]
+    simp
+  have hle : ‖∮ (z : ℂ) in C(c, R), (D31 N z - tildeD31 N z)‖ ≤ 2 * Real.pi * R * B :=
+    circleIntegral.norm_integral_le_of_norm_le_const hR.le hB
+  rw [hsub] at hle
+  have hc : ‖(2 * (Real.pi : ℂ) * I : ℂ)‖ = 2 * Real.pi := by
+    classical
+    rw [show (2 * (Real.pi : ℂ) * I : ℂ) = (↑(2 * Real.pi) : ℂ) * I by
+        push_cast; ring, norm_mul, norm_I, mul_one]
+    exact (RCLike.norm_ofReal (2 * Real.pi)).trans
+      (abs_of_nonneg (show (0 : ℝ) ≤ 2 * Real.pi from by positivity))
+  have hnorm : ‖(2 * (Real.pi : ℂ) * I : ℂ) * res31Two N‖ = 2 * Real.pi * ‖res31Two N‖ :=
+    (norm_mul _ _).trans (congrArg (fun t : ℝ => t * ‖res31Two N‖) hc)
+  rw [hnorm] at hle
+  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < 2 * Real.pi from by positivity)
+  rw [← mul_assoc]
+  exact hle
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -5561,3 +5723,12 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.res31Two
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31Hol2
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31_eq_tildeD31Hol2_sub
+#print axioms Goldbach.TypeIReduction.T31h.tildeD31Hol2_eq_rest
+#print axioms Goldbach.TypeIReduction.T31h.differentiableAt_tildeD31Hol2
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegral_tildeD31_eq_neg_two_pi_I_mul_res31Two_of_poles_outside
+#print axioms Goldbach.TypeIReduction.T31h.continuousOn_tildeD31Hol2
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_tildeD31_of_poles_outside
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_tildeD31Hol2
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_res31Two_mul_sub_inv
+#print axioms Goldbach.TypeIReduction.T31h.circleIntegrable_tildeD31Hol2_dbl
+#print axioms Goldbach.TypeIReduction.T31h.norm_res31Two_le_of_pole_circle_bound
