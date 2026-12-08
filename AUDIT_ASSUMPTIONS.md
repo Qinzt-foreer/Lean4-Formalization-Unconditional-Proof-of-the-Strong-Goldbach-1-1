@@ -12681,3 +12681,53 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 日志里唯一 `depends on axioms: [Vmin_31_perron_axiom, …]` 的行是本模块尾部
 第 7022 行的 `#print axioms Vmin_31_perron_axiom`（公理打印自身），不属于任何新证明；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7135 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；无推送。
+
+---
+
+## §2zZBF 反向边：主缺口并不比其他具名缺口更强（`Goldbach/PerronTypeIHorizontal.lean` 6977–7010）
+
+> **本节修订 §2zZBE「诚实说明」第 2 条。** 那里写"本节没有证明反向边；
+> `typeI_Vmin_eq_paperPerron_o ⟹ 主缺口` 这类边在本仓库里目前不存在"——这是错的。
+> §2yy2 的 `typeI_Vmin_eq_paperPerron_iff`（本模块 :999）早就给出了
+> `typeI_Vmin_eq_paperPerron_o ↔ 公理结论`，配上 §2zZBB(5) 立即得到反向边。
+> 正确的结论是：主缺口与 `typeI_Vmin_eq_paperPerron_o` **等价**，不是严格更强。
+
+### 本节新增声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 6987 | `theorem typeI_majorArcResidueGap_o_iff_paperPerron_o` | `[pnt_effective, propext, choice, Quot.sound]` | 主缺口 ⟺ 纸面 Perron 缺口（双向，同一命题） |
+| 6993 | `theorem majorArcResidueGap_of_rectInversion` | 同上 | 围道版缺口（**任意**可用矩形，不只是 witness）⟹ 主缺口 |
+| 7003 | `theorem majorArcResidueGap_of_arith_o` | 同上 | 算术缺口 + `d31TruncErrSum = o` + `d31PerronEndpoint_o` ⟹ 主缺口 |
+
+### 修正后的序关系
+
+```
+  typeI_majorArcResidueGap_o  ⟺  公理结论  ⟺  typeI_Vmin_eq_paperPerron_o
+            ▲                                      ▲
+            │ (任意可用矩形)                        │ (§2zZBE(1)(2))
+  typeI_perronRectInversion_o a b T ───────────────┘
+  typeI_Vmin_eq_arith_o + d31TruncErrSum=o + d31PerronEndpoint_o ──┘  (§2zZBF(3))
+```
+
+即：主缺口是这些公式的**等价类代表**，而不是最难的一个；
+`typeI_Vmin_eq_arith_o` 单独悬挂时不能推出结论（`Vmin_31_perron_of_arith_o`, :2160
+还额外要两条假设），这一点在本节 docstring 里明确记录。
+
+### 诚实说明
+
+1. 三条声明都不使用公理；`typeI_majorArcResidueGap_o` 本身仍未证。
+2. 本节没有产生任何新的解析估计——全部边都是既有定理的复合。
+   价值在于把"换成主缺口是否让目标变难"这个问题变成机器可查的答案：没有变难，
+   它与仓库里已有的纸面 Perron 缺口是同一个命题。
+3. 修订记录本身也是产物之一：§2zZBE 落地下来时我未去核对 :999 的等价式，
+   连续两轮（§2zZBC 误判 PerronD31 不可见、§2zZBE 误判无反向边）都是同一类错误——
+   **在写下"不存在"之前必须先 grep 反向定理的命名模式**（此处是 `*_of_Vmin_31_perron`
+   与 `*_iff` 并存）。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；`^axiom ` 总数 = 15；`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+全量 `lake build` 8803 jobs 通过、日志 `sorryAx` = 0（本轮探针里曾出现部分应用导致
+`#print axioms` 打印出 `sorryAx` 的假信号，已按正确的三条假设重写后再未出现）；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7169 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；无推送。
