@@ -10178,3 +10178,43 @@ Ramanujan 和主项与 `D31Coeff` 的有限和对照，纯算术）；
 `VminComp_eq_D31Conv_sub_major`）与 `d31ArithMainTerm` 的
 `κ`-加权累积和比较；`κ N 0 = volume (minorArcs N)` 见
 `Chapter17_Ramanujan.lean:25`），随后用 §2zJ 只剩单一算术估计。
+
+### §2zK（算术小性的 ℓ¹ 充分条件：公理的算术半边被推到可验证的形式，已完成）
+
+- `Goldbach/PerronTypeIHorizontal.lean:2501` `d31ArithMainTerm_norm_le_sum`（无条件）：
+  ```
+  ‖d31ArithMainTerm N‖ ≤ 2 · Σ_{k ∈ [2−N, N]} Σ_{p ∈ D31Idx N}
+        ‖κ N k /(N + k) · D31Coeff N p‖
+  ```
+  证明：`d31ArithMainTerm_filters`（§2zG）+ `norm_add_le` +
+  `norm_sum_le` + `Finset.sum_le_sum_of_subset_of_nonneg`（`filter ⊆ base`）+
+  `norm_mul_le` + `‖(1/2 : ℂ)‖ ≤ 1`（先 `norm_num` 证明
+  `(1/2 : ℂ) = ((1/2 : ℝ) : ℂ)`，再 `norm_ofReal_eq_abs`；本仓库无
+  `Complex.norm_eq_abs` / `Finset.norm_sum_le` 这两个名字，用无修饰 `norm_sum_le`）+
+  `mul_le_of_le_one_left` + `two_mul`。
+- `Goldbach/PerronTypeIHorizontal.lean:2525` `arith_o_of_arithAbsSum_o`：
+  上述 ℓ¹ 和为 `o(N / logN N)` ⟹ `‖d31ArithMainTerm N‖ = o(N / logN N)`（`squeeze_zero'`
+  显式给出控制函数）。
+- `Goldbach/PerronTypeIHorizontal.lean:2547` `Vmin_31_perron_of_arithAbs_o`：
+  **最终充分条件对**：`typeI_Vmin_eq_arith_o`（解析/围道缺口）
+  ＋ ℓ¹ 小性（算术缺口）⟹ `Vmin_31_perron_axiom` 的逐字陈述。
+- `#print axioms`（打印于 2557/2558/2559 行）：三条均为 `[propext, choice, Quot.sound]`。
+
+**本阶段仍未消除公理**：`Vmin_31_perron_axiom` 原样保留在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；全仓 `by sorry` = 0，`^axiom ` = 15，
+`lake build` 全量通过（8803 jobs）。
+
+**当前公理的四条等价/归约入口（本模块内部命名）**
+1. `typeI_perronRectInversion_o a b T`（§2yy，带四条矩形侧条件）↔ 公理陈述；
+2. `typeI_Vmin_eq_paperPerron_o`（§2yy2，**无侧条件**，纸面竖线 `Re s = 2 + perronEps N / 2`）↔ 公理陈述；
+3. `typeI_Vmin_eq_d31PerronVert_o`（§2zA，截断竖线 `d31PerronTruncVert`，横坐标可任取 `c ∈ [2,3]`，§2zB(4)）；
+4. `typeI_Vmin_eq_arith_o` ∧ `‖d31ArithMainTerm N‖ = o(N/logN N)`（§2zF/§2zH/§2zJ），
+   其中第二条已化为 ℓ¹ 形式（本节）。
+
+**下一真实目标（唯一剩下的复分析缺口）**：把 2 与 3 接起来，即证明
+`‖centeredPerronTildePaper N − d31PerronTruncVert N‖ = o(N / logN N)` ——
+差别只在 **中心化因子** `Φ = centeredResiduePhiExt N`（`‖Φ(s) − 1‖` 在竖线上的估计）
+与两条横坐标 `2 + perronEps N / 2` vs `perronC N = 2 + log(logN N)/logN N`
+（后者由 §2zB(2)(3) 的 `d31PerronTruncVertAt_shift_bound` 控制，需
+`perronEps N ≤ 1`，可由 `Real.log_div_rpow` + `Tendsto.eventually` 得到）。
+一旦此桥建成，§2zJ 的等价性使公理完全等价于单条 ℓ¹ 算术小性。

@@ -2496,4 +2496,66 @@ theorem arith_o_iff_Vmin_31_perron (h1 : typeI_Vmin_eq_arith_o) :
 #print axioms arith_o_of_Vmin_31_perron
 #print axioms arith_o_iff_Vmin_31_perron
 
+
+/-- **§2zK(1)**：算术主项的无条件三角不等式上界 —— 它被同一批项的 ℓ¹ 和控制。 -/
+theorem d31ArithMainTerm_norm_le_sum (N : ℕ) :
+    ‖d31ArithMainTerm N‖
+      ≤ (2 : ℝ) * ∑ kp ∈ ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+        ‖(fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) kp‖ := by
+  have hhalf : ‖((1 / 2 : ℂ))‖ ≤ (1 : ℝ) := by
+    have hcast : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
+    rw [hcast, norm_ofReal_eq_abs, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ (1 : ℝ) / 2)]
+    norm_num
+  rw [d31ArithMainTerm_filters N]
+  refine (norm_add_le _ _).trans ?_
+  refine le_trans (add_le_add ?_ ?_) (le_of_eq (two_mul _).symm)
+  · refine le_trans (norm_sum_le _ _)
+      (Finset.sum_le_sum_of_subset_of_nonneg
+        (fun _ hi => (Finset.mem_filter.mp hi).1) (fun i _ _ => norm_nonneg _))
+  · refine le_trans (norm_mul_le _ _)
+      (le_trans (mul_le_of_le_one_left (norm_nonneg _) hhalf) ?_)
+    refine le_trans (norm_sum_le _ _)
+      (Finset.sum_le_sum_of_subset_of_nonneg
+        (fun _ hi => (Finset.mem_filter.mp hi).1) (fun i _ _ => norm_nonneg _))
+
+/-- **§2zK(2)**：算术小性 (2) 的 **ℓ¹ 充分条件**。若
+  `Σ_{k,p} ‖κ N k /(N+k) · D31Coeff N p‖ = o(N / logN N)`，则
+  `‖d31ArithMainTerm N‖ = o(N / logN N)`。这里必须出现小弧 Ramanujan 和
+  `κ N k` 的抵消与素数系数 `D31Coeff` 的矩估计 —— 即论文 Appendix B 的算术核心。 -/
+theorem arith_o_of_arithAbsSum_o
+    (h : Tendsto (fun N : ℕ =>
+        ((2 : ℝ) * ∑ kp ∈ ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+            ‖(fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) kp‖)
+          / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖d31ArithMainTerm N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  refine squeeze_zero'
+    (g := fun N : ℕ =>
+      ((2 : ℝ) * ∑ kp ∈ ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+          ‖(fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) kp‖)
+        / ((N : ℝ) / logN N))
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_nonneg (norm_nonneg _) hN)
+    (by
+      filter_upwards [hden_eventually] with N hN
+      exact div_le_div_of_nonneg_right (d31ArithMainTerm_norm_le_sum N) hN)
+    h
+
+/-- **§2zK(3)**：最终形式 —— 解析缺口 `typeI_Vmin_eq_arith_o` 加上 **一条** ℓ¹ 小性
+  就推出 `Vmin_31_perron_axiom` 的陈述。 -/
+theorem Vmin_31_perron_of_arithAbs_o (h1 : typeI_Vmin_eq_arith_o)
+    (h : Tendsto (fun N : ℕ =>
+        ((2 : ℝ) * ∑ kp ∈ ((Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (D31Idx N)),
+            ‖(fun kp => (kappa N kp.1 : ℂ) / ((N : ℂ) + (kp.1 : ℂ)) * D31Coeff N kp.2) kp‖)
+          / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  Vmin_31_perron_of_arith_min h1 (arith_o_of_arithAbsSum_o h)
+
+#print axioms d31ArithMainTerm_norm_le_sum
+#print axioms arith_o_of_arithAbsSum_o
+#print axioms Vmin_31_perron_of_arithAbs_o
+
 end Goldbach.TypeIReduction.T31h
