@@ -4315,6 +4315,30 @@ theorem contourMoveData_eventually (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : �
   rw [paperLine_re]
   linarith
 
+/-- **§2zZC** §2zZ/§2zZA/§2zZB 用的输入 `∀ ρ ∈ zetaZeros, ρ.re ≤ 1` 不比
+    `Vmin_31_target` / `Vmin_31_perron_axiom` 已有的临界带假设
+    `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` 更强：后者只取右半部分再放宽为 `≤` 即得。
+    也就是说，围道移动的全部适用性数据没有引入任何公理之外的新假设。 -/
+theorem rhoRe_le_one_of_strip (h : ∀ ρ ∈ zetaZeros, (0 : ℝ) < ρ.re ∧ ρ.re < (1 : ℝ)) :
+    ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ) := fun ρ hρ => (h ρ hρ).2.le
+
+theorem differentiableOn_D31_sub_tildeD31_halfPlane_of_strip {N : ℕ} (hN : 1 < N)
+    (h : ∀ ρ ∈ zetaZeros, (0 : ℝ) < ρ.re ∧ ρ.re < (1 : ℝ)) :
+    DifferentiableOn ℂ (fun s => D31 N s - tildeD31 N s) {s : ℂ | (2 : ℝ) < s.re} :=
+  differentiableOn_D31_sub_tildeD31_halfPlane hN (rhoRe_le_one_of_strip h)
+
+theorem contourMoveData_eventually_of_strip
+    (h : ∀ ρ ∈ zetaZeros, (0 : ℝ) < ρ.re ∧ ρ.re < (1 : ℝ)) :
+    ∀ᶠ N : ℕ in atTop,
+      (∀ t : ℝ, DifferentiableAt ℂ (fun z => D31 N z - tildeD31 N z)
+          ((2 + perronEps N / 2 : ℝ) + t * I))
+        ∧ (∀ t : ℝ, ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+              ≤ tildeD31BoxBound N / (perronEps N / 2) ^ 2) :=
+  contourMoveData_eventually (rhoRe_le_one_of_strip h)
+
+#print axioms Goldbach.TypeIReduction.T31h.rhoRe_le_one_of_strip
+#print axioms Goldbach.TypeIReduction.T31h.differentiableOn_D31_sub_tildeD31_halfPlane_of_strip
+#print axioms Goldbach.TypeIReduction.T31h.contourMoveData_eventually_of_strip
 #print axioms Goldbach.TypeIReduction.T31h.differentiableOn_D31_sub_tildeD31_halfPlane
 #print axioms Goldbach.TypeIReduction.T31h.continuousOn_D31_sub_tildeD31_halfPlane
 #print axioms Goldbach.TypeIReduction.T31h.contourMoveData_eventually

@@ -10927,3 +10927,19 @@ zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量�
 **已探明且未采用的路线**（诚实记录）：本仓 Mathlib 中没有 `ciSup`、`norm_le_ciSup_of_analyticOn`、`norm_le_ciSup_of_differentiableOn`、`Complex.analyticOn_iff`、`differentiable_finset_sum`、`differentiableAt_finset_sum`（均用 `#check` 验证为 unknown），因此最大模原理的「圆上上界 → 圆内上界」封装引理无法直接写出；同时有限和的逐点全纯（求和号内含逐点非零假设时）`fun_prop` 会失败，所以自建了 `differentiableAt_sum`。下一步若要真正做围道移动，应从 `circleIntegral_sub_center_inv_smul_of_differentiable_on_off_countable` 出发（仓库已验证可用）。
 
 **不变量**：全量构建通过，0 errors；`by sorry` = 0；日志中 `sorryAx` = 0；`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644` 且未被削弱；新增定理的 `#print axioms` 均为 `[propext, Classical.choice, Quot.sound]`。`paperLineD31DiffPow A` 仍未证。
+
+### §2zZC：说明未引入公理之外的新假设
+
+| 声明 | 行 | 内容 |
+|---|---|---|
+| `theorem rhoRe_le_one_of_strip` | 4322 | `(∀ ρ, 0 < ρ.re ∧ ρ.re < 1) → ∀ ρ, ρ.re ≤ 1` |
+| `theorem differentiableOn_D31_sub_tildeD31_halfPlane_of_strip` | 4325 | §2zZB(1) 的临界带形式 |
+| `theorem contourMoveData_eventually_of_strip` | 4330 | §2zZB(3) 的临界带形式 |
+
+`Vmin_31_target`（`Chapter19_ZeroResidual.lean:655`）与公理本身已经携带
+`hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`。§2zZ/§2zZA/§2zZB 只需其右半部分且放宽为 `≤ 1`，
+故围道移动的适用性数据不比公理的假设更强：未引入任何新公理、也未把待证陈述当做假设。
+
+**不变量**：全量构建通过（8803 jobs，0 errors）；`by sorry` = 0；日志 `sorryAx` = 0；
+`^axiom ` 声明 = 15；`Vmin_31_perron_axiom` 仍在 `Chapter19_ZeroResidual.lean:644`；
+新声明的 `#print axioms` 均为 `[propext, Classical.choice, Quot.sound]`。
