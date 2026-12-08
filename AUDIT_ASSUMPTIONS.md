@@ -12160,7 +12160,7 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 1. **对象换成了缺口里真正出现的被积函数。** §2zZV(6)/(7) 处理的是裸模型
    `D̃_{3,1}(N,s)`；本节处理
    `fun s => tildeD31 N s * centeredResiduePhiExt N s`——
-   即具名缺口 `typeI_perronRectInversion_o`（:779）中被 `rectBoundary` 积分的那个函数。
+   即具名缺口 `typeI_perronRectInversion_o`（:778）中被 `rectBoundary` 积分的那个函数。
    `rectBoundary_tildeD31_mulPhi_eq_two_pi_I` 把它的边界积分写成
    `(2πi)·(centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)`，
    其右端**完全不含 `(a,b,T)`**。
@@ -12445,3 +12445,76 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 且 `rw [Finset.sum_insert h]` 在 `fun T => …` 约束体里可能匹配不上——
 先把函数等式写成 `have heq : (fun T => …) = (fun T => …)` 再 `rw [heq]`，
 极限点单独 `rw [Finset.sum_insert hat]`。
+
+---
+
+## §2zZBB 单一具名剩余缺口 `typeI_majorArcResidueGap_o`（`Goldbach/PerronTypeIHorizontal.lean` 6729–6804）
+
+> 编号说明：本模块 4282–4318 处已有一批早期小节占用 `§2zZA/§2zZB/§2zZC` 等编号（讲的是
+> `DifferentiableOn` 形式的围道适用性数据，与本节无关）。为避免索引歧义，本阶段续编为 **§2zZBB**；
+> 审计文档里紧接其后的 `§2zZA` 一节记录的是"未落地的重复劳动"，两者不是同一件事。
+
+### 本节新增声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 6745 | `def typeI_majorArcResidueGap_o : Prop` | `[propext, choice, Quot.sound]` | 把 §2zZX/§2zZY 的残量形式缺口**去掉全部参数**（无 `a b T`、无 `rectStrictsPoles31` 假设、无围道） |
+| 6754 | `theorem typeI_majorArcResidueGap_o_iff_Vmin_31_perron_conclusion` | `[pnt_effective, propext, choice, Quot.sound]` | 该具名命题 ↔ `Vmin_31_perron_axiom` 的**结论**（双向，不经公理本身） |
+| 6761 | `theorem Vmin_31_perron_of_majorArcResidueGap` | 同上 | 缺口 ⟹ 公理结论 |
+| 6768 | `theorem Vmin_31_target_of_majorArcResidueGap` | 同上 | 缺口 ⟹ Theorem 19.6 目标 `V^{(3,1)}(N) = o(N/log N)`（只需 `zeta_zeros_critical_strip`，它是定理） |
+| 6774 | `theorem majorArcResidueGap_of_Vmin_31_perron` | 同上 | 反向：公理结论 ⟹ 缺口（证明改名没有偷加强化/削弱） |
+| 6783 | `theorem typeI_majorArcResidueGap_o_eq_spectralForm` | `[propext, choice, Quot.sound]` | 用已证的 `VminComp31_eq_spectral`（PerronTypeIReduction.lean:690）把 `VminComp` 换成 `convBox N` 上的**显式有限和**，得到一条**不含任何积分**的等价陈述 |
+
+### 在"消除公理"路线上的位置
+
+§2zZX 给出带参等价式，§2zZY 证明几何前提可满足（`rectStrictsPoles31 (-1) 3 21`），§2zZZ 把替换做成可逆。
+本节把这四步压缩成**一个名字**：此后"还差什么"只需回答"能否证明 `typeI_majorArcResidueGap_o`"。
+(6) 进一步说明剩余陈述的两侧都是可读的有限对象：左端是次弧示性函数 Fourier 系数 κ 与 Vaughan 系数的有限卷积和，
+右端是 `centeredExplicitResidue + centeredR1 + centeredRhoResidue` 三个留量项。
+
+### 诚实说明
+
+1. 本节**没有**证明 `typeI_majorArcResidueGap_o`，也**没有**使用 `Vmin_31_perron_axiom`；
+   它只是把公理的未证部分重命名为一个可直接攻击的命题。公理仍原样保留在
+   `Goldbach/Chapter19_ZeroResidual.lean:644`，仍被该文件 :703 与
+   `Chapter20b_TypeITargets.lean` :2483/:2664 消费。
+2. 六条新声明的 `#print axioms` 里**都没有** `Vmin_31_perron_axiom`。
+3. `typeI_majorArcResidueGap_o` 与公理结论的等价依赖 §2zZZ 的反向引理
+   `perronRectInversion_of_Vmin_31_perron`——它吃的是公理的**结论**而非公理本身，所以没有循环论证。
+
+### 附：全仓库 `VminComp` ↔ Perron/Dirichlet 桥的普查结论（判定 C）
+
+为决定下一节写什么，先做了一次只读普查（Explore 代理 + 我逐条 `#check`/读源码复核）：
+
+- **圆法侧已是等式（定理，非缺口）**：`VminComp_eq_D31Conv_sub_major`（PerronD31.lean:3135，
+  把 `VminComp` 写成有限卷积和减去大弧积分，docstring 自称"isolates the entire remaining analytic gap"）、
+  `F3_E1_integral01_eq_D31Conv`（:3085）、`F3_E1_full_eq_VminComp_add_major`（:3104）、
+  `VminComp_sub_R1_eq`（:8254）、`VminComp_major_eq_01_sub`（:8320）、`VminComp_eq_integral_minor`（:8342）；
+  谱侧 `VminComp31_eq_spectral`（PerronTypeIReduction.lean:690）、`VminComp11_eq_spectral`（:737）、
+  `VminComp31_eq_grouped`（:1020）。
+- **Perron/Dirichlet 侧只有 `def … : Prop` 形式的具名缺口，从未作为定理证明**：
+  `typeI_perronRectInversion_o`（本模块 :778）、`typeI_Vmin_eq_paperPerron_o`（:927）、
+  `typeI_Vmin_eq_arith_o`（:2178）、`convDiag_o`（PerronTypeIReduction.lean:4211）、
+  `perronWeightedDirichletFormula`（PerronContour.lean:2532）等。
+- **没有任何定理把 `VminComp` 等/=o 地接到 `D31`/`tildeD31` 的围道积分上**。这正是缺口所在，
+  而且它**逻辑等价于公理本身**——所以它不可能被"顺手补上"，只能被证明或被公理化。
+- 工程事实：`PerronD31.lean` **不在** `PerronTypeIHorizontal.lean` 的 import 链上
+  （叶子模块反向 import 会成环，`#check` 报 unknown identifier）。因此
+  "`typeI_majorArcResidueGap_o` ↔ 有限卷积和形式"这条等价式**不能**落在本模块，
+  只能落在 `PerronD31.lean` 末尾；本节 (6) 用的是链上已有的 `VminComp31_eq_spectral`。
+
+### 工具链补充
+
+- `rw [VminComp31_eq_spectral N]` 直接闭合 `funext N` 后的目标，无需再写 `exact Iff.rfl`
+  （多写会报 "No goals to be solved"）。
+- 探针里名字不带 `T31h.` 前缀也能解析（父命名空间回退），落到模块正文同样成立；
+  但 `R1`/`two_pi_I_ne_zero` 这类在根命名空间有同名者的仍须限定。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；仓库 `^axiom ` 总数 = 15（未增未删）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+`lake build` 全量 8803 jobs 通过、日志中 `sorryAx` 出现 0 次；
+工作区仅 `Goldbach/PerronTypeIHorizontal.lean` 与 `AUDIT_ASSUMPTIONS.md` 被修改并提交，
+四个非本任务创建的未跟踪文件（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、
+`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`）保持未跟踪、未改动；无推送。

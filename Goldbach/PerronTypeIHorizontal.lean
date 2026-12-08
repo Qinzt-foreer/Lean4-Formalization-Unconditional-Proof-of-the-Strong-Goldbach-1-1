@@ -6726,6 +6726,82 @@ theorem typeI_residueGap_iff_paperPerron_o :
 
 
 
+/-! ## §2zZBB 单一具名剩余缺口 `typeI_majorArcResidueGap_o`
+
+（编号说明：本模块 4282–4318 处已有一批早期小节占用 `§2zZB/§2zZC/§2zZA` 等两位编号，
+本阶段续编为 `§2zZBB`，与审计文档 §2zZBB 一节一一对应。）
+
+§2zZX–§2zZY 已经把 `Vmin_31_perron_axiom` 换成"无围道、无常数参数"的残量形式，但那条等价式
+仍然带 `a b T` 与 `rectStrictsPoles31` 假设散落在七个 `_witness` 引理里。本节把它们收成一个
+**无参命题** `typeI_majorArcResidueGap_o`，并给出三个方向：缺口 ⟹ 公理结论、缺口 ⟹ Theorem 19.6
+目标、公理结论 ⟹ 缺口（保证这次改名既没加强也没削弱）。另外 (6) 用已证的
+`VminComp31_eq_spectral` 把圆法侧换成显式有限和，说明剩余陈述里**一个积分都不剩**。 -/
+
+/-- **§2zZBB(1) 唯一剩余的具名算术缺口**。
+把 §2zZX 的去围道等价式、§2zZY 的矩形 witness、§2zZZ 的可逆替换三者合成
+**一条**无参数陈述：主弧上的 `V^{(3,1)}(N)` 与三个留数和之差是 `o(N/log N)`。
+这条陈述里没有围道、没有积分、没有几何假设、没有 RH 型侧条件、
+也不含 `Vmin_31_perron_axiom`——它就是本仓库目前认定的、公理剩下的全部内容。 -/
+def typeI_majorArcResidueGap_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1
+        - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+      / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- **§2zZBB(2)** 与公理结论的等价性（无条件）。右端就是
+`Vmin_31_perron_axiom` 被声明成的那条 `Prop`（`Chapter19_ZeroResidual.lean:644`）
+的展开形式；这里只是把它写开，不引入它作为假设，因此替换可逆。 -/
+theorem typeI_majorArcResidueGap_o_iff_Vmin_31_perron_conclusion :
+    typeI_majorArcResidueGap_o ↔
+      (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0)) :=
+  typeI_residueGap_iff_Vmin_31_perron_o_witness
+
+/-- **§2zZBB(3)** 具名缺口 ⟹ `Vmin_31_perron_axiom` 的结论。 -/
+theorem Vmin_31_perron_of_majorArcResidueGap (h : typeI_majorArcResidueGap_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_residueFormGap_witness h
+
+/-- **§2zZBB(4)** 具名缺口 ⟹ Theorem 19.6 的目标 `V^{(3,1)}(N) = o(N/log N)`。
+这是整条链的最终形态：一个命题假设，零条围道。 -/
+theorem Vmin_31_target_of_majorArcResidueGap (h : typeI_majorArcResidueGap_o) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target_of_residueFormGap_witness h
+
+/-- **§2zZBB(5)** 反向：公理的结论也给出具名缺口（说明替换没有偷加强化或削弱）。 -/
+theorem majorArcResidueGap_of_Vmin_31_perron
+    (h : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) : typeI_majorArcResidueGap_o :=
+  (typeI_residueGap_iff_Vmin_31_perron_o_witness).mpr h
+
+
+/-- §2zZBB(6)：把 name gap 的圆法侧换成 `VminComp31_eq_spectral` 的显式有限和，
+得到一条**完全不含积分**的等价陈述。WHY：这说明余量里唯一的解析内容都在三个残量项里，
+`VminComp` 一侧只是次弧示性函数的 Fourier 系数 κ 的有限组合。 -/
+theorem typeI_majorArcResidueGap_o_eq_spectralForm :
+    typeI_majorArcResidueGap_o ↔
+      Tendsto (fun N : ℕ =>
+          ‖(∑ q ∈ convBox N, (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+              * kappaComplex N ((q.1 : ℤ) - (N : ℤ)))
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  classical
+  have hf : (fun N : ℕ =>
+        ‖(∑ q ∈ convBox N, (vaughanLambda3 N q.2 : ℂ) * e1Coeff N (q.1 - q.2)
+            * kappaComplex N ((q.1 : ℤ) - (N : ℤ)))
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N))
+      = (fun N : ℕ =>
+          ‖VminComp (majorArcs N) N 3 1
+            - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+          / ((N : ℝ) / logN N)) := by
+    funext N
+    rw [VminComp31_eq_spectral N]
+  unfold typeI_majorArcResidueGap_o
+  rw [hf]
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -6870,3 +6946,9 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.typeI_residueGap_iff_Vmin_31_perron_o
 #print axioms Goldbach.TypeIReduction.T31h.typeI_residueGap_iff_Vmin_31_perron_o_witness
 #print axioms Goldbach.TypeIReduction.T31h.typeI_residueGap_iff_paperPerron_o
+#print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o
+#print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_iff_Vmin_31_perron_conclusion
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_majorArcResidueGap
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_majorArcResidueGap
+#print axioms Goldbach.TypeIReduction.T31h.majorArcResidueGap_of_Vmin_31_perron
+#print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_eq_spectralForm
