@@ -12915,4 +12915,66 @@ theorem tildeD31_norm_le_box (N : ℕ) (hN : 1 < N) (hH : (81 : ℝ) ≤ paperHo
   unfold tildeD31 tildeD31BoxBound
   linarith [h6, hT1, hT2, hT3, hT4, hT5, hT6, hsplit]
 
+
+/- **§2gg9 (3): the two inputs assemble into `paperHorizDiff_crude_side`, so gap B is one asymptotic.**
+`D31_norm_le_sum_pairAbs` bounds `‖D31 N s‖` on `0 ≤ Re s`, `tildeD31_norm_le_box` bounds
+`‖tildeD31 N s‖` on `‖s‖ ≥ paperHorizHeight N`, and on the paper sides `s = x + h·I` has
+`Re s = x ≥ 0` and `‖s‖ ≥ |h| = paperHorizHeight N`.  Hence the crude side bound holds eventually with
+the explicit constant `paperHorizCrudeBound N`, and `perronDiffPaperHoriz_o_of_crude_box` turns
+`perronDiffPaperHoriz_o` into the single asymptotic `perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound`
+of §2gg8.  No axiom is weakened or removed. -/
+
+/-- The crude size of `D31` on the paper strip, from `D31_norm_le_sum_pairAbs`, plus `tildeD31BoxBound`. -/
+noncomputable def paperHorizCrudeBound (N : ℕ) : ℝ :=
+  (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+      ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) + tildeD31BoxBound N
+
+theorem paperHorizDiff_crude_side_of_box (N : ℕ) (hN : 3 ≤ N) (heps0 : 0 < perronEps N)
+    (heps2 : perronEps N ≤ 2) :
+    paperHorizDiff_crude_side N (paperHorizCrudeBound N) := by
+  refine ⟨by omega, heps2, ?_⟩
+  intro h hh x hx
+  have hH : (81 : ℝ) ≤ paperHorizHeight N := paperHorizHeight_ge_81 N hN heps0
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hHp : 0 < paperHorizHeight N := by
+    unfold paperHorizHeight
+    exact Real.rpow_pos_of_pos hNpos (4 + perronEps N)
+  set s : ℂ := (x : ℂ) + h * I
+  have hre : s.re = x := by simp [s]
+  have hx' : x ∈ Set.Icc (min (3 : ℝ) (2 + perronEps N / 2))
+      (max (3 : ℝ) (2 + perronEps N / 2)) := hx
+  have hmin : min (3 : ℝ) (2 + perronEps N / 2) = 2 + perronEps N / 2 :=
+    min_eq_right (by linarith)
+  have hx0 : 0 ≤ x := by
+    have hlo : 2 + perronEps N / 2 ≤ x := by
+      have h1 := hx'.1
+      rwa [hmin] at h1
+    linarith
+  have hnorm : paperHorizHeight N ≤ ‖s‖ := by
+    have him := Complex.abs_im_le_norm s
+    have hsim : s.im = h := by simp [s]
+    rw [hsim] at him
+    rcases hh with rfl | rfl
+    · rwa [abs_of_pos hHp] at him
+    · rw [abs_neg, abs_of_pos hHp] at him
+      exact him
+  have h1 := D31_norm_le_sum_pairAbs N (by rw [hre]; exact hx0)
+  have h2 := tildeD31_norm_le_box N (by omega) hH hnorm
+  calc ‖D31 N s - tildeD31 N s‖ ≤ ‖D31 N s‖ + ‖tildeD31 N s‖ := norm_sub_le _ _
+    _ ≤ (∑ p ∈ (Finset.Icc (1 : ℕ) N).product (Finset.Icc (1 : ℕ) N),
+          ‖(vaughanLambda3 N p.1 : ℂ)‖ * ‖(rhoWeight N p.2 : ℂ)‖) + tildeD31BoxBound N :=
+        add_le_add h1 h2
+    _ = paperHorizCrudeBound N := rfl
+
+theorem paperHorizDiff_crude_side_eventually :
+    ∀ᶠ N : ℕ in atTop, paperHorizDiff_crude_side N (paperHorizCrudeBound N) := by
+  filter_upwards [eventually_ge_atTop (3 : ℕ), eventually_perronEps_pos,
+    eventually_perronEps_lt_one] with N hN heps0 heps1
+  exact paperHorizDiff_crude_side_of_box N hN heps0 (by linarith)
+
+theorem perronDiffPaperHoriz_o_of_crude_box
+    (hasy : perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound) :
+    perronDiffPaperHoriz_o :=
+  perronDiffPaperHoriz_o_of_crude_sup paperHorizDiff_crude_side_eventually hasy
+
 end Goldbach.TypeIReduction
