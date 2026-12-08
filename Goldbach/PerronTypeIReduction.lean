@@ -13877,4 +13877,84 @@ theorem perronDiffPaperHoriz_o_unconditional : perronDiffPaperHoriz_o :=
 theorem centeredPaperHoriz_o_unconditional : centeredPaperHoriz_o :=
   centeredPaperHoriz_o_of_diff_o perronDiffPaperHoriz_o_unconditional
 
+
+/- **§2gg17: the whole gap-A family collapses to one proposition.**  With gap B unconditional
+(§2gg16), the paper-abscissa residue gap `centeredPerronPhi_R1_o` is *equivalent* to the `c = 3`
+residue gap `centeredPerronPhi_c3_R1_o` and to the vertical error term
+`centeredErrorPaperVert_o`, so the shift `3 → 2 + perronEps N / 2` and the model comparison are no
+longer two separate obligations but one.  No axiom is weakened or removed. -/
+
+theorem centeredPerronPhi_R1_o_of_c3 (hA : centeredPerronPhi_c3_R1_o) :
+    centeredPerronPhi_R1_o :=
+  centeredPerronPhi_R1_o_of_c3_and_horiz hA centeredPaperHoriz_o_unconditional
+
+theorem centeredPerronPhi_c3_R1_o_of_R1_o (h : centeredPerronPhi_R1_o) :
+    centeredPerronPhi_c3_R1_o := by
+  classical
+  unfold centeredPerronPhi_c3_R1_o centeredPerronPhi_R1_o at *
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)
+        + ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+            (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                ((N : ℝ) ^ (4 + perronEps N)) 3 (2 + perronEps N / 2)
+              - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                  (-((N : ℝ) ^ (4 + perronEps N))) 3 (2 + perronEps N / 2))‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using h.add centeredPaperHoriz_o_unconditional
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - R1 N‖
+      / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_ge_atTop 3] with N hN
+  have hd := div_N_logN_nonneg N
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hd
+  have hring : centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - R1 N
+      = (centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - centeredPerronAlt N)
+        + (centeredPerronAlt N - R1 N) := by ring
+  rw [hring]
+  refine (norm_add_le _ _).trans ?_
+  have hrev : ‖centeredPerronPhi N 3 ((N : ℝ) ^ (4 + perronEps N)) - centeredPerronAlt N‖
+      = ‖(1 / (2 * Real.pi * Complex.I : ℂ)) *
+            (horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                ((N : ℝ) ^ (4 + perronEps N)) 3 (2 + perronEps N / 2)
+              - horizSeg (fun s => D31 N s * centeredResiduePhiExt N s)
+                  (-((N : ℝ) ^ (4 + perronEps N))) 3 (2 + perronEps N / 2))‖ := by
+    rw [norm_sub_rev, centeredPerronAlt_sub_c3_eq_horiz N hN]
+  rw [hrev]
+  exact le_of_eq (add_comm _ _)
+
+theorem centeredPerronPhi_c3_R1_o_iff_centeredPerronPhi_R1_o :
+    centeredPerronPhi_c3_R1_o ↔ centeredPerronPhi_R1_o :=
+  ⟨centeredPerronPhi_R1_o_of_c3, centeredPerronPhi_c3_R1_o_of_R1_o⟩
+
+theorem centeredErrorPaperVert_o_of_R1_o (h : centeredPerronPhi_R1_o) :
+    centeredErrorPaperVert_o := by
+  classical
+  unfold centeredErrorPaperVert_o centeredPerronPhi_R1_o at *
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖centeredPerronAlt N - R1 N‖ / ((N : ℝ) / logN N)
+        + ‖centeredPerronTildePaper N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using h.add centeredPerronTildePaper_R1_o
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖centeredPerronErrorPaper N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [eventually_perronEps_pos] with N heps
+  have hd := div_N_logN_nonneg N
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hd), ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hd
+  have hca : centeredPerronAlt N
+      = centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (4 + perronEps N)) := by
+    simp only [centeredPerronAlt]
+  have hb0 : (2 + perronEps N / 2 : ℝ) ≠ 0 := by linarith
+  have hsplit : centeredPerronErrorPaper N
+      = (centeredPerronAlt N - R1 N) - (centeredPerronTildePaper N - R1 N) := by
+    unfold centeredPerronErrorPaper centeredPerronTildePaper
+    rw [hca, centeredPerronPhi_eq_normalized_vertSeg N hb0 ((N : ℝ) ^ (4 + perronEps N))]
+    ring
+  rw [hsplit]
+  exact norm_sub_le _ _
+
+theorem centeredErrorPaperVert_o_iff_centeredPerronPhi_R1_o :
+    centeredErrorPaperVert_o ↔ centeredPerronPhi_R1_o :=
+  ⟨centeredPerronPhi_R1_o_of_errorPaperVert, centeredErrorPaperVert_o_of_R1_o⟩
+
 end Goldbach.TypeIReduction
