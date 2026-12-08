@@ -10798,3 +10798,59 @@ namespace `Goldbach.TypeIReduction.T31h` 内，全部**无条件**）：
 与全量 `lake build` 通过（8780 / 8803 jobs）；仅本地提交、未推送；四个非本次创建的未跟踪文件
 （`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
 `Goldbach/_frag_remainder.lean`）未暂存、未改动。
+
+### §2zY：`tildeD31` 的一般极点距离上界（真正可用的纸面线复分析估计）
+
+文件：`Goldbach/PerronTypeIHorizontal.lean`（现 4091 行），命名空间
+`Goldbach.TypeIReduction.T31h`。
+
+| 行 | 声明 | 作用 |
+|---|---|---|
+| 3909 | §2zY 区块头 | 指出 §2gg21 在纸面线上失效的原因 |
+| 3935 | `norm_div_mul_sq2_le` | `0 < d ≤ ‖z‖ ⟹ ‖n/(L·z²)‖ ≤ A/(L·d²)`（二阶极点的正确代价） |
+| 3950 | `norm_div_sq2_le` | 上者的 `L = 1` 形式 |
+| 3956 | `tildeD31PaperBound N d` | 六项分子各除 `d` 或 `d²` 的和 |
+| 3964 / 3973 | `paper_term2` / `paper_term4` | 第 2、4 项（`s=2`、`s=1` 的二阶极点）的 `1/d²` 版本 |
+| 3984 | `norm_tildeD31_le_paperBound` | **主定理**：只要 `d` 不超过到四族极点 `2, 1, ρ, 1+ρ` 的距离，`‖tildeD31 N s‖ ≤ tildeD31PaperBound N d` |
+| 4014 | `norm_tildeD31_paperLine_le` | 纸面线特例：`d = perronEps N / 2`，需要临界带输入 `ρ.re ≤ 1` |
+
+为什么这是**新增的复分析内容**而不是重写陈述：
+
+* 仓库里原先唯一的 `tildeD31` 逐点上界是 §2gg21 的
+  `‖tildeD31 N (x + T·I)‖ ≤ tildeD31BoxBound N / (|T| − 26)`，它靠
+  `‖s − a‖ ≥ |Im s| − 26`（四族极点的虚部都 `≤ 26`）得到距离下界，因此**只在
+  `|Im s| ≥ 27` 的水平段上有效**；纸面线 `re s = 2 + perronEps N / 2` 上的点
+  `Im s` 可以任意小，那条引理完全给不出信息——这正是 §2zU/§2zX 的 ℓ¹ 型充分条件
+  无法被验证的结构性原因。
+* §2zY 把距离 `d` 提出来当作假设，并**修正二阶极点的代价**：原有的
+  `norm_div_mul_sq_le` 用 `1 ≤ d` 把 `d²` 换成了 `d`（在 `d < 1` 时方向是错的），
+  新的 `norm_div_mul_sq2_le` 保留 `1/d²`。四个距离下界在纸面线上由
+  `‖z‖ ≥ |z.re|`（`Complex.abs_re_le_norm`）逐个算出：
+  `|(s−2).re| = ε/2`，`|(s−1).re| = 1 + ε/2`，`|(s−ρ).re| = 2 + ε/2 − ρ.re`，
+  `|(s−(1+ρ)).re| = 1 + ε/2 − ρ.re`。
+* 前三族无条件（只需 `ρ.re ≤ 2`，仓库的 `zetaZeros_rect_mem` 给 `|Re| < 3`），
+  第四族 `1 + ρ` 需要 `ρ.re ≤ 1`，即**临界带输入**；因此 §2zY(4) 把它写成显式假设
+  （与 `Chapter18_PoleCancellation.lean` 里已有的 `hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ 1`
+  用法一致）。这是假设、不是公理，也未新增任何 `axiom`。
+
+诊断结论（本节真正的收获）：`perronEps N = log log N / (log N)^(3/4)`，所以纸面线上
+`d = perronEps N / 2 → 0`，`tildeD31PaperBound N d` 至多以
+`4·tildeD31BoxBound N · (log N)^{3/2} / (log log N)²` 的速度**增长**（多对数级）。
+换言之 `‖tildeD31 N s‖` 在纸面线上不衰减；于是
+`paperLineD31DiffPow A`（右端 `N^(-A)`）**不可能**由「`‖D31‖` 与 `‖tildeD31‖` 各自的
+ℓ¹ 上界」拼出来（§2zU/§2x 那条充分条件路线注定走不通），必须直接估计
+`D31 − tildeD31` 并用到两者的**相消**——即 Appendix B 的围道移动/留数计算
+（候选入口：`Goldbach/PerronCenteredContour.lean:1798` 的
+`centeredD31_sub_tildeD31_residue`）。
+
+未做的事：没有证明 `tildeD31PaperBound N d ≤ tildeD31BoxBound N / d²`（`0 < d ≤ 1`，
+机械但冗长）；没有证明 `paperLineD31DiffPow A`；`Vmin_31_perron_axiom` 原样保留。
+`#print axioms`：`norm_tildeD31_le_paperBound`、`norm_tildeD31_paperLine_le`
+= `[propext, choice, Quot.sound]`（无 `sorryAx`；`M1U, constC0, constC3, g0,
+zetaZeroMult, zetaZeros` 都是仓库既有的 `opaque`/`noncomputable` 常量，不额外引入公理）。
+
+阶段不变量：`by sorry` = 0；`^axiom ` = 15；`Vmin_31_perron_axiom` 仍在
+`Goldbach/Chapter19_ZeroResidual.lean:644`；`lake build Goldbach.PerronTypeIHorizontal`
+与全量 `lake build` 通过（8780 / 8803 jobs）；仅本地提交、未推送；四个非本次创建的未跟踪文件
+（`Chapter12n_VminMajor.lean.bak`、`Check.lean`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean`）未暂存、未改动。

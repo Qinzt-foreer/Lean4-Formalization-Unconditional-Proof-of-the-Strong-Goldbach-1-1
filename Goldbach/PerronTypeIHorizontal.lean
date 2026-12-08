@@ -3906,7 +3906,158 @@ theorem coeffRpowBound_suffices {A : ℝ} (hA : (11 / 2 : ℝ) < A)
 
 
 
+/-! ### §2zY：`tildeD31` 的**一般极点距离**上界（去掉 §2gg21 的 `|T| ≥ 27` 限制）
+
+§2gg21 的 `tildeD31_norm_le_box_div_horiz` 只能用在 `|Im s| ≥ 27` 的水平段上，因为它用
+`‖s − a‖ ≥ |Im s| − 26` 来同时估计四族极点。纸面线 `re s = 2 + perronEps N / 2` 上
+`Im s` 可以任意小，所以那条引理**在纸面线上毫无用处**——这正是 §2zU/§2zX 的 ℓ¹ 型
+充分条件难以检验的原因。
+
+本节把同一段六项估计改写成**只依赖到各族极点的距离 `d`** 的形式，并且正确处理
+`s = 2`、`s = 1` 处的**二阶极点**（付 `1/d²` 而不是 `1/d` 的代价）：
+
+```
+d ≤ ‖s−2‖, d ≤ ‖s−1‖, d ≤ ‖s−ρ‖, d ≤ ‖s−(1+ρ)‖  ⟹  ‖tildeD31 N s‖ ≤ tildeD31PaperBound N d
+```
+
+于是纸面线（`d = perronEps N / 2`）变成可检验的形式；前三个距离无条件成立（用实部与
+仓库已有的 `|Re ρ| < 3`），只有 `‖s − (1 + ρ)‖ ≥ d` 需要临界带输入 `ρ.re ≤ 1`
+（仓库里 `zetaZeros_rect_mem` 只给 `|Re| < 3`，故此处把它写成显式假设——与
+`Chapter18_PoleCancellation.lean` 中已有的 `hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ 1` 用法一致）。
+
+诚实性说明：本节给出的是模型函数 `tildeD31` 的上界，**不是** `D31 − tildeD31` 的上界；
+它同时说明纸面线上 `‖tildeD31‖` 至多按 `1/d² ~ 1/perronEps N ²`（多对数级）增长，
+即 `paperLineD31DiffPow A` 的右端 `N^(-A)` **不可能**由 `D31`、`tildeD31` 各自单独满足
+的 ℓ¹ 型界得到，必须靠二者相消。公理 `Vmin_31_perron_axiom` 原样保留。 -/
+
+/-- **§2zY(1)** 距离版二阶衰减：`0 < d ≤ ‖z‖` 时 `‖n / (L·z²)‖ ≤ A / (L·d²)`
+    （对比 `norm_div_mul_sq_le`，那里靠 `1 ≤ d` 把 `d²` 换成 `d`）。 -/
+private lemma norm_div_mul_sq2_le {n z : ℂ} {A L d : ℝ} (hn : ‖n‖ ≤ A) (hA : 0 ≤ A)
+    (hL : 0 < L) (hd : 0 < d) (hzd : d ≤ ‖z‖) : ‖n / (↑L * z ^ 2)‖ ≤ A / (L * d ^ 2) := by
+  have hz0 : 0 < ‖z‖ := by linarith [hzd]
+  have hsq : d ^ 2 ≤ ‖z‖ ^ 2 := by
+    rw [pow_two, pow_two]
+    nlinarith
+  have hLz : L * d ^ 2 ≤ L * ‖z‖ ^ 2 := mul_le_mul_of_nonneg_left hsq hL.le
+  rw [norm_div, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hL]
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  have hinv : (L * ‖z‖ ^ 2)⁻¹ ≤ (L * d ^ 2)⁻¹ :=
+    (inv_le_inv₀ (by positivity) (by positivity)).mpr hLz
+  exact (mul_le_mul_of_nonneg_right hn (by positivity)).trans
+    (mul_le_mul_of_nonneg_left hinv hA)
+
+/-- **§2zY(2)** `L = 1` 形式。 -/
+private lemma norm_div_sq2_le {n z : ℂ} {A d : ℝ} (hn : ‖n‖ ≤ A) (hA : 0 ≤ A)
+    (hd : 0 < d) (hzd : d ≤ ‖z‖) : ‖n / z ^ 2‖ ≤ A / d ^ 2 := by
+  have h := norm_div_mul_sq2_le (L := (1 : ℝ)) hn hA (by norm_num) hd hzd
+  simpa using h
+
+/-- 六项逐点界之和，其中一阶极点各付 `1/d`、二阶极点（`s = 2`、`s = 1`）付 `1/d²`。 -/
+noncomputable def tildeD31PaperBound (N : ℕ) (d : ℝ) : ℝ :=
+  (‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ)‖ / logN N) / d
+    + ‖(M1U (paramP N : ℝ) : ℂ)‖ / logN N / d ^ 2
+    + ‖(g0 : ℂ)‖ / d
+    + ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖ / d ^ 2
+    + (∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖)) / d
+    + (∑ ρ ∈ zetaZeros, ‖(constC3 : ℂ)‖ * ‖(zetaZeroMult ρ : ℂ)‖) / d
+
+private lemma paper_term2 {N : ℕ} {x T d : ℝ} (hd : 0 < d) (hL : 0 < logN N)
+    (hz : d ≤ ‖(↑x + ↑T * I) - (2 : ℂ)‖) :
+    ‖(M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * ((↑x + ↑T * I) - 2) ^ 2)‖
+      ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ / logN N / d ^ 2 := by
+  have h := norm_div_mul_sq2_le (n := (M1U (paramP N : ℝ) : ℂ))
+      (z := (↑x + ↑T * I) - (2 : ℂ)) (A := ‖(M1U (paramP N : ℝ) : ℂ)‖)
+      (L := logN N) (d := d) (le_refl _) (norm_nonneg _) hL hd hz
+  exact h.trans (le_of_eq ((div_div _ _ _).symm))
+
+private lemma paper_term4 {N : ℕ} {x T d : ℝ} (hd : 0 < d)
+    (hz : d ≤ ‖(↑x + ↑T * I) - (1 : ℂ)‖) :
+    ‖((constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)) / ((↑x + ↑T * I) - 1) ^ 2‖
+      ≤ ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖ / d ^ 2 :=
+  norm_div_sq2_le (n := (constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ))
+    (z := (↑x + ↑T * I) - (1 : ℂ))
+    (A := ‖(constC3 : ℂ)‖ * ‖(M1U (paramP N : ℝ) : ℂ)‖)
+    (by rw [norm_mul]) (by positivity) hd hz
+
+/-- **§2zY(3)** 一般点版（无 `|Im s| ≥ 27` 限制）：只要 `d` 不超过到四族极点的距离，
+    模型函数就被 `tildeD31PaperBound N d` 控制。 -/
+theorem norm_tildeD31_le_paperBound {N : ℕ} {x T d : ℝ} (hN : 1 < N) (hd : 0 < d)
+    (h2 : d ≤ ‖(↑x + ↑T * I) - (2 : ℂ)‖)
+    (h1 : d ≤ ‖(↑x + ↑T * I) - (1 : ℂ)‖)
+    (hRho : ∀ ρ ∈ zetaZeros, d ≤ ‖(↑x + ↑T * I) - ρ‖)
+    (hRho1 : ∀ ρ ∈ zetaZeros, d ≤ ‖(↑x + ↑T * I) - (1 + ρ)‖) :
+    ‖tildeD31 N (↑x + ↑T * I)‖ ≤ tildeD31PaperBound N d := by
+  classical
+  have hL : (0 : ℝ) < logN N := logN_pos N hN
+  have hT1 := horiz_term1 (N := N) (d := d) hd hL h2
+  have hT2 := paper_term2 (N := N) (d := d) hd hL h2
+  have hT3 := horiz_term3 (d := d) hd h1
+  have hT4 := paper_term4 (N := N) (d := d) hd h1
+  have hT5 := horiz_term5 (N := N) (d := d) hd hL hRho1
+  have hT6 := horiz_term6 (d := d) hd hRho
+  have h6 := norm_add_le_six_sub
+    (a := -((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) / ((↑x + ↑T * I) - 2))
+    (b := (M1U (paramP N : ℝ) : ℂ) / ((logN N : ℂ) * ((↑x + ↑T * I) - 2) ^ 2))
+    (c := (g0 : ℂ) / ((↑x + ↑T * I) - 1))
+    (d := (constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) / ((↑x + ↑T * I) - 1) ^ 2)
+    (e := ∑ ρ ∈ zetaZeros,
+        ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) / ((↑x + ↑T * I) - 1 - ρ))
+    (f := ∑ ρ ∈ zetaZeros,
+        (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) / ((↑x + ↑T * I) - ρ))
+  unfold tildeD31 tildeD31PaperBound
+  exact h6.trans (add_le_add (add_le_add (add_le_add (add_le_add
+      (add_le_add hT1 hT2) hT3) hT4) hT5) hT6)
+
+/-- **§2zY(4)** 纸面线上的模型函数上界（`d = perronEps N / 2`，即 `1/d²` 代价）。
+    右端随 `N` **增长**（多对数量级），所以 `paperLineD31DiffPow A` 的 `N^(-A)` 只能靠
+    `D31` 与 `tildeD31` 相消得到，不可能由两者各自的 ℓ¹ 界拼出。 -/
+theorem norm_tildeD31_paperLine_le {N : ℕ} {t : ℝ} (hN : 1 < N)
+    (hε : (0 : ℝ) < perronEps N)
+    (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ)) :
+    ‖tildeD31 N ((2 + perronEps N / 2 : ℝ) + t * I)‖
+      ≤ tildeD31PaperBound N (perronEps N / 2) := by
+  classical
+  have h2 : perronEps N / 2 ≤ ‖((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (2 : ℂ)‖ := by
+    have e : |(((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (2 : ℂ)).re| = perronEps N / 2 := by
+      rw [show (((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (2 : ℂ)).re = perronEps N / 2
+          from by simp,
+        abs_of_nonneg (by linarith : (0 : ℝ) ≤ perronEps N / 2)]
+    exact (le_of_eq e.symm).trans (Complex.abs_re_le_norm _)
+  have h1 : perronEps N / 2 ≤ ‖((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (1 : ℂ)‖ := by
+    have e : |(((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (1 : ℂ)).re|
+        = (2 : ℝ) + perronEps N / 2 - 1 := by
+      rw [show (((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (1 : ℂ)).re
+          = (2 : ℝ) + perronEps N / 2 - 1 from by simp,
+        abs_of_nonneg (by linarith : (0 : ℝ) ≤ (2 : ℝ) + perronEps N / 2 - 1)]
+    exact le_trans (by linarith) ((le_of_eq e.symm).trans (Complex.abs_re_le_norm _))
+  have hRho : ∀ ρ ∈ zetaZeros,
+      perronEps N / 2 ≤ ‖((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - ρ‖ := by
+    intro ρ hρ
+    have hb : ρ.re ≤ (1 : ℝ) := hZ ρ hρ
+    have e : |(((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - ρ).re|
+        = (2 : ℝ) + perronEps N / 2 - ρ.re := by
+      rw [show (((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - ρ).re
+          = (2 : ℝ) + perronEps N / 2 - ρ.re from by simp,
+        abs_of_nonneg (by linarith : (0 : ℝ) ≤ (2 : ℝ) + perronEps N / 2 - ρ.re)]
+    exact le_trans (by linarith) ((le_of_eq e.symm).trans (Complex.abs_re_le_norm _))
+  have hRho1 : ∀ ρ ∈ zetaZeros,
+      perronEps N / 2 ≤ ‖((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (1 + ρ)‖ := by
+    intro ρ hρ
+    have hb : ρ.re ≤ (1 : ℝ) := hZ ρ hρ
+    have e : |(((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (1 + ρ)).re|
+        = (2 : ℝ) + perronEps N / 2 - (1 + ρ.re) := by
+      rw [show (((2 + perronEps N / 2 : ℝ) + t * I : ℂ) - (1 + ρ)).re
+          = (2 : ℝ) + perronEps N / 2 - (1 + ρ.re) from by simp,
+        abs_of_nonneg (by linarith :
+          (0 : ℝ) ≤ (2 : ℝ) + perronEps N / 2 - (1 + ρ.re))]
+    exact le_trans (by linarith) ((le_of_eq e.symm).trans (Complex.abs_re_le_norm _))
+  exact norm_tildeD31_le_paperBound hN (by linarith) h2 h1 hRho hRho1
+
+
+
 end Goldbach.TypeIReduction.T31h
+#print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_le_paperBound
+#print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le
 #print axioms Goldbach.TypeIReduction.T31h.norm_D31_le_sum_coeff_rpow
 #print axioms Goldbach.TypeIReduction.T31h.paperLineD31DiffPow_of_coeffRpowBound
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_coeffRpowBound
