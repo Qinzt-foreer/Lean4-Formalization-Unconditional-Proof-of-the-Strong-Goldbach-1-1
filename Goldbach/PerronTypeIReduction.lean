@@ -13988,4 +13988,264 @@ theorem Vmin_31_perron_stmt_iff_c3_gapA :
   ⟨fun h => centeredPerronPhi_c3_R1_o_of_R1_o (centeredPerronPhi_R1_o_iff_perron_stmt.2 h),
    fun h => centeredPerronPhi_R1_o_iff_perron_stmt.1 (centeredPerronPhi_R1_o_of_c3 h)⟩
 
+/-! ## §2gg19a — 论文 Prop 18.4b 的数值核心（Vinogradov–Korobov 节省压过 log P）
+
+此处把论文 Prop 18.4b（`Goldbach.txt` 2470--2517）里唯一的解析内容——VK 指数
+`δ = c(log M)^{-2/3}(log log M)^{-1/3}` 带来的 `M^{1-δ}` 项——在 Lean 中独立构造出来：
+`v(N) = (log N)^{1/3}/(log log N)^{1/3} → ∞` 增长速度超过 `log P = (log N)^{1/4}`
+与任意 `(k+1)log log N`，于是 `P (log N)^k N^{1-δ}/(N/log N) → 0`。
+注：仓库中已有的 `vkDelta c x`（:9918）是同一 `δ` 的 `max 1` 截断版本，
+下面的 `vkDeltaN` 直接以 `logN N` 表达论文公式，仅在 `1 < logN N` 时使用。
+-/
+
+/-! ## §2gg19a — 论文 Prop 18.4b 的数值核心：VK 节省 `c (log N)^{1/3}/(log log N)^{1/3}`
+压过 `P = exp((log N)^{1/4})`。 -/
+
+/-- 论文 Prop 18.4b 的 VK 节省核心 `v(N) = (log N)^{1/3} / (log log N)^{1/3}`。 -/
+noncomputable def vkCore (N : ℕ) : ℝ :=
+  (logN N) ^ ((1:ℝ)/3) / (Real.log (logN N)) ^ ((1:ℝ)/3)
+
+/-- 论文 Prop 18.4b 的节省指数 `δ = c / ((log N)^{2/3} (log log N)^{1/3})`。 -/
+noncomputable def vkDeltaN (c : ℝ) (N : ℕ) : ℝ :=
+  c / ((logN N) ^ ((2:ℝ)/3) * (Real.log (logN N)) ^ ((1:ℝ)/3))
+
+/-- `0 ≤ logN N` for every `N` (Mathlib's `Real.log_nonneg` needs the cast unfolded). -/
+lemma log_nat_nonneg (N : ℕ) : 0 ≤ logN N := by
+  rcases Nat.eq_zero_or_pos N with h | h
+  · rw [h]; unfold logN; rw [Nat.cast_zero, Real.log_zero]
+  · unfold logN
+    exact Real.log_nonneg (by exact_mod_cast (Nat.succ_le_iff.mpr h))
+
+/-- `x = x^{2/3}·x^{1/3}` for `0 < x`. -/
+lemma rpow_split_two_thirds {x : ℝ} (hx : 0 < x) :
+    x = x ^ ((2:ℝ)/3) * x ^ ((1:ℝ)/3) := by
+  have h : ((2:ℝ)/3) + 1/3 = 1 := by ring
+  rw [← Real.rpow_add hx, h, Real.rpow_one]
+
+/-- `x / x^{2/3} = x^{1/3}` for `0 < x`. -/
+lemma logN_div_rpow_two_thirds {x : ℝ} (hx : 0 < x) :
+    x / x ^ ((2:ℝ)/3) = x ^ ((1:ℝ)/3) :=
+  (div_eq_iff ((Real.rpow_pos_of_pos hx _).ne')).mpr
+    ((rpow_split_two_thirds hx).trans (mul_comm _ _))
+
+/-- **The VK bookkeeping identity** `δ_c(N)·log N = c·v(N)`: the exponent saving
+`N^{-δ}` is exactly `exp(-c·v(N))` with `v = (log N)^{1/3}/(log log N)^{1/3}`. -/
+lemma vkDeltaN_mul_logN (c : ℝ) (N : ℕ) :
+    vkDeltaN c N * logN N = c * vkCore N := by
+  by_cases h : logN N = 0
+  · have h1 : vkDeltaN c N = 0 := by
+      unfold vkDeltaN
+      rw [h, Real.zero_rpow (by norm_num : ((2:ℝ)/3) ≠ 0), zero_mul, div_zero]
+    have h2 : vkCore N = 0 := by
+      unfold vkCore
+      rw [h, Real.zero_rpow (by norm_num : ((1:ℝ)/3) ≠ 0), zero_div]
+    rw [h1, zero_mul, h2, mul_zero]
+  · have hpos : 0 < logN N := lt_of_le_of_ne (log_nat_nonneg N) (Ne.symm h)
+    unfold vkDeltaN vkCore
+    by_cases hB : (Real.log (logN N)) ^ ((1:ℝ)/3) = 0
+    · rw [hB, mul_zero, div_zero, div_zero, mul_zero, zero_mul]
+    · have hkey : logN N / ((logN N) ^ ((2:ℝ)/3) * (Real.log (logN N)) ^ ((1:ℝ)/3))
+          = (logN N) ^ ((1:ℝ)/3) / (Real.log (logN N)) ^ ((1:ℝ)/3) := by
+        rw [← div_div]
+        rw [logN_div_rpow_two_thirds hpos]
+      have hcl : c / ((logN N) ^ ((2:ℝ)/3) * (Real.log (logN N)) ^ ((1:ℝ)/3)) * logN N
+          = c * (logN N / ((logN N) ^ ((2:ℝ)/3) * (Real.log (logN N)) ^ ((1:ℝ)/3))) := by
+        rw [div_mul_eq_mul_div, ← mul_div_assoc']
+      rw [hcl, hkey]
+
+/-- `vkCore` 的下界：`vkCore N ≥ (log N)^{7/24} / 8^{1/3}`（对 `1 < log N`）。 -/
+lemma vkCore_lower (N : ℕ) (hL : 1 < logN N) :
+    (logN N) ^ ((7:ℝ)/24) / (8:ℝ) ^ ((1:ℝ)/3) ≤ vkCore N := by
+  unfold vkCore
+  have hLpos : 0 < logN N := by linarith [log_nat_nonneg N]
+  have hlogL : 0 ≤ Real.log (logN N) := Real.log_nonneg (le_of_lt hL)
+  have hKpos : (0:ℝ) < (8:ℝ) ^ ((1:ℝ)/3) := Real.rpow_pos_of_pos (by norm_num) _
+  have hL8 : 0 ≤ (logN N) ^ ((1:ℝ)/8) := le_of_lt (Real.rpow_pos_of_pos hLpos _)
+  have hL7 : 0 < (logN N) ^ ((7:ℝ)/24) := Real.rpow_pos_of_pos hLpos _
+  have h3rd : (Real.log (logN N)) ^ ((1:ℝ)/3)
+      ≤ (8:ℝ) ^ ((1:ℝ)/3) * (logN N) ^ ((1:ℝ)/24) := by
+    have h1 := Real.log_le_rpow_div (le_of_lt hLpos) (by norm_num : (0:ℝ) < (1:ℝ)/8)
+    have h1e : (logN N) ^ ((1:ℝ)/8) / ((1:ℝ)/8) = (8:ℝ) * (logN N) ^ ((1:ℝ)/8) := by
+      rw [div_eq_mul_inv, show ((1:ℝ)/8)⁻¹ = (8:ℝ) by norm_num, mul_comm]
+    rw [h1e] at h1
+    have h2 : (Real.log (logN N)) ^ ((1:ℝ)/3)
+        ≤ ((8:ℝ) * (logN N) ^ ((1:ℝ)/8)) ^ ((1:ℝ)/3) :=
+      Real.rpow_le_rpow hlogL h1 (by norm_num : (0:ℝ) ≤ (1:ℝ)/3)
+    have h3 : ((8:ℝ) * (logN N) ^ ((1:ℝ)/8)) ^ ((1:ℝ)/3)
+        = (8:ℝ) ^ ((1:ℝ)/3) * ((logN N) ^ ((1:ℝ)/8)) ^ ((1:ℝ)/3) :=
+      Real.mul_rpow (by norm_num) hL8
+    have h4 : ((logN N) ^ ((1:ℝ)/8)) ^ ((1:ℝ)/3) = (logN N) ^ ((1:ℝ)/24) := by
+      rw [← Real.rpow_mul (le_of_lt hLpos),
+        show ((1:ℝ)/8) * ((1:ℝ)/3) = ((1:ℝ)/24) by norm_num]
+    rw [h3, h4] at h2
+    exact h2
+  have h3rdpos : 0 < (Real.log (logN N)) ^ ((1:ℝ)/3) :=
+    Real.rpow_pos_of_pos (Real.log_pos hL) _
+  rw [div_le_iff₀ hKpos, div_mul_eq_mul_div, le_div_iff₀ h3rdpos]
+  have hadd : (logN N) ^ ((7:ℝ)/24) * (logN N) ^ ((1:ℝ)/24) = (logN N) ^ ((1:ℝ)/3) := by
+    rw [← Real.rpow_add hLpos]
+    congr 1
+    norm_num
+  have hmul : (logN N) ^ ((7:ℝ)/24) * (Real.log (logN N)) ^ ((1:ℝ)/3)
+      ≤ (logN N) ^ ((7:ℝ)/24) * ((8:ℝ) ^ ((1:ℝ)/3) * (logN N) ^ ((1:ℝ)/24)) :=
+    mul_le_mul_of_nonneg_left h3rd (le_of_lt hL7)
+  have heq : (logN N) ^ ((7:ℝ)/24) * ((8:ℝ) ^ ((1:ℝ)/3) * (logN N) ^ ((1:ℝ)/24))
+      = (8:ℝ) ^ ((1:ℝ)/3) * ((logN N) ^ ((7:ℝ)/24) * (logN N) ^ ((1:ℝ)/24)) := by ring
+  rw [heq, hadd] at hmul
+  have hcomm : (8:ℝ) ^ ((1:ℝ)/3) * (logN N) ^ ((1:ℝ)/3)
+      = (logN N) ^ ((1:ℝ)/3) * (8:ℝ) ^ ((1:ℝ)/3) := by ring
+  rw [← hcomm]
+  exact hmul
+
+/-- `vkCore → ∞`：分母只有对数增长。 -/
+lemma tendsto_vkCore_atTop : Tendsto (fun N : ℕ => vkCore N) atTop atTop := by
+  have hL : Tendsto (fun N : ℕ => logN N) atTop atTop := tendsto_logN_atTop
+  have hq : Tendsto (fun N : ℕ => (logN N) ^ ((7:ℝ)/24)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0:ℝ) < (7:ℝ)/24)).comp hL
+  have hKpos : (0:ℝ) < (8:ℝ) ^ ((1:ℝ)/3) := Real.rpow_pos_of_pos (by norm_num) _
+  refine tendsto_atTop.mpr fun b => ?_
+  filter_upwards [hL.eventually (eventually_gt_atTop (1:ℝ)),
+    hq.eventually (eventually_ge_atTop (b * (8:ℝ) ^ ((1:ℝ)/3)))] with N hL1 hbK
+  have hlow := vkCore_lower N hL1
+  have hmid : b ≤ (logN N) ^ ((7:ℝ)/24) / (8:ℝ) ^ ((1:ℝ)/3) :=
+    (le_div_iff₀ hKpos).mpr hbK
+  exact le_trans hmid hlow
+
+/-- Prop 18.4b 的指数侧 `a(N) = L^{1/4} + (k+1) log L - c · vkCore N`。 -/
+noncomputable def prop184bExp (k : ℕ) (c : ℝ) (N : ℕ) : ℝ :=
+  (logN N) ^ ((1:ℝ)/4) + (((k:ℝ) + 1) * Real.log (logN N)) - c * vkCore N
+
+/-- Prop 18.4b 的 VK 主项 `P · L^k · N^{1-δ} / (N/L)`。 -/
+noncomputable def prop184bQ (k : ℕ) (c : ℝ) (N : ℕ) : ℝ :=
+  paramP N * (logN N) ^ k * ((N:ℝ) ^ (1 - vkDeltaN c N)) / ((N:ℝ) / logN N)
+
+/-- The Prop 18.4b majorant `P·(log N)^k·N^{1-δ}/(N/log N)` equals
+`exp(prop184bExp k c N)` for `2 ≤ N`. -/
+lemma prop184bQ_eq_exp (k : ℕ) (c : ℝ) (N : ℕ) (hN : 2 ≤ N) :
+    prop184bQ k c N = Real.exp (prop184bExp k c N) := by
+  have hNpos : 0 < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hp : paramP N = Real.exp ((logN N) ^ ((1:ℝ)/4)) := paramP_eq_exp_rpow N
+  have hk : (logN N) ^ k = Real.exp (((k:ℝ)) * Real.log (logN N)) := by
+    rw [← Real.exp_log (pow_pos hLpos k), Real.log_pow]
+  have hd : (N:ℝ) ^ (1 - vkDeltaN c N)
+      = Real.exp (Real.log ((N:ℝ)) * (1 - vkDeltaN c N)) :=
+    Real.rpow_def_of_pos hNpos _
+  have hdiv : ((N:ℝ) / logN N)
+      = Real.exp (Real.log ((N:ℝ)) - Real.log (logN N)) := by
+    rw [← Real.exp_log (div_pos hNpos hLpos), Real.log_div hNpos.ne' hLpos.ne']
+  have hexp : (logN N) ^ ((1:ℝ)/4) + (((k:ℝ)) * Real.log (logN N))
+      + Real.log ((N:ℝ)) * (1 - vkDeltaN c N) + - (Real.log ((N:ℝ)) - Real.log (logN N))
+      = prop184bExp k c N := by
+    have hL : Real.log ((N:ℝ)) = logN N := rfl
+    rw [hL]
+    have hcomm : logN N * vkDeltaN c N = c * vkCore N := by
+      rw [mul_comm]
+      exact vkDeltaN_mul_logN c N
+    unfold prop184bExp
+    rw [mul_sub, mul_one, hcomm]
+    ring
+  unfold prop184bQ
+  rw [hp, hk, hd, hdiv, div_eq_mul_inv, ← Real.exp_neg, ← Real.exp_add, ← Real.exp_add,
+    ← Real.exp_add]
+  exact congr_arg Real.exp hexp
+
+/-- The exponent `L^{1/4} + (k+1)log L - c·v(N)` tends to `-∞`: `v(N)` dominates
+both `L^{1/4} = log P` and `(k+1)log L`.  This is the paper's
+`(log M)^{1/3}(log log M)^{-1/3} \gg \log P`. -/
+lemma tendsto_prop184bExp_atBot (k : ℕ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun N : ℕ => prop184bExp k c N) atTop atBot := by
+  have hL : Tendsto (fun N : ℕ => logN N) atTop atTop := tendsto_logN_atTop
+  have hq24 : Tendsto (fun N : ℕ => (logN N) ^ ((1:ℝ)/24)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0:ℝ) < (1:ℝ)/24)).comp hL
+  have hKpos : (0:ℝ) < (8:ℝ) ^ ((1:ℝ)/3) := Real.rpow_pos_of_pos (by norm_num) _
+  have hc2 : (0:ℝ) < c/2 := half_pos hc
+  have e1 : ∀ᶠ N : ℕ in atTop, Real.log (logN N) ≤ (logN N) ^ ((1:ℝ)/4) := by
+    have ea : ∀ᶠ N : ℕ in atTop, (1:ℝ) ≤ logN N := hL.eventually (eventually_ge_atTop 1)
+    have eb : ∀ᶠ N : ℕ in atTop, (5:ℝ) ≤ (logN N) ^ ((1:ℝ)/20) :=
+      ((tendsto_rpow_atTop (by norm_num : (0:ℝ) < (1:ℝ)/20)).comp hL).eventually
+        (eventually_ge_atTop 5)
+    filter_upwards [ea, eb] with N hN1 hN5
+    have hLpos : 0 < logN N := by linarith
+    have h1 := Real.log_le_rpow_div (le_of_lt hLpos) (by norm_num : (0:ℝ) < (1:ℝ)/5)
+    have h1e : (logN N) ^ ((1:ℝ)/5) / ((1:ℝ)/5) = (5:ℝ) * (logN N) ^ ((1:ℝ)/5) := by
+      rw [div_eq_mul_inv, show ((1:ℝ)/5)⁻¹ = (5:ℝ) by norm_num, mul_comm]
+    rw [h1e] at h1
+    have hsp : (logN N) ^ ((1:ℝ)/4)
+        = (logN N) ^ ((1:ℝ)/5) * (logN N) ^ ((1:ℝ)/20) := by
+      rw [← Real.rpow_add hLpos]
+      congr 1
+      norm_num
+    have h2 : (5:ℝ) * (logN N) ^ ((1:ℝ)/5) ≤ (logN N) ^ ((1:ℝ)/4) := by
+      rw [hsp, mul_comm ((logN N) ^ ((1:ℝ)/5))]
+      exact mul_le_mul_of_nonneg_right hN5
+        (le_of_lt (Real.rpow_pos_of_pos hLpos _))
+    linarith
+  have e2 : ∀ᶠ N : ℕ in atTop,
+      (logN N) ^ ((1:ℝ)/4) + (((k:ℝ) + 1) * Real.log (logN N)) ≤ (c/2) * vkCore N := by
+    have ea : ∀ᶠ N : ℕ in atTop, (1:ℝ) < logN N := hL.eventually (eventually_gt_atTop 1)
+    have eb : ∀ᶠ N : ℕ in atTop,
+        ((2/c) * (((k:ℝ) + 2) * (8:ℝ) ^ ((1:ℝ)/3))) ≤ (logN N) ^ ((1:ℝ)/24) :=
+      hq24.eventually (eventually_ge_atTop
+        ((2/c) * (((k:ℝ) + 2) * (8:ℝ) ^ ((1:ℝ)/3))))
+    filter_upwards [ea, eb, e1] with N hN1 hN24 hNlog
+    have hLpos : 0 < logN N := by linarith
+    have hlow := vkCore_lower N hN1
+    have hsp : (logN N) ^ ((7:ℝ)/24)
+        = (logN N) ^ ((1:ℝ)/4) * (logN N) ^ ((1:ℝ)/24) := by
+      rw [← Real.rpow_add hLpos]
+      congr 1
+      norm_num
+    have hLHS : ((c/2) * (logN N) ^ ((1:ℝ)/4))
+        * ((2/c) * (((k:ℝ) + 2) * (8:ℝ) ^ ((1:ℝ)/3)))
+        = (((k:ℝ) + 2) * (logN N) ^ ((1:ℝ)/4)) * (8:ℝ) ^ ((1:ℝ)/3) := by
+      field_simp
+    have hRHS : ((c/2) * (logN N) ^ ((1:ℝ)/4)) * (logN N) ^ ((1:ℝ)/24)
+        = (c/2) * (logN N) ^ ((7:ℝ)/24) := by
+      rw [mul_assoc, ← hsp]
+    have hXpos : 0 < (c/2) * (logN N) ^ ((1:ℝ)/4) :=
+      mul_pos hc2 (Real.rpow_pos_of_pos hLpos ((1:ℝ)/4))
+    have hmul := mul_le_mul_of_nonneg_left hN24 (le_of_lt hXpos)
+    rw [hLHS, hRHS] at hmul
+    have hA' : ((k:ℝ) + 2) * (logN N) ^ ((1:ℝ)/4)
+        ≤ (c/2) * ((logN N) ^ ((7:ℝ)/24) / (8:ℝ) ^ ((1:ℝ)/3)) := by
+      rw [mul_div_assoc']
+      exact (le_div_iff₀ hKpos).mpr hmul
+    have hcmp : ((k:ℝ) + 2) * (logN N) ^ ((1:ℝ)/4) ≤ (c/2) * vkCore N :=
+      le_trans hA' (mul_le_mul_of_nonneg_left hlow (le_of_lt hc2))
+    have hmul1 : (((k:ℝ) + 1) * Real.log (logN N))
+        ≤ (((k:ℝ) + 1) * (logN N) ^ ((1:ℝ)/4)) :=
+      mul_le_mul_of_nonneg_left hNlog (by positivity)
+    have h2 : (logN N) ^ ((1:ℝ)/4) + (((k:ℝ) + 1) * (logN N) ^ ((1:ℝ)/4))
+        = ((k:ℝ) + 2) * (logN N) ^ ((1:ℝ)/4) := by ring
+    linarith
+  have hbig : ∀ᶠ N : ℕ in atTop, (c/2) * vkCore N ≤ - prop184bExp k c N := by
+    filter_upwards [e2] with N hN2
+    have hre : c * vkCore N - (c/2) * vkCore N = (c/2) * vkCore N := by
+      rw [← sub_mul]
+      ring
+    unfold prop184bExp
+    have hgoal : - ((logN N) ^ ((1:ℝ)/4) + ((k:ℝ) + 1) * Real.log (logN N)
+        - c * vkCore N)
+        = c * vkCore N - ((logN N) ^ ((1:ℝ)/4) + ((k:ℝ) + 1) * Real.log (logN N)) := by ring
+    rw [hgoal]
+    linarith
+  have hvc : Tendsto (fun N : ℕ => (c/2) * vkCore N) atTop atTop :=
+    tendsto_vkCore_atTop.const_mul_atTop hc2
+  have hneg : Tendsto (fun N : ℕ => - (prop184bExp k c N)) atTop atTop :=
+    tendsto_atTop.mpr fun b => by
+      filter_upwards [hbig, hvc.eventually (eventually_ge_atTop b)] with N hb hb2
+      linarith
+  have h2 : Tendsto (fun N : ℕ => - (- (prop184bExp k c N))) atTop atBot :=
+    tendsto_neg_atTop_atBot.comp hneg
+  simpa using h2
+
+theorem tendsto_prop184b_vk (k : ℕ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun N : ℕ => prop184bQ k c N) atTop (nhds 0) := by
+  have hbot := tendsto_prop184bExp_atBot k hc
+  refine ((Real.tendsto_exp_atBot.comp hbot).congr' ?_)
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  exact (prop184bQ_eq_exp k c N hN).symm
+
+
 end Goldbach.TypeIReduction
