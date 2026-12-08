@@ -13314,3 +13314,9 @@ eventually_paramP_le_rpow {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ N : ℕ in atTop, p
 PR **#20**（base `Qinzt-foreer/main`，11 files / +40466 / −5）；
 PR 描述逐字声明「`Vmin_31_perron_axiom` 未被消除、`circleD31DiffPow` 无无条件实例、
 门槛仍是 `A > 4`」。
+
+## 交接索引
+
+`NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：
+红线、7 条语义公理清单、可复制的验证命令、门槛演算（`11/2 → 5 → 4 → 目标 2+η`）、
+§2zZBL 的任务分解与失败模式预告、本轮 Lean 坑清单。**细节仍以本审计文件为准。**

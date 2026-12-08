@@ -1,0 +1,202 @@
+# 交接：Appendix B / `Vmin_31_perron_axiom` 消除路线（截至 PR #20，2026-12-08）
+
+工作目录 **不是** 名义 cwd：真正的 git 仓库是
+`/home/zhoujifeng/code/goldbach/QINZT-mathematica-OPEN-source-`；
+`/home/zhoujifeng/code/goldbach/goldbach-ch122` 是一份**非 git 的解包归档**，
+只被当作 mathlib 依赖的来源（见「环境」一节）。
+
+## 0. 一句话状态
+
+论文 Appendix B（B.1–B.4）的 Perron 表示与围道移动机制在仓库里**已经是 sorry-free 的定理**；
+缺的只有一条解析输入。本路线这两天的全部进展是**把「足以消除公理的假设」削弱**：
+所需圆周衰减指数从 `A > 11/2` 降到 **`A > 4`**（§2zZBI → §2zZBJ），并把截断误差侧的
+围道高度从钉死 `h = 4` 参数化到任意 `h > 2`（§2zZBK，为 §2zZBL 铺路）。
+
+> **`Vmin_31_perron_axiom` 没有被消除。** 它仍原样声明在
+> `Goldbach/Chapter19_ZeroResidual.lean:644`；`#print axioms` 对
+> `theorem Vmin_31_target_unconditional`（:701，是个「套公理」的陷阱定理）仍打印
+> `[Vmin_31_perron_axiom, propext, choice, Quot.sound]`。
+> 分支：`perron-typei-on-main`（track `fork/perron-typei-on-main`）；
+> PR **#20** → `Qinzt-foreer/main`（11 files，+40466 / −5，OPEN）：
+> https://github.com/Qinzt-foreer/Lean4-Formalization-Unconditional-Proof-of-the-Strong-Goldbach-1-1/pull/20
+
+## 1. 接手必须遵守的三条红线
+
+1. **不许删/弱化未证明的公理。** 7 条语义公理（下表的 `^axiom ` 声明）一条都不能动，
+   也不许把 `axiom` 改成 `theorem`+`sorry`、不许加 `@[implemented_by]` 之类的旁路。
+2. **不许把「换名字」当进展。** §2zZBH 已经机器验证：主缺口与公理陈述**逻辑等价**
+   （`axiomPerronStmt_iff_paperPerron`，`PerronTypeIHorizontal.lean:5174`；
+   `typeI_Vmin_eq_paperPerron_iff` :999）。所以重写同一条缺口不算进展，
+   只有「假设变弱」或「假设被真正验证」才算。
+3. **每阶段结束时全部不变量必须重新核对**（第 3 节命令），并在
+   `AUDIT_ASSUMPTIONS.md` 写一节，含**诚实性说明**与**刷新后的不变量段**。
+
+## 2. 公理清单（`grep -rn "^axiom " Goldbach/*.lean` = 15 行命中，其中 7 条是真声明）
+
+| 公理 | 位置 | 与本路线的关系 |
+|---|---|---|
+| `Vmin_31_perron_axiom` | `Chapter19_ZeroResidual.lean:644` | **目标**，未消除 |
+| `pnt_effective` | `Literature.lean:206` | §2zZBJ/BK 的消除模板经 `zetaZeros` 零点分类**确实依赖**它；用它换掉缺口只是换公理，已在审计里写明 |
+| `Vmin_11_o_of_NL` | `Chapter20b_TypeITargets.lean:264` | 论文定理 15.7，**独立义务**，本轮未触碰 |
+| `Vmin_21_o_of_NL` | `Chapter20b_TypeITargets.lean:268` | 论文定理 15.9，**独立义务**，本轮未触碰 |
+| `Cmin_o_of_N` | `Chapter19_ZeroResidual.lean:649` | `C_𝔪` 线，与本路线无关 |
+| `vinogradov_korobov_L_bound` | `Chapter9a_VKUniform.lean:47` | 零点密度线，与本路线无关 |
+| `siegel_walfisz` | `Literature.lean:228` | 例外零点线，与本路线无关 |
+
+其余 8 行命中是注释里的散文（含 `PerronTypeIReduction.lean:17/18` 的引用块），**不是**声明。
+
+`#print axioms` 现状（本轮新增声明，全部干净）：
+
+- 纯估计类：`[propext, Classical.choice, Quot.sound]`
+  （`eventually_paramP_le_rpow`、`pow_rate_tendsto_of_delta_pow`、
+  `centeredPerronPhi_truncation_endpoint_of_height_eventually`、
+  `centeredPerronPhi_truncation_endpoint_div_NL_tendsto_of_height`）
+- 经零点分类的消除模板：`[pnt_effective, propext, choice, Quot.sound]`
+  （`Vmin_31_perron_of_*`、`axiomPerronStmt_of_*_gt4`）
+- **没有任何新声明依赖 `Vmin_31_perron_axiom`，也没有任何声明依赖 `sorryAx`。**
+
+## 3. 环境与验证协议（每条都要跑）
+
+```bash
+export PATH="$HOME/.elan/bin:$PATH"          # lake / lean 在这里，默认 PATH 里没有
+export PATH="$HOME/.local/bin:$PATH"         # gh 在这里（`command -v gh` 会找不到，别误判为未安装）
+cd /home/zhoujifeng/code/goldbach/QINZT-mathematica-OPEN-source-
+
+lake build; echo "BUILD_EXIT=$?"                          # 期望 exit 0 / 8803 jobs
+grep -rn "by sorry" Goldbach/*.lean | wc -l               # 期望 0
+grep -rn "^axiom " Goldbach/*.lean | wc -l                # 期望 15
+sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean        # 期望 axiom Vmin_31_perron_axiom :
+git status --short                                        # 期望只有那 4 个未跟踪文件
+```
+
+单文件快校验：`lake env lean Goldbach/<File>.lean`（依赖已 build 好时几秒）。
+**注意**：`lake env lean` 在 mathlib 不可达时只输出一行错误并 exit 1，
+用 `grep error` 找错会得到「无错误」的假阳性 —— 永远同时检查 `EXIT=$?` 和输出行数。
+
+`.lake/packages` 是指向 `goldbach-ch122/.lake/packages` 的符号链接（原目标 `goldbach-ch117`
+整个目录在 §2zZBJ 期间被外部删除，改指经用户授权；`lake-manifest.json` 里 8 个 git 依赖的 rev
+逐字相同，`lean-toolchain` 同为 `leanprover/lean4:v4.33.1`）。不要「修好」成别的目录。
+
+git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标），
+`origin` = `Qinzt-foreer/...`（上游，已改名
+`Lean4-Formalization-Unconditional-Proof-of-the-Strong-Goldbach-1-1`）。
+仓库惯例：fork 分支 → `origin/main` 的 PR（见已合并的 #18）。
+非本任务创建的 4 个未跟踪文件必须保持未跟踪：
+`Check.lean`、`Chapter12n_VminMajor.lean.bak`、`Goldbach/_frag2.lean`、`Goldbach/_frag_remainder.lean`。
+
+## 4. 门槛演算（本路线的核心账本）
+
+记 `ε = perronEps N = log(log N)/(log N)^{3/4}`，`P = paramP N = arcCutoff N = exp((log N)^{1/4})`
+（`Definitions.lean:223`），归一化都是 `N / log N`。
+
+| 阶段 | commit | 消公理所需的圆周衰减 | 靠什么 |
+|---|---|---|---|
+| §2zZBH | `9010d7b` | （建立等价图） | 留数清单与 `R1` 无条件 `o(N/logN)` |
+| §2zZBI | `759376e` | `A > 11/2` → `A > 5` | 只用了 `P ≤ N`（来自 `2P² ≤ N`） |
+| §2zZBJ | `8dbe36a` | `A > 5` → **`A > 4`** | `eventually_paramP_le_rpow`：`P` 是 **sub-power** 的 |
+| §2zZBK | `52eaba3` | （仍 `A > 4`） | 截断侧高度参数化到任意 `h > 2`；**瓶颈移到模型侧** |
+| §2zZBL | 未做 | 目标 `A > 2 + η`（任意 `η > 0`） | 需把模型侧也高度参数化 |
+
+§2zZBJ 的速率账目（把 §2zZBI 的 `hB: 18·N·log²N` 换成 `18·N^δ·log²N`）：
+
+```
+2·N^{4+ε}·(N^{−A}·3·(4N)^{1+ε/2}·B_N) / (N/logN) ≤ 1728·(log N)³ / N^{A − (4 + 5δ/2)}
+(4+ε) + (1+ε/2) + δ − A − 1 = 4 + 3ε/2 + δ − A      （P 的贡献已归零）
+```
+
+§2zZBK 的截断账目（任意高度 `h`）：
+
+```
+‖centeredPerronPhi N (2+ε/2) N^{h+ε} − V31 N‖ / (N/logN)
+   ≤ 2097152·N^{2−h}·(1+P(1+log(N+1))²)·log⁵N
+   ≤ 2097152·N^{2−h}·(10·N^δ·log²N)·log⁵N
+   = 20971520·log⁷N / N^{(h−2)/2} = o(1)      ⟸ 只要 h > 2
+```
+
+`4`（§2zZBJ）纯粹来自被钉死的 `T = N^{4+ε}`；`h > 2` 是截断侧的真实下限（受 `c = 2 + ε/2` 限制，
+不是受围道几何限制）。水平线段侧只需 `h > 1`。留数清单与高度无关
+（`zetaZeros = zetaZerosUpTo zetaTruncRadius`、`zetaTruncRadius = 20`，见
+`PerronTypeIHorizontal.lean:6575`；witness `rectStrictsPoles31_witness :6588` =
+`rectStrictsPoles31 (-1) 3 21`，与 `N` 无关）。
+
+## 5. §2zZBL 的任务分解（下一位接手就做这个）
+
+1. 把 `centeredPerronTildePaper_R1_o`（`Goldbach/PerronTypeIReduction.lean:8548`，目前零假设、
+   高度钉死 `N^{4+ε}`）改成对任意 `h` 成立的版本（可能变成条件式：高度 `> 2` 且零点清单覆盖到 `h`）。
+2. 把 `centeredVertical_left_truncation_*`（`Goldbach/PerronCenteredContour.lean:1563`，
+   `centeredVertical_left_truncation_tendsto_div_NL`）同样参数化。
+3. 水平侧**已经**是参数化的：`centeredHorizontal_bound_of_height_general`
+   （`Goldbach/PerronCenteredHorizontal.lean:841`，界形如 `C·P·N^{1+ε/2}·log²/N^h`，需 `h > 1`）。
+4. 组装：对同一个 `h ∈ (2, A)`（取 `δ < A − h`，`δ ≤ 1`），
+   把 §2zZBK(2) 的截断 `o(1)` + 参数化模型侧 + §2zZBJ 的
+   `pow_rate_tendsto_of_delta_pow` 拼成
+   `Vmin_31_perron_of_exists_circleD31DiffPow_gt (2+η)`，
+   并接回具名 Prop 层（模板见 `axiomPerronStmt_of_any_route_gt4`）。
+
+**失败模式预告**：若模型侧的 `o`-陈述本质上要用到 `A > 4` 那个高度（例如留数清单只到
+`Im ≤ 20`、竖线只到 `Re = 2`），那么 `h` 的下限会卡在别处；这属于**结构性上限**，
+必须像 §2zZBI 末尾那样把它写进审计，而不是硬凑一个更强的假设当作「消除」。
+
+## 6. 锚点索引（全部已核对行号）
+
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，7927 行）：
+
+| 行号 | 内容 |
+|---|---|
+| 999 | `typeI_Vmin_eq_paperPerron_iff`（等价：重写不算进展的依据） |
+| 3296 / 3804 / 4678 | `def paperLineD31DiffPow6 : Prop` / `def paperLineD31DiffPow (A : ℝ)` / `def circleD31DiffPow (A : ℝ)` |
+| 4851 | `circleD31DiffPow.mono`：`A ≤ A' → cdp A' → cdp A`（**`A` 越大越强**） |
+| 5168 / 5174 | `abbrev axiomPerronStmt` / `axiomPerronStmt_iff_paperPerron` |
+| 5191 / 5268 | 旧门槛 `11/2` 的 `axiomPerronStmt_of_exists_circleD31DiffPow` / `..._of_any_route` |
+| 7424 | `T31h.eventually_paramP_le_rpow`（**别名** → `_root_.eventually_paramP_le_rpow`） |
+| 7430 | `pow_rate_tendsto_of_delta_pow`（§2zZBJ 的速率引擎） |
+| 7652 / 7660 / 7678 / 7692 | `Vmin_31_perron_of_pow_rate_of_delta_pow` / `..._of_paperLineD31DiffPow_gt4` / `..._of_circleD31DiffPow_of_delta_pow` / `..._of_exists_circleD31DiffPow_gt4` |
+| 7713 / 7720 / 7732 | `axiomPerronStmt_of_exists_circleD31DiffPow_gt4` / `..._of_any_route_gt4` / `..._of_any_route_gt4_of_any_route` |
+| 7919–7927 | 该节 `#print axioms` 证书 |
+
+其它文件：`PerronD31.lean:8379`（`paramP_eq_exp_log_rpow`，`rfl` 级透明）、
+`PerronD31.lean:8384`（`eventually_paramP_le_rpow` **规范证明**）、
+`PerronCenteredTruncation.lean:253 / 430 / 548 / 683 / 843`、
+`Chapter19_ZeroResidual.lean:582`（`zeta_zeros_critical_strip` 是**定理**）、`:644`、`:701`。
+
+规范证明放 `PerronD31.lean` 的原因：`PerronCenteredTruncation` **不能** import
+`PerronTypeIHorizontal`（会成环），但经 `PerronCenteredR1` 能看到 `PerronD31`。
+
+`circleD31DiffPow` / `paperLineD31DiffPow` / `typeI_majorArcResidueGap_o` 等缺口 Prop
+**至今没有任何无条件实例**：全仓库 `theorem .*circleD31DiffPow` 的 19 条命中全部形如
+`(h : <某缺口>) → …` 或 `(E : ℕ → ℝ) (hE : …) → …`。这条检查请每阶段重跑一次：
+
+```bash
+grep -rn "theorem .*circleD31DiffPow" Goldbach/*.lean
+grep -rn "theorem .*paperLineD31DiffPow" Goldbach/*.lean
+```
+
+## 7. 本轮踩过的 Lean 坑（省时间）
+
+- `Real.tendsto_log_atTop`（不是 `tendsto_log_atTop`）；`div_le_div_iff` 不可用，
+  用 `div_le_div_of_nonneg_left (0 ≤ a) (0 < b) (c ≤ d) : a/d ≤ a/b` 或 `div_le_div_of_nonneg_right`。
+- `log^k N / N^s → 0` 三件套：`isLittleO_log_rpow_rpow_atTop (r : ℝ) (hs : 0 < s)`
+  → `.tendsto_div_nhds_zero` → `.comp tendsto_natCast_atTop_atTop`。
+- 形如 `2097152 * (l^7 / n^s) = 2097152 * l^7 / n^s` 的目标，在 `convert … using 1` 生成的
+  分支里 `rw [mul_div_assoc]` 不收敛；用 `simp only [div_eq_mul_inv, mul_assoc]`。
+- 把 `x^{1/4}` 写成 `x/x^{3/4}`：**不要**先 `rw (Real.rpow_one _).symm`（它会重写目标里所有
+  `Real.log ↑N`，导致 `← Real.rpow_sub` 模式失配）。正确顺序 `rw [← hsub, Real.rpow_sub hL0, Real.rpow_one]`。
+- 把「`filter_upwards` + 大 `calc`」包进 `have hmain : ∀ᶠ … := by` 时，后续 `hnonneg` 等块
+  必须一起缩进两格，否则会变成 `hmain` 的局部假设（表现为「No goals to be solved」/ 后续 `Unknown identifier`）。
+- `(N : ℝ) / Real.log (N : ℝ) ≥ 0` 对**全部** `N : ℕ` 成立（`log 0 = 0`，除零按 `GroupWithZero` 约定为 `0`），
+  所以 `squeeze_zero'` 的非负侧可以用 `Filter.Eventually.of_forall` 全局给，不必再 filter。
+- 用脚本批量改 Lean 文件时**必须锚定**：本轮一次未锚定的 `str.replace` 顺手改了旧的
+  `h = 4` 证明并塞进多余 `ring`（表现为该处「No goals to be solved」）。
+- `exact_mod_cast` 的界要精确匹配：需要 `3 ≤ N` 时给 `(by omega : (3 : ℕ) < N)` 会报
+  「mod_cast has type 3 < N but is expected 3 ≤ N」。
+
+## 8. 未完成 / 属于别人的事
+
+- `Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`（定理 15.7 / 15.9）仍是独立公理，本轮没碰。
+- PR #20 里 `Chapter19_ZeroResidual.lean` / `Chapter20b_TypeITargets.lean` 只改了**文档串**
+  （澄清 `zeta_zeros_critical_strip` 是定理），`Goldbach.lean` 只加了 3 个 import。
+- 已开的其它 PR/分支：#19（`EnenHyde:theorem-19-8-centered-kernel`，别人）、
+  #14（`imzhou:eliminate-mertens-third`，OPEN）；`fork/perron-contour-synthesis` 已并入 `origin/main`
+  （`origin/main..fork/perron-contour-synthesis` 为 0），不要重复推。
+- 每阶段的完整表格与诚实性说明都在 `AUDIT_ASSUMPTIONS.md`（13.3k 行）里，
+  §2zZBF → §2zZBK 的审计段在最后 ~600 行；本文件只是索引，**细节以审计为准**。
