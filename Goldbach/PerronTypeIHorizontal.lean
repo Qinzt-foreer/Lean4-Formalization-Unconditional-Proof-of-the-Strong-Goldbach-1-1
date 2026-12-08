@@ -2,6 +2,7 @@
 Copyright 2026 QIN Zhi Tao. Released under the Apache License 2.0.
 (https://www.apache.org/licenses/LICENSE-2.0) -/
 import Goldbach.PerronTypeIEnvelope
+import Goldbach.PerronCenteredR1
 
 /-! §2hh — 水平段界：`tildeD31 N s` 的六项分解在水平线段 `s = x + I·T` 上的显式界
 （论文 Appendix B / Prop 18.4 路线的独立构造，无新公理、无 `sorry`）
@@ -27,8 +28,14 @@ import Goldbach.PerronTypeIEnvelope
 
 * `perronHSegL1_seq_o perronChalf`（围道移动的水平段 `L¹` 缺口）**无条件成立**。
 
-`Vmin_31_perron_axiom` 仍是公理：本模块只补上"围道移动"里的解析一侧，
-算术一侧（§2m/§2n 的 `Λ₃` 质量/第二矩）不受影响。 -/
+§2yy 把本模块的解析成果与仓库里**已证**的 centered 留数桥对接，得到
+`Vmin_31_perron_axiom` 的**等价定位**
+（`perronRectInversion_iff_Vmin_31_perron`）：公理的复分析部分（围道移动 + 留数定理 +
+围道截断）已经是定理，剩余的唯一内容是截断 Perron 反转 `typeI_perronRectInversion_o`；
+该归约既不用 `Vmin_31_perron_axiom`，也不用 RH 型假设 `zeta_zeros_critical_strip`。
+
+`Vmin_31_perron_axiom` 仍是公理（本模块只补解析一侧，且只把缺口**改名/定位**，
+不删公理、不弱化陈述），算术一侧（§2m/§2n 的 `Λ₃` 质量/第二矩）不受影响。 -/
 
 noncomputable section
 open scoped BigOperators Topology
@@ -715,5 +722,164 @@ theorem modelMovedContourL1_o :
   classical
   simpa using Tendsto.add vertSegAsym_model_line_perronChalf_o_uncond
     (perronHSegL1_seq_o_perronChalf : T31g.perronHSegL1_seq_o T31g.perronChalf)
+
+/-! §2yy — `Vmin_31_perron_axiom` 的定位：围道/留数那一半在仓库里**已经是定理**。
+
+`Chapter19_ZeroResidual.lean:644` 的公理把自己写成"截断 Perron 公式 + 留数定理 + 围道截断误差"
+三件事的合体。本模块 §2hh–§2hh5 独立重做了围道移动所需的解析估计；把它和仓库里
+**已证**的两条 centered 桥引理对接后可以发现：合体里的后两件事
+（留数定理、把矩形边界积分认成 `R₁ + o(N/L)`）不需要任何新公理，
+也不需要 RH 型假设 `zeta_zeros_critical_strip`：
+
+* `centeredTildeD31_phi_contour_sub_R1_o_of_NL`（`PerronCenteredContour.lean:542`）：
+  `rectBoundary (tildeD31·Φ) a b T / (2πi) = centeredR1 + o(N/L)`；
+* `centeredR1_sub_R1_o_of_NL`（`PerronCenteredR1.lean:1253`）：`centeredR1 = R₁ + o(N/L)`；
+* 同文件的 `centeredTildeD31_sub_D31_phi_vertSeg_shift` 已经给出**显式的围道移动恒等式**
+  （`b` 侧竖段 = `a` 侧竖段 + 上下两条水平段 + `2πi·`留数和），正是论文 Appendix B.2 的形状。
+
+于是 `Vmin_31_perron_axiom` 尚未被证明的部分只剩一件事：把主弧上的
+`V^{(3,1)}` 认成这个矩形边界积分（论文 Appendix B.1+B.3 的截断 Perron 反转）。
+下面把它写成具名缺口 `typeI_perronRectInversion_o`，并证明归约定理。 -/
+
+/-- **§2yy 具名缺口**（截断 Perron 反转，矩形边界版）：
+
+`V^{(3,1)}(N) - rectBoundary(tildeD31·Φ; a,b,T)/(2πi) = o(N/log N)`。
+
+这是本模块认定的、`Vmin_31_perron_axiom` 中唯一尚未在仓库里证明的内容。 -/
+noncomputable def typeI_perronRectInversion_o (a b T : ℝ) : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1
+        - rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+          / (2 * (Real.pi : ℂ) * Complex.I)‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **§2yy：`Vmin_31_perron_axiom` 的结论 ⟸ 只剩 Perron 反转缺口。**
+
+与 §2x 的 `Vmin_31_perron_of_d31_perronInversion`（额外需要 RH 型假设 `hZ`）相比，
+本归约**不需要** `hZ`：留数一侧完全由 `PerronCenteredContour`/`PerronCenteredR1`
+中已证的引理承担，它们只吃 `pnt_effective`。 -/
+theorem Vmin_31_perron_of_perronRectInversion {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      a < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T)
+    (hgap : typeI_perronRectInversion_o a b T) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  set C : ℕ → ℂ := fun N =>
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+      / (2 * (Real.pi : ℂ) * Complex.I)
+  have hc : Tendsto (fun N : ℕ => ‖C N - centeredR1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+    centeredTildeD31_phi_contour_sub_R1_o_of_NL h2 h1 hρ h1ρ
+  have hcr := centeredR1_sub_R1_o_of_NL
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1 - C N‖ + ‖C N - centeredR1 N‖
+        + ‖centeredR1 N - R1 N‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    convert hgap.add hc |>.add hcr using 1
+    · funext N
+      rw [add_div, add_div]
+    · simp
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h3 : VminComp (majorArcs N) N 3 1 - R1 N
+      = (VminComp (majorArcs N) N 3 1 - C N) + (C N - centeredR1 N)
+        + (centeredR1 N - R1 N) := by
+    unfold C
+    ring
+  rw [h3]
+  exact (norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)
+
+/-- **§2yy 收尾：缺口 ⟹ 论文 Theorem 19.6 的目标。**
+`Vmin_31_perron_axiom` 被完全绕开；剩下的公理输入只有
+`zeta_zeros_critical_strip`（用于 `R₁ = o(N/L)`）与 `pnt_effective`。 -/
+theorem Vmin_31_target_of_perronRectInversion
+    (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      a < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T)
+    (hgap : typeI_perronRectInversion_o a b T) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_target hZ (Vmin_31_perron_of_perronRectInversion h2 h1 hρ h1ρ hgap)
+
+/-- **§2yy 逆方向**：公理结论（连同两条已证的 centered 桥）⟹ 具名缺口。
+与 `Vmin_31_perron_of_perronRectInversion` 合起来给出下面的等价性。 -/
+theorem perronRectInversion_of_Vmin_31_perron {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      a < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T)
+    (h : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    typeI_perronRectInversion_o a b T := by
+  set C : ℕ → ℂ := fun N =>
+    rectBoundary (fun s => tildeD31 N s * centeredResiduePhiExt N s) a b T
+      / (2 * (Real.pi : ℂ) * Complex.I)
+  have hc : Tendsto (fun N : ℕ => ‖C N - centeredR1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+    centeredTildeD31_phi_contour_sub_R1_o_of_NL h2 h1 hρ h1ρ
+  have hcr := centeredR1_sub_R1_o_of_NL
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N - centeredR1 N‖
+        + ‖centeredR1 N - C N‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    have h1' : Tendsto (fun N : ℕ => ‖R1 N - centeredR1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) := by
+      convert hcr using 1
+      funext N
+      rw [norm_sub_rev]
+    have h2' : Tendsto (fun N : ℕ => ‖centeredR1 N - C N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) := by
+      convert hc using 1
+      funext N
+      rw [norm_sub_rev]
+    convert h.add (h1'.add h2') using 1
+    · funext N
+      rw [add_div, add_div, add_assoc]
+    · simp
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  refine squeeze_zero_norm' (f := fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - C N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h3 : VminComp (majorArcs N) N 3 1 - C N
+      = (VminComp (majorArcs N) N 3 1 - R1 N) + (R1 N - centeredR1 N)
+        + (centeredR1 N - C N) := by
+    unfold C
+    ring
+  rw [h3]
+  exact (norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)
+
+/-- **§2yy 等价性**：在两条已证 centered 桥之下，`Vmin_31_perron_axiom` 的陈述与
+"截断 Perron 反转"缺口 `typeI_perronRectInversion_o` **逻辑等价**。
+也就是说：公理里属于复分析（围道移动 + 留数定理 + 围道截断）的部分已经是定理，
+它的**全部**剩余内容就是把 `V^{(3,1)}` 认成矩形边界积分。
+两侧都不使用 `Vmin_31_perron_axiom`，也不使用 `zeta_zeros_critical_strip`。 -/
+theorem perronRectInversion_iff_Vmin_31_perron {a b T : ℝ}
+    (h2 : a < (2 : ℂ).re ∧ (2 : ℂ).re < b ∧ -T < (2 : ℂ).im ∧ (2 : ℂ).im < T)
+    (h1 : a < (1 : ℂ).re ∧ (1 : ℂ).re < b ∧ -T < (1 : ℂ).im ∧ (1 : ℂ).im < T)
+    (hρ : ∀ ρ ∈ zetaZeros, a < ρ.re ∧ ρ.re < b ∧ -T < ρ.im ∧ ρ.im < T)
+    (h1ρ : ∀ ρ ∈ zetaZeros,
+      a < (1 + ρ).re ∧ (1 + ρ).re < b ∧ -T < (1 + ρ).im ∧ (1 + ρ).im < T) :
+    typeI_perronRectInversion_o a b T ↔
+      Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) :=
+  ⟨fun h => Vmin_31_perron_of_perronRectInversion h2 h1 hρ h1ρ h,
+    fun h => perronRectInversion_of_Vmin_31_perron h2 h1 hρ h1ρ h⟩
 
 end Goldbach.TypeIReduction.T31h

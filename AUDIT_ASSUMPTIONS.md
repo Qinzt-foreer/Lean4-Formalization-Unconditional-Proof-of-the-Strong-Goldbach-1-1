@@ -9700,3 +9700,46 @@ Goldbach.TypeIReduction.T31h.vertSegAsym_model_line_perronChalf_o_uncond
 Mathlib 与本仓库都没有这类 `L^∞` 估计，§2hh 的 `1/|Im s|` 衰减只覆盖模型侧
 （`tildeD31` 是六个极点/零点项的有理 ansatz）。因此 `axiom Vmin_31_perron_axiom`
 （`Chapter19_ZeroResidual.lean:644`）按目标要求原样保留，未被削弱、未被替换。
+
+### §2yy：`Vmin_31_perron_axiom` 的**等价定位**（围道/留数一半已是定理，且不需要 RH）
+
+新代码在 `Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`）：
+
+| 声明 | 行 | 性质 |
+| --- | --- | --- |
+| `typeI_perronRectInversion_o (a b T)` | 749 | 具名缺口（截断 Perron 反转，矩形边界版） |
+| `Vmin_31_perron_of_perronRectInversion` | 761 | 缺口 ⟹ 公理结论；**不需要** `zeta_zeros_critical_strip` |
+| `Vmin_31_target_of_perronRectInversion` | 804 | 缺口 + RH ⟹ 论文 Thm 19.6 目标 |
+| `perronRectInversion_of_Vmin_31_perron` | 818 | 公理结论 ⟹ 缺口 |
+| `perronRectInversion_iff_Vmin_31_perron` | 873 | **等价性** |
+
+关键发现（本轮核对仓库现状得到，不是推测）：`Vmin_31_perron_axiom`
+（`Chapter19_ZeroResidual.lean:644`）自述为"截断 Perron 公式 + 留数定理 + 围道截断误差"三件事，
+但后两件事在仓库里**已经是定理**，且只依赖 `pnt_effective`：
+
+* `centeredTildeD31_phi_contour_sub_R1_o_of_NL`（`PerronCenteredContour.lean:542`）
+  —— `rectBoundary(𝑠̃D₃₁·Φ; a,b,T)/(2πi) = centeredR1 + o(N/logN N)`；
+* `centeredR1_sub_R1_o_of_NL`（`PerronCenteredR1.lean:1253`）—— `centeredR1 = R₁ + o(N/logN N)`；
+* 显式围道移动恒等式也已存在：`centeredTildeD31_sub_D31_phi_vertSeg_shift`
+  （`PerronCenteredContour.lean:1832`）给出"`b` 侧竖段 = `a` 侧竖段 + 上、下两条水平段
+  + `2πi·`(显式留数 + `centeredR1` + 零点层留数)"，正是论文 Appendix B.2 的形状。
+
+把这三条与三角不等式缝合即得等价性。实测 `#print axioms`：
+
+```
+Goldbach.TypeIReduction.T31h.perronRectInversion_iff_Vmin_31_perron
+  → [pnt_effective, propext, choice, Quot.sound]
+```
+
+即 `Vmin_31_perron_axiom` **没有**出现在依赖里，RH 型假设
+`zeta_zeros_critical_strip` 也没有——这比 §2x 的
+`Vmin_31_perron_of_d31_perronInversion`（`PerronTypeIReduction.lean:1778`，多一个 `hZ` 假设）
+是实质加强：围道一侧不需要 RH。
+
+**如实记录的界限**：等价性只是把公理**改名**成一条同样未证的渐近陈述
+`typeI_perronRectInversion_o`（把主弧上的 `V^{(3,1)}` 认成矩形边界积分）；
+本仓库仍然没有证明它——它需要的正是 §2hh 结尾列出的"真实被积函数衰减"
+（`genuineHSegL1_o`、`vlineL1Gap_o`）以及 §2m/§2n 的算术输入。
+因此 `axiom Vmin_31_perron_axiom` 原样保留、未削弱、未删除，
+顶层链 `Vmin_31_target zeta_zeros_critical_strip Vmin_31_perron_axiom`
+（`Chapter19_ZeroResidual.lean:703`）也未改动。
