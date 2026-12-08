@@ -6668,6 +6668,59 @@ theorem typeI_perronRectInversion_o_iff_paperPerron_witness :
     rectStrictsPoles31_witness.2.1 rectStrictsPoles31_witness.2.2.1
     rectStrictsPoles31_witness.2.2.2
 
+/-! ## §2zZZ 公理陈述的等价替换（可逆）
+
+§2zZX/§2zZY 说明无围道算术缺口 ⟹ `Vmin_31_perron_axiom` 的结论。本节补上反方向
+（用 §2yy 的逆定理 `perronRectInversion_of_Vmin_31_perron`，它吃的是公理的**结论**
+而非公理本身），于是得到一个**等价式**：公理要断言的那条渐近关系，与
+"主弧上的 `V^{(3,1)}` 减去三个留数和是 `o(N/log N)`" 是同一条陈述。
+顺带与论文正文的纸面竖线缺口三方等价。 -/
+
+/-- **§2zZZ(1) 公理结论 ⟺ 无围道算术缺口**。
+§2zZX(2) 给了 ⟸；⟹ 由 §2yy 的逆方向
+`perronRectInversion_of_Vmin_31_perron`（它吃的是公理的**结论**，不是公理本身）
+加上 §2zZX(1) 得到。于是 `Vmin_31_perron_axiom` 的整个陈述可以被替换成
+一条只有四个算术量的渐近断言，且这个替换是**可逆**的。 -/
+theorem typeI_residueGap_iff_Vmin_31_perron_o {a b T : ℝ} (h : rectStrictsPoles31 a b T) :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0))
+      ↔ (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) := by
+  classical
+  constructor
+  · intro hg
+    exact Vmin_31_perron_of_residueFormGap h hg
+  · intro hh
+    refine (typeI_perronRectInversion_o_eq_residueForm h).mp ?_
+    exact perronRectInversion_of_Vmin_31_perron h.1 h.2.1 h.2.2.1 h.2.2.2 hh
+
+/-- **§2zZZ(2)** 具体矩形上的无条件等价式。 -/
+theorem typeI_residueGap_iff_Vmin_31_perron_o_witness :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0))
+      ↔ (Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) :=
+  typeI_residueGap_iff_Vmin_31_perron_o rectStrictsPoles31_witness
+
+/-- **§2zZZ(3)** 也与论文正文的"纸面竖线 Perron 反转"缺口等价
+（`typeI_Vmin_eq_paperPerron_iff`，§2yy2）。三个代表元
+（留数和、`R₁`、纸面竖线 Perron 积分）给出同一条渐近断言。 -/
+theorem typeI_residueGap_iff_paperPerron_o :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1
+          - (centeredExplicitResidue N + centeredR1 N + centeredRhoResidue N)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0))
+      ↔ typeI_Vmin_eq_paperPerron_o :=
+  (typeI_residueGap_iff_Vmin_31_perron_o rectStrictsPoles31_witness).trans
+    typeI_Vmin_eq_paperPerron_iff.symm
+
+
+
+
 
 
 
@@ -6814,3 +6867,6 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_residueFormGap_witness
 #print axioms Goldbach.TypeIReduction.T31h.rectBoundary_tildeD31_eq_two_pi_I_mul_resSumTilde31_witness
 #print axioms Goldbach.TypeIReduction.T31h.typeI_perronRectInversion_o_iff_paperPerron_witness
+#print axioms Goldbach.TypeIReduction.T31h.typeI_residueGap_iff_Vmin_31_perron_o
+#print axioms Goldbach.TypeIReduction.T31h.typeI_residueGap_iff_Vmin_31_perron_o_witness
+#print axioms Goldbach.TypeIReduction.T31h.typeI_residueGap_iff_paperPerron_o

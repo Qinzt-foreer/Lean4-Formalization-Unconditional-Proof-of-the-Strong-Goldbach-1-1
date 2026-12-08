@@ -12354,3 +12354,52 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`；
 模块行数 6816（`end Goldbach.TypeIReduction.T31h` 在 6676）；
 新增 9 条 `#print axioms` 见上表，均不含 `Vmin_31_perron_axiom`。
+
+## §2zZZ 公理陈述的等价替换（`Goldbach/PerronTypeIHorizontal.lean` 6671–6721）
+
+### 声明
+
+| # | 声明 | 内容 | `#print axioms` |
+|---|------|------|-----------------|
+| 1 | `typeI_residueGap_iff_Vmin_31_perron_o` | 条件式：无围道算术缺口 ⟺ `Vmin_31_perron_axiom` 的结论那条 `Tendsto` | `[pnt_effective, propext, choice, Quot.sound]` |
+| 2 | `typeI_residueGap_iff_Vmin_31_perron_o_witness` | 同一等价式在 `(a,b,T) = (-1,3,21)` 上，**无几何假设** | `[pnt_effective, propext, choice, Quot.sound]` |
+| 3 | `typeI_residueGap_iff_paperPerron_o` | 也与论文正文的纸面竖线缺口 `typeI_Vmin_eq_paperPerron_o` 等价 | `[pnt_effective, propext, choice, Quot.sound]` |
+
+### 这一节在公理消除路线上的位置
+
+1. **补上反方向**：§2zZX(2) 只有 ⟸（算术缺口 ⟹ 公理结论）。
+   ⟹ 方向由 §2yy 的逆定理 `perronRectInversion_of_Vmin_31_perron`（:848，
+   假设是公理的**结论**那条 `Tendsto`，不是公理本身）与
+   §2zZX(1) 的去围道等价式合成。至此替换是**可逆的**。
+2. **三个代表元同一条断言**：(3) 把
+   ①`V^{(3,1)} - (centeredExplicitResidue + centeredR1 + centeredRhoResidue) = o(N/L)`、
+   ②`V^{(3,1)} - R₁ = o(N/L)`（即公理的陈述）、
+   ③`typeI_Vmin_eq_paperPerron_o`（论文 Appendix B.1 的纸面竖线版本）
+   三者串成等价链。也就是说 Appendix B 用哪条围道代表元只是记账方式，
+   真正的数学内容已经被压缩到 (1) 左端那种"指数和 vs 显式奇点项"的算术比较。
+3. **这就是本目标在当前仓库状态下能做到的"消除"上限**：
+   公理没有被使用、没有被削弱，但它的**陈述**已经在仓库里有了一个
+   不含围道、不含积分、不含几何侧条件的等价替身。
+
+### 诚实说明
+
+- 等价 ≠ 证明。(1)–(3) 两侧都是未证的；`Vmin_31_perron_axiom` 仍原样保留
+  （15 条 `^axiom `，`Chapter19_ZeroResidual.lean:644` 不变），
+  并且不出现在这三条的 `#print axioms` 中。
+- `pnt_effective` 是 §2yy/§2ab* 归约链的既有依赖（`centeredR1_sub_R1_o_of_NL` 等），
+  本节没有引入新假设。
+- (2) 的"无几何假设"只针对 `rectStrictsPoles31`；(3) 里 `typeI_Vmin_eq_paperPerron_o`
+  的纸面竖线代表元本身依赖 §2zz 的截断高度选取，那部分定量信息不在本节范围内。
+- 本节**没有**触及真正的解析难点：(1) 左端那条算术断言等价于把主弧上的
+  `V^{(3,1)}` 与显式奇点项做渐近比较，仍是 RH 级别；
+  `resSumTilde31` 与带权留数和的关系、`∃ A, 11/2 < A ∧ circleD31DiffPow A`
+  这两项旧欠账也依旧开着。
+
+### 不变量（本节提交前实测）
+
+`lake build Goldbach.PerronTypeIHorizontal` exit 0（0 `error:`、0 `sorryAx`）；
+`lake build` 全量 exit 0，`Build completed successfully (8803 jobs)`；
+全量日志 `sorryAx` 出现 0 次；`grep -rn "by sorry" Goldbach/*.lean | wc -l` = 0；
+`grep -rh "^axiom " Goldbach/*.lean | wc -l` = 15；
+`sed -n '644p' Goldbach/Chapter19_ZeroResidual.lean` = `axiom Vmin_31_perron_axiom :`；
+模块行数 6872（`end Goldbach.TypeIReduction.T31h` 在 6729）。
