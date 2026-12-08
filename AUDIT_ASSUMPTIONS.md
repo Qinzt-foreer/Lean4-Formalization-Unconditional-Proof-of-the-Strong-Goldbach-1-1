@@ -12571,3 +12571,64 @@ norm_two_pi_I_mul_le_of_pole_circle_bound    [propext, choice, Quot.sound]
 `lake build` 全量 8803 jobs 通过、日志中 `sorryAx` 出现 0 次；
 仅 `Goldbach/PerronTypeIHorizontal.lean`（7027 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
 四个非本任务创建的未跟踪文件保持未跟踪；无推送。
+
+---
+
+## §2zZBD 可用矩形的一族，而不是一点（`Goldbach/PerronTypeIHorizontal.lean` 6875–6947）
+
+### 本节新增声明
+
+| 行号 | 声明 | 依赖公理 | 作用 |
+|---|---|---|---|
+| 6887 | `theorem rectStrictsPoles31_of` | `[propext, choice, Quot.sound]` | 参数族充分条件 `a < 0 ∧ 2 < b ∧ 20 < T ⟹ rectStrictsPoles31 a b T`（把 §2zZY 的单点 witness 升级为一族，`T` 可任意高） |
+| 6924 | `theorem rectStrictsPoles31_mono` | `[propext, choice, Quot.sound]` | 可用矩形向外单调扩张：`a' ≤ a`、`b ≤ b'`、`T ≤ T'` 保持 `rectStrictsPoles31` |
+| 6941 | `theorem Vmin_31_perron_of_majorArcResidueGap_of` | `[pnt_effective, propext, choice, Quot.sound]` | 具名缺口 + 任意可用矩形 ⟹ 公理结论（不再绑定 `(-1,3,21)`） |
+
+### 路线位置
+
+§2zZY 只造了一对具体矩形，因此 §2zZX–§2zZBC 的等价式当时都固定在世界 `(-1,3,21)` 上。
+本节把几何前提重新参数化，并把"高度 `T`"从 21 解放成任意 `> 20`。
+这是 §2abz 那类 `T → ∞` 论证（有限矩形留数和 → 经典显式公式）的前提：
+需要**任意高的可用矩形**以及**围道扩张时极点清单不变**这两件事，本节各自给一条。
+
+### 遗留标记 (i) 的处置：`resSumTilde31` 与"带权留数和"其实不是同一语言
+
+审计文档 §2zZX/§2zZY/§2zZZ 三处（12246、12324、12395 附近）留着"`resSumTilde31` 与带权留数和的关系未写成定理"。
+本轮普查 + 我本人复核后，这条被**判定为配对错误，而非待补的缺口**：
+
+- `grep -c zetaZeros Goldbach/PerronContour.lean` = **0**；`perronWeighted*` 这些名字
+  **只出现在 `PerronContour.lean` 一个文件里**（`grep -rl` 验证）。
+  也就是说 §2abz 的带权留数取自 **Perron 核的极点 `s = 0, -1`**（`perronWeightedKernel`, PerronContour.lean:1761），
+  而 `resSumTilde31`（本模块 :5815）取的是 **ζ 零点 `zetaZeros` 与 `1 + zetaZeros` 上的留数**。
+  两者不是同一个和式的两种写法，因此不存在"应当补上"的定理。
+- 与 `resSumTilde31` 真正同类的对象是
+  `centeredCoeffWeightedResidue_eq`（PerronCoefficientWeightedResidue.lean:160），
+  但那条在叶子模块**不可见**（`#check @centeredCoeffWeightedResidue_eq` 报 unknown identifier，
+  该模块位于 `PerronTypeIHorizontal` 的下游），且它带的是 κ 系数权而非 Perron 权。
+- 结论：把这条从"待证缺口"清单里删掉，改为"配对错误，已结案"。
+  剩余缺口仍以单一名字 `typeI_majorArcResidueGap_o`（本模块 :6745）追踪。
+
+### 诚实说明
+
+1. 本节三条声明都不使用 `Vmin_31_perron_axiom`；公理仍在 `Chapter19_ZeroResidual.lean:644` 原样保留。
+2. `rectStrictsPoles31_of` 的 `20` 来自 `zetaTruncRadius = 20`（Chapter18_PoleCancellation.lean:46），
+   不是自然常数：它记录的是"本仓库只枚举了 `|Im ρ| ≤ 20` 的零点"这一实现事实。
+   将来把 `zetaTruncRadius` 提高到 `T` 时，本引理的常数要同步改。
+3. 本节没有推进 `T → ∞` 本身：§2abz 的截断 Perron 公式对 `N > X` 是**被否证**的
+   （`not_perronWeightedDirichletFormula_one_two`，PerronContour.lean:2937），
+   所以"矩形任意高"只是必要条件，不是充分条件。
+
+### 工具链补充
+
+- `neg_lt_neg` 只吃严格不等式；由 `T ≤ T'` 推 `-T' < x` 须用
+  `(neg_le_neg hT').trans_lt hx`（本轮实际踩到，报 "Invalid field notation / Application type mismatch"）。
+- `unfold rectStrictsPoles31` 之后逐项 `rw [h2re]`（先用 `norm_num` 把 `(2 : ℂ).re = (2 : ℝ)` 提出去）
+  比在 `linarith` 里直接处理复数投影可靠；泛型参数情形不能像具体 witness 那样全部 `norm_num`。
+
+### 不变量（本节落地后重新核对）
+
+`by sorry` = 0；仓库 `^axiom ` 总数 = 15（未增未删）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+`lake build` 全量 8803 jobs 通过、日志 `sorryAx` 出现 0 次；
+仅 `Goldbach/PerronTypeIHorizontal.lean`（7102 行）与 `AUDIT_ASSUMPTIONS.md` 被修改；
+四个非本任务创建的未跟踪文件保持未跟踪；无推送。

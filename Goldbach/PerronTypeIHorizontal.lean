@@ -6872,6 +6872,78 @@ theorem typeI_convForm_iff_spectralForm :
   typeI_majorArcResidueGap_o_eq_convForm.symm
     |>.trans typeI_majorArcResidueGap_o_eq_spectralForm
 
+/-! ## §2zZBD 可用矩形的一族，而不是一点
+
+§2zZY 的 `rectStrictsPoles31_witness` 只给出 `(-1, 3, 21)` 这一对。要做 §2abz 那类
+`T → ∞` 论证（有限矩形留数和 → 经典显式公式）需要任意高度的可用矩形，
+本节把几何前提换成参数族条件 `a < 0`、`2 < b`、`20 < T`，并补一条向外单调性，
+使"先把围道收缩到小矩形算留数、再扩张到目标高度"不需要重新检查极点位置。 -/
+
+/-- §2zZBD(1)：`rectStrictsPoles31` 的**参数族**充分条件——只要
+`a < 0`、`2 < b`、`20 < T`，矩形就包住 `s = 2, 1` 与 `zetaZeros ∪ (1 + zetaZeros)` 的全体极点。
+WHY：§2zZY 只造了一对具体的 `(-1, 3, 21)`；将来做 `T → ∞`（把有限矩形留数和推到经典显式公式）
+需要"任意高的可用矩形"，而 §2abz 的加权留数和只对 `T` 满足边界条件时才可用。
+把可用矩形写成关于 `T` 的**一族**而不是一点，是那条极限论证的前提。 -/
+theorem rectStrictsPoles31_of {a b T : ℝ} (ha : a < (0 : ℝ)) (hb : (2 : ℝ) < b)
+    (hT : (20 : ℝ) < T) : rectStrictsPoles31 a b T := by
+  classical
+  have h2re : (2 : ℂ).re = (2 : ℝ) := by norm_num
+  have h2im : (2 : ℂ).im = (0 : ℝ) := by norm_num
+  have h1re : (1 : ℂ).re = (1 : ℝ) := by norm_num
+  have h1im : (1 : ℂ).im = (0 : ℝ) := by norm_num
+  unfold rectStrictsPoles31
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · rw [h2re]; linarith
+  · rw [h2re]; linarith
+  · rw [h2im]; linarith
+  · rw [h2im]; linarith
+  · rw [h1re]; linarith
+  · rw [h1re]; linarith
+  · rw [h1im]; linarith
+  · rw [h1im]; linarith
+  · intro ρ hρ
+    have hstrip := zeta_zeros_critical_strip ρ hρ
+    have hheight := im_zetaZeros_bounded ρ hρ
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  · intro ρ hρ
+    have hstrip := zeta_zeros_critical_strip ρ hρ
+    have hheight := im_zetaZeros_bounded ρ hρ
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · simp only [Complex.add_re, Complex.one_re]
+      linarith
+    · simp only [Complex.add_re, Complex.one_re]
+      linarith
+    · simpa only [Complex.add_im, Complex.one_im, zero_add] using
+        (show (-T : ℝ) < ρ.im by linarith)
+    · simpa only [Complex.add_im, Complex.one_im, zero_add] using
+        (show ρ.im < T by linarith)
+
+/-- §2zZBD(2)：可用矩形向外单调扩张。
+WHY：围道移动的标准做法是"先在小矩形上算留数，再把矩形推到能套用截断 Perron 公式的高度"；
+这条单调性让那一步不需要重新检查极点位置。 -/
+theorem rectStrictsPoles31_mono {a b T : ℝ} (h : rectStrictsPoles31 a b T)
+    {a' b' T' : ℝ} (ha' : a' ≤ a) (hb' : b ≤ b') (hT' : T ≤ T') :
+    rectStrictsPoles31 a' b' T' := by
+  classical
+  obtain ⟨h2, h1, hz, hz1⟩ := h
+  refine ⟨⟨ha'.trans_lt h2.1, h2.2.1.trans_le hb', ?_, h2.2.2.2.trans_le hT'⟩,
+    ⟨ha'.trans_lt h1.1, h1.2.1.trans_le hb', ?_, h1.2.2.2.trans_le hT'⟩, ?_, ?_⟩
+  · exact (neg_le_neg hT').trans_lt h2.2.2.1
+  · exact (neg_le_neg hT').trans_lt h1.2.2.1
+  · intro ρ hρ
+    obtain ⟨hr, hb0, hi, hi2⟩ := hz ρ hρ
+    exact ⟨ha'.trans_lt hr, hb0.trans_le hb', (neg_le_neg hT').trans_lt hi, hi2.trans_le hT'⟩
+  · intro ρ hρ
+    obtain ⟨hr, hb0, hi, hi2⟩ := hz1 ρ hρ
+    exact ⟨ha'.trans_lt hr, hb0.trans_le hb', (neg_le_neg hT').trans_lt hi, hi2.trans_le hT'⟩
+
+/-- §2zZBD(3)：一族可用矩形 ⟹ 缺口陈述与矩形无关地成立（把 §2zZX 的主定理重新特化到任意 `T`）。 -/
+theorem Vmin_31_perron_of_majorArcResidueGap_of {a b T : ℝ} (h : rectStrictsPoles31 a b T)
+    (hg : typeI_majorArcResidueGap_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_residueFormGap h hg
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -7025,3 +7097,6 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.typeI_majorArcResidueGap_o_eq_convForm
 #print axioms Goldbach.TypeIReduction.T31h.Vmin_31_target_of_convGapForm
 #print axioms Goldbach.TypeIReduction.T31h.typeI_convForm_iff_spectralForm
+#print axioms Goldbach.TypeIReduction.T31h.rectStrictsPoles31_of
+#print axioms Goldbach.TypeIReduction.T31h.rectStrictsPoles31_mono
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_of_majorArcResidueGap_of
