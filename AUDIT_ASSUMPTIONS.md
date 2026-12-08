@@ -11249,3 +11249,54 @@ f z = (z − c)⁻¹ • ((z − c) • f z)      （只在圆周上成立）
 
 本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
 `^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、文件 4946 行。
+
+### §2zZK（目标放宽到竖带 + 消除靶心的单一存在性命题）
+
+| 行号 | 声明 | 内容 |
+|---|---|---|
+| 4923 | `abs_re_circleMap_sub_le`（private） | `0 ≤ R` ⟹ `|(circleMap c R θ).re − c.re| ≤ R` |
+| 4935 | `re_circleMap_mem_Icc`（private） | 同上的 `Set.Icc` 形式 |
+| 4941 | `circleD31DiffPow_of_strip_le` | 竖带 `{2 ≤ Re ≤ 2 + perronEps N}` 上的逐点 `N^{-A}` 估计 ⟹ `circleD31DiffPow A` |
+| 4958 | `Vmin_31_perron_of_strip_le` | 竖带估计 + `A > 11/2` ⟹ 公理的陈述（不用公理） |
+| 4969 | `Vmin_31_perron_of_exists_circleD31DiffPow` | **靶心**：`∃ A > 11/2, circleD31DiffPow A` ⟹ 公理的陈述（不用公理） |
+
+也就是说，§2zZE–§2zZK 的全部构造把「消除 `Vmin_31_perron_axiom`」归结为一个命题：
+
+```
+∃ A : ℝ, (11/2 : ℝ) < A ∧ ∀ᶠ N in atTop, ∀ t θ,
+    θ ∈ Set.uIoc 0 (2π) →
+    ‖D31 N (circleMap ((2 + perronEps N/2 : ℝ) + t*I) (perronEps N/4) θ)
+      − tildeD31 N (circleMap ((2 + perronEps N/2 : ℝ) + t*I) (perronEps N/4) θ)‖
+    ≤ (N : ℝ) ^ (-A)
+```
+
+而 §2zZK(1) 说明可以放宽到「整条竖带逐点」，§2zZJ(5) 说明可以拆成
+「系数 ℓ¹ 侧 ≤ F N」+「留数 `tildeD31` 侧 ≤ F N」+「`2·F N ≤ N^{-A}`」三条。
+三条路径都通向同一个未证事实：`D31 N` 与留数侧 `tildeD31 N` 的幂次相消。
+
+踩到的坑：`re_circleMap_mem_Icc c (by linarith [hε]) θ` 会被 Lean 把隐式 `R`
+猜成圆心实部，必须写 `(R := perronEps N / 4)`；`circleMap` 的实部不要靠 `simp`
+（会把 `circleMap c R θ − c` 化简成 `circleMap 0 R θ`，导致 `rw` 目标错位），
+统一走 `circleMap c R θ = c + circleMap 0 R θ` + `Complex.add_re`。
+
+`#print axioms`：`abs_re_circleMap_sub_le`、`re_circleMap_mem_Icc`、
+`circleD31DiffPow_of_strip_le` 只有 `propext, choice, Quot.sound`；
+`Vmin_31_perron_of_strip_le`、`Vmin_31_perron_of_exists_circleD31DiffPow` 只有
+`pnt_effective, propext, choice, Quot.sound`。**均不含 `Vmin_31_perron_axiom`。**
+
+本阶段不变量：模块 build exit=0、全量 `lake build` = "Build completed successfully (8803 jobs)"、
+`^error` = 0、日志 `sorryAx` = 0、`by sorry` = 0、`^axiom ` = 15、
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`、文件 5018 行。
+
+### 本轮（§2zZE–§2zZK）小结
+
+新增六节、共 24 个声明，全部 sorry-free；公理一条没删、没弱化、没绕过，
+`Vmin_31_perron_axiom` 仍在原处。相对进展：
+
+* 复分析侧补齐：ML 估计（`norm_circleIntegral_le`）、由围道推点态的极大模原理
+  （`norm_le_of_bound_circle`）、半径无关性、**不同圆心**的围道移动不变性
+  （`circleIntegral_D31_sub_tildeD31_congr`）、Cauchy 消没定理（§2zZI(2)）、
+  Perron 级数在半平面内的指数衰减（§2zZF）。
+* 逻辑侧补齐：三条**不使用公理**的消除路径（§2zZH / §2zZJ(6) / §2zZK(2)(3)），
+  以及把它们互相关联的速率单调性与误差函数接口。
+* 仍缺：竖带/圆周上 `D31 N − tildeD31 N` 的幂次衰减本身（论文定理内容）。

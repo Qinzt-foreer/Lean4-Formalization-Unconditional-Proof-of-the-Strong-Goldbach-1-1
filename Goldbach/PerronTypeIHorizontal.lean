@@ -4908,6 +4908,78 @@ theorem Vmin_31_perron_of_circle_bound {A : ℝ} (hZ : ∀ ρ ∈ zetaZeros, ρ.
 #print axioms circleD31DiffPow_of_coeff_sum_and_tilde_le
 #print axioms Vmin_31_perron_of_circle_bound
 
+/-! ### §2zZK：把目标从「圆周 sup」放宽到「竖带逐点」，并把消除目标压成一个存在性命题
+
+§2zZJ(6) 的接口要求圆周上的 sup。圆周只是 `{Re > 2}` 内的一维集合，所以更强的假设
+——**整条竖带** `{2 ≤ Re ≤ 2 + perronEps N}` 上的逐点估计——自然就够了。本节把它写成
+`circleD31DiffPow_of_strip_le`，于是「消除公理」被压缩成一条存在性命题
+`∃ A > 11/2, circleD31DiffPow A`（或它的竖带版本），这就是 §2zZH/§2zZJ/§2zZK 三步共同指向的
+靶心；`Vmin_31_perron_of_exists_circleD31DiffPow` 说明：一旦该存在性命题被证出，
+`Vmin_31_perron_axiom` 的陈述就在不使用它的情况下成立。
+
+诚实性说明：本节不证该存在性命题，它等价于论文的硬分析内容；公理继续保留。 -/
+
+/-- 圆周上的点实部落在 `[c.re − R, c.re + R]` 内。 -/
+private lemma abs_re_circleMap_sub_le (c : ℂ) {R : ℝ} (hR : (0 : ℝ) ≤ R) (θ : ℝ) :
+    |(circleMap c R θ).re - c.re| ≤ R := by
+  have h1 : ‖circleMap 0 R θ‖ = R := by
+    have h := norm_circleMap_sub_center (0 : ℂ) R θ
+    rw [sub_zero, norm_coe_real_nonneg hR] at h
+    exact h
+  have h2 : circleMap c R θ = c + circleMap 0 R θ := by
+    show c + (R : ℂ) * cexp (↑θ * I) = c + (0 + (R : ℂ) * cexp (↑θ * I))
+    rw [zero_add]
+  rw [h2, Complex.add_re, add_sub_cancel_left]
+  exact (Complex.abs_re_le_norm _).trans (le_of_eq h1)
+
+private lemma re_circleMap_mem_Icc (c : ℂ) {R : ℝ} (hR : (0 : ℝ) ≤ R) (θ : ℝ) :
+    (circleMap c R θ).re ∈ Set.Icc (c.re - R) (c.re + R) := by
+  obtain ⟨h1, h2⟩ := abs_le.mp (abs_re_circleMap_sub_le c hR θ)
+  exact ⟨by linarith, by linarith⟩
+
+/-- **§2zZK(1)** 竖带逐点估计 ⟹ 圆周幂次估计。 -/
+theorem circleD31DiffPow_of_strip_le {A : ℝ}
+    (h : ∀ᶠ N : ℕ in atTop, ∀ s : ℂ, (2 : ℝ) ≤ s.re →
+        s.re ≤ (2 : ℝ) + perronEps N →
+        ‖D31 N s - tildeD31 N s‖ ≤ (N : ℝ) ^ (-A)) : circleD31DiffPow A := by
+  classical
+  unfold circleD31DiffPow
+  filter_upwards [h, eventually_perronEps_pos] with N hN hε t θ _
+  have hc : (((2 + perronEps N / 2 : ℝ) + t * I : ℂ)).re = (2 : ℝ) + perronEps N / 2 :=
+    paperLine_re N t
+  have hre := re_circleMap_mem_Icc ((2 + perronEps N / 2 : ℝ) + t * I)
+    (R := perronEps N / 4) (by linarith [hε]) θ
+  rw [hc] at hre
+  refine hN _ ?_ ?_
+  · linarith [hre.1, hε]
+  · linarith [hre.2, hε]
+
+/-- **§2zZK(2)** 竖带版本直接给出公理的陈述（不使用公理）。 -/
+theorem Vmin_31_perron_of_strip_le {A : ℝ} (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ))
+    (hA : (11 / 2 : ℝ) < A)
+    (h : ∀ᶠ N : ℕ in atTop, ∀ s : ℂ, (2 : ℝ) ≤ s.re →
+        s.re ≤ (2 : ℝ) + perronEps N →
+        ‖D31 N s - tildeD31 N s‖ ≤ (N : ℝ) ^ (-A)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) :=
+  Vmin_31_perron_of_circleD31DiffPow hZ hA (circleD31DiffPow_of_strip_le h)
+
+/-- **§2zZK(3) 消除靶心**：只要存在某个 `A > 11/2` 使 `circleD31DiffPow A` 成立，
+`Vmin_31_perron_axiom` 的陈述就不再需要该公理。这是 §2zZE–§2zZK 全部构造汇聚成的单一目标。 -/
+theorem Vmin_31_perron_of_exists_circleD31DiffPow (hZ : ∀ ρ ∈ zetaZeros, ρ.re ≤ (1 : ℝ))
+    (h : ∃ A : ℝ, (11 / 2 : ℝ) < A ∧ circleD31DiffPow A) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  classical
+  obtain ⟨A, hA, hD⟩ := h
+  exact Vmin_31_perron_of_circleD31DiffPow hZ hA hD
+
+#print axioms abs_re_circleMap_sub_le
+#print axioms re_circleMap_mem_Icc
+#print axioms circleD31DiffPow_of_strip_le
+#print axioms Vmin_31_perron_of_strip_le
+#print axioms Vmin_31_perron_of_exists_circleD31DiffPow
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
