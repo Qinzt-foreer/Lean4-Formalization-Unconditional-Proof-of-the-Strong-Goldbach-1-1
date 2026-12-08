@@ -13864,4 +13864,17 @@ theorem perronDiffPaperHoriz_decay_sup_o_crude :
     · filter_upwards [eventually_ge_atTop (3 : ℕ)] with N hN3
       exact paperHoriz_decay_pointwise N hN3 C hC0
 
+
+/- **§2gg16: gap B is unconditional.**  `perronDiffPaperHoriz_o_of_crude_box` turns §2gg15b's
+hypothesis-free `perronDiffPaperHoriz_decay_sup_o paperHorizCrudeBound` into the difference half
+`perronDiffPaperHoriz_o`, and §2gg6's `paperHorizModel_o` supplies the model half, so
+`centeredPaperHoriz_o` (§2aba's gap B, the two horizontal sides of the paper rectangle) is now a
+theorem with no hypothesis at all.  No axiom is weakened or removed. -/
+
+theorem perronDiffPaperHoriz_o_unconditional : perronDiffPaperHoriz_o :=
+  perronDiffPaperHoriz_o_of_crude_box perronDiffPaperHoriz_decay_sup_o_crude
+
+theorem centeredPaperHoriz_o_unconditional : centeredPaperHoriz_o :=
+  centeredPaperHoriz_o_of_diff_o perronDiffPaperHoriz_o_unconditional
+
 end Goldbach.TypeIReduction
