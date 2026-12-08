@@ -4515,6 +4515,100 @@ theorem norm_D31_sub_tildeD31_le_of_bound_circle {N : ℕ} (hN : 1 < N)
 #print axioms norm_le_of_bound_circle
 #print axioms norm_D31_sub_tildeD31_le_of_bound_circle
 
+/-! ### §2zZF：`D31 N` 在半平面 `{Re s ≥ 2}` 内的指数衰减
+
+围道右移时，右侧竖边上的贡献由 Perron 和本身的衰减控制。`D31 N` 是 Dirichlet 型有限和
+`∑ p ∈ D31Idx N, D31Coeff N p * (1/(p.1+p.2)) ^ s`，而 `D31Idx N ⊆ Icc 1 _ × Icc 1 _`，
+故每个底数 `1/(p.1+p.2) ≤ 1/2 < 1`，于是 `‖(1/(p.1+p.2))^s‖ = exp (s.re · log(1/(p.1+p.2)))`
+关于 `s.re` **指数衰减**。本节把这件事严格化，得到只依赖系数 ℓ¹ 范数的界；
+它是后续把 §2zZE 的转移原理用于「右移后的围道」时的必要输入。 -/
+
+/-- **§2zZF(1)** Perron 单项的模（无条件）：`‖perronNum y s‖ = exp (s.re · log y)`。
+关键点是指数 `s · (log y : ℂ)` 的实部等于 `s.re · log y`，因为 `(log y : ℂ)` 是实数。 -/
+theorem perronNum_norm_eq (y : ℝ) (s : ℂ) :
+    ‖perronNum y s‖ = Real.exp (s.re * Real.log y) := by
+  have h : perronNum y s = Complex.exp (s * (Real.log y : ℂ)) := rfl
+  rw [h, norm_exp, Complex.mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+
+/-- `D31Idx N` 的下标满足 `2 ≤ p.1 + p.2`（两个坐标各自 ≥ 1）。 -/
+private lemma D31Idx_add_ge_two (N : ℕ) (p : ℕ × ℕ) (hp : p ∈ D31Idx N) :
+    (2 : ℕ) ≤ p.1 + p.2 := by
+  have hp' := Finset.mem_product.mp hp
+  have h1 : 1 ≤ p.1 := (Finset.mem_Icc.mp hp'.1).1
+  have h2 : 1 ≤ p.2 := (Finset.mem_Icc.mp hp'.2).1
+  omega
+
+/-- **§2zZF(2)** 每个 Perron 单项在半平面 `{Re s ≥ 2}` 内被 `exp (s.re · log (1/2))` 控制。 -/
+private lemma norm_perronNum_halfPlane {N : ℕ} {p : ℕ × ℕ} (hp : p ∈ D31Idx N) {s : ℂ}
+    (hs : (0 : ℝ) ≤ s.re) :
+    ‖perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) s‖ ≤ Real.exp (s.re * Real.log ((1 : ℝ) / 2)) := by
+  classical
+  have hpos : (0 : ℝ) < (p.1 + p.2 : ℕ) := D31_index_pos N p hp
+  have hy : (0 : ℝ) < 1 / ((p.1 + p.2 : ℕ) : ℝ) := by positivity
+  have hy2 : (1 : ℝ) / ((p.1 + p.2 : ℕ) : ℝ) ≤ (1 : ℝ) / 2 := by
+    rw [one_div, one_div]
+    gcongr
+    exact_mod_cast D31Idx_add_ge_two N p hp
+  rw [perronNum_norm_eq]
+  refine Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ?_ hs)
+  exact Real.log_le_log hy hy2
+
+/-- **§2zZF(3)** `D31 N` 在半平面 `{Re s ≥ 2}` 内的衰减界：
+`‖D31 N s‖ ≤ exp (s.re · log (1/2)) · ∑ p, ‖D31Coeff N p‖`。右边关于 `s.re` 指数衰减，
+与 `N` 的依赖只通过系数的 ℓ¹ 范数进来。 -/
+theorem norm_D31_le_exp_decay_mul_sum_coeff (N : ℕ) (s : ℂ) (hs : (2 : ℝ) ≤ s.re) :
+    ‖D31 N s‖ ≤ Real.exp (s.re * Real.log ((1 : ℝ) / 2))
+      * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ := by
+  classical
+  have hs0 : (0 : ℝ) ≤ s.re := by linarith
+  rw [D31_eq_perron_series]
+  have h1 : ‖∑ p ∈ D31Idx N,
+      D31Coeff N p * perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) s‖
+      ≤ ∑ p ∈ D31Idx N,
+        ‖D31Coeff N p * perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) s‖ :=
+    norm_sum_le _ _
+  have h2 : (∑ p ∈ D31Idx N,
+      ‖D31Coeff N p * perronNum (1 / ((p.1 + p.2 : ℕ) : ℝ)) s‖)
+      ≤ ∑ p ∈ D31Idx N,
+        ‖D31Coeff N p‖ * Real.exp (s.re * Real.log ((1 : ℝ) / 2)) :=
+    Finset.sum_le_sum fun p hp =>
+      (norm_mul_le _ _).trans
+        (mul_le_mul_of_nonneg_left (norm_perronNum_halfPlane hp hs0) (norm_nonneg _))
+  have h3 : (∑ p ∈ D31Idx N,
+      ‖D31Coeff N p‖ * Real.exp (s.re * Real.log ((1 : ℝ) / 2)))
+      = (∑ p ∈ D31Idx N, ‖D31Coeff N p‖) * Real.exp (s.re * Real.log ((1 : ℝ) / 2)) :=
+    (Finset.sum_mul _ _ _).symm
+  rw [h3, mul_comm] at h2
+  exact le_trans h1 h2
+
+/-- **§2zZF(4)** 具体化：在 `{Re s ≥ 2}` 内 `exp (s.re · log (1/2)) ≤ 1/4`，故
+`‖D31 N s‖ ≤ (1/4) · ∑ p, ‖D31Coeff N p‖`。 -/
+theorem norm_D31_le_quarter_mul_sum_coeff (N : ℕ) (s : ℂ) (hs : (2 : ℝ) ≤ s.re) :
+    ‖D31 N s‖ ≤ ((1 : ℝ) / 4) * ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ := by
+  classical
+  refine (norm_D31_le_exp_decay_mul_sum_coeff N s hs).trans ?_
+  have hsum : (0 : ℝ) ≤ ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ :=
+    Finset.sum_nonneg fun _ _ => norm_nonneg _
+  refine mul_le_mul_of_nonneg_right ?_ hsum
+  have hlog : Real.log ((1 : ℝ) / 4) = 2 * Real.log ((1 : ℝ) / 2) := by
+    rw [show ((1 : ℝ) / 4) = ((1 : ℝ) / 2) * ((1 : ℝ) / 2) by norm_num,
+      Real.log_mul (by norm_num) (by norm_num), ← two_mul]
+  have hneg : Real.log ((1 : ℝ) / 2) ≤ 0 :=
+    Real.log_nonpos (by norm_num) (by norm_num)
+  have h1 : Real.exp (s.re * Real.log ((1 : ℝ) / 2))
+      ≤ Real.exp (2 * Real.log ((1 : ℝ) / 2)) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_right hs hneg)
+  have h2 : Real.exp (2 * Real.log ((1 : ℝ) / 2)) = (1 : ℝ) / 4 := by
+    rw [← hlog, Real.exp_log (by norm_num : (0 : ℝ) < (1 : ℝ) / 4)]
+  rw [← h2]
+  exact h1
+
+#print axioms perronNum_norm_eq
+#print axioms D31Idx_add_ge_two
+#print axioms norm_perronNum_halfPlane
+#print axioms norm_D31_le_exp_decay_mul_sum_coeff
+#print axioms norm_D31_le_quarter_mul_sum_coeff
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box

@@ -11023,13 +11023,13 @@ Cauchy/留数结构。
 
 | 声明 | 行 | 作用 |
 | --- | --- | --- |
-| `norm_deriv_circleMap` (private) | 4419 | `‖deriv (circleMap c R) θ‖ = ‖(R : ℂ)‖`（因 `‖exp (θ·I)‖ = exp 0 = 1`、`‖I‖ = 1`） |
-| `norm_circleMap_sub_center` (private) | 4428 | 圆周点到圆心距离 `‖circleMap c R θ − c‖ = ‖(R : ℂ)‖` |
-| `norm_coe_real_nonneg` (private) | 4435 | `0 ≤ R → ‖(R : ℂ)‖ = R` |
-| `norm_two_pi_I` (private) | 4443 | `‖(2·(π : ℂ)·I : ℂ)‖ = 2π` |
-| `norm_circleIntegral_le` | 4452 | **ML 估计**：圆周参数化上 `‖f‖ ≤ B` ⇒ `‖∮ z in C(c,R), f z‖ ≤ B·‖(R:ℂ)‖·2π` |
-| `norm_le_of_bound_circle` | 4475 | **转移原理**：Cauchy 表示 + 圆周界 `B` ⇒ 圆心处 `‖f c‖ ≤ B`（`R` 与 `R⁻¹` 精确相消，界与 `R` 无关） |
-| `norm_D31_sub_tildeD31_le_of_bound_circle` | 4502 | 把上两条接到 §2zZD 的 Cauchy 表示上，得到 `D31 N − tildeD31 N` 的区域内部界 |
+| `norm_deriv_circleMap` (private) | 4400 | `‖deriv (circleMap c R) θ‖ = ‖(R : ℂ)‖`（因 `‖exp (θ·I)‖ = exp 0 = 1`、`‖I‖ = 1`） |
+| `norm_circleMap_sub_center` (private) | 4408 | 圆周点到圆心距离 `‖circleMap c R θ − c‖ = ‖(R : ℂ)‖` |
+| `norm_coe_real_nonneg` (private) | 4416 | `0 ≤ R → ‖(R : ℂ)‖ = R` |
+| `norm_two_pi_I` (private) | 4425 | `‖(2·(π : ℂ)·I : ℂ)‖ = 2π` |
+| `norm_circleIntegral_le` | 4436 | **ML 估计**：圆周参数化上 `‖f‖ ≤ B` ⇒ `‖∮ z in C(c,R), f z‖ ≤ B·‖(R:ℂ)‖·2π` |
+| `norm_le_of_bound_circle` | 4458 | **转移原理**：Cauchy 表示 + 圆周界 `B` ⇒ 圆心处 `‖f c‖ ≤ B`（`R` 与 `R⁻¹` 精确相消，界与 `R` 无关） |
+| `norm_D31_sub_tildeD31_le_of_bound_circle` | 4501 | 把上两条接到 §2zZD 的 Cauchy 表示上，得到 `D31 N − tildeD31 N` 的区域内部界 |
 
 **为什么这一步是必需的**：§2zZD 只说明「点上取值 = 圆周积分」，要真正传递估计必须把积分的模
 控制住。本节的贡献是：ML 估计里 `‖deriv (circleMap c R) θ‖ = R` 与 Cauchy 核
@@ -11059,3 +11059,39 @@ Cauchy/留数结构。
 `sorryAx` = 0；`by sorry` 声明 = 0；`^axiom` 声明 = 15；`Vmin_31_perron_axiom` 仍在
 `Chapter19_ZeroResidual.lean:644`；新声明 `#print axioms` = `[propext, Classical.choice, Quot.sound]`；
 文件现共 4553 行。
+
+### §2zZF：`D31 N` 在半平面 `{Re s ≥ 2}` 内的指数衰减
+
+| 声明 | 行 | 作用 |
+| --- | --- | --- |
+| `perronNum_norm_eq` | 4528 | 无条件等式 `‖perronNum y s‖ = exp (s.re · log y)` |
+| `D31Idx_add_ge_two` (private) | 4534 | 下标性质 `2 ≤ p.1 + p.2`（两坐标各自 ≥ 1） |
+| `norm_perronNum_halfPlane` (private) | 4542 | 单项界 `‖perronNum (1/(p.1+p.2)) s‖ ≤ exp (s.re · log (1/2))` |
+| `norm_D31_le_exp_decay_mul_sum_coeff` | 4559 | `‖D31 N s‖ ≤ exp (s.re · log (1/2)) · ∑ p, ‖D31Coeff N p‖` |
+| `norm_D31_le_quarter_mul_sum_coeff` | 4586 | 具体化：`{Re s ≥ 2}` 内 `‖D31 N s‖ ≤ (1/4) · ∑ p, ‖D31Coeff N p‖` |
+
+**为什么需要**：Appendix B 的围道右移要说明「右边界」上的贡献可控。`D31 N` 是有限 Perron 和，
+每个底数 `1/(p.1+p.2) ≤ 1/2 < 1`，所以其模关于 `s.re` 指数衰减；这条界把 `N` 的依赖
+完全隔离到系数 ℓ¹ 范数里，与 §2zZE 的转移原理合起来即「一旦给定圆周界，就能搬进区域内部，
+且不被 `R` 放大」。
+
+**实现要点（本 Mathlib 实测）**：
+- `∮ (z : ℂ) in C(c, R), f z` 与 `∫ θ in (0)..(2·Real.pi), deriv (circleMap c R) θ • f (circleMap c R θ)`
+  定义相等（`circleIntegral` 的定义体），`rfl` + `show` 即可展开；不存在 `circleIntegral_eq` 之类引理。
+- 本 Mathlib 没有 `Complex.norm_ofReal` / `norm_eq_abs` / `Complex.abs_ofReal`，故
+  `‖(R : ℂ)‖ = R`、`‖(2·(π:ℂ)·I)‖ = 2π` 由定义 `‖z‖ = (normSq z).sqrt` + `Complex.normSq_apply`
+  + `Real.sqrt_sq` 直接算出。
+- `Finset.norm_sum_le` 不存在，正确名是根命名空间 `norm_sum_le _ _`；它只给 `∑ ‖a * b‖`，
+  拆成 `∑ ‖a‖ * ‖b‖` 要逐点补 `norm_mul_le`。
+- 逆元相消 `R⁻¹ * R = 1` 用 `rw [inv_mul_cancel]` / `mul_inv_cancel` 都失败（方向与假设形式不合），
+  `field_simp [ne_of_gt hR]` 一步即可（且其后再 `ring` 会报 No goals）。
+- `norm_smul_le` 的右边是 `‖a⁻¹‖ * ‖v‖`，不是 `‖a‖⁻¹ * ‖v‖`，需补 `norm_inv`。
+
+**仍未证（要害不变）**：`paperLineD31DiffPow A` / `coeffRpowBoundPow A` —— 差 `D31 N − tildeD31 N`
+沿纸面竖线的**衰减**。§2zZF 只给 `D31 N` 自身的界，`tildeD31 N` 的界在 §2zY，
+但两者相减的**抵消**（这是论文的实质内容）没有证，`Vmin_31_perron_axiom` 因此继续保留。
+
+**本阶段不变量**：`lake build` = Build completed successfully (8803 jobs)；日志 `^error` = 0、
+`sorryAx` = 0；`by sorry` 声明 = 0；`^axiom` 声明 = 15；`Vmin_31_perron_axiom` 仍在
+`Chapter19_ZeroResidual.lean:644`；§2zZF 新声明 `#print axioms` = `[propext, Classical.choice, Quot.sound]`；
+文件现共 4647 行。
