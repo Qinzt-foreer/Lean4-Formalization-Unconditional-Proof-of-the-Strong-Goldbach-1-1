@@ -882,4 +882,94 @@ theorem perronRectInversion_iff_Vmin_31_perron {a b T : ℝ}
   ⟨fun h => Vmin_31_perron_of_perronRectInversion h2 h1 hρ h1ρ h,
     fun h => perronRectInversion_of_Vmin_31_perron h2 h1 hρ h1ρ h⟩
 
+/-! §2yy2 — 同一定位的**无侧条件**版本。
+
+§2yy 的等价性带四条矩形侧条件（`2, 1, ρ, 1+ρ` 都要落在 `(a,b) × (-T,T)` 里）。
+仓库的 §2abc 已经把模型侧纸面矩形算完：
+`centeredPerronTildePaper_R1_o`
+（`PerronTypeIReduction.lean:8548`）＝"纸面竖线 `Re s = 2 + perronEps N / 2` 上的
+ Perron 积分 = `R₁ + o(N/logN N)`"，其输入全是既有定理
+（`centeredTildeD31_phi_vertSeg_shift`、左右截断、两条水平段、留数清单）。
+与它缝合可以把公理归约到**一条无侧条件**的具名缺口。 -/
+
+/-- **§2yy2 具名缺口**：主弧上的 `V^{(3,1)}` 与纸面竖线 Perron 积分之差为 `o(N/logN N)`。
+这就是论文 Appendix B.1（截断 Perron 公式）在仓库里尚未证明的那一步。 -/
+noncomputable def typeI_Vmin_eq_paperPerron_o : Prop :=
+  Tendsto (fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N))
+    atTop (nhds 0)
+
+/-- **§2yy2**：`typeI_Vmin_eq_paperPerron_o` ⟹ `Vmin_31_perron_axiom` 的陈述。
+无矩形侧条件、无 RH 假设。 -/
+theorem Vmin_31_perron_of_Vmin_eq_paperPerron (h : typeI_Vmin_eq_paperPerron_o) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hp := centeredPerronTildePaper_R1_o
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖
+        + ‖centeredPerronTildePaper N - R1 N‖) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+    convert h.add hp using 1
+    · funext N
+      rw [add_div]
+    · rw [add_zero]
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  refine squeeze_zero_norm'
+    (f := fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h2 : VminComp (majorArcs N) N 3 1 - R1 N
+      = (VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N)
+        + (centeredPerronTildePaper N - R1 N) := by
+    ring
+  rw [h2]
+  exact norm_add_le _ _
+
+/-- 逆方向：公理结论 ⟹ §2yy2 缺口（同样只用已证的 `centeredPerronTildePaper_R1_o`）。 -/
+theorem vminEqPaperPerron_of_Vmin_31_perron
+    (h : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    typeI_Vmin_eq_paperPerron_o := by
+  have hp := centeredPerronTildePaper_R1_o
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N - centeredPerronTildePaper N‖)
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    have hp' : Tendsto (fun N : ℕ =>
+        ‖R1 N - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+      convert hp using 1
+      funext N
+      rw [norm_sub_rev]
+    convert h.add hp' using 1
+    · funext N
+      rw [add_div]
+    · rw [add_zero]
+  have hden : ∀ᶠ N : ℕ in atTop, 0 ≤ (N : ℝ) / logN N := by
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    refine div_nonneg (Nat.cast_nonneg N) (Real.log_nonneg ?_)
+    exact_mod_cast (by omega : (1 : ℕ) ≤ N)
+  refine squeeze_zero_norm' (f := fun N : ℕ =>
+      ‖VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N‖ / ((N : ℝ) / logN N)) ?_ hsum
+  filter_upwards [hden] with N hden
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden)]
+  refine div_le_div_of_nonneg_right ?_ hden
+  have h2 : VminComp (majorArcs N) N 3 1 - centeredPerronTildePaper N
+      = (VminComp (majorArcs N) N 3 1 - R1 N) + (R1 N - centeredPerronTildePaper N) := by
+    ring
+  rw [h2]
+  exact norm_add_le _ _
+
+/-- **§2yy2 等价性（最简形式）**：`Vmin_31_perron_axiom` 的陈述 ⟺ 一条无侧条件的
+截断 Perron 反转缺口。两侧都不用 `Vmin_31_perron_axiom`，都不用
+`zeta_zeros_critical_strip`；`#print axioms` 只有
+`[pnt_effective, propext, choice, Quot.sound]`。 -/
+theorem typeI_Vmin_eq_paperPerron_iff :
+    typeI_Vmin_eq_paperPerron_o ↔
+      Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+        atTop (nhds 0) :=
+  ⟨Vmin_31_perron_of_Vmin_eq_paperPerron, vminEqPaperPerron_of_Vmin_31_perron⟩
+
 end Goldbach.TypeIReduction.T31h

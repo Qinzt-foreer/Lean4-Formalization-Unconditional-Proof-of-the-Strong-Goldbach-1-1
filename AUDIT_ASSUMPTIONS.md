@@ -9743,3 +9743,31 @@ Goldbach.TypeIReduction.T31h.perronRectInversion_iff_Vmin_31_perron
 因此 `axiom Vmin_31_perron_axiom` 原样保留、未削弱、未删除，
 顶层链 `Vmin_31_target zeta_zeros_critical_strip Vmin_31_perron_axiom`
 （`Chapter19_ZeroResidual.lean:703`）也未改动。
+
+### §2yy2：同一等价性的**无侧条件**版本（目前对 `Vmin_31_perron_axiom` 最紧的定位）
+
+§2yy 的等价性带四条矩形侧条件。仓库 §2abc 已经把模型侧纸面矩形整体算完——
+`centeredPerronTildePaper_R1_o`（`PerronTypeIReduction.lean:8548`，输入全是既有定理：
+`centeredTildeD31_phi_vertSeg_shift` + 左右竖段截断 + 两条水平段 + 留数清单）——
+所以可以只用它做缝合，得到一条**没有任何侧条件、没有 RH** 的缺口：
+
+| 声明 | 行 | 内容 |
+| --- | --- | --- |
+| `typeI_Vmin_eq_paperPerron_o` | 901 | `‖V^{(3,1)} − centeredPerronTildePaper‖ = o(N/logN N)` |
+| `Vmin_31_perron_of_Vmin_eq_paperPerron` | 908 | 缺口 ⟹ 公理陈述 |
+| `vminEqPaperPerron_of_Vmin_31_perron` | 940 | 公理陈述 ⟹ 缺口 |
+| `typeI_Vmin_eq_paperPerron_iff` | 975 | **等价性** |
+
+实测（`#print axioms`，对整条链的三条主定理一致）：
+
+```
+[pnt_effective, propext, Classical.choice, Quot.sound]
+```
+
+结论：`Vmin_31_perron_axiom` 现在被**完全等价地**替换成一条只谈"主弧指数和 vs. 纸面竖线
+Perron 积分"的截断反转渐近；公理中属于复分析的部分（围道移动、留数定理、
+矩形截断、水平段衰减）没有留下任何未证内容，全部由
+`PerronCenteredContour` / `PerronCenteredR1` / §2abc / §2hh 的定理承担。
+公理仍按目标原样保留：`typeI_Vmin_eq_paperPerron_o` 本身还没有被证明——
+它要求真实 Dirichlet 多项式型被积函数（§2m/§2n 的 `Λ₃` 质量、
+`genuineHSegL1_o`、`vlineL1Gap_o`）的衰减，属于算术/解析数论一侧而非围道机制。
