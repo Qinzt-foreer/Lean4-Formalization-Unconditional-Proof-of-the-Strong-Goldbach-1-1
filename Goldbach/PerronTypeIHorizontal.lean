@@ -4,6 +4,7 @@ Copyright 2026 QIN Zhi Tao. Released under the Apache License 2.0.
 import Goldbach.PerronTypeIEnvelope
 import Goldbach.PerronCenteredR1
 import Goldbach.Chapter14c_Lambda3Prefix
+import Goldbach.AxerM1U
 
 /-! §2hh — 水平段界：`tildeD31 N s` 的六项分解在水平线段 `s = x + I·T` 上的显式界
 （论文 Appendix B / Prop 18.4 路线的独立构造，无新公理、无 `sorry`）
@@ -8919,6 +8920,148 @@ theorem convDiag_N_eq_sum_mu_lambdaGtV (N : ℕ) :
       ring
     · rw [if_neg h]
 
+/-! ## §2zBQ —— 论文 Remark 14.10a 的机制：`μ`-尾地板和的**显式不等式**
+
+§2zZBP 把对角精确定位成单个 `μ`-加权和 `Σ_{d>U} μ(d)·G_N(d)`，并指出剩下的障碍之一是
+「`G_N(d)` 不单调，Abel 求和不能直接用」。论文对 `μ`-尾的处理其实有两条独立的路：
+* **Abel/部分求和**（需要单调或有界变差）——`AxerM1U.lean` 的 `axer_tail_abel_Ioc`；
+* **Remark 14.10a 的零均值机制**：`μ` 的地板和恰好等于 `1`（Möbius 反演），
+  于是「尾」可以被**头**（即 `M₁(U)`）加上一个**只由 `U` 控制**的余项表出。
+
+本节走第二条路，因为它**不需要**任何单调性。论文的关键输入是
+`Σ_{d≤Y} μ(d)⌊Y/d⌋ = 1`（仓库：`axer_sum_moebius_floor_eq_one`，`AxerM1U.lean:91`），
+配合 `⌊Y/d⌋ = Y/d − {Y/d}` 与 `Y·M₁(U) = Σ_{d≤U} μ(d)·Y/d`，得到
+
+`Σ_{U<d≤Y} μ(d)⌊Y/d⌋ = 1 − Y·M₁(U) + Σ_{d≤U} μ(d)·{Y/d}`， hence
+`|Σ_{U<d≤Y} μ(d)⌊Y/d⌋| ≤ 1 + Y·|M₁(U)| + U`。
+
+余项只由 `U` 控制（不是 `Y`），这正是 Remark 14.10a 说「`μ` 零均值 ⟺ PNT」的原因：
+把 `U = ⌈vaughanU N⌉ = ⌈√P⌉ = ⌈e^{L^{1/4}/2}⌉`、`Y = N = e^L` 代入后，
+右端被 `1 + N·|M₁(U)| + U` 控制，而 `M1U_exp_decay`（`AxerM1U.lean:1110`，
+唯一解析输入是 `pnt_effective`）给出 `|M₁(U)| ≪ e^{−c√log U} = e^{−c'L^{1/8}}`。
+
+本节**不做**什么（诚实说明）：
+* `Vmin_31_perron_axiom` **没有被消除**，原样保留；`convDiag_o`、`v31MajorArc_o`、
+  `contourShift_o` 三个缺口 Prop 也原样保留；
+* 本节给出的是 `μ`-尾地板和自身的界，**不是** `convDiag N N` 的界：
+  §2zZBP 的 `G_N(d)` 与 `⌊N/d⌋` 之间的关系（`ρ(N−dm)` 换成 `1`）仍未建立；
+* 将 `1 + N|M₁(U)| + U` 推到 `o(N/L)` 的**纯实分析速率比较**
+  （`L·e^{−cL^{1/8}} → 0` 与 `L·⌈√P⌉/N → 0`）本节**没有**做，留作 §2zBR。 -/
+
+/-- `μ`-尾地板和 `Σ_{U<d≤Y} μ(d)⌊Y/d⌋`，取 `U = ⌈vaughanU N⌉`、`Y = N`
+（论文 Remark 14.10a 的零均值机制的作用对象）。 -/
+noncomputable def muFloorTail (N : ℕ) : ℝ :=
+  ∑ d ∈ Finset.Icc (Nat.ceil (vaughanU N) + 1) N,
+    (moebius d : ℝ) * ((N / d : ℕ) : ℝ)
+
+/-- `Y · M₁(U) = Σ_{d≤U} μ(d)·(Y/d)`：把 `M₁` 的定义乘上 `Y` 后逐项通分。 -/
+private lemma mu_floor_head_mul (U Y : ℕ) :
+    (Y : ℝ) * M1U (U : ℝ)
+      = ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * ((Y : ℝ) / (d : ℝ)) := by
+  rw [axer_M1U_natCast]
+  have hunfold : axerInvSum U
+      = ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) / (d : ℝ) := by
+    unfold axerInvSum
+    rw [axer_filter_pos_eq_Icc]
+  rw [hunfold, Finset.mul_sum]
+  refine Finset.sum_congr rfl (fun d hd => ?_)
+  have hd0 : (d : ℝ) ≠ 0 := by
+    have := Finset.mem_Icc.mp hd
+    exact_mod_cast (by omega)
+  field_simp [hd0]
+
+/-- `⌊Y/d⌋ − Y/d = −{Y/d}`（`axerFrac_eq` 的移项形式）。 -/
+private lemma floor_sub_div_eq_neg_frac (Y d : ℕ) :
+    ((Y / d : ℕ) : ℝ) - (Y : ℝ) / (d : ℝ) = - axerFrac Y d := by
+  linarith [axerFrac_eq Y d]
+
+/-- **§2zBQ(1)** 尾地板和的精确形式（论文 Remark 14.10a）：
+`Σ_{U<d≤Y} μ(d)⌊Y/d⌋ = 1 − Y·M₁(U) + Σ_{d≤U} μ(d)·{Y/d}`。 -/
+theorem mu_floor_tail_eq (U Y : ℕ) (hU : 1 ≤ U) (hUY : U ≤ Y) :
+    ∑ d ∈ Finset.Icc (U + 1) Y, (moebius d : ℝ) * ((Y / d : ℕ) : ℝ)
+      = 1 - (Y : ℝ) * M1U (U : ℝ)
+          + ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * axerFrac Y d := by
+  classical
+  have hY : 1 ≤ Y := le_trans hU hUY
+  have htot : ∑ d ∈ Finset.Icc 1 Y, (moebius d : ℝ) * ((Y / d : ℕ) : ℝ) = 1 := by
+    rw [← axer_filter_pos_eq_Icc, ← axer_sum_moebius_floor_eq_one Y hY]
+    refine Finset.sum_congr rfl (fun d hd => ?_)
+    rw [Nat.floor_div_eq_div (K := ℝ)]
+  have hsplit : Finset.Icc 1 Y = Finset.Icc 1 U ∪ Finset.Icc (U + 1) Y :=
+    axer_Icc_split 1 U Y hU hUY
+  have hdisj : Disjoint (Finset.Icc 1 U) (Finset.Icc (U + 1) Y) := by
+    rw [Finset.disjoint_left]
+    intro d h1 h2
+    rw [Finset.mem_Icc] at h1 h2
+    omega
+  rw [hsplit, Finset.sum_union hdisj] at htot
+  have hhead : ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * ((Y / d : ℕ) : ℝ)
+      = (Y : ℝ) * M1U (U : ℝ)
+          - ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * axerFrac Y d := by
+    have hsum : ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * ((Y / d : ℕ) : ℝ)
+        = ∑ d ∈ Finset.Icc 1 U, ((moebius d : ℝ) * ((Y : ℝ) / (d : ℝ))
+            - (moebius d : ℝ) * axerFrac Y d) := by
+      refine Finset.sum_congr rfl (fun d _ => ?_)
+      have h2 : ((Y / d : ℕ) : ℝ) = (Y : ℝ) / (d : ℝ) - axerFrac Y d := by
+        linarith [floor_sub_div_eq_neg_frac Y d]
+      rw [h2, mul_sub]
+    rw [hsum, Finset.sum_sub_distrib, mu_floor_head_mul U Y]
+  linarith
+
+/-- **§2zBQ(2)** 尾地板和的显式上界（**不等式**）：
+`|Σ_{U<d≤Y} μ(d)⌊Y/d⌋| ≤ 1 + Y·|M₁(U)| + U`。
+余项 `U` 与 `Y` 无关，这是 Remark 14.10a 能给出非平凡渐近的原因。 -/
+theorem mu_floor_tail_bound (U Y : ℕ) (hU : 1 ≤ U) (hUY : U ≤ Y) :
+    |∑ d ∈ Finset.Icc (U + 1) Y, (moebius d : ℝ) * ((Y / d : ℕ) : ℝ)|
+      ≤ 1 + (Y : ℝ) * |M1U (U : ℝ)| + (U : ℝ) := by
+  classical
+  have hterm : ∀ d ∈ Finset.Icc 1 U, |(moebius d : ℝ) * axerFrac Y d| ≤ (1 : ℝ) := by
+    intro d hd
+    rw [Finset.mem_Icc] at hd
+    have hm : |(moebius d : ℝ)| ≤ 1 := by
+      show |(ArithmeticFunction.moebius d : ℝ)| ≤ 1
+      exact mod_cast ArithmeticFunction.abs_moebius_le_one (n := d)
+    have hf : |axerFrac Y d| ≤ 1 := axer_abs_frac_le_one Y d (by omega)
+    calc |(moebius d : ℝ) * axerFrac Y d|
+        = |(moebius d : ℝ)| * |axerFrac Y d| := abs_mul _ _
+      _ ≤ 1 * 1 := mul_le_mul hm hf (abs_nonneg (axerFrac Y d)) zero_le_one
+      _ ≤ 1 := by norm_num
+  have hfrac : |∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * axerFrac Y d| ≤ (U : ℝ) := by
+    calc |∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * axerFrac Y d|
+        ≤ ∑ d ∈ Finset.Icc 1 U, |(moebius d : ℝ) * axerFrac Y d| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ d ∈ Finset.Icc 1 U, (1 : ℝ) := Finset.sum_le_sum hterm
+      _ = (U : ℝ) := by
+          rw [← axer_filter_pos_eq_Icc, Finset.sum_const, card_range_filter_pos,
+            nsmul_eq_mul, mul_one]
+  have h1 : |(1 : ℝ) - (Y : ℝ) * M1U (U : ℝ)|
+      ≤ 1 + (Y : ℝ) * |M1U (U : ℝ)| := by
+    have hy : 0 ≤ (Y : ℝ) := by exact_mod_cast Nat.zero_le Y
+    calc |(1 : ℝ) - (Y : ℝ) * M1U (U : ℝ)|
+        ≤ |(1 : ℝ)| + |(Y : ℝ) * M1U (U : ℝ)| := by
+            simpa using abs_sub_le (1 : ℝ) (0 : ℝ) ((Y : ℝ) * M1U (U : ℝ))
+      _ = 1 + (Y : ℝ) * |M1U (U : ℝ)| := by
+            rw [abs_one, abs_mul, abs_of_nonneg hy]
+  rw [mu_floor_tail_eq U Y hU hUY]
+  calc |(1 : ℝ) - (Y : ℝ) * M1U (U : ℝ)
+        + ∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * axerFrac Y d|
+      ≤ |(1 : ℝ) - (Y : ℝ) * M1U (U : ℝ)|
+          + |∑ d ∈ Finset.Icc 1 U, (moebius d : ℝ) * axerFrac Y d| := abs_add_le _ _
+    _ ≤ (1 + (Y : ℝ) * |M1U (U : ℝ)|) + (U : ℝ) := add_le_add h1 hfrac
+
+/-- **§2zBQ(3)** 实例化：`U = ⌈vaughanU N⌉ = ⌈√P⌉`、`Y = N`。
+条件 `⌈√P⌉ ≤ N` 在 `N → ∞` 上最终成立（`√P = e^{L^{1/4}/2} ≤ e^L = N`）。 -/
+theorem muFloorTail_bound (N : ℕ) (hNU : Nat.ceil (vaughanU N) ≤ N) :
+    |muFloorTail N|
+      ≤ 1 + (N : ℝ) * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+          + (Nat.ceil (vaughanU N) : ℝ) := by
+  have hU : 1 ≤ Nat.ceil (vaughanU N) := by
+    have h := Nat.ceil_pos.mpr (vaughanU_pos N)
+    omega
+  show |∑ d ∈ Finset.Icc (Nat.ceil (vaughanU N) + 1) N,
+      (moebius d : ℝ) * ((N / d : ℕ) : ℝ)| ≤ _
+  exact mu_floor_tail_bound (Nat.ceil (vaughanU N)) N hU hNU
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -9138,3 +9281,7 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_eq_sum_de
 
 #print axioms Goldbach.TypeIReduction.T31h.convDiag_N_eq_sum_mu_lambdaGtV
+
+#print axioms Goldbach.TypeIReduction.T31h.mu_floor_tail_eq
+#print axioms Goldbach.TypeIReduction.T31h.mu_floor_tail_bound
+#print axioms Goldbach.TypeIReduction.T31h.muFloorTail_bound

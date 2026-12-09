@@ -13641,7 +13641,7 @@ namespace 重复 warning）；`sorryAx` = 0；`by sorry` = 0；`^axiom ` 总数 
 （`Chapter14c_Lambda3Prefix.lean:172` 的 `sum_Lambda3_eq`，仓库已有），再对系数做反演。
 本节把同一个骨架搬到**系数**上。
 
-### 新增声明（`PerronTypeIHorizontal.lean:8519-8740`，证书 `:8953-8956`，全部 build 通过）
+### 新增声明（`PerronTypeIHorizontal.lean:8520-8741`，证书 `:9278-9281`，全部 build 通过）
 
 | 声明 | 内容 | `#print axioms` |
 |---|---|---|
@@ -13710,17 +13710,17 @@ namespace 重复 warning）；`sorryAx` = 0；`by sorry` = 0；`^axiom ` 总数 
 `muGtU_mul_LambdaGtV_mul_zeta_apply`（`Chapter14_Vaughan.lean:632`）。
 把 `e`-层折进卷积因子 `(Λ_{>V}^{(Λ)} * 1)(m) = Σ_{e ∣ m, e > V} Λ(e)`，对角就只剩一层 `μ`。
 
-### 新增声明（`PerronTypeIHorizontal.lean:8740-8920`，证书 `:9140`）
+### 新增声明（`PerronTypeIHorizontal.lean:8741-8921`，证书 `:9283`）
 
 | 声明 | 内容 | `#print axioms` |
 |---|---|---|
-| `coe_muGtU` :8763 | `(muGtU N) d = if U < (d:ℝ) then μ(d) else 0`（定义展开，把 `d>U` 条件搬到 `filter`） | — |
-| `sum_Icc_dvd_sub_reindex` :8769 | `n ↦ (N−n)/d` 把 `{n ∈ Icc 1 (N−1) : d ∣ N−n}` 双射到 `Icc 1 ((N−1)/d)` | — |
-| `lambda3_eq_sum_range_muGtU` :8814 | `Λ₃(M−n) = Σ_{d ≤ M} μ_{>U}(d)·(Λ_{>V}*1)((M−n)/d)`（(14.13) 的逐点版） | — |
-| `lambda3Cast_eq_sum_range_muGtU` :8837 | 同上乘一个 `c : ℂ` 并搬进求和号 | — |
-| **`convDiag_N_eq_sum_mu_lambdaGtV`** :8856 | `convDiag N N = Σ_{d>U} μ(d) · Σ_{m ≤ (N−1)/d} (Λ_{>V}*1)(m)·ρ(N−d·m)` | `[propext, choice, Quot.sound]` |
+| `coe_muGtU` :8764 | `(muGtU N) d = if U < (d:ℝ) then μ(d) else 0`（定义展开，把 `d>U` 条件搬到 `filter`） | — |
+| `sum_Icc_dvd_sub_reindex` :8770 | `n ↦ (N−n)/d` 把 `{n ∈ Icc 1 (N−1) : d ∣ N−n}` 双射到 `Icc 1 ((N−1)/d)` | — |
+| `lambda3_eq_sum_range_muGtU` :8815 | `Λ₃(M−n) = Σ_{d ≤ M} μ_{>U}(d)·(Λ_{>V}*1)((M−n)/d)`（(14.13) 的逐点版） | — |
+| `lambda3Cast_eq_sum_range_muGtU` :8838 | 同上乘一个 `c : ℂ` 并搬进求和号 | — |
+| **`convDiag_N_eq_sum_mu_lambdaGtV`** :8857 | `convDiag N N = Σ_{d>U} μ(d) · Σ_{m ≤ (N−1)/d} (Λ_{>V}*1)(m)·ρ(N−d·m)` | `[propext, choice, Quot.sound]` |
 
-三条私有引理只在模块内使用，未单独打印证书；主定理的证书在 `:9140`。
+三条私有引理只在模块内使用，未单独打印证书；主定理的证书在 `:9283`。
 
 ### 数学内容
 
@@ -13768,14 +13768,92 @@ namespace 重复 warning）；`sorryAx` = 0；`by sorry` = 0；`^axiom ` 总数 
 `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
 build 日志里含 `Vmin_31_perron_axiom` 的行只有 2 条，都是它自身的
 `#print axioms` 回显（`:8960/:8967`），**没有任何新增声明依赖它**；
-`convDiag_N_eq_sum_mu_lambdaGtV` 的证书在日志 `:9140`，为
+`convDiag_N_eq_sum_mu_lambdaGtV` 的证书在日志 `:9283`，为
 `[propext, choice, Quot.sound]`（零语义公理）；被修改文件：
-`Goldbach/PerronTypeIHorizontal.lean`（8956 → 9140）、`AUDIT_ASSUMPTIONS.md`、
+`Goldbach/PerronTypeIHorizontal.lean`（9140 → 9287，含 §2zBQ）、`AUDIT_ASSUMPTIONS.md`、
 `NOTE_handover_perron_appendixB.md`；四个非本任务创建的未跟踪文件
 （`Check.lean`、`Chapter12n_VminMajor.lean.bak`、`Goldbach/_frag2.lean`、
 `Goldbach/_frag_remainder.lean`）保持未跟踪；本轮的临时验证文件
 `ZzbpCheck.lean` 已删除。
 
+
+## §2zBQ —— 论文 Remark 14.10a 的机制：`μ`-尾地板和的**显式不等式**（本轮，第一条不等式）
+
+### 出发点：`μ`-尾有两条路，Abel 那条被 §2zZBP 的障碍 (i) 卡住
+
+§2zZBP 把剩余义务定位成单个 `μ`-加权和 `convDiag N N = Σ_{d>U} μ(d)·G_N(d)`，并列出了三个
+障碍，其中 (i) 是 `G_N(d)` 关于 `d` **不单调**，因此 `AxerM1U.lean` 的部分求和
+（`axer_tail_abel_Ioc`：Abel/有界变差路线）**不能**直接作用。论文对 `μ`-尾其实还有第二条
+完全独立的路——**Remark 14.10a 的零均值机制**：Möbius 反演给出精确的
+`Σ_{d≤Y} μ(d)⌊Y/d⌋ = 1`（仓库已有 `axer_sum_moebius_floor_eq_one`，`AxerM1U.lean:91`），
+于是「尾」= `1 −`「头」，而「头」正是 `Y·M₁(U)`，余项只由 `U` 控制、**与 `Y` 无关**。
+这条路不需要任何单调性，所以它不受障碍 (i) 影响。
+
+### 新增声明（`PerronTypeIHorizontal.lean:8923-9063`，证书 `:9285-9287`）
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `muFloorTail` (def) :8953 | `Σ_{⌈√P⌉<d≤N} μ(d)⌊N/d⌋`——Remark 14.10a 的作用对象 | — |
+| `mu_floor_head_mul`（私有）:8958 | `Y·M₁(U) = Σ_{d≤U} μ(d)·(Y/d)` | — |
+| `floor_sub_div_eq_neg_frac`（私有）:8974 | `⌊Y/d⌋ − Y/d = −{Y/d}` | — |
+| **`mu_floor_tail_eq`** :8980 | `Σ_{U<d≤Y} μ(d)⌊Y/d⌋ = 1 − Y·M₁(U) + Σ_{d≤U} μ(d)·{Y/d}` | `[propext, choice, Quot.sound]` |
+| **`mu_floor_tail_bound`** :9014 | **`∣Σ_{U<d≤Y} μ(d)⌊Y/d⌋∣ ≤ 1 + Y·∣M₁(U)∣ + U`** | `[propext, choice, Quot.sound]` |
+| **`muFloorTail_bound`** :9054 | 实例化 `U = ⌈vaughanU N⌉ = ⌈√P⌉`、`Y = N`（假设 `⌈√P⌉ ≤ N`） | `[propext, choice, Quot.sound]` |
+
+### 数学内容
+
+1. `htot : Σ_{d ∈ Icc 1 Y} μ(d)·(Y/d) = 1`：把 `axer_sum_moebius_floor_eq_one` 的
+   `⌊(Y:ℝ)/d⌋` 换成 `Nat` 除法 `Y/d`（`Nat.floor_div_eq_div`），并用
+   `axer_filter_pos_eq_Icc` 把 `{d ∈ range (Y+1) : 0 < d}` 认成 `Icc 1 Y`。
+2. `axer_Icc_split 1 U Y` 把 `Icc 1 Y` 拆成 `Icc 1 U ⊎ Icc (U+1) Y`（不相交并），
+   于是「尾 = 1 − 头」。
+3. 头逐项 `μ(d)·⌊Y/d⌋ = μ(d)·(Y/d) − μ(d)·{Y/d}`：第一项求和即 `Y·M₁(U)`
+   （`mu_floor_head_mul`，由 `M1U` 定义 `Σ_{d≤U} μ(d)/d` 乘 `Y` 通分），
+   第二项是 `Σ_{d≤U} μ(d)·axerFrac Y d`。这就是 §2zBQ(1) 的恒等式。
+4. §2zBQ(2) 的不等式：`∣{Y/d}∣ ≤ 1`（`axer_abs_frac_le_one`）与 `∣μ(d)∣ ≤ 1`
+   （`ArithmeticFunction.abs_moebius_le_one`）给出余项 `≤ (Finset.Icc 1 U).card = U`
+   （`card_range_filter_pos`）。**余项是 `U`，不是 `Y`**——这是本节能给出非平凡信息的唯一原因。
+5. §2zBQ(3) 把 `U = ⌈vaughanU N⌉` 代入：`vaughanU N = √(arcCutoff N) = e^{L^{1/4}/2}`，
+   所以界是 `1 + N·∣M₁(⌈e^{L^{1/4}/2}⌉)∣ + ⌈e^{L^{1/4}/2}⌉`。仓库的
+   `M1U_exp_decay`（`AxerM1U.lean:1110`，解析输入只有 `pnt_effective`）给出
+   `∣M₁(x)∣ ≪ e^{−c√log x} = e^{−c'L^{1/8}}`，因此**待办的只是**一条纯实分析速率比较
+   `L·e^{−cL^{1/8}} → 0` 与 `L·⌈√P⌉/N → 0`（模板：`Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero`，
+   仓库内已用于 `axer_tendsto_exp_neg_c_sqrt_log_mul`，`AxerM1U.lean:274`）。
+
+### 诚实说明（必读）
+
+* **`Vmin_31_perron_axiom` 没有被消除**；`convDiag_o`（`PerronTypeIReduction.lean:4211`）、
+  `v31MajorArc_o`、`contourShift_o`、`kSumConvDiag_o` 全部**未**被证明。七条语义公理原样保留。
+* 本节证的是**`μ`-尾地板和**的不等式，**不是 `convDiag N N` 的不等式**。§2zZBP 的
+  `G_N(d)` 与 `⌊N/d⌋` 之间的桥（把 `ρ(N−dm)` 换成 `1`、把 `(Λ_{>V}*1)(m)` 换成其均值）
+  **尚未建立**，所以这条界目前**不产生**任何对缺口的控制。它只是把论文 Remark 14.10a
+  的机制搬进仓库，并证明该机制在本仓库的形式化下确实是**可证的**（零语义公理）。
+* `muFloorTail_bound` 带假设 `⌈√P⌉ ≤ N`（`N` 充分大时显然成立，但本节**没有**证这个
+  `eventually` 陈述）；从该界到 `o(N/L)` 的速率比较也**没有**做——这两件是 §2zBR 的内容。
+* 本节**没有**新增公理、**没有**放宽任何已有公理、**没有**把任何 `axiom` 改成
+  `theorem + sorry`，也**没有**使用 `@[implemented_by]` 一类的绕过。
+* 与 §2zZBO/§2zZBP 的区别：那两节是恒等式（换形），本节第一条**不等式**，
+  因此是真实的（虽然尚不充分的）进展。
+
+### 不变量核对（§2zBQ 提交时）
+
+`lake build` exit 0（**8803 jobs**，与上一轮同）；日志 `error:` = 0；日志 `sorryAx` = 0；
+`by sorry` = 0（`Goldbach/*.lean` + 根目录 `*.lean` 全库普查）；`^axiom ` 总数 = **15**
+（语义公理仍 **7** 条，声明行分布未变：`Chapter19_ZeroResidual` 2、
+`Chapter20b_TypeITargets` 2、`Chapter9a_VKUniform` 1、`Literature` 2、
+`PerronTypeIReduction` 8——**未增未删未改**）；`Chapter19_ZeroResidual.lean:644`
+仍是 `axiom Vmin_31_perron_axiom :`；build 日志中含 `Vmin_31_perron_axiom` 的行只有 **2** 条，
+都是它自身的 `#print axioms` 回显（日志位置随本节插入移到 `:9103/:9110`），
+**没有任何新增声明依赖它**；§2zBQ 三条证书在日志 `:4602-4604`，全部为
+`[propext, choice, Quot.sound]`（零语义公理，也**不**依赖 `pnt_effective`）；
+上一轮的 `convDiag_N_eq_sum_mu_lambdaGtV` 证书仍为 `[propext, choice, Quot.sound]`。
+被修改文件：`Goldbach/PerronTypeIHorizontal.lean`（9140 → **9287** 行，新增
+`import Goldbach.AxerM1U` 与 §2zBQ `:8923-9063`）、`AUDIT_ASSUMPTIONS.md`、
+`NOTE_handover_perron_appendixB.md`（§5.6 + §6 锚点全部重核，上一轮遗留的
+§2zZBN/§2zZBO/§2zZBP 行号偏移已修正）。四个非本任务创建的未跟踪文件
+（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean`）保持未跟踪；本轮的临时验证文件 `ZzbqCheck.lean`
+已在 build 前删除。
 
 ## 交接索引
 
