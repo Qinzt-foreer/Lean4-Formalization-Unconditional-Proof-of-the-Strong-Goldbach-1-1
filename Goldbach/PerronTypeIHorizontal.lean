@@ -8369,6 +8369,152 @@ theorem tendsto_mean_exp_zero (ω : ℝ) (hω : ω ≠ 0) :
   rw [dist_zero_right]
   exact lt_of_le_of_lt hb hlt
 
+/-! ## §2zZBN —— 论文剩余义务的**无 `opaque`** 刻画：κ-加权的对角系数和
+
+§2zQ 已证「公理陈述 ⟺ `smoothLayer_o`」。但 `smoothLayer_o` 的陈述里含 `epsilonMPole`，
+而 `epsilonMPole` 由 `constC0`、`constC3`、`g0`、`zetaZeroMult` 四个 **未指定**的 `opaque`
+常数组成（`Chapter18_PoleCancellation.lean:53-62`，注释明写"the paper does not specify its
+value"）。仓库里没有任何假设规定它们的值，因此
+`‖convDiag N M − epsilonMPole N M − zeroResidueCoeff N M‖ ≤ …`（论文 Prop 18.4b 的逐点形状
+`prop184b_smoothLayer_paper`）**不是**一个可以按论文逐项证明的命题：它对这些常数的取值敏感，
+而它们的取值在形式化里是自由的。
+
+本节给出论文剩余义务的等价刻画，它**完全不含 `opaque` 常数**：
+
+    kSumConvDiag N := Σ_{2−N ≤ j ≤ N} κ(N,j) · convDiag N (N+j)
+
+并证明
+
+1. `Vmin_31_perron_iff_kSumConvDiag_o`：`Vmin_31_perron_axiom` 的陈述 ⟺ `kSumConvDiag_o`；
+2. `kSumConvDiag_eq_pole_add_smooth_add_R1`：恒等式
+   `kSumConvDiag N = poleLayerSum N + Σ_j κ·smoothDiffCoeff N(N+j) + R1 N`，
+   其中 `poleLayerSum = o(N/L)`（`hpole`，Chapter19c）与 `R1 = o(N/L)`（`R1_o_div_NL`）
+   都是已证定理——于是四个 `opaque` 常数**只出现在已被无条件消掉的那一层**；
+3. `smoothLayer_o_iff_kSumConvDiag_o`：仓库的论文形状缺口 ⟺ 同一个无 `opaque` 命题；
+4. `kSumConvDiag_o_of_prop184b_smoothLayer_paper`：论文 Prop 18.4b 的忠实形式 ⟹ `kSumConvDiag_o`。
+
+如实记录：本节**没有**消除 `Vmin_31_perron_axiom`，也没有引入任何更弱的假设。它做的是把论文
+路线剩下的**唯一**解析义务从「含四个未指定常数的陈述」换成「不含任何未指定常数的有限和陈述」，
+并证明两者与公理陈述互相等价——这是**刻画**（把不可证明的形状换成可证明的形状），不是削弱。
+-/
+
+/-- **κ-加权的对角系数和**（论文 §18.4b 的 k-域对象）。它只含 `kappa` 与 `convDiag`
+（进而 `vaughanLambda3`、`rhoWeight`），**不含** `epsilonMPole`、`zeroResidueCoeff`、`R1`，
+因而不含 `constC0`、`constC3`、`g0`、`zetaZeroMult`。 -/
+noncomputable def kSumConvDiag (N : ℕ) : ℂ :=
+  ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+    (kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat)
+
+/-- κ-加权的 `smoothDiffCoeff` 和，即 `smoothLayer_o` 的被积对象。 -/
+private noncomputable def kSumSmooth (N : ℕ) : ℂ :=
+  ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+    (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)
+
+/-- **论文剩余义务的无 `opaque` 形式**：`Σ_j κ(N,j)·convDiag N (N+j) = o(N / logN N)`。 -/
+noncomputable def kSumConvDiag_o : Prop :=
+  Tendsto (fun N : ℕ => ‖kSumConvDiag N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-- 归一化范数在最终相等的两个函数之间传递极限。 -/
+private lemma tendsto_norm_div_congr {f g : ℕ → ℂ} (h : ∀ᶠ N : ℕ in atTop, f N = g N) :
+    Tendsto (fun N : ℕ => ‖f N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) →
+      Tendsto (fun N : ℕ => ‖g N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
+  fun hf => hf.congr' (h.mono fun N hN => by rw [hN])
+
+/-- `V31 N` 定义上就是 `VminComp (majorArcs N) N 3 1`（`Chapter16_LaplaceMellin.lean:26`），
+而 `V31_eq_sum_convDiag` 把 `V31` 写成 κ-加权的 `convDiag` 和。 -/
+theorem eventually_VminComp_eq_kSumConvDiag :
+    ∀ᶠ N : ℕ in atTop, VminComp (majorArcs N) N 3 1 = kSumConvDiag N := by
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  exact V31_eq_sum_convDiag N hN
+
+/-- **§2zZBN(1)**：`Vmin_31_perron_axiom` 的陈述 ⟺ 无 `opaque` 的 `kSumConvDiag_o`。
+（`R₁ = o(N/L)` 由 `R1_o_div_NL` 给出，故公理陈述与 `‖VminComp‖ = o(N/L)` 等价，
+再由 `V31_eq_sum_convDiag` 换成 `convDiag` 的 κ-加权和。） -/
+theorem Vmin_31_perron_iff_kSumConvDiag_o :
+    (Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)) ↔
+      kSumConvDiag_o := by
+  constructor
+  · intro h
+    exact tendsto_norm_div_congr eventually_VminComp_eq_kSumConvDiag
+      (Vmin_o_of_Vmin_31_perron h)
+  · intro h
+    exact Vmin_31_perron_of_Vmin_o
+      (tendsto_norm_div_congr
+        (eventually_VminComp_eq_kSumConvDiag.mono fun N hN => hN.symm) h)
+
+/-- **§2zZBN(2)**：分解恒等式。四个 `opaque` 常数只通过 `poleLayerSum` 出现，
+而那一层由 `hpole` 无条件地 `o(N/L)`。 -/
+theorem kSumConvDiag_eq_pole_add_smooth_add_R1 (N : ℕ) (hN : 2 ≤ N) :
+    kSumConvDiag N = poleLayerSum N + kSumSmooth N + R1 N := by
+  have h := V31_sub_R1_eq_pole_add_smooth N hN
+  have hV : V31 N = kSumConvDiag N := V31_eq_sum_convDiag N hN
+  rw [hV] at h
+  have h2 : kSumConvDiag N - R1 N = poleLayerSum N + kSumSmooth N := h
+  linear_combination h2
+
+/-- **§2zZBN(3) 正方向**：论文形状缺口 ⟹ 无 `opaque` 命题。 -/
+theorem kSumConvDiag_o_of_smoothLayer_o (h : smoothLayer_o) : kSumConvDiag_o := by
+  have hS : Tendsto (fun N : ℕ => ‖kSumSmooth N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := h
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖poleLayerSum N‖ / ((N : ℝ) / logN N) + ‖kSumSmooth N‖ / ((N : ℝ) / logN N))
+        + ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using (hpole.add hS).add R1_o_div_NL
+  show Tendsto (fun N : ℕ => ‖kSumConvDiag N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
+  · filter_upwards [hden_eventually] with N hN
+    exact div_nonneg (norm_nonneg _) hN
+  · filter_upwards [eventually_ge_atTop 2, hden_eventually] with N hN hden
+    have hid : kSumConvDiag N = (poleLayerSum N + kSumSmooth N) + R1 N :=
+      kSumConvDiag_eq_pole_add_smooth_add_R1 N hN
+    have hnorm : ‖kSumConvDiag N‖ ≤ ‖poleLayerSum N‖ + ‖kSumSmooth N‖ + ‖R1 N‖ := by
+      rw [hid]
+      have h1 := norm_add_le (poleLayerSum N + kSumSmooth N) (R1 N)
+      have h2 := norm_add_le (poleLayerSum N) (kSumSmooth N)
+      linarith
+    calc ‖kSumConvDiag N‖ / ((N : ℝ) / logN N)
+        ≤ (‖poleLayerSum N‖ + ‖kSumSmooth N‖ + ‖R1 N‖) / ((N : ℝ) / logN N) :=
+          div_le_div_of_nonneg_right hnorm hden
+      _ = (‖poleLayerSum N‖ / ((N : ℝ) / logN N) + ‖kSumSmooth N‖ / ((N : ℝ) / logN N))
+            + ‖R1 N‖ / ((N : ℝ) / logN N) := by rw [add_div, add_div]
+
+/-- **§2zZBN(3) 反方向**：无 `opaque` 命题 ⟹ 论文形状缺口。 -/
+theorem smoothLayer_o_of_kSumConvDiag_o (h : kSumConvDiag_o) : smoothLayer_o := by
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖kSumConvDiag N‖ / ((N : ℝ) / logN N) + ‖poleLayerSum N‖ / ((N : ℝ) / logN N))
+        + ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using (h.add hpole).add R1_o_div_NL
+  show Tendsto (fun N : ℕ => ‖kSumSmooth N‖ / ((N : ℝ) / logN N)) atTop (nhds 0)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
+  · filter_upwards [hden_eventually] with N hN
+    exact div_nonneg (norm_nonneg _) hN
+  · filter_upwards [eventually_ge_atTop 2, hden_eventually] with N hN hden
+    have hid := kSumConvDiag_eq_pole_add_smooth_add_R1 N hN
+    have hrew : kSumSmooth N = (kSumConvDiag N - poleLayerSum N) - R1 N := by
+      linear_combination -hid
+    have hnorm : ‖kSumSmooth N‖ ≤ ‖kSumConvDiag N‖ + ‖poleLayerSum N‖ + ‖R1 N‖ := by
+      rw [hrew]
+      have h1 := norm_sub_le (kSumConvDiag N - poleLayerSum N) (R1 N)
+      have h2 := norm_sub_le (kSumConvDiag N) (poleLayerSum N)
+      linarith
+    calc ‖kSumSmooth N‖ / ((N : ℝ) / logN N)
+        ≤ (‖kSumConvDiag N‖ + ‖poleLayerSum N‖ + ‖R1 N‖) / ((N : ℝ) / logN N) :=
+          div_le_div_of_nonneg_right hnorm hden
+      _ = (‖kSumConvDiag N‖ / ((N : ℝ) / logN N) + ‖poleLayerSum N‖ / ((N : ℝ) / logN N))
+            + ‖R1 N‖ / ((N : ℝ) / logN N) := by rw [add_div, add_div]
+
+/-- **§2zZBN(3)**：仓库的论文形状缺口 ⟺ 无 `opaque` 命题。 -/
+theorem smoothLayer_o_iff_kSumConvDiag_o : smoothLayer_o ↔ kSumConvDiag_o :=
+  ⟨kSumConvDiag_o_of_smoothLayer_o, smoothLayer_o_of_kSumConvDiag_o⟩
+
+/-- **§2zZBN(4)**：论文 Prop 18.4b 的忠实形式 `prop184b_smoothLayer_paper`
+（`PerronTypeIReduction.lean:10422`）⟹ 无 `opaque` 命题 `kSumConvDiag_o`。
+即：论文那条含 `c₀, c₃, g₀` 的显示式，在本仓库里唯一需要的后果就是这条不含它们的有限和估计。 -/
+theorem kSumConvDiag_o_of_prop184b_smoothLayer_paper (c : ℝ) (hc : 0 < c)
+    (h : prop184b_smoothLayer_paper c) : kSumConvDiag_o :=
+  Vmin_31_perron_iff_kSumConvDiag_o.mp
+    (Goldbach.TypeIReduction.T31f.Vmin_31_perron_stmt_of_prop184b_smoothLayer_paper c hc h)
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -8573,3 +8719,11 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.eventually_norm_D31_paperLine_le_pow_of_paperLine
 #print axioms Goldbach.TypeIReduction.T31h.norm_mean_exp_le
 #print axioms Goldbach.TypeIReduction.T31h.tendsto_mean_exp_zero
+
+#print axioms Goldbach.TypeIReduction.T31h.eventually_VminComp_eq_kSumConvDiag
+#print axioms Goldbach.TypeIReduction.T31h.Vmin_31_perron_iff_kSumConvDiag_o
+#print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_eq_pole_add_smooth_add_R1
+#print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_o_of_smoothLayer_o
+#print axioms Goldbach.TypeIReduction.T31h.smoothLayer_o_of_kSumConvDiag_o
+#print axioms Goldbach.TypeIReduction.T31h.smoothLayer_o_iff_kSumConvDiag_o
+#print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_o_of_prop184b_smoothLayer_paper

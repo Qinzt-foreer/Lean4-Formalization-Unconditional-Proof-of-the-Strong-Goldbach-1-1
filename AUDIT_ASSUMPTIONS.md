@@ -13554,6 +13554,81 @@ a_{M₀} = lim_{T→∞} (1/2T) ∫_{-T}^{T} P(t)·M₀^{it} dt            （�
 不含 `Vmin_31_perron_axiom`；文件 `PerronTypeIHorizontal.lean` 8491 → 8575。
 
 
+## §2zZBN —— 论文剩余义务的**无 `opaque`** 刻画（本轮，严格按论文）
+
+### 出发点：论文 Prop 18.4b 的逐点形状在本仓库里不可证明
+
+`§2zQ` 已证「公理陈述 ⟺ `smoothLayer_o`」，而 `smoothLayer_o` 的被积对象是
+`smoothDiffCoeff N M = convDiag N M − zeroResidueCoeff N M − epsilonMPole N M`，其中
+`epsilonMPole`（`Chapter18_PoleCancellation.lean:153`）由四个 **未指定**的 `opaque` 常数组成：
+`zetaZeroMult`（:53）、`constC0`（:56）、`constC3`（:59）、`g0`（:62），注释明写
+"the paper does not specify its value"。仓库里**没有任何**假设规定它们的取值。
+
+后果：论文 Prop 18.4b 的逐点形状 `prop184b_smoothLayer_paper`
+（`‖paperEpsilonSmooth N M‖ ≤ C·L^C·(M^{1−vkDelta c M} + |M₁(U)|·L·log(1+N/M)/(log M)²)`，
+`PerronTypeIReduction.lean:10422`）对这些常数的取值敏感，因此在本仓库里**不可能被证明**——
+不是「难」，是**不可证**：它断言一个具体的算术和 `convDiag` 与一个含自由常数的表达式之间的
+定量抵消，而常数的值在形式化里是自由的。
+
+### 新增声明（`PerronTypeIHorizontal.lean:8372-8517`，证书 `:8723-8729`，全部 build 通过）
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `kSumConvDiag N` | `Σ_{2−N≤j≤N} κ(N,j)·convDiag N (N+j)`（**不含任何 `opaque`**） | — |
+| `kSumConvDiag_o` | `‖kSumConvDiag N‖/(N/L) → 0` | — |
+| `eventually_VminComp_eq_kSumConvDiag` | `VminComp (majorArcs N) N 3 1 = kSumConvDiag N`（`N ≥ 2`） | `[propext, choice, Quot.sound]` |
+| `Vmin_31_perron_iff_kSumConvDiag_o` | **公理陈述 ⟺ `kSumConvDiag_o`** | `[propext, choice, Quot.sound]` |
+| `kSumConvDiag_eq_pole_add_smooth_add_R1` | `kSumConvDiag N = poleLayerSum N + Σ_j κ·smoothDiffCoeff N(N+j) + R1 N` | `[propext, choice, Quot.sound]` |
+| `kSumConvDiag_o_of_smoothLayer_o` | 论文形状缺口 ⟹ 无 `opaque` 命题 | `[pnt_effective, propext, choice, Quot.sound]` |
+| `smoothLayer_o_of_kSumConvDiag_o` | 无 `opaque` 命题 ⟹ 论文形状缺口 | 同上 |
+| `smoothLayer_o_iff_kSumConvDiag_o` | 两者等价 | 同上 |
+| `kSumConvDiag_o_of_prop184b_smoothLayer_paper` | 论文 Prop 18.4b 忠实形式 ⟹ `kSumConvDiag_o` | 同上 |
+
+### 数学内容
+
+1. `V31 N` 定义上就是 `VminComp (majorArcs N) N 3 1`（`Chapter16_LaplaceMellin.lean:26`），
+   而 `V31_eq_sum_convDiag`（`Chapter19b_V31Major.lean:514`）给出
+   `V31 N = Σ_j κ(N,j)·convDiag N (N+j)`；配合已证的 `R₁ = o(N/L)`
+   （`R1_o_div_NL`，由 `R1_target_unconditional`）得到**公理陈述 ⟺ `kSumConvDiag_o`**。
+   这条定理的 `#print axioms` 是 `[propext, choice, Quot.sound]`——**完全无公理**。
+2. 分解恒等式（由 `Chapter19c_V31Difference.lean:47` 的 `V31_sub_R1_eq_pole_add_smooth`
+   直接得到）说明四个 `opaque` 常数**只**通过 `poleLayerSum` 进入 `kSumConvDiag`；
+   而 `poleLayerSum = o(N/L)` 是仓库已证定理 `hpole`（Chapter19c:833），
+   `R₁ = o(N/L)` 是 `R1_o_div_NL`。于是 `smoothLayer_o ⟺ kSumConvDiag_o`，
+   两个方向都只用这两个已证定理加三角不等式。
+3. 于是论文路线剩下的**唯一**解析义务可以写成一句不含任何未指定常数的有限和估计：
+   `Σ_{2−N≤j≤N} κ(N,j)·convDiag N (N+j) = o(N / log N)`，其中
+   `convDiag N M = Σ_{(m,n)∈[1,N]², m+n=M} Λ₃(m)·ρ(n)`
+   （`Chapter19b_V31Major.lean:291`、`PerronD31.lean:26/29`）。
+
+### 诚实说明（必读）
+
+* **`Vmin_31_perron_axiom` 没有被消除。** 它仍原样停在 `Chapter19_ZeroResidual.lean:644`。
+* 本节**没有**引入任何更弱的假设，也没有把缺口改名字：`kSumConvDiag_o` 与公理陈述、
+  与 `smoothLayer_o` 都**逻辑等价**。它的价值在**形状**：论文的逐点形状
+  （`prop184b_smoothLayer_paper` / `smoothLayer_o`）在本仓库里含四个未指定常数因而不可证明；
+  `kSumConvDiag_o` 不含它们，因此**是**一个原则上可证明的目标——要证的是论文 §18.4b +
+  Lemma 18.7a 的 κ-加权和估计，且**不需要**给 `c₀, c₃, g₀` 赋值。
+* 之所以「严格按论文」仍然得到这个结论：论文 [Goldbach.txt:282](file:///home/zhoujifeng/code/goldbach/Goldbach.txt#L282)
+  说的是「`D_{3,1} − D̃_{3,1}` 是渐近误差系数的 Dirichlet 级数，在 k-域上由 Prop 18.4b 精确估计」。
+  仓库把 Prop 18.4b 的主项常数留成 `opaque`，所以**只能**走「κ-加权和」这一条不含常数的形式，
+  不能走「逐点包络」。这是形式化选择造成的，不是论文的困难。
+* 上一轮 §2zZBM(1)(2)（竖线一致界 `paperLineD31DiffPow` / `circleD31DiffPow` 路线）
+  **不是**论文路线，作为诊断保留，不再作为主攻方向；其普查命中数 22 / 11 未变。
+
+### 不变量核对（§2zZBN 提交时）
+
+`lake build` exit 0（8803 jobs）；日志 `error:` = 0（仅 `Chapter12m_FejerGcd.lean` 两条既有
+namespace 重复 warning）；`sorryAx` = 0；`by sorry` = 0；`^axiom ` 总数 = 15
+（语义公理仍 7 条，未增未删未改）；`Chapter19_ZeroResidual.lean:644` 仍是
+`axiom Vmin_31_perron_axiom :`；新增 7 条声明的 `#print axioms` 全部**不含**
+`Vmin_31_perron_axiom`（3 条纯 `[propext, choice, Quot.sound]`，4 条多 `pnt_effective`，
+后者经 `hpole` → `R1_target` 继承）；被修改文件：
+`Goldbach/PerronTypeIHorizontal.lean`（8575 → 8729）、`AUDIT_ASSUMPTIONS.md`、
+`NOTE_handover_perron_appendixB.md`（新增 §5.3 与 §6 锚点行）；
+四个非本任务创建的未跟踪文件保持未跟踪。
+
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：
