@@ -252,10 +252,44 @@ convDiag N M = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n ∈ Icc (max 1 (M−N)) (min 
 (ii) 素数在算术级数中的分布（`siegel_walfisz` 是**独立公理**）。
 **坑**：丢掉 `μ` 的符号只能给到 `O(N/L)`（量级正好卡住），所以 `μ` 的抵消是必需的。
 
+### 5.5 §2zZBP（**已完成**，但**不算消除**）：对角只剩**一个** `μ`-加权和
+
+**做了什么**：§2zZBO 的 `(d,e)` 两层和**不是** Axer 机器能作用的形状。本节改用论文 (14.13)
+的 Dirichlet 卷积 `Λ₃ = μ_{>U} * Λ_{>V}^{(Λ)} * 1`（仓库已有恒等式
+`muGtU_mul_LambdaGtV_mul_zeta_apply`，`Chapter14_Vaughan.lean:632`），把 `e`-层折进
+`(Λ_{>V}*1)(m) = Σ_{e ∣ m, e > V} Λ(e)`，并用换元 `N − n = d·m` 消掉同余条件
+（`PerronTypeIHorizontal.lean:8740-8920`）：
+
+```
+convDiag N N = Σ_{d>U} μ(d) · Σ_{m ≤ (N−1)/d} (Λ_{>V}^{(Λ)} * 1)(m) · ρ(N − d·m)
+```
+
+| 声明 | 行号 | `#print axioms` |
+|---|---|---|
+| `coe_muGtU`（私有：定义展开） | 8763 | — |
+| `sum_Icc_dvd_sub_reindex`（私有：`n ↦ (N−n)/d` 双射） | 8769 | — |
+| `lambda3_eq_sum_range_muGtU`（私有：(14.13) 逐点版） | 8814 | — |
+| `lambda3Cast_eq_sum_range_muGtU`（私有） | 8837 | — |
+| **`convDiag_N_eq_sum_mu_lambdaGtV`** | 8856 | `[propext, choice, Quot.sound]`（证书 :9140） |
+
+**诚实说明**：与 §2zZBO 是**同一事实的另一种写法**——恒等式，不是不等式，
+**没有**门槛下降，`Vmin_31_perron_axiom` **没有被消除**。按红线，这类换形**不算进展**，
+所以本节只作为「剩余义务被定位到单条 `μ`-轴」的记录。
+
+**下一步（§2zZBQ 候选，真正的不等式）**：证 `convDiag_o` 的部分结果或论文 (14.12) 的定量版。
+障碍按难度排序：
+(i) `G_N(d) := Σ_{m ≤ (N−1)/d} (Λ_{>V}*1)(m)·ρ(N−d·m)` 关于 `d` **不单调**
+（`ρ(N−dm) = log(N/(N−dm))/log N`），所以 Abel 化需要**有界变差**版本而不是单调版本；
+(ii) 仓库有 `sum_Lambda3_eq_factorial`（`Chapter14c_Lambda3Prefix.lean:353`，精确骨架），
+但**没有** `Σ_{n≤X}Λ₃(n) = −M₁(U)·X·log X + O(X)` 的定量界——这一步只需
+Stirling/Chebyshev 型 `log(m!) = m log m − m + O(log m)` 加 `M1U_exp_decay`，
+是本轮最可能真正证出来的**定理**（下一步首选）；
+(iii) `siegel_walfisz` 覆盖 `q ≤ (log N)^{2A}`，远小于 `q ~ P = e^{L^{1/4}}`。
+
 ## 6. 锚点索引（全部已核对行号）
 
 
-`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，**8956 行**）：
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，**9140 行**）：
 
 | 行号 | 内容 |
 |---|---|
@@ -275,8 +309,9 @@ convDiag N M = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n ∈ Icc (max 1 (M−N)) (min 
 | **8209–8290** | §2zZBM(1) 攻缺口本身：`D31_apply_eq` :8214、`norm_tildeD31_tendsto_atImTop` :8221、`norm_D31_paperLine_le_pow_add_eps_atImTop` :8236、`eventually_norm_D31_paperLine_le_pow_of_paperLine` :8258、**`D31_eq_sum_convDiag` :8271**；证书 :8487–8491（文件现 8491 行）|
 | **8170 / 8176 / 8188** | `axiomPerronStmt_of_exists_circleD31DiffPow_gt2` / `…_of_any_route_gt2` / `…_of_any_route_gt2_of_any_route_gt4` |
 | 7919–7927 / 8386–8395 | 各节 `#print axioms` 证书 |
-| **8372–8517** | §2zZBN（无 `opaque` 刻画）：`kSumConvDiag` :8404、`kSumSmooth` :8409、`kSumConvDiag_o` :8414、`eventually_VminComp_eq_kSumConvDiag` :8425、**`Vmin_31_perron_iff_kSumConvDiag_o` :8433**、`kSumConvDiag_eq_pole_add_smooth_add_R1` :8448、`kSumConvDiag_o_of_smoothLayer_o` :8457、`smoothLayer_o_of_kSumConvDiag_o` :8482、`smoothLayer_o_iff_kSumConvDiag_o` :8507、`kSumConvDiag_o_of_prop184b_smoothLayer_paper` :8513；证书 :8945–8951 |
-| **8519–8740** | §2zZBO（`convDiag` 的 `(d,e)`-展开）：`dvd_and_dvd_div_iff` :8545、`convDiag_eq_sum_fiber` :8596、**`convDiag_eq_sum_de` :8611**、`convDiag_N_eq_sum_de` :8708、`kSumConvDiag_eq_sum_de` :8723；证书 :8953–8956（文件现 **8956 行**）|
+| **8372–8517** | §2zZBN（无 `opaque` 刻画）：`kSumConvDiag` :8404、`kSumSmooth` :8409、`kSumConvDiag_o` :8414、`eventually_VminComp_eq_kSumConvDiag` :8425、**`Vmin_31_perron_iff_kSumConvDiag_o` :8433**、`kSumConvDiag_eq_pole_add_smooth_add_R1` :8448、`kSumConvDiag_o_of_smoothLayer_o` :8457、`smoothLayer_o_of_kSumConvDiag_o` :8482、`smoothLayer_o_iff_kSumConvDiag_o` :8507、`kSumConvDiag_o_of_prop184b_smoothLayer_paper` :8513；证书 :9127–9133 |
+| **8519–8740** | §2zZBO（`convDiag` 的 `(d,e)`-展开）：`dvd_and_dvd_div_iff` :8545、`convDiag_eq_sum_fiber` :8596、**`convDiag_eq_sum_de` :8611**、`convDiag_N_eq_sum_de` :8708、`kSumConvDiag_eq_sum_de` :8723；证书 :9135–9138 |
+| **8740–8920** | §2zZBP（(14.13) 卷积版：对角只剩一条 `μ`-轴）：`coe_muGtU` :8763、`sum_Icc_dvd_sub_reindex` :8769、`lambda3_eq_sum_range_muGtU` :8814、`lambda3Cast_eq_sum_range_muGtU` :8837、**`convDiag_N_eq_sum_mu_lambdaGtV` :8856**；证书 :9140（文件现 **9140 行**）|
 
 `D31` 定义在 `Chapter16_LaplaceMellin.lean:71`（二重和）；`D31Idx`/`D31Coeff` 是 `PerronD31.lean:26/29` 的 **abbrev**；`convDiag` = 纤维 `m+n=M`（`Chapter19b_V31Major.lean:291`，支持集 :322/:358）。
 其它文件：`PerronD31.lean:8379`（`paramP_eq_exp_log_rpow`，`rfl` 级透明）、

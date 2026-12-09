@@ -8737,6 +8737,188 @@ theorem kSumConvDiag_eq_sum_de (N : ℕ) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [convDiag_eq_sum_de]
 
+/-! ## §2zZBP —— 论文 (14.13) 的卷积形式作用在系数上：对角只剩一个 `μ`-加权和
+
+§2zZBO 把 `convDiag N M` 展开成 `Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n, de∣M−n} ρ(n)`（二层 `d,e` 和）。
+论文 Lemma 14.10 的**真正**入口是 (14.13) 的卷积形式
+`Λ₃ = μ_{>U} * Λ_{>V}^{(Λ)} * 1`（仓库已有：`muGtU_mul_LambdaGtV_mul_zeta_apply`，
+`Chapter14_Vaughan.lean:632`）。把它作用在系数上，`e`-层被吸收进
+`(Λ_{>V}^{(Λ)} * 1)(m) = Σ_{e ∣ m, e > V} Λ(e)`，于是对角只剩**一个** `μ`-加权和：
+
+`convDiag N N = Σ_{d>U} μ(d) · Σ_{m ≤ (N−1)/d} (Λ_{>V}^{(Λ)} * 1)(m) · ρ(N − d·m)`
+
+这正是 Axer 型引理（`AxerM1U.lean` 的 `moebius_mul_sum_bound` / `M1U_exp_decay`）能直接作用的
+形状：外层是 `μ(d)` 乘以「只依赖 `d` 的一个和」。内层可用 Mertens 第二定理
+`Σ_{e≤Y} Λ(e)/e = log Y + O(1)` 与论文的 `Σ_{n≤X} Λ₃(n) = −M₁(U)·X·log X + O(X)`
+（`Chapter14c_Lambda3Prefix.lean:353` 已有其精确骨架 `sum_Lambda3_eq_factorial`）。
+
+本节**不做**什么（诚实说明）：
+* `Vmin_31_perron_axiom` 没有被消除，原样保留；
+* 本节全是**恒等式**，不是不等式，因此没有任何门槛下降：`convDiag` 的 `o(N/L)` 仍然未证；
+* 与 §2zZBO 相比，这里只是把 `e`-层折叠进 Dirichlet 卷积因子，**没有**新增任何解析输入。
+  它的价值仅在于：把「需要什么样的解析输入」精确定位到单个 `μ`-加权和的 Abel 化。 -/
+
+/-- `muGtU` 的定义展开（作为 `ArithmeticFunction ℝ` 的取值），便于把 `d > U` 的条件搬到
+Finset 的 `filter` 上。 -/
+private lemma coe_muGtU (N d : ℕ) :
+    (muGtU N) d
+      = if vaughanU N < (d : ℝ) then (moebius d : ℝ) else 0 := rfl
+
+/-- **§2zZBP(0) 重标引理**：`n ↦ (N − n)/d` 把 `{n ∈ Icc 1 (N−1) : d ∣ N − n}` 双射到
+`Icc 1 ((N−1)/d)`，且逆变像是 `m ↦ N − d·m`。 -/
+private lemma sum_Icc_dvd_sub_reindex (d N : ℕ) (hd : 0 < d) (F : ℕ → ℕ → ℂ) :
+    (∑ n ∈ Finset.Icc 1 (N - 1), (if d ∣ N - n then F ((N - n) / d) n else 0))
+      = ∑ m ∈ Finset.Icc 1 ((N - 1) / d), F m (N - d * m) := by
+  classical
+  rw [← Finset.sum_filter]
+  refine Finset.sum_bij (fun n _ => (N - n) / d) ?_ ?_ ?_ ?_
+  · intro n hn
+    rw [Finset.mem_filter, Finset.mem_Icc] at hn
+    obtain ⟨⟨hn1, hn2⟩, hdvd⟩ := hn
+    have hN1 : 1 ≤ N - n := by omega
+    have h_eq : (N - n) / d * d = N - n := Nat.div_mul_cancel hdvd
+    have hpos : (N - n) / d ≠ 0 := by
+      intro h0
+      rw [h0, Nat.zero_mul] at h_eq
+      omega
+    rw [Finset.mem_Icc]
+    exact ⟨Nat.pos_of_ne_zero hpos, Nat.div_le_div_right (by omega)⟩
+  · intro a ha b hb hab
+    rw [Finset.mem_filter, Finset.mem_Icc] at ha hb
+    obtain ⟨⟨ha1, ha2⟩, haD⟩ := ha
+    obtain ⟨⟨hb1, hb2⟩, hbD⟩ := hb
+    have h : N - a = N - b := by
+      rw [← Nat.mul_div_cancel' haD, ← Nat.mul_div_cancel' hbD, hab]
+    omega
+  · intro m hm
+    rw [Finset.mem_Icc] at hm
+    have hdm : m * d ≤ N - 1 := (Nat.le_div_iff_mul_le hd).mp hm.2
+    have hdmm : d * m ≤ N - 1 := by rw [Nat.mul_comm]; exact hdm
+    have hdmN : d * m ≤ N := Nat.le_trans hdmm (Nat.sub_le N 1)
+    have h1dm : 0 < d * m := Nat.mul_pos hd hm.1
+    refine ⟨N - d * m, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_Icc]
+      exact ⟨⟨by omega, by omega⟩, ⟨m, Nat.sub_sub_self hdmN⟩⟩
+    · rw [Nat.sub_sub_self hdmN]
+      exact Nat.mul_div_right m hd
+  · intro n hn
+    rw [Finset.mem_filter] at hn
+    have hle : n ≤ N := by
+      have := Finset.mem_Icc.mp hn.1
+      omega
+    have hmul : d * ((N - n) / d) = N - n := Nat.mul_div_cancel' hn.2
+    rw [hmul, Nat.sub_sub_self hle]
+
+/-- **§2zZBP(1)** 论文 (14.13)：`Λ₃ = μ_{>U} * Λ_{>V}^{(Λ)} * 1` 作用在 `M − n` 上，除子和写成
+`range (M+1)` 上的指示和（准备交换 `n` 与 `d`）。 -/
+private lemma lambda3_eq_sum_range_muGtU (N M n : ℕ) (hn1 : 1 ≤ M - n) :
+    vaughanLambda3 N (M - n)
+      = ∑ d ∈ Finset.range (M + 1),
+          (if d ∣ M - n
+            then (muGtU N) d * ((vaughanLambdaGtV N * ArithmeticFunction.zeta) ((M - n) / d))
+            else 0) := by
+  have hnn : M - n ≠ 0 := by omega
+  rw [← muGtU_mul_LambdaGtV_mul_zeta_apply N (M - n) hnn]
+  rw [mul_assoc, ArithmeticFunction.mul_apply,
+    Nat.sum_divisorsAntidiagonal (fun d m =>
+      (muGtU N) d * (vaughanLambdaGtV N * ArithmeticFunction.zeta) m)]
+  rw [← Nat.filter_dvd_eq_divisors hnn, Finset.sum_filter]
+  refine Finset.sum_subset ?_ ?_
+  · intro d hd
+    rw [Finset.mem_range] at hd ⊢
+    omega
+  · intro d hd hnot
+    rw [Finset.mem_range] at hnot
+    rw [if_neg]
+    intro hdvd
+    have : d ≤ M - n := Nat.le_of_dvd hn1 hdvd
+    omega
+
+private lemma lambda3Cast_eq_sum_range_muGtU (N M n : ℕ) (hn1 : 1 ≤ M - n) (c : ℂ) :
+    (vaughanLambda3 N (M - n) : ℂ) * c
+      = ∑ d ∈ Finset.range (M + 1),
+          (if d ∣ M - n
+            then ((muGtU N) d : ℂ)
+              * ((vaughanLambdaGtV N * ArithmeticFunction.zeta) ((M - n) / d) : ℂ) * c
+            else 0) := by
+  classical
+  rw [lambda3_eq_sum_range_muGtU N M n hn1, Complex.ofReal_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  by_cases h : d ∣ M - n
+  · rw [if_pos h, if_pos h, ← Complex.ofReal_mul]
+  · rw [if_neg h, if_neg h, Complex.ofReal_zero, zero_mul]
+
+/-- **§2zZBP(2)** 对角 `convDiag N N` 只剩一个 `μ`-加权和（论文 (14.13) 的系数版）：
+
+`convDiag N N = Σ_{d>U} μ(d) · Σ_{m ≤ (N−1)/d} (Λ_{>V}^{(Λ)} * 1)(m) · ρ(N − d·m)`
+
+其中 `Λ_{>V}^{(Λ)} = vaughanLambdaGtV N`，`1 = ArithmeticFunction.zeta`。 -/
+theorem convDiag_N_eq_sum_mu_lambdaGtV (N : ℕ) :
+    convDiag N N
+      = ∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+          (moebius d : ℂ) *
+            ∑ m ∈ Finset.Icc 1 ((N - 1) / d),
+              ((vaughanLambdaGtV N * ArithmeticFunction.zeta) m : ℂ)
+                * rhoWeight N (N - d * m) := by
+  classical
+  have hS : max 1 (N - N) = 1 := by simp
+  have hT : min N (N - 1) = N - 1 := Nat.min_eq_right (Nat.sub_le N 1)
+  rw [convDiag_eq_sum_fiber, hS, hT]
+  have hexp : ∀ n ∈ Finset.Icc 1 (N - 1),
+      (vaughanLambda3 N (N - n) : ℂ) * rhoWeight N n
+        = ∑ d ∈ Finset.range (N + 1),
+            (if d ∣ N - n
+              then ((muGtU N) d : ℂ)
+                * ((vaughanLambdaGtV N * ArithmeticFunction.zeta) ((N - n) / d) : ℂ)
+                * rhoWeight N n else 0) := by
+    intro n hn
+    have hn1 : 1 ≤ N - n := by
+      have := Finset.mem_Icc.mp hn
+      omega
+    rw [lambda3Cast_eq_sum_range_muGtU N N n hn1 (rhoWeight N n)]
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  rw [Finset.sum_filter (s := Finset.range (N + 1))
+    (p := fun d : ℕ => vaughanU N < (d : ℝ))
+    (f := fun d => (moebius d : ℂ)
+      * ∑ m ∈ Finset.Icc 1 ((N - 1) / d),
+          ((vaughanLambdaGtV N * ArithmeticFunction.zeta) m : ℂ) * rhoWeight N (N - d * m))]
+  refine Finset.sum_congr rfl fun d hd => ?_
+  by_cases hU : vaughanU N < (d : ℝ)
+  · rw [if_pos hU]
+    have hdpos : 0 < d := by
+      have h1 : (0 : ℝ) < (d : ℝ) := by linarith [vaughanU_nonneg N]
+      exact_mod_cast h1
+    have hmu : ((muGtU N) d : ℂ) = (moebius d : ℂ) := by
+      rw [coe_muGtU, if_pos hU]
+    have hfactor : ∀ n ∈ Finset.Icc 1 (N - 1),
+        (if d ∣ N - n
+          then ((muGtU N) d : ℂ)
+            * ((vaughanLambdaGtV N * ArithmeticFunction.zeta) ((N - n) / d) : ℂ)
+            * rhoWeight N n else 0)
+          = (moebius d : ℂ) * (if d ∣ N - n
+            then ((vaughanLambdaGtV N * ArithmeticFunction.zeta) ((N - n) / d) : ℂ)
+              * rhoWeight N n else 0) := by
+      intro n _
+      by_cases h : d ∣ N - n
+      · rw [if_pos h, if_pos h, hmu]
+        ring
+      · rw [if_neg h, if_neg h]
+        ring
+    rw [Finset.sum_congr rfl hfactor, ← Finset.mul_sum]
+    refine congr_arg (fun x => (moebius d : ℂ) * x) ?_
+    rw [sum_Icc_dvd_sub_reindex d N hdpos (fun m k =>
+      ((vaughanLambdaGtV N * ArithmeticFunction.zeta) m : ℂ) * rhoWeight N k)]
+  · rw [if_neg hU]
+    have hmu : (muGtU N) d = 0 := by
+      rw [coe_muGtU, if_neg hU]
+    refine Finset.sum_eq_zero ?_
+    intro n _
+    by_cases h : d ∣ N - n
+    · rw [if_pos h, hmu]
+      push_cast
+      ring
+    · rw [if_neg h]
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -8954,3 +9136,5 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.convDiag_eq_sum_de
 #print axioms Goldbach.TypeIReduction.T31h.convDiag_N_eq_sum_de
 #print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_eq_sum_de
+
+#print axioms Goldbach.TypeIReduction.T31h.convDiag_N_eq_sum_mu_lambdaGtV

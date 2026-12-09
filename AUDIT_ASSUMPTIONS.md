@@ -13697,6 +13697,86 @@ namespace 重复 warning）；`sorryAx` = 0；`by sorry` = 0；`^axiom ` 总数 
 四个非本任务创建的未跟踪文件保持未跟踪。
 
 
+## §2zZBP —— 论文 (14.13) 的卷积形式作用在系数上：对角只剩**一个** `μ`-加权和
+
+### 出发点：§2zZBO 的 `(d,e)` 形状不是 Axer 引理能作用的形状
+
+§2zZBO 得到 `convDiag N M = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n, de∣M−n} ρ(n)`。这里是**两层**
+算术和，`μ` 与 `Λ` 混在一起，仓库已有的 Axer 型机器（`AxerM1U.lean` 的
+`M1U_tendsto_zero` :632 / `moebius_mul_sum_bound` :808 / `M1U_exp_decay` :1110）
+只能作用在「`μ(d)` 乘一个只依赖 `d` 的量」这种**单层** `μ`-加权和上。
+论文 Lemma 14.10 的入口正是 (14.13) 的 Dirichlet 卷积形式
+`Λ₃ = μ_{>U} * Λ_{>V}^{(Λ)} * 1`，仓库已有该恒等式：
+`muGtU_mul_LambdaGtV_mul_zeta_apply`（`Chapter14_Vaughan.lean:632`）。
+把 `e`-层折进卷积因子 `(Λ_{>V}^{(Λ)} * 1)(m) = Σ_{e ∣ m, e > V} Λ(e)`，对角就只剩一层 `μ`。
+
+### 新增声明（`PerronTypeIHorizontal.lean:8740-8920`，证书 `:9140`）
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `coe_muGtU` :8763 | `(muGtU N) d = if U < (d:ℝ) then μ(d) else 0`（定义展开，把 `d>U` 条件搬到 `filter`） | — |
+| `sum_Icc_dvd_sub_reindex` :8769 | `n ↦ (N−n)/d` 把 `{n ∈ Icc 1 (N−1) : d ∣ N−n}` 双射到 `Icc 1 ((N−1)/d)` | — |
+| `lambda3_eq_sum_range_muGtU` :8814 | `Λ₃(M−n) = Σ_{d ≤ M} μ_{>U}(d)·(Λ_{>V}*1)((M−n)/d)`（(14.13) 的逐点版） | — |
+| `lambda3Cast_eq_sum_range_muGtU` :8837 | 同上乘一个 `c : ℂ` 并搬进求和号 | — |
+| **`convDiag_N_eq_sum_mu_lambdaGtV`** :8856 | `convDiag N N = Σ_{d>U} μ(d) · Σ_{m ≤ (N−1)/d} (Λ_{>V}*1)(m)·ρ(N−d·m)` | `[propext, choice, Quot.sound]` |
+
+三条私有引理只在模块内使用，未单独打印证书；主定理的证书在 `:9140`。
+
+### 数学内容
+
+1. `convDiag_eq_sum_fiber`（§2zZBO）给出 `M = N` 的特化
+   `convDiag N N = Σ_{n ∈ Icc 1 (N−1)} Λ₃(N−n)·ρ(n)`。
+2. `muGtU_mul_LambdaGtV_mul_zeta_apply` + `Nat.sum_divisorsAntidiagonal` +
+   `Nat.filter_dvd_eq_divisors` 把 `Λ₃(N−n)` 写成 `Σ_{d ∣ N−n} μ_{>U}(d)·(Λ_{>V}*1)((N−n)/d)`，
+   再把除数条件改成 `range (N+1)` 上的指示和（`d ∣ N−n ⟹ d ≤ N−n ≤ N−1 < N+1`）。
+3. 交换 `n` 与 `d`，用 `coe_muGtU` 把 `d > U` 的条件从 `muGtU` 内部搬到外层的 `filter`，
+   得到 `Σ_{d>U} μ(d) · (Σ_n …)`。
+4. `sum_Icc_dvd_sub_reindex` 是关键的换元：`d ∣ N−n` 时 `N−n = d·m`，于是内层和
+   `Σ_{n ∈ Icc 1 (N−1), d ∣ N−n} (Λ_{>V}*1)((N−n)/d)·ρ(n)`
+   `= Σ_{m ∈ Icc 1 ((N−1)/d)} (Λ_{>V}*1)(m)·ρ(N−d·m)`。
+   这一步把「同余条件」彻底变成了「一个上界为 `(N−1)/d` 的普通和」——论文
+   `Σ_{m ≤ N/(de)}` 的形状（Goldbach.txt:1800 的 `F₃(α) = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{m ≤ N/(de)} e(de·m·α)`）
+   在系数侧的对应物。
+5. 于是剩余义务 `convDiag_o`（`PerronTypeIReduction.lean:4211`）现在是**单变量**的
+   `μ`-加权和：`G_N(d) := Σ_{m ≤ (N−1)/d} (Λ_{>V}*1)(m)·ρ(N−d·m)`，
+   `convDiag N N = Σ_{d>U} μ(d)·G_N(d)`。Abel 化只需要 `G_N` 的（近似）单调性/有界变差，
+   而 `M₁(U)` 的衰减（`M1U_exp_decay`）只需作用在**一条**轴上。
+
+### 诚实说明（必读）
+
+* **`Vmin_31_perron_axiom` 没有被消除**；`convDiag_o`、`kSumConvDiag_o`、`v31MajorArc_o`
+  都**没有**被证明。七条语义公理原样保留（`^axiom ` 计数见下方不变量核对）。
+* 本节**不是**门槛下降：全部结论是**恒等式**，没有任何不等式被证出来。§2zZBO 与 §2zZBP 是
+  同一事实的两种写法，**不构成两次独立进展**；写出来只是为了把「还需要什么解析输入」
+  定位到单条 `μ`-轴上。按仓库红线，这类改名/换形**不算消除**。
+* 从 §2zZBP 到 `convDiag_o` 还缺的东西（本轮**没有**触碰）：
+  (i) `G_N(d)` 的有界变差/近似单调性——`ρ(N−d·m) = log(N/(N−dm))/log N` 关于 `d` **不单调**，
+  这是真正的技术障碍；
+  (ii) `(Λ_{>V}*1)(m) = Σ_{e ∣ m, e > V} Λ(e)` 的均值（Mertens 第二定理 + Axer），
+  仓库已有其精确骨架 `sum_Lambda3_eq_factorial`（`Chapter14c_Lambda3Prefix.lean:353`），
+  但**未**证论文 (14.12) 的定量界 `−M₁(U)·X·log X + O(X)`；
+  (iii) `siegel_walfisz`（独立公理）只覆盖 `q ≤ (log N)^{2A}`，远小于这里需要的
+  `q ~ U·V = P = e^{L^{1/4}}`，所以**不能**直接替代论文的 t-domain 路线。
+* §2zZBM(1)(2) 的竖线路线仍只作为诊断保留。
+
+### 不变量核对（§2zZBP 提交时）
+
+`lake build` exit 0（8803 jobs）；日志 `error:` = 0；`sorryAx` = 0；`by sorry` = 0
+（`Goldbach/*.lean` + 根目录 `*.lean` 全库普查）；`^axiom ` 总数 = 15（语义公理仍 7 条：
+`Chapter19_ZeroResidual` 2、`Chapter20b_TypeITargets` 2、`Chapter9a_VKUniform` 1、
+`Literature` 2、`PerronTypeIReduction` 8 条声明行——未增未删未改）；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom :`；
+build 日志里含 `Vmin_31_perron_axiom` 的行只有 2 条，都是它自身的
+`#print axioms` 回显（`:8960/:8967`），**没有任何新增声明依赖它**；
+`convDiag_N_eq_sum_mu_lambdaGtV` 的证书在日志 `:9140`，为
+`[propext, choice, Quot.sound]`（零语义公理）；被修改文件：
+`Goldbach/PerronTypeIHorizontal.lean`（8956 → 9140）、`AUDIT_ASSUMPTIONS.md`、
+`NOTE_handover_perron_appendixB.md`；四个非本任务创建的未跟踪文件
+（`Check.lean`、`Chapter12n_VminMajor.lean.bak`、`Goldbach/_frag2.lean`、
+`Goldbach/_frag_remainder.lean`）保持未跟踪；本轮的临时验证文件
+`ZzbpCheck.lean` 已删除。
+
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：
