@@ -299,19 +299,20 @@ Stirling/Chebyshev 型 `log(m!) = m log m − m + O(log m)` 加 `M1U_exp_decay`�
 |Σ_{U<d≤Y} μ(d)⌊Y/d⌋| ≤ 1 + Y·|M₁(U)| + U          ← 余项与 Y 无关
 ```
 
-代码在 `PerronTypeIHorizontal.lean:8923-9063`（新增 `import Goldbach.AxerM1U`，无环）。
+代码在 `PerronTypeIHorizontal.lean:8924-9064`（新增 `import Goldbach.AxerM1U`，无环；
+§2zBR 又插入 `import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics`，故 §2zBQ 之后整体 +1）。
 为此文件第一次引入 Axer 机器；`AxerM1U.lean` 自身**没有**公理声明，其 `M1U_exp_decay`
 只依赖 `pnt_effective`——但 §2zBQ 的三个定理**连 `pnt_effective` 都不用**，证书是
 `[propext, choice, Quot.sound]`。
 
 | 声明 | 行号 | `#print axioms` |
 |---|---|---|
-| `muFloorTail`（def：`Σ_{⌈√P⌉<d≤N} μ(d)⌊N/d⌋`） | 8953 | — |
-| `mu_floor_head_mul`（私有：`Y·M₁(U) = Σ_{d≤U} μ(d)Y/d`） | 8958 | — |
-| `floor_sub_div_eq_neg_frac`（私有） | 8974 | — |
-| **`mu_floor_tail_eq`**（恒等式，§2zBQ(1)） | 8980 | `[propext, choice, Quot.sound]`（证书 :9285） |
-| **`mu_floor_tail_bound`**（**不等式**，§2zBQ(2)） | 9014 | `[propext, choice, Quot.sound]`（证书 :9286） |
-| **`muFloorTail_bound`**（实例化 `U=⌈√P⌉, Y=N`） | 9054 | `[propext, choice, Quot.sound]`（证书 :9287） |
+| `muFloorTail`（def：`Σ_{⌈√P⌉<d≤N} μ(d)⌊N/d⌋`） | 8954 | — |
+| `mu_floor_head_mul`（私有：`Y·M₁(U) = Σ_{d≤U} μ(d)Y/d`） | 8959 | — |
+| `floor_sub_div_eq_neg_frac`（私有） | 8975 | — |
+| **`mu_floor_tail_eq`**（恒等式，§2zBQ(1)） | 8981 | `[propext, choice, Quot.sound]`（证书 :9558） |
+| **`mu_floor_tail_bound`**（**不等式**，§2zBQ(2)） | 9015 | `[propext, choice, Quot.sound]`（证书 :9559） |
+| **`muFloorTail_bound`**（实例化 `U=⌈√P⌉, Y=N`） | 9055 | `[propext, choice, Quot.sound]`（证书 :9560） |
 
 **诚实说明（关键）**：这条界约束的是 **`μ`-尾地板和本身**，**不是** `convDiag N N`。
 §2zZBP 的 `G_N(d)` 与 `⌊N/d⌋` 之间的桥（把 `ρ(N−dm)` 换成 `1`、把 `(Λ_{>V}*1)(m)` 换成均值）
@@ -320,12 +321,7 @@ Stirling/Chebyshev 型 `log(m!) = m log m − m + O(log m)` 加 `M1U_exp_decay`�
 按红线不算进展），本节是**第一条真正的不等式**，并且证明了论文的零均值机制在本仓库的
 形式化下**可证且零语义公理**。
 
-**下一步（§2zBR 候选，按可证性排序）**：
-1. **速率比较**（纯实分析，必然可证）：`Tendsto (fun N => logN N * |M1U ⌈vaughanU N⌉|) 𝓝 0`
-   与 `Tendsto (fun N => logN N * ⌈vaughanU N⌉ / N) 𝓝 0`，模板
-   `Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero` + `axer_tendsto_exp_neg_c_sqrt_log_mul`
-   （`AxerM1U.lean:274`）+ `M1U_exp_decay`（:1110，此处才需要 `pnt_effective`）；
-   完成后 §2zBQ(3) 才升级为 `μFloorTail = o(N/L)`。
+**下一步**：候选 1 **已完成 = §5.7（§2zBR）**。剩下按可证性排序：
 2. **桥**：证 `‖G_N(d) − c·⌊N/d⌋‖` 的估计（需要 Mertens 第二定理
    `Σ_{e≤Y} Λ(e)/e = log Y + O(1)`，仓库**没有**）——这一步才是真正接到 `convDiag_o` 的。
 3. 论文 (14.12) 的定量版 `Σ_{n≤X}Λ₃(n) = −M₁(U)·X·log X + O(X)`：骨架
@@ -341,10 +337,81 @@ Stirling/Chebyshev 型 `log(m!) = m log m − m + O(log m)` 加 `M1U_exp_decay`�
 `|a - b| ≤ |a| + |b|` 用 `abs_sub_le a 0 b` + `simpa`；`(Icc 1 U).card` 没有
 `Finset.card_Icc`，用 `← axer_filter_pos_eq_Icc` 换成 `card_range_filter_pos`。
 
+### 5.7 §2zBR（**已完成**：把 §2zBQ 的界升级成**速率** `muFloorTail = o(N/L)`，但**仍不算消除**）
+
+**做了什么**：兑现 §2zBQ 留下的两件事——(a) 证明它的条件 `⌈√P⌉ ≤ N` 最终成立，
+(b) 把界除以 `N/logN N` 后证明趋于 `0`。这正是论文 **Corollary 14.11** 的机制：
+`M₁(U) ≪ e^{−c√log U}` 在 `U = √P = e^{L^{1/4}/2}` 处给出 `e^{−(c/√2)L^{1/8}}`。
+
+```
+eventually_ceil_vaughanU_le_N :  ∀ᶠ N, ⌈vaughanU N⌉ₙ ≤ N                [无额外公理]
+tendsto_logN_mul_M1U          :  logN N · |M₁(⌈√P⌉)| → 0               [pnt_effective]
+tendsto_logN_mul_ceil_div_N   :  logN N · ⌈√P⌉ / N → 0                 [无额外公理]
+muFloorTail_o_div_NL          :  muFloorTail N / (N/logN N) → 0        [pnt_effective]
+```
+
+代码在 `PerronTypeIHorizontal.lean:9066-9336`，证书 `:9562-9565`。新增
+`import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics`（第 8 行；全文件行号 +1）。
+
+| 声明 | 行号 | `#print axioms` |
+|---|---|---|
+| `zbr_exp_logN` / `zbr_arcCutoff_logN` / `zbr_vaughanU_exp` / `zbr_tendsto_logN_atTop` / `zbr_one_le_logN_of` / `zbr_rpow_le_self`（私有） | 9088 / 9093 / 9098 / 9104 / 9110 / 9117 | — |
+| **`zbr_tendsto_mul_exp_neg_rpow8`**（私有，解析核心 `x·e^{−c x^{1/8}} → 0`） | 9126 | — |
+| `zbr_sqrt_log_ceil_vaughanU_ge` / `zbr_tendsto_vaughanU_atTop` / `zbr_tendsto_ceil_vaughanU_atTop`（私有） | 9142 / 9160 / 9164 | — |
+| **`eventually_ceil_vaughanU_le_N`**（§2zBR(0)） | 9173 | `[propext, choice, Quot.sound]`（证书 :9562） |
+| **`tendsto_logN_mul_M1U`**（§2zBR(1)，= Cor 14.11） | 9187 | `[pnt_effective, propext, choice, Quot.sound]`（证书 :9563） |
+| **`tendsto_logN_mul_ceil_div_N`**（§2zBR(2)） | 9236 | `[propext, choice, Quot.sound]`（证书 :9564） |
+| **`muFloorTail_o_div_NL`**（§2zBR(3)，主结果） | 9283 | `[pnt_effective, propext, choice, Quot.sound]`（证书 :9565） |
+
+**要点**：解析核心只用 Mathlib 的
+`tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (s b : ℝ) (hb : 0 < b) : x^s·e^{−b x} → 0`
+（`Pow/Asymptotics.lean:141`，**根命名空间**，不在 `Real.` 下）。取 `s = 8`、代 `t = x^{1/8}`
+（`tendsto_rpow_atTop`，同样**根命名空间**），再用 `(x^{1/8})^8 = x`（`x ≥ 0`）做
+`EventuallyEq` 换元——这样绕开了 `x^(8:ℕ)` 与 `Real.rpow` 的换算，也绕开了
+`Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero` 的整指数限制。
+`√(log⌈√P⌉) ≥ L^{1/8}/√2` 是关键不等式（`Real.exp_half` 把 `√(e^a)` 写成 `e^{a/2}`）。
+
+**诚实说明（关键）**：
+* 结论对象仍是 **`muFloorTail`**，**不是** `convDiag N N`。`Vmin_31_perron_axiom`
+  **没有被消除**；`convDiag_o` / `convDiagL1_o` / `convDiagL1Diag_o` / `v31MajorArc_o` /
+  `contourShift_o` / `kSumConvDiag_o` 全部未证；七条语义公理未增未删未弱化。
+* 与 §2zBQ 相比这是**严格更强**的陈述（不是换名字）：`eventually_ceil_vaughanU_le_N`
+  证明了 §2zBQ(3) 的假设，`muFloorTail_o_div_NL` 将「一条界」升级为
+  「与缺口同量级的 `o(N/L)`」。
+* **公理面变化**：本轮第一批结果开始依赖**既有独立公理** `pnt_effective`
+  （经 `M1U_exp_decay`，`AxerM1U.lean:1110`）。这是必须记录的代价；换来的是
+  论文 Cor 14.11 的速率。build 日志中含 `Vmin_31_perron_axiom` 的行仍只有 **2** 条
+  （`:9376/:9383`，都是它自身回显）⇒ 没有新声明依赖目标公理。
+
+**下一步（§2zBS 候选，按可证性排序）**：
+1. **桥（真正的缺口）**：证 `Λ`-加权 Mertens 第二定理
+   `Σ_{e≤Y} Λ(e)/e = log Y + O(1)`（仓库**没有**），再由它给出
+   `‖G_N(d) − c·⌊N/d⌋‖` 的估计，把 `muFloorTail_o_div_NL` 接到 `convDiag_o`。
+   这是唯一能真正消除 `Vmin_31_perron_axiom` 的路线。
+2. 论文 (14.12) 定量版 `Σ_{n≤X}Λ₃(n) = −M₁(U)·X·log X + O(X)`：骨架
+   `sum_Lambda3_eq_factorial`（`Chapter14c_Lambda3Prefix.lean:353`）已有，
+   缺 Stirling 型 `log(m!) = m log m − m + O(log m)`。
+3. 论文 Prop 18.1/18.2：从 `θ(x) − x` 的界**推导** `c₀, c₃, g₀` 的具体值——
+   仓库里它们是**无规格的 `opaque`**（`Chapter18_PoleCancellation.lean:53/56/59/62/65`），
+   所以 `prop184b_smoothLayer_paper` 目前**不可证**（§2zZBN(4) 已记录）。
+
+**Lean 坑（本轮新增）**：
+* `tendsto_rpow_atTop`、`tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero` 都在**根命名空间**
+  （`#check @Real.tendsto_rpow_atTop` 会失败），而 `Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero`
+  在 `Real.` 下——同名不同源，别猜。
+* `positivity` 证 `0 ≤ (logN N)^(1/4 : ℝ)` 在真实模块里**失败**（scratch 里通过）：
+  改用 `Real.rpow_nonneg (by linarith […]) _`。
+* `fun d hd => ?_`（**必须**有 `=>`，`fun d hd ?_` 是解析错误）；多行 `calc` 里
+  `refine … (fun d _ => …)` 要写在一行；`.const_mul` / `.comp` 之类的点续行
+  跨行容易被解析成新语句，**写成一行**或 `have` 命名后再用。
+* `hL1.le` 对 `Real.le` **不能**投影（`Real.le` 不是结构体），写 `(by linarith : 0 ≤ x)`。
+* `Tendsto.const_mul r h` 的终点是 `𝓝 (r * 0)`（不是 `𝓝 0`），用 `simpa [mul_zero] using …`。
+* 本仓库**没有** `Filter.eventually_of_forall` 这一可解析名字，用 `filter_upwards with x`。
+
 ## 6. 锚点索引（全部已核对行号）
 
 
-`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，**9287 行**）：
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，**9565 行**）：
 
 | 行号 | 内容 |
 |---|---|
@@ -364,10 +431,11 @@ Stirling/Chebyshev 型 `log(m!) = m log m − m + O(log m)` 加 `M1U_exp_decay`�
 | **8209–8290** | §2zZBM(1) 攻缺口本身：`D31_apply_eq` :8214、`norm_tildeD31_tendsto_atImTop` :8221、`norm_D31_paperLine_le_pow_add_eps_atImTop` :8236、`eventually_norm_D31_paperLine_le_pow_of_paperLine` :8258、**`D31_eq_sum_convDiag` :8271**；证书 :8487–8491（文件现 8491 行）|
 | **8170 / 8176 / 8188** | `axiomPerronStmt_of_exists_circleD31DiffPow_gt2` / `…_of_any_route_gt2` / `…_of_any_route_gt2_of_any_route_gt4` |
 | 7919–7927 / 8386–8395 | 各节 `#print axioms` 证书 |
-| **8373–8518** | §2zZBN（无 `opaque` 刻画）：`kSumConvDiag` :8406、`kSumSmooth` :8411、`kSumConvDiag_o` :8416、`eventually_VminComp_eq_kSumConvDiag` :8427、**`Vmin_31_perron_iff_kSumConvDiag_o` :8435**、`kSumConvDiag_eq_pole_add_smooth_add_R1` :8450、`kSumConvDiag_o_of_smoothLayer_o` :8459、`smoothLayer_o_of_kSumConvDiag_o` :8484、`smoothLayer_o_iff_kSumConvDiag_o` :8509、`kSumConvDiag_o_of_prop184b_smoothLayer_paper` :8515；证书 :9270–9276 |
-| **8520–8741** | §2zZBO（`convDiag` 的 `(d,e)`-展开）：`dvd_and_dvd_div_iff` :8544、`convDiag_eq_sum_fiber` :8597、**`convDiag_eq_sum_de` :8612**、`convDiag_N_eq_sum_de` :8709、`kSumConvDiag_eq_sum_de` :8724；证书 :9278–9281 |
-| **8741–8921** | §2zZBP（(14.13) 卷积版：对角只剩一条 `μ`-轴）：`coe_muGtU` :8764、`sum_Icc_dvd_sub_reindex` :8770、`lambda3_eq_sum_range_muGtU` :8815、`lambda3Cast_eq_sum_range_muGtU` :8838、**`convDiag_N_eq_sum_mu_lambdaGtV` :8857**；证书 :9283 |
-| **8923–9063** | §2zBQ（论文 Remark 14.10a：`μ`-尾地板和的**不等式**）：`muFloorTail` :8953、`mu_floor_head_mul` :8958、`floor_sub_div_eq_neg_frac` :8974、**`mu_floor_tail_eq` :8980**、**`mu_floor_tail_bound` :9014**、**`muFloorTail_bound` :9054**；证书 :9285–9287（文件现 **9287 行**）|
+| **8375–8520** | §2zZBN（无 `opaque` 刻画）：`kSumConvDiag` :8407、`kSumSmooth` :8412、`kSumConvDiag_o` :8417、`eventually_VminComp_eq_kSumConvDiag` :8428、**`Vmin_31_perron_iff_kSumConvDiag_o` :8436**、`kSumConvDiag_eq_pole_add_smooth_add_R1` :8451、`kSumConvDiag_o_of_smoothLayer_o` :8460、`smoothLayer_o_of_kSumConvDiag_o` :8485、`smoothLayer_o_iff_kSumConvDiag_o` :8510、`kSumConvDiag_o_of_prop184b_smoothLayer_paper` :8516；证书 :9543–9549 |
+| **8521–8741** | §2zZBO（`convDiag` 的 `(d,e)`-展开）：`dvd_and_dvd_div_iff` :8545、`convDiag_eq_sum_fiber` :8598、**`convDiag_eq_sum_de` :8613**、`convDiag_N_eq_sum_de` :8710、`kSumConvDiag_eq_sum_de` :8725；证书 :9551–9554 |
+| **8742–8923** | §2zZBP（(14.13) 卷积版：对角只剩一条 `μ`-轴）：`coe_muGtU` :8765、`sum_Icc_dvd_sub_reindex` :8771、`lambda3_eq_sum_range_muGtU` :8816、`lambda3Cast_eq_sum_range_muGtU` :8839、**`convDiag_N_eq_sum_mu_lambdaGtV` :8858**；证书 :9556 |
+| **8924–9064** | §2zBQ（论文 Remark 14.10a：`μ`-尾地板和的**不等式**）：`muFloorTail` :8954、`mu_floor_head_mul` :8959、`floor_sub_div_eq_neg_frac` :8975、**`mu_floor_tail_eq` :8981**、**`mu_floor_tail_bound` :9015**、**`muFloorTail_bound` :9055**；证书 :9558–9560 |
+| **9066–9336** | **§2zBR（Corollary 14.11 的速率机制：`muFloorTail = o(N/L)`）**：`zbr_exp_logN` :9088、`zbr_arcCutoff_logN` :9093、`zbr_vaughanU_exp` :9098、`zbr_tendsto_logN_atTop` :9104、`zbr_one_le_logN_of` :9110、`zbr_rpow_le_self` :9117、`zbr_tendsto_mul_exp_neg_rpow8` :9126、`zbr_sqrt_log_ceil_vaughanU_ge` :9142、`zbr_tendsto_ceil_vaughanU_atTop` :9164、**`eventually_ceil_vaughanU_le_N` :9173**、**`tendsto_logN_mul_M1U` :9187**、**`tendsto_logN_mul_ceil_div_N` :9236**、**`muFloorTail_o_div_NL` :9283**；证书 :9562–9565（文件现 **9565 行**）|
 
 `D31` 定义在 `Chapter16_LaplaceMellin.lean:71`（二重和）；`D31Idx`/`D31Coeff` 是 `PerronD31.lean:26/29` 的 **abbrev**；`convDiag` = 纤维 `m+n=M`（`Chapter19b_V31Major.lean:291`，支持集 :322/:358）。
 其它文件：`PerronD31.lean:8379`（`paramP_eq_exp_log_rpow`，`rfl` 级透明）、

@@ -5,6 +5,7 @@ import Goldbach.PerronTypeIEnvelope
 import Goldbach.PerronCenteredR1
 import Goldbach.Chapter14c_Lambda3Prefix
 import Goldbach.AxerM1U
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-! §2hh — 水平段界：`tildeD31 N s` 的六项分解在水平线段 `s = x + I·T` 上的显式界
 （论文 Appendix B / Prop 18.4 路线的独立构造，无新公理、无 `sorry`）
@@ -9062,6 +9063,278 @@ theorem muFloorTail_bound (N : ℕ) (hNU : Nat.ceil (vaughanU N) ≤ N) :
       (moebius d : ℝ) * ((N / d : ℕ) : ℝ)| ≤ _
   exact mu_floor_tail_bound (Nat.ceil (vaughanU N)) N hU hNU
 
+/-! §2zBR — 把 §2zBQ 的显式不等式升级为**渐近**（论文 Corollary 14.11 的速率机制）
+
+`§2zBQ` 得到（对 `U ≤ Y`）
+```
+|∑_{U<d≤Y} μ(d)⌊Y/d⌋| ≤ 1 + Y·|M₁(U)| + U .
+```
+本节取 `U = ⌈vaughanU N⌉ = ⌈√P⌉`、`Y = N` 并把右端除以 `N/logN N`，证明三个因子都趋于 `0`：
+
+* `logN N / N → 0`（`L·e^{−L} → 0` 的初等形式）；
+* `logN N · |M₁(⌈√P⌉)| → 0`：论文 Cor 14.11 的 `M₁(U) ≪ e^{−c√log U}`
+  在 `U = √P = e^{L^{1/4}/2}` 处给出 `e^{−(c/√2)L^{1/8}}`，而
+  `x·e^{−a x^{1/8}} → 0`（`t = x^{1/8}` 时代入 `t^8 e^{−a t} → 0`）；
+* `logN N · ⌈√P⌉ / N → 0`：`⌈√P⌉ ≤ 2e^{L/2}` 而 `N = e^L`。
+
+于是 `muFloorTail N = o(N/logN N)` —— 这正是缺口 `convDiag_o` 所要求的**量级**，
+但对象是 `muFloorTail`（纯 μ-尾地板和），**不是** `convDiag N N`：
+从 `muFloorTail` 到 `convDiag` 还差 `Λ`-权重桥（论文 (14.12) 的 Mertens 第二定理部分），
+仓库里没有该定理，`Vmin_31_perron_axiom` 依旧原样保留。
+唯一新增的解析输入是**既有独立公理** `pnt_effective`（经 `M1U_exp_decay`）；
+本节不引入任何新公理，也不删除/弱化任何公理。 -/
+
+/-- `Real.exp (logN N) = (N : ℝ)`（`0 < N`）。 -/
+private lemma zbr_exp_logN (N : ℕ) (hN : 0 < N) : Real.exp (logN N) = (N : ℝ) := by
+  rw [show logN N = Real.log (N : ℝ) from rfl, Real.exp_log]
+  exact_mod_cast hN
+
+/-- `arcCutoff N = exp((logN N)^{1/4})`（把 `Real.log ↑N` 收拢成 `logN`）。 -/
+private lemma zbr_arcCutoff_logN (N : ℕ) :
+    arcCutoff N = Real.exp ((logN N) ^ (1 / 4 : ℝ)) := by
+  rw [arcCutoff, show (logN N) ^ (1 / 4 : ℝ) = (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) from rfl]
+
+/-- `vaughanU N = exp((logN N)^{1/4} / 2)`（`√(e^a) = e^{a/2}`）。 -/
+private lemma zbr_vaughanU_exp (N : ℕ) :
+    vaughanU N = Real.exp ((logN N) ^ (1 / 4 : ℝ) / 2) := by
+  show Real.sqrt (arcCutoff N) = _
+  rw [zbr_arcCutoff_logN, ← Real.exp_half]
+
+/-- `logN N → ∞`。 -/
+private lemma zbr_tendsto_logN_atTop : Tendsto (fun N : ℕ => logN N) atTop atTop := by
+  convert Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop using 1
+  funext N
+  rfl
+
+/-- `3 ≤ N → (1 : ℝ) ≤ logN N`（仓库惯用法，见 `Chapter19c_V31Difference.lean:402`）。 -/
+private lemma zbr_one_le_logN_of (N : ℕ) (hN : 3 ≤ N) : (1 : ℝ) ≤ logN N := by
+  have hN3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hle := Real.log_le_log (by norm_num : (0 : ℝ) < 3) hN3
+  rw [show logN N = Real.log (N : ℝ) from rfl]
+  linarith [Real.log_three_gt_d9]
+
+/-- `(logN N)^{1/4} ≤ logN N`（`3 ≤ N`，即指数 `1/4 ≤ 1` 在底 `≥ 1` 时可用）。 -/
+private lemma zbr_rpow_le_self (N : ℕ) (hN : 3 ≤ N) :
+    (logN N) ^ (1 / 4 : ℝ) ≤ logN N := by
+  have h1 : (1 : ℝ) ≤ logN N := zbr_one_le_logN_of N hN
+  convert Real.rpow_le_rpow_of_exponent_le h1 (by norm_num : (1 / 4 : ℝ) ≤ 1) using 1
+  rw [Real.rpow_one]
+
+/-- 解析核心：`x · exp(−c·x^{1/8}) → 0`（`c > 0`）。
+代 `t = x^{1/8}`，用 `tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero`（任意实指数的
+`x^s e^{−b x} → 0`）与 `(x^{1/8})^8 = x`（`x ≥ 0`）。 -/
+private lemma zbr_tendsto_mul_exp_neg_rpow8 (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun x : ℝ => x * Real.exp (-c * x ^ (1 / 8 : ℝ))) atTop (𝓝 0) := by
+  have h8 : Tendsto (fun t : ℝ => t ^ (8 : ℝ) * Real.exp (-c * t)) atTop (𝓝 0) :=
+    tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (8 : ℝ) c hc
+  have hg : Tendsto (fun x : ℝ => x ^ (1 / 8 : ℝ)) atTop atTop :=
+    tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (1 : ℝ) / 8)
+  have hcomp : Tendsto (fun x : ℝ => (x ^ (1 / 8 : ℝ)) ^ (8 : ℝ)
+      * Real.exp (-c * x ^ (1 / 8 : ℝ))) atTop (𝓝 0) := h8.comp hg
+  have hEq : (fun x : ℝ => (x ^ (1 / 8 : ℝ)) ^ (8 : ℝ) * Real.exp (-c * x ^ (1 / 8 : ℝ)))
+      =ᶠ[atTop] (fun x : ℝ => x * Real.exp (-c * x ^ (1 / 8 : ℝ))) := by
+    filter_upwards [Filter.eventually_ge_atTop (0 : ℝ)] with x hx
+    rw [← Real.rpow_mul hx, show (1 / 8 : ℝ) * (8 : ℝ) = (1 : ℝ) by norm_num, Real.rpow_one]
+  exact hcomp.congr' hEq
+
+/-- `√(log ⌈vaughanU N⌉ₙ) ≥ (logN N)^{1/8} / √2`（`1 ≤ N`）：
+`log ⌈√P⌉ ≥ log √P = L^{1/4}/2`，开方后 `√(L^{1/4}/2) = L^{1/8}/√2`。 -/
+private lemma zbr_sqrt_log_ceil_vaughanU_ge (N : ℕ) (hN : 1 ≤ N) :
+    (logN N) ^ (1 / 8 : ℝ) / Real.sqrt 2
+      ≤ Real.sqrt (Real.log (Nat.ceil (vaughanU N) : ℝ)) := by
+  have hL0 : 0 ≤ logN N := by
+    rw [show logN N = Real.log (N : ℝ) from rfl]
+    exact Real.log_nonneg (by exact_mod_cast hN)
+  have hceil : (vaughanU N : ℝ) ≤ Nat.ceil (vaughanU N) := Nat.le_ceil _
+  have hlog_mono : Real.log (vaughanU N) ≤ Real.log (Nat.ceil (vaughanU N) : ℝ) :=
+    Real.log_le_log (vaughanU_pos N) hceil
+  have hlog_vu : Real.log (vaughanU N) = (logN N) ^ (1 / 4 : ℝ) / 2 := by
+    rw [zbr_vaughanU_exp, Real.log_exp]
+  have hsqrt : Real.sqrt ((logN N) ^ (1 / 4 : ℝ) / 2)
+      = (logN N) ^ (1 / 8 : ℝ) / Real.sqrt 2 := by
+    rw [Real.sqrt_div (by positivity), Real.sqrt_eq_rpow, ← Real.rpow_mul hL0]
+    rw [show (1 / 4 : ℝ) * (1 / 2 : ℝ) = (1 / 8 : ℝ) by norm_num]
+  rw [← hsqrt, ← hlog_vu]
+  exact Real.sqrt_le_sqrt hlog_mono
+
+private lemma zbr_tendsto_vaughanU_atTop :
+    Tendsto (fun N : ℕ => vaughanU N) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp arcCutoff_tendsto_atTop
+
+private lemma zbr_tendsto_ceil_vaughanU_atTop :
+    Tendsto (fun N : ℕ => (Nat.ceil (vaughanU N) : ℝ)) atTop atTop := by
+  refine Filter.tendsto_atTop_atTop.mpr fun B => ?_
+  obtain ⟨A, hA⟩ := Filter.tendsto_atTop_atTop.mp zbr_tendsto_vaughanU_atTop (max B 0)
+  exact ⟨A, fun N hN => le_trans (le_max_left _ _)
+    (le_trans (hA N (by exact_mod_cast hN)) (Nat.le_ceil _))⟩
+
+/-- **§2zBR(0)** `∀ᶠ N, ⌈vaughanU N⌉ₙ ≤ N`：`√P = e^{L^{1/4}/2} ≤ e^{L/2} ≤ e^L = N`。
+这是 §2zBQ(3) 的条件 `⌈√P⌉ ≤ N` 的「最终成立」版本。 -/
+theorem eventually_ceil_vaughanU_le_N : ∀ᶠ N : ℕ in atTop, Nat.ceil (vaughanU N) ≤ N := by
+  filter_upwards [Filter.eventually_ge_atTop (3 : ℕ)] with N hN
+  have hq : (logN N) ^ (1 / 4 : ℝ) ≤ logN N := zbr_rpow_le_self N hN
+  refine Nat.ceil_le.mpr ?_
+  have hA0 : (0 : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) :=
+    Real.rpow_nonneg (by linarith [zbr_one_le_logN_of N hN]) _
+  have hexp : Real.exp ((logN N) ^ (1 / 4 : ℝ) / 2) ≤ Real.exp (logN N) :=
+    Real.exp_le_exp.mpr (by linarith)
+  have hN0 : (0 : ℕ) < N := by omega
+  rw [zbr_vaughanU_exp, ← zbr_exp_logN N hN0]
+  exact hexp
+
+/-- **§2zBR(1)** 论文 Corollary 14.11 的仓库形式：`logN N · |M₁(⌈√P⌉)| → 0`。
+解析输入只有 `M1U_exp_decay`（其自身依赖既有公理 `pnt_effective`）。 -/
+theorem tendsto_logN_mul_M1U :
+    Tendsto (fun N : ℕ => logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)|)
+      atTop (𝓝 0) := by
+  obtain ⟨c, C, x₀, hc, hC, hx₀, hb⟩ := M1U_exp_decay
+  have hs2 : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)
+  have hc2 : 0 < c / Real.sqrt 2 := div_pos hc hs2
+  have hmain : Tendsto (fun N : ℕ =>
+      C * (logN N * Real.exp (-(c / Real.sqrt 2) * (logN N) ^ (1 / 8 : ℝ))))
+      atTop (𝓝 0) := by
+    have hrp8 := zbr_tendsto_mul_exp_neg_rpow8 (c / Real.sqrt 2) hc2
+    have hzbr2 := hrp8.comp zbr_tendsto_logN_atTop
+    simpa [mul_zero] using hzbr2.const_mul C
+  have hrew : ∀ (L : ℝ), -c * (L ^ (1 / 8 : ℝ) / Real.sqrt 2)
+      = -(c / Real.sqrt 2) * L ^ (1 / 8 : ℝ) := by
+    intro L
+    field_simp [ne_of_gt hs2]
+  have hexp_le : ∀ᶠ N : ℕ in atTop,
+      Real.exp (-c * Real.sqrt (Real.log (Nat.ceil (vaughanU N) : ℝ)))
+        ≤ Real.exp (-(c / Real.sqrt 2) * (logN N) ^ (1 / 8 : ℝ)) := by
+    filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with N hN
+    have hmul : -c * Real.sqrt (Real.log (Nat.ceil (vaughanU N) : ℝ))
+        ≤ -(c / Real.sqrt 2) * (logN N) ^ (1 / 8 : ℝ) := by
+      have h := mul_le_mul_of_nonpos_left (zbr_sqrt_log_ceil_vaughanU_ge N hN)
+        (le_of_lt (neg_lt_zero.mpr hc))
+      rwa [hrew] at h
+    exact Real.exp_le_exp.mpr hmul
+  have hbound : ∀ᶠ N : ℕ in atTop,
+      logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+        ≤ C * (logN N * Real.exp (-(c / Real.sqrt 2) * (logN N) ^ (1 / 8 : ℝ))) := by
+    filter_upwards [hexp_le, zbr_tendsto_ceil_vaughanU_atTop.eventually
+      (Filter.eventually_ge_atTop x₀), Filter.eventually_ge_atTop (1 : ℕ)] with N hle hxN hN1
+    have hM := hb _ hxN
+    have hL0 : 0 ≤ logN N := by
+      rw [show logN N = Real.log (N : ℝ) from rfl]
+      exact Real.log_nonneg (by exact_mod_cast hN1)
+    calc logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+        ≤ logN N * (C * Real.exp (-c * Real.sqrt (Real.log (Nat.ceil (vaughanU N) : ℝ)))) :=
+          mul_le_mul_of_nonneg_left hM hL0
+      _ ≤ logN N * (C * Real.exp (-(c / Real.sqrt 2) * (logN N) ^ (1 / 8 : ℝ))) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle hC.le) hL0
+      _ = C * (logN N * Real.exp (-(c / Real.sqrt 2) * (logN N) ^ (1 / 8 : ℝ))) := by ring
+  refine squeeze_zero' ?_ hbound hmain
+  filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with N hN
+  refine mul_nonneg (by
+    rw [show logN N = Real.log (N : ℝ) from rfl]
+    exact Real.log_nonneg (by exact_mod_cast hN)) (abs_nonneg _)
+
+/-- **§2zBR(2)** `logN N · ⌈vaughanU N⌉ₙ / N → 0`：`⌈√P⌉ ≤ 2e^{L/2}` 而 `N = e^L`，
+于是被 `2L·e^{−L/2} → 0` 夹住。无任何公理依赖。 -/
+theorem tendsto_logN_mul_ceil_div_N :
+    Tendsto (fun N : ℕ => logN N * (Nat.ceil (vaughanU N) : ℝ) / (N : ℝ)) atTop (𝓝 0) := by
+  have hhalf : Tendsto (fun x : ℝ => x * Real.exp (-(1 / 2 : ℝ) * x)) atTop (𝓝 0) := by
+    refine tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1 : ℝ) (1 / 2 : ℝ)
+      (by norm_num : (0 : ℝ) < 1 / 2) |>.congr' ?_
+    filter_upwards with x
+    rw [Real.rpow_one]
+  have hseq : Tendsto (fun N : ℕ =>
+      (2 : ℝ) * (logN N * Real.exp (-(1 / 2 : ℝ) * logN N))) atTop (𝓝 0) := by
+    simpa [mul_zero] using (hhalf.comp zbr_tendsto_logN_atTop).const_mul (2 : ℝ)
+  have hbound : ∀ᶠ N : ℕ in atTop,
+      logN N * (Nat.ceil (vaughanU N) : ℝ) / (N : ℝ)
+        ≤ (2 : ℝ) * (logN N * Real.exp (-(1 / 2 : ℝ) * logN N)) := by
+    filter_upwards [Filter.eventually_ge_atTop (3 : ℕ)] with N hN
+    have hL1 : (1 : ℝ) ≤ logN N := zbr_one_le_logN_of N hN
+    have hN0 : (0 : ℕ) < N := by omega
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN0
+    have hq : (logN N) ^ (1 / 4 : ℝ) ≤ logN N := zbr_rpow_le_self N hN
+    have hceil : (Nat.ceil (vaughanU N) : ℝ) < vaughanU N + 1 :=
+      Nat.ceil_lt_add_one (vaughanU_pos N).le
+    have hge1 : (1 : ℝ) ≤ vaughanU N := by
+      rw [zbr_vaughanU_exp]
+      exact Real.one_le_exp (by positivity)
+    have hUexp : vaughanU N ≤ Real.exp (logN N / 2) := by
+      rw [zbr_vaughanU_exp]
+      exact Real.exp_le_exp.mpr (by linarith)
+    have hle : (Nat.ceil (vaughanU N) : ℝ) ≤ (2 : ℝ) * Real.exp (logN N / 2) := by
+      linarith
+    have hL0 : (0 : ℝ) ≤ logN N := by linarith
+    calc logN N * (Nat.ceil (vaughanU N) : ℝ) / (N : ℝ)
+        ≤ logN N * ((2 : ℝ) * Real.exp (logN N / 2)) / Real.exp (logN N) := by
+          gcongr
+          rw [← zbr_exp_logN N hN0]
+      _ = (2 : ℝ) * (logN N * (Real.exp (logN N / 2) / Real.exp (logN N))) := by ring
+      _ = (2 : ℝ) * (logN N * Real.exp (-(1 / 2 : ℝ) * logN N)) := by
+          congr 1
+          rw [← Real.exp_sub]
+          ring_nf
+  refine squeeze_zero' ?_ hbound hseq
+  filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with N hN
+  refine div_nonneg (mul_nonneg (by
+    rw [show logN N = Real.log (N : ℝ) from rfl]
+    exact Real.log_nonneg (by exact_mod_cast hN)) (Nat.cast_nonneg _)) (le_of_lt (by positivity))
+
+/-- **§2zBR(3)** 主结果：`muFloorTail N = o(N / logN N)`，即论文 (14.13) 右侧
+μ-尾那一块的**同量级**结论。依赖：`§2zBQ` 的显式不等式 + §2zBR(1)(2)；
+公理面 = `pnt_effective`（经 `M1U_exp_decay`）+ 三个基础公理。 -/
+theorem muFloorTail_o_div_NL :
+    Tendsto (fun N : ℕ => muFloorTail N / ((N : ℝ) / logN N)) atTop (𝓝 0) := by
+  have hlogN_div : Tendsto (fun N : ℕ => logN N / (N : ℝ)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun x : ℝ => x * Real.exp (-x)) atTop (𝓝 0) := by
+      refine tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1 : ℝ) (1 : ℝ)
+        zero_lt_one |>.congr' ?_
+      filter_upwards with x
+      rw [Real.rpow_one]
+      simp only [neg_mul, one_mul]
+    have h2 := h1.comp Real.tendsto_log_atTop
+    have hEq : (fun x : ℝ => Real.log x * Real.exp (-Real.log x))
+        =ᶠ[atTop] (fun x : ℝ => Real.log x / x) := by
+      filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with x hx
+      rw [Real.exp_neg, Real.exp_log hx]
+      field_simp [ne_of_gt hx]
+    exact (h2.congr' hEq).comp tendsto_natCast_atTop_atTop
+  have hsum : Tendsto (fun N : ℕ =>
+      logN N / (N : ℝ) + logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+        + logN N * (Nat.ceil (vaughanU N) : ℝ) / (N : ℝ)) atTop (𝓝 0) := by
+    simpa using (hlogN_div.add tendsto_logN_mul_M1U).add tendsto_logN_mul_ceil_div_N
+  have habs : Tendsto (fun N : ℕ => |muFloorTail N / ((N : ℝ) / logN N)|) atTop (𝓝 0) := by
+    have hbound : ∀ᶠ N : ℕ in atTop,
+        |muFloorTail N / ((N : ℝ) / logN N)|
+          ≤ logN N / (N : ℝ) + logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+            + logN N * (Nat.ceil (vaughanU N) : ℝ) / (N : ℝ) := by
+      filter_upwards [eventually_ceil_vaughanU_le_N,
+        Filter.eventually_ge_atTop (3 : ℕ)] with N hNU hN
+      have hL1 : (1 : ℝ) ≤ logN N := zbr_one_le_logN_of N hN
+      have hN0 : (0 : ℕ) < N := by omega
+      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN0
+      have hLpos : (0 : ℝ) < logN N := by linarith
+      have hb := muFloorTail_bound N hNU
+      have hmon : (0 : ℝ) ≤ logN N / (N : ℝ) :=
+        div_nonneg (by linarith) (le_of_lt hNpos)
+      calc |muFloorTail N / ((N : ℝ) / logN N)|
+          = |muFloorTail N * (logN N / (N : ℝ))| := by
+              field_simp [div_ne_zero (ne_of_gt hNpos) (ne_of_gt hLpos)]
+        _ = |muFloorTail N| * (logN N / (N : ℝ)) := by
+            rw [abs_mul, abs_of_nonneg hmon]
+        _ ≤ (1 + (N : ℝ) * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+            + (Nat.ceil (vaughanU N) : ℝ)) * (logN N / (N : ℝ)) :=
+            mul_le_mul_of_nonneg_right hb hmon
+        _ = logN N / (N : ℝ) + logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)|
+            + logN N * (Nat.ceil (vaughanU N) : ℝ) / (N : ℝ) := by
+            field_simp [hNpos.ne']
+    refine squeeze_zero' ?_ hbound hsum
+    filter_upwards with N
+    exact abs_nonneg _
+  refine (tendsto_zero_iff_abs_tendsto_zero
+    (fun N : ℕ => muFloorTail N / ((N : ℝ) / logN N))).mpr ?_
+  convert habs using 1
+  funext N
+  rfl
+
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -9285,3 +9558,8 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.mu_floor_tail_eq
 #print axioms Goldbach.TypeIReduction.T31h.mu_floor_tail_bound
 #print axioms Goldbach.TypeIReduction.T31h.muFloorTail_bound
+
+#print axioms Goldbach.TypeIReduction.T31h.eventually_ceil_vaughanU_le_N
+#print axioms Goldbach.TypeIReduction.T31h.tendsto_logN_mul_M1U
+#print axioms Goldbach.TypeIReduction.T31h.tendsto_logN_mul_ceil_div_N
+#print axioms Goldbach.TypeIReduction.T31h.muFloorTail_o_div_NL
