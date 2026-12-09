@@ -13629,6 +13629,74 @@ namespace 重复 warning）；`sorryAx` = 0；`by sorry` = 0；`^axiom ` 总数 
 四个非本任务创建的未跟踪文件保持未跟踪。
 
 
+## §2zZBO —— `convDiag` 的 `(d,e)`-展开（论文 Lemma 14.10 的骨架作用在系数上）
+
+### 出发点：§2zZBN 之后剩下的义务必须先知道 `convDiag` 的主项结构
+
+§2zZBN 已证「公理陈述 ⟺ `kSumConvDiag_o`」，即
+`Σ_{2−N≤j≤N} κ(N,j)·convDiag N (N+j) = o(N/log N)`。这是**无 `opaque`** 的形式，
+但 `convDiag N M = Σ_{m+n=M} Λ₃(m)ρ(n)` 里的 `Λ₃` 是一个**二重除数和**，直接估它只能得到
+`O(N·τ(N)/L)`（去掉 `μ` 的符号后），达不到 `o(N/L)`。论文的做法（Lemma 14.10 → Prop 18.1
+→ Prop 18.4b）是先把 `Λ₃` 的前缀和写成 `Σ_{d>U} Σ_{e>V} μ(d)Λ(e)⌊X/(de)⌋`
+（`Chapter14c_Lambda3Prefix.lean:172` 的 `sum_Lambda3_eq`，仓库已有），再对系数做反演。
+本节把同一个骨架搬到**系数**上。
+
+### 新增声明（`PerronTypeIHorizontal.lean:8519-8740`，证书 `:8953-8956`，全部 build 通过）
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `dvd_and_dvd_div_iff` :8545 | `d ∣ x ∧ e ∣ x/d ↔ d·e ∣ x`（`d > 0`） | — |
+| `convDiag_eq_sum_fiber` :8596 | `convDiag N M = Σ_{n ∈ Icc (max 1 (M−N)) (min N (M−1))} Λ₃(M−n)·ρ(n)` | `[propext, choice, Quot.sound]` |
+| **`convDiag_eq_sum_de`** :8611 | `convDiag N M = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n, de ∣ M−n} ρ(n)` | `[propext, choice, Quot.sound]` |
+| `convDiag_N_eq_sum_de` :8708 | `M = N` 特化：纤维变成 `Icc 1 (N−1)` | `[propext, choice, Quot.sound]` |
+| `kSumConvDiag_eq_sum_de` :8723 | §2zZBN 的 `kSumConvDiag N` 用 `(d,e)`-展开式写出 | `[propext, choice, Quot.sound]` |
+
+四条定理的 `#print axioms` **全部是 `[propext, choice, Quot.sound]`**——零语义公理，
+不含 `Vmin_31_perron_axiom`，也不含 `pnt_effective`。
+
+### 数学内容
+
+1. `convDiag N M` 的定义是 `D31Idx N = Icc 1 N ×ˢ Icc 1 N` 上的对角纤维。先把它改写成
+   `n`-纤维上的单和（`convDiag_eq_sum_fiber`）：`m = M − n` 必须落在 `[1,N]`，所以
+   `n ∈ Icc (max 1 (M−N)) (min N (M−1))`。
+2. 再用 `vaughanLambda3_eq_double_sum`（`Chapter14c_Lambda3Prefix.lean:95`，**本轮新加
+   `import Goldbach.Chapter14c_Lambda3Prefix`**——它此前不在 `PerronTypeIHorizontal`
+   的传递闭包里）把 `Λ₃(M−n)` 展开成 `range (M+1)²` 上的二重指示和，交换 `n` 与 `(d,e)`，
+   并用 `d ∣ x ∧ e ∣ x/d ↔ d·e ∣ x` 把三个指示条件合并成一个 `d·e ∣ M−n`。
+3. 于是 `convDiag_o`（`PerronTypeIReduction.lean:4211`；仓库 §2ggg/§2ak 已证
+   `convDiag_o` + `v31MajorArc_o` ⟹ 公理陈述）变成一个**显式**的算术命题：
+   `Σ_{d>U} μ(d) Σ_{e>V} Λ(e) · Σ_{n ≡ N (mod de)} ρ(n) = o(N/L)`，
+   即「`μ(d)Λ(e)` 加权的、素数在算术级数中的加权和」。这正是论文 Lemma 14.10 的
+   系数版，**不含任何 `opaque`、不含围道、不含复分析**。
+4. `kSumConvDiag_eq_sum_de` 把 §2zZBN 的剩余义务原样代入，让「`κ` 加权 + `μ(d)Λ(e)` 加权
+   + 素数算术级数」三层结构同时可见。
+
+### 诚实说明（必读）
+
+* **`Vmin_31_perron_axiom` 没有被消除**；`convDiag_o` 与 `kSumConvDiag_o` 都**没有**被证明。
+* 本节**没有**引入更弱的假设：`(d,e)`-展开是**恒等式**，不是不等式，因此不构成任何意义上的
+  「门槛下降」。它的作用是**把剩余义务的形状定死**——这是论文
+  Lemma 14.10 → Prop 18.1 → Prop 18.4b 这条链上的第一步，也是唯一能真正证明
+  `convDiag_o` 的路线的入口。
+* 要从展开式推出 `convDiag_o`，仍缺两条**独立**的解析输入，都不在本轮范围内：
+  (i) `Σ_{d>U} μ(d)/d = −M₁(U)` 的定量版本（`AxerM1U.lean` 已有 `M1U_tendsto_zero` /
+  `M1U_exp_decay`）；(ii) 素数在算术级数中的分布（仓库里 `siegel_walfisz` 是**独立公理**）。
+  绝对值估计 `Σ_{n}ρ(n)·τ_{>U}(N−n)` 只能给到 `O(N/L)`（量级正好卡住），所以
+  `μ` 的符号抵消是**必需**的，不能靠丢绝对值绕过。
+* §2zZBM(1)(2) 的竖线路线仍只作为诊断保留；`theorem .*circleD31DiffPow` 普查命中数 22 未变。
+
+### 不变量核对（§2zZBO 提交时）
+
+`lake build` exit 0（8803 jobs）；日志 `error:` = 0；`sorryAx` = 0（唯一命中是
+`PerronTypeIReduction.lean:8943` 的文档串文字）；`by sorry` = 0；`^axiom ` 总数 = 15
+（语义公理仍 7 条，未增未删未改）；`Chapter19_ZeroResidual.lean:644` 仍是
+`axiom Vmin_31_perron_axiom :`；新增 4 条定理的 `#print axioms` 全部**不含**
+`Vmin_31_perron_axiom`（且连 `pnt_effective` 都没有）；被修改文件：
+`Goldbach/PerronTypeIHorizontal.lean`（8729 → 8956，新增 1 行 `import`）、
+`AUDIT_ASSUMPTIONS.md`、`NOTE_handover_perron_appendixB.md`；
+四个非本任务创建的未跟踪文件保持未跟踪。
+
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：

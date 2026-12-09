@@ -223,10 +223,39 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 `sum_kappa_one_sided_abs_le`（`Chapter18c_TypeIPerron.lean:1793`）、
 `convDiag` / `convCum` / `convDiag_eq_sub`（`Chapter19b_V31Major.lean:291/287/295`）。
 
+### 5.4 §2zZBO（**已完成**，但**不算消除**）：`convDiag` 的 `(d,e)`-展开
+
+**做了什么**：把论文 Lemma 14.10 的骨架（`sum_Lambda3_eq`，`Chapter14c_Lambda3Prefix.lean:172`）
+从**前缀和**搬到**系数**上，得到纯有限和恒等式（`PerronTypeIHorizontal.lean:8519-8740`）：
+
+```
+convDiag N M = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n ∈ Icc (max 1 (M−N)) (min N (M−1)), d·e ∣ M−n} ρ(n)
+```
+
+| 声明 | 行号 | `#print axioms` |
+|---|---|---|
+| `convDiag_eq_sum_fiber` | 8596 | `[propext, choice, Quot.sound]` |
+| **`convDiag_eq_sum_de`** | 8611 | `[propext, choice, Quot.sound]` |
+| `convDiag_N_eq_sum_de`（`M = N` 特化） | 8708 | `[propext, choice, Quot.sound]` |
+| `kSumConvDiag_eq_sum_de`（接 §2zZBN 的义务） | 8723 | `[propext, choice, Quot.sound]` |
+
+**注意**：`PerronTypeIHorizontal.lean` 本轮新增了 `import Goldbach.Chapter14c_Lambda3Prefix`
+（此前不在它的传递闭包里；`Chapter14c` 只 import `Chapter17_Ramanujan`，无环）。
+
+**诚实说明**：这是**恒等式**，不是不等式，所以**没有**任何门槛下降，`Vmin_31_perron_axiom`
+**没有被消除**。它的作用是把 `convDiag_o`（`PerronTypeIReduction.lean:4211`；
+§2ggg/§2ak 已证 `convDiag_o` + `v31MajorArc_o` ⟹ 公理陈述）变成显式算术命题
+`Σ_{d>U} μ(d) Σ_{e>V} Λ(e) Σ_{n ≡ N (mod de)} ρ(n) = o(N/L)`。
+
+**下一步（§2zZBP 候选）**：从展开式推 `convDiag_o`。缺两条独立解析输入：
+(i) `Σ_{d>U} μ(d)/d = −M₁(U)` 的定量版（`AxerM1U.lean:632/1110` 已有）；
+(ii) 素数在算术级数中的分布（`siegel_walfisz` 是**独立公理**）。
+**坑**：丢掉 `μ` 的符号只能给到 `O(N/L)`（量级正好卡住），所以 `μ` 的抵消是必需的。
+
 ## 6. 锚点索引（全部已核对行号）
 
 
-`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，**8729 行**）：
+`Goldbach/PerronTypeIHorizontal.lean`（namespace `Goldbach.TypeIReduction.T31h`，**8956 行**）：
 
 | 行号 | 内容 |
 |---|---|
@@ -246,7 +275,8 @@ git 远端：`fork` = `imzhou/QINZT-mathematica-OPEN-source-`（推送目标）�
 | **8209–8290** | §2zZBM(1) 攻缺口本身：`D31_apply_eq` :8214、`norm_tildeD31_tendsto_atImTop` :8221、`norm_D31_paperLine_le_pow_add_eps_atImTop` :8236、`eventually_norm_D31_paperLine_le_pow_of_paperLine` :8258、**`D31_eq_sum_convDiag` :8271**；证书 :8487–8491（文件现 8491 行）|
 | **8170 / 8176 / 8188** | `axiomPerronStmt_of_exists_circleD31DiffPow_gt2` / `…_of_any_route_gt2` / `…_of_any_route_gt2_of_any_route_gt4` |
 | 7919–7927 / 8386–8395 | 各节 `#print axioms` 证书 |
-| **8372–8517** | §2zZBN（无 `opaque` 刻画）：`kSumConvDiag` :8404、`kSumSmooth` :8409、`kSumConvDiag_o` :8414、`eventually_VminComp_eq_kSumConvDiag` :8425、**`Vmin_31_perron_iff_kSumConvDiag_o` :8433**、`kSumConvDiag_eq_pole_add_smooth_add_R1` :8448、`kSumConvDiag_o_of_smoothLayer_o` :8457、`smoothLayer_o_of_kSumConvDiag_o` :8482、`smoothLayer_o_iff_kSumConvDiag_o` :8507、`kSumConvDiag_o_of_prop184b_smoothLayer_paper` :8513；证书 :8723–8729 |
+| **8372–8517** | §2zZBN（无 `opaque` 刻画）：`kSumConvDiag` :8404、`kSumSmooth` :8409、`kSumConvDiag_o` :8414、`eventually_VminComp_eq_kSumConvDiag` :8425、**`Vmin_31_perron_iff_kSumConvDiag_o` :8433**、`kSumConvDiag_eq_pole_add_smooth_add_R1` :8448、`kSumConvDiag_o_of_smoothLayer_o` :8457、`smoothLayer_o_of_kSumConvDiag_o` :8482、`smoothLayer_o_iff_kSumConvDiag_o` :8507、`kSumConvDiag_o_of_prop184b_smoothLayer_paper` :8513；证书 :8945–8951 |
+| **8519–8740** | §2zZBO（`convDiag` 的 `(d,e)`-展开）：`dvd_and_dvd_div_iff` :8545、`convDiag_eq_sum_fiber` :8596、**`convDiag_eq_sum_de` :8611**、`convDiag_N_eq_sum_de` :8708、`kSumConvDiag_eq_sum_de` :8723；证书 :8953–8956（文件现 **8956 行**）|
 
 `D31` 定义在 `Chapter16_LaplaceMellin.lean:71`（二重和）；`D31Idx`/`D31Coeff` 是 `PerronD31.lean:26/29` 的 **abbrev**；`convDiag` = 纤维 `m+n=M`（`Chapter19b_V31Major.lean:291`，支持集 :322/:358）。
 其它文件：`PerronD31.lean:8379`（`paramP_eq_exp_log_rpow`，`rfl` 级透明）、

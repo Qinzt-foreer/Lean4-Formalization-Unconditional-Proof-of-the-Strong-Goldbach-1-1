@@ -3,6 +3,7 @@ Copyright 2026 QIN Zhi Tao. Released under the Apache License 2.0.
 (https://www.apache.org/licenses/LICENSE-2.0) -/
 import Goldbach.PerronTypeIEnvelope
 import Goldbach.PerronCenteredR1
+import Goldbach.Chapter14c_Lambda3Prefix
 
 /-! §2hh — 水平段界：`tildeD31 N s` 的六项分解在水平线段 `s = x + I·T` 上的显式界
 （论文 Appendix B / Prop 18.4 路线的独立构造，无新公理、无 `sorry`）
@@ -8515,6 +8516,227 @@ theorem kSumConvDiag_o_of_prop184b_smoothLayer_paper (c : ℝ) (hc : 0 < c)
   Vmin_31_perron_iff_kSumConvDiag_o.mp
     (Goldbach.TypeIReduction.T31f.Vmin_31_perron_stmt_of_prop184b_smoothLayer_paper c hc h)
 
+/-! ## §2zZBO —— 论文 Lemma 14.10 的骨架作用在**系数**上：`convDiag` 的 `(d,e)`-展开
+
+§2zZBN 把公理陈述等价改写成无 `opaque` 的 `kSumConvDiag_o`，即
+`Σ_{2−N≤j≤N} κ(N,j)·convDiag N (N+j) = o(N/log N)`。要真正证明它，必须先知道
+`convDiag N M` 的**主项结构**。论文的 Lemma 14.10（`Chapter14c_Lambda3Prefix.lean:172`
+的 `sum_Lambda3_eq`）给出前缀和的骨架 `Σ_{n≤X} Λ₃(n) = Σ_{d>U} Σ_{e>V} μ(d)Λ(e)⌊X/(de)⌋`；
+本节把同一个骨架搬到系数 `convDiag N M = Σ_{m+n=M} Λ₃(m)ρ(n)` 上，得到
+
+`convDiag N M = Σ_{d>U} μ(d) Σ_{e>V} Λ(e) · Σ_{n ∈ [max 1 (M−N), min N (M−1)], de ∣ M−n} ρ(n)`。
+
+这条恒等式**不含任何 `opaque`**、不含围道、不含复分析，是纯有限和代数；
+它把「`convDiag N N = o(N/L)`」（`convDiag_o`，仓库 §2ggg/§2ak 已证它加 `v31MajorArc_o`
+就推出公理陈述）变成一个关于**算术级数中的素数加权和**的显式命题。
+
+### 本节不做什么（诚实说明）
+
+* `Vmin_31_perron_axiom` **没有**被消除；`convDiag_o` 与 `kSumConvDiag_o` 都没有被证明。
+* 本节**没有**引入更弱的假设：`(d,e)`-展开与 `convDiag N M` 是**恒等式**，不是不等式。
+  它的作用是把剩余义务的形状定死（`μ(d)Λ(e)` 加权的素数级数和），这是论文
+  Lemma 14.10 → Prop 18.1 → Prop 18.4b 这条链上的第一步。
+* 要从展开式推出 `convDiag_o`，还需要 `Σ_{d>U} μ(d)/d = −M₁(U)`（已证：`AxerM1U.lean`）
+  与素数在算术级数中的分布（`siegel_walfisz` 是仓库里的独立公理）。-/
+
+/-- **§2zZBO(0)**：`d ∣ x ∧ e ∣ x / d ↔ d * e ∣ x`（`d > 0`）。 -/
+private lemma dvd_and_dvd_div_iff (d e x : ℕ) (hd : 0 < d) :
+    d ∣ x ∧ e ∣ x / d ↔ d * e ∣ x := by
+  constructor
+  · rintro ⟨hd1, he1⟩
+    obtain ⟨k, hk⟩ := hd1
+    have hk' : x / d = k := by rw [hk, Nat.mul_div_right k hd]
+    rw [hk'] at he1
+    obtain ⟨j, hj⟩ := he1
+    exact ⟨j, by rw [hk, hj]; ring⟩
+  · intro h
+    obtain ⟨k, hk⟩ := h
+    have hdvd : d ∣ x := ⟨e * k, by rw [hk]; ring⟩
+    have hdiv : x / d = e * k := by
+      rw [hk, show d * e * k = d * (e * k) by ring, Nat.mul_div_right (e * k) hd]
+    exact ⟨hdvd, by rw [hdiv]; exact ⟨k, rfl⟩⟩
+
+/-- **§2zZBO(1) 辅助**：纤维上的指示和只剩一项。 -/
+private lemma sum_Icc_ite_add_eq (N M n : ℕ) (f : ℕ → ℂ) :
+    (∑ m ∈ Finset.Icc 1 N, (if m + n = M then f m else 0))
+      = if M - n ∈ Finset.Icc 1 N then f (M - n) else 0 := by
+  by_cases h : M - n ∈ Finset.Icc 1 N
+  · rw [if_pos h]
+    have h1 : 1 ≤ M - n := (Finset.mem_Icc.mp h).1
+    have h2 : M - n ≤ N := (Finset.mem_Icc.mp h).2
+    rw [Finset.sum_eq_single (M - n)]
+    · rw [if_pos (by omega)]
+    · intro m _ hne
+      rw [if_neg (by omega)]
+    · intro hnot
+      exfalso
+      exact hnot (Finset.mem_Icc.mpr ⟨h1, h2⟩)
+  · rw [if_neg h]
+    apply Finset.sum_eq_zero
+    intro m hm
+    rw [if_neg]
+    intro hmn
+    apply h
+    rw [Finset.mem_Icc]
+    have := Finset.mem_Icc.mp hm
+    omega
+
+/-- **§2zZBO(1) 辅助**：把 `n`-指标集从 `Icc 1 N` 换成 `Icc (max 1 (M−N)) (min N (M−1))`。 -/
+private lemma sum_Icc_ite_mem_eq (N M : ℕ) (g : ℕ → ℂ) :
+    (∑ n ∈ Finset.Icc 1 N, (if M - n ∈ Finset.Icc 1 N then g n else 0))
+      = ∑ n ∈ Finset.Icc (max 1 (M - N)) (min N (M - 1)), g n := by
+  rw [← Finset.sum_filter]
+  congr 1
+  ext n
+  simp only [Finset.mem_filter, Finset.mem_Icc]
+  omega
+
+/-- **§2zZBO(1)**：`convDiag N M` 写成 `n`-纤维上的单和
+`Σ_{n} Λ₃(M−n)·ρ(n)`，其中 `n` 跑遍 `Icc (max 1 (M−N)) (min N (M−1))`。 -/
+theorem convDiag_eq_sum_fiber (N M : ℕ) :
+    convDiag N M = ∑ n ∈ Finset.Icc (max 1 (M - N)) (min N (M - 1)),
+      (vaughanLambda3 N (M - n) : ℂ) * rhoWeight N n := by
+  unfold convDiag
+  change (∑ p ∈ Finset.Icc 1 N ×ˢ Finset.Icc 1 N,
+      if p.1 + p.2 = M then D31Coeff N p else 0) = _
+  rw [Finset.sum_product, Finset.sum_comm]
+  have hinner : ∀ n ∈ Finset.Icc 1 N,
+      (∑ m ∈ Finset.Icc 1 N, (if m + n = M then D31Coeff N (m, n) else 0))
+        = if M - n ∈ Finset.Icc 1 N then (vaughanLambda3 N (M - n) : ℂ) * rhoWeight N n else 0 := by
+    intro n _
+    exact sum_Icc_ite_add_eq N M n (fun m => (vaughanLambda3 N m : ℂ) * rhoWeight N n)
+  rw [Finset.sum_congr rfl hinner, sum_Icc_ite_mem_eq]
+
+/-- **§2zZBO(2)**：`convDiag N M` 的 `(d,e)`-展开（论文 Lemma 14.10 的骨架作用在系数上）。 -/
+theorem convDiag_eq_sum_de (N M : ℕ) :
+    convDiag N M
+      = ∑ d ∈ (Finset.range (M + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+          (moebius d : ℂ) *
+            ∑ e ∈ (Finset.range (M + 1)).filter (fun e : ℕ => vaughanV N < (e : ℝ)),
+              (vonMangoldt e : ℂ) *
+                ∑ n ∈ Finset.Icc (max 1 (M - N)) (min N (M - 1)),
+                  (if d * e ∣ M - n then rhoWeight N n else 0) := by
+  set S : Finset ℕ := Finset.Icc (max 1 (M - N)) (min N (M - 1))
+  -- pointwise `(d,e)`-expansion of `Λ₃(M−n)·ρ(n)`
+  have hexp : ∀ n ∈ S,
+      (vaughanLambda3 N (M - n) : ℂ) * rhoWeight N n
+        = ∑ d ∈ Finset.range (M + 1), ∑ e ∈ Finset.range (M + 1),
+            (if d ∣ (M - n) ∧ vaughanU N < (d : ℝ) ∧ e ∣ (M - n) / d ∧ vaughanV N < (e : ℝ)
+              then (moebius d : ℂ) * (vonMangoldt e : ℂ) * rhoWeight N n else 0) := by
+    intro n hn
+    have hn1 : 1 ≤ M - n := by have := Finset.mem_Icc.mp hn; omega
+    rw [vaughanLambda3_eq_double_sum N M (M - n) hn1 (Nat.sub_le M n)]
+    rw [Complex.ofReal_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun d _ => ?_
+    rw [Complex.ofReal_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    by_cases h : d ∣ (M - n) ∧ vaughanU N < (d : ℝ) ∧ e ∣ (M - n) / d ∧ vaughanV N < (e : ℝ)
+    · rw [if_pos h, if_pos h, Complex.ofReal_mul]
+    · rw [if_neg h, if_neg h, Complex.ofReal_zero]; ring
+  -- the `(d,e)`-fixed inner `n`-sum
+  have hterm : ∀ d e : ℕ,
+      (∑ n ∈ S, (if d ∣ (M - n) ∧ vaughanU N < (d : ℝ) ∧ e ∣ (M - n) / d ∧ vaughanV N < (e : ℝ)
+          then (moebius d : ℂ) * (vonMangoldt e : ℂ) * rhoWeight N n else 0))
+        = (if vaughanU N < (d : ℝ) ∧ vaughanV N < (e : ℝ) then
+            (moebius d : ℂ) * (vonMangoldt e : ℂ) *
+              ∑ n ∈ S, (if d * e ∣ M - n then rhoWeight N n else 0) else 0) := by
+    intro d e
+    by_cases hU : vaughanU N < (d : ℝ)
+    · by_cases hV : vaughanV N < (e : ℝ)
+      · have hdpos : 0 < d := by
+          have h1 : (0 : ℝ) < (d : ℝ) := by linarith [vaughanU_nonneg N]
+          exact_mod_cast h1
+        rw [if_pos ⟨hU, hV⟩]
+        have hkey : ∀ n : ℕ,
+            (if d ∣ (M - n) ∧ vaughanU N < (d : ℝ) ∧ e ∣ (M - n) / d ∧ vaughanV N < (e : ℝ)
+              then (moebius d : ℂ) * (vonMangoldt e : ℂ) * rhoWeight N n else 0)
+              = (if d * e ∣ M - n then
+                  (moebius d : ℂ) * (vonMangoldt e : ℂ) * rhoWeight N n else 0) := by
+          intro n
+          by_cases hde : d * e ∣ M - n
+          · have h' := (dvd_and_dvd_div_iff d e (M - n) hdpos).mpr hde
+            rw [if_pos ⟨h'.1, hU, h'.2, hV⟩, if_pos hde]
+          · rw [if_neg (fun h => hde ((dvd_and_dvd_div_iff d e (M - n) hdpos).mp ⟨h.1, h.2.2.1⟩)),
+              if_neg hde]
+        have hfact : ∀ n : ℕ,
+            (if d * e ∣ M - n then (moebius d : ℂ) * (vonMangoldt e : ℂ) * rhoWeight N n else 0)
+              = (moebius d : ℂ) * (vonMangoldt e : ℂ) *
+                  (if d * e ∣ M - n then rhoWeight N n else 0) := by
+          intro n
+          by_cases h : d * e ∣ M - n <;> simp [h]
+        rw [Finset.sum_congr rfl (fun n _ => hkey n),
+          Finset.sum_congr rfl (fun n _ => hfact n), ← Finset.mul_sum]
+      · rw [if_neg (fun h => hV h.2)]
+        apply Finset.sum_eq_zero
+        intro n _
+        rw [if_neg]
+        tauto
+    · rw [if_neg (fun h => hU h.1)]
+      apply Finset.sum_eq_zero
+      intro n _
+      rw [if_neg]
+      tauto
+  rw [convDiag_eq_sum_fiber]
+  change (∑ n ∈ S, (vaughanLambda3 N (M - n) : ℂ) * rhoWeight N n) = _
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  rw [Finset.sum_filter (s := Finset.range (M + 1))
+    (p := fun d : ℕ => vaughanU N < (d : ℝ))]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  by_cases hU : vaughanU N < (d : ℝ)
+  · rw [if_pos hU, Finset.sum_comm]
+    rw [Finset.sum_congr rfl (fun e _ => hterm d e)]
+    have hcond : ∀ e : ℕ,
+        (if vaughanU N < (d : ℝ) ∧ vaughanV N < (e : ℝ) then
+          (moebius d : ℂ) * (vonMangoldt e : ℂ) *
+            ∑ n ∈ S, (if d * e ∣ M - n then rhoWeight N n else 0) else 0)
+          = (if vaughanV N < (e : ℝ) then
+              (moebius d : ℂ) * (vonMangoldt e : ℂ) *
+                ∑ n ∈ S, (if d * e ∣ M - n then rhoWeight N n else 0) else 0) := by
+      intro e
+      by_cases hV : vaughanV N < (e : ℝ) <;> simp [hU, hV]
+    rw [Finset.sum_congr rfl (fun e _ => hcond e)]
+    rw [← Finset.sum_filter (s := Finset.range (M + 1))
+      (p := fun e : ℕ => vaughanV N < (e : ℝ)), Finset.mul_sum]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    ring
+  · rw [if_neg hU, Finset.sum_comm]
+    apply Finset.sum_eq_zero
+    intro e _
+    rw [hterm d e, if_neg (fun h => hU h.1)]
+
+/-- **§2zZBO(3)**：`M = N` 的特化（对角纤维 `n ∈ Icc 1 (N−1)`）。 -/
+theorem convDiag_N_eq_sum_de (N : ℕ) :
+    convDiag N N
+      = ∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+          (moebius d : ℂ) *
+            ∑ e ∈ (Finset.range (N + 1)).filter (fun e : ℕ => vaughanV N < (e : ℝ)),
+              (vonMangoldt e : ℂ) *
+                ∑ n ∈ Finset.Icc 1 (N - 1),
+                  (if d * e ∣ N - n then rhoWeight N n else 0) := by
+  rw [convDiag_eq_sum_de]
+  have hS : max 1 (N - N) = 1 := by simp
+  have hT : min N (N - 1) = N - 1 := Nat.min_eq_right (Nat.sub_le N 1)
+  rw [hS, hT]
+
+/-- **§2zZBO(4)**：把 §2zZBN 的剩余义务 `kSumConvDiag N` 用 `(d,e)`-展开式写出来。
+于是 `kSumConvDiag_o`（= 公理陈述）变成：`μ(d)Λ(e)` 加权的、`κ` 加权的素数级数和是 `o(N/log N)`。 -/
+theorem kSumConvDiag_eq_sum_de (N : ℕ) :
+    kSumConvDiag N
+      = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N j : ℂ) *
+            ∑ d ∈ (Finset.range (((N : ℤ) + j).toNat + 1)).filter
+                (fun d : ℕ => vaughanU N < (d : ℝ)),
+              (moebius d : ℂ) *
+                ∑ e ∈ (Finset.range (((N : ℤ) + j).toNat + 1)).filter
+                    (fun e : ℕ => vaughanV N < (e : ℝ)),
+                  (vonMangoldt e : ℂ) *
+                    ∑ n ∈ Finset.Icc (max 1 (((N : ℤ) + j).toNat - N))
+                        (min N (((N : ℤ) + j).toNat - 1)),
+                      (if d * e ∣ ((N : ℤ) + j).toNat - n then rhoWeight N n else 0) := by
+  unfold kSumConvDiag
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [convDiag_eq_sum_de]
+
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
 #print axioms Goldbach.TypeIReduction.T31h.norm_tildeD31_paperLine_le_box
@@ -8727,3 +8949,8 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.smoothLayer_o_of_kSumConvDiag_o
 #print axioms Goldbach.TypeIReduction.T31h.smoothLayer_o_iff_kSumConvDiag_o
 #print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_o_of_prop184b_smoothLayer_paper
+
+#print axioms Goldbach.TypeIReduction.T31h.convDiag_eq_sum_fiber
+#print axioms Goldbach.TypeIReduction.T31h.convDiag_eq_sum_de
+#print axioms Goldbach.TypeIReduction.T31h.convDiag_N_eq_sum_de
+#print axioms Goldbach.TypeIReduction.T31h.kSumConvDiag_eq_sum_de
