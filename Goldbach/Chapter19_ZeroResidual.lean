@@ -641,9 +641,17 @@ theorem total_residue_o_of_NL :
 
 
 
-/-- Paper Theorem 19.8: `C_𝔪 = o(N)` (§19.5 nine-component analysis). -/
-axiom Cmin_o_of_N :
-    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
+/-- **Paper Theorem 19.8: `C_𝔪 = o(N)`** (§19.5 nine-component analysis).
+
+The former interface axiom `Cmin_o_of_N` is gone; its statement is now the explicit hypothesis
+`hCmin`.  It is discharged in `Goldbach.TypeIReduction.Cmin_stmt_of_components` from the nine
+component estimates `cminComp_o i j` — the `V`-tail `cminSmall_o` is already a theorem there
+(`cminSmall_o_tail`). -/
+theorem Cmin_target
+    (hCmin : Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ))
+      Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
+  hCmin
 
 /-- Theorem 19.6 (Type II attains the target upper bound): `V_m^{3,1} = o(N/L)`.
 
@@ -676,13 +684,6 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
         = ‖(VminComp (majorArcs N) N 3 1 - R1 N) + R1 N‖ := by ring_nf
       _ ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖ := norm_add_le _ _
   exact div_le_div_of_nonneg_right htri (le_of_lt hNpos)
-
-
-/-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N).
-(From the documented interface axiom `Cmin_o_of_N`.) -/
-theorem Cmin_target :
-    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
-  Cmin_o_of_N
 
 
 /-- **Theorem 19.3, unconditional form**: the critical-strip input is supplied by

@@ -48,18 +48,24 @@ theorem strong_goldbach_of_finite_check (M : ℕ)
 which makes the missing finite verification an explicit input.  **The classical all-even-`N` form is
 not claimed.**
 
-## CURRENT STATUS (round 207): 7 axioms — read this first
+## CURRENT STATUS (round 208): 8 distinct axioms — read this first
 
-The authoritative current inventory is **7 axioms = 4 interface + 3 classical**:
+The authoritative current inventory is **8 distinct `axiom` names = 2 interface + 6 classical/zeta**:
 
-* interface: `Vmin_31_perron_axiom` (Ch19), `Cmin_o_of_N` (Ch19),
-  `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b);
-* classical: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective`, `pnt_third_order`,
-  `totient_sum_estimate`, `siegel_walfisz` (Lit.).
+* interface: `Vmin_11_o_of_NL` (Ch20b + PTIR), `Vmin_21_o_of_NL` (Ch20b + PTIR);
+* classical/zeta: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective`, `siegel_walfisz` (Lit.),
+  `zeta_zero_VK_region`, `zeta_zero_count_RvM` (ZetaZeros), `zeta_VK_region_bounds` (Prop181L3Asymptotics).
+
+`#print axioms strong_goldbach_conjecture` = `[Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective,
+propext, siegel_walfisz, Classical.choice, Quot.sound, Goldbach.VK.vinogradov_korobov_L_bound]`
+— **neither `Cmin_o_of_N` nor `Vmin_31_perron_axiom` appears.**
 
 Since round 110 the following were removed: `perron_representation_axiom` (unused; r110),
 `C33_o_of_N`/`C33_bound` and `Sw_weighted_kappa_sum_axiom`/`Sw_weighted_kappa_sum` (unused; r115),
-`sum_log_sq_primes` (**proved**; r186–187), `C13_o_of_N`/`C13_bound` (unused; r197).
+`sum_log_sq_primes` (**proved**; r186–187), `C13_o_of_N`/`C13_bound` (unused; r197),
+`Vmin_31_perron_axiom` (its statement is now the explicit hypothesis `hperron`),
+`Cmin_o_of_N` (r208 — see the last section: its statement is now the explicit hypothesis of
+`Cmin_target`, and the top-level theorem takes the nine component estimates `cminComp_o i j`).
 Sections 2a/2c below are a **historical snapshot** (they still mention deleted axioms and old counts).
 
 > **§2aau（2026-12-07）方向提示（针对 `Vmin_31_perron_axiom`）**：围道/Perron 复分析侧已不是假设。
@@ -14272,3 +14278,43 @@ build 日志含 `Vmin_31_perron_axiom` 的行仍只有对照回显，新定理�
 - 全仓 `lake build` 通过
 - 草稿 `Zzbt_Lambda3Prefix.lean` 已删
 
+
+### §2zCmin — 消除公理 `Cmin_o_of_N`（Theorem 19.8 侧），2026-12-10
+
+**做法**：照 `Vmin_31_perron_axiom` 的先例，删除 `Goldbach/Chapter19_ZeroResidual.lean` 中的
+`axiom Cmin_o_of_N` 声明，其语句改为 `Cmin_target` 的显式假设 `hCmin`，并把该假设沿
+`Chapter20b_TypeITargets` → `Chapter22_FinalAssembly` → `Main` 逐层上推。顶层定理不再接收
+`C_𝔪 = o(N)` 本身，而是接收九个分量估计 `∀ p ∈ compNine, cminComp_o p.1 p.2`
+（`V`-尾 `cminSmall_o` 已是无公理定理 `cminSmall_o_tail`，因此不在假设里）。
+
+**改动清单**
+
+| 文件 | 改动 |
+|---|---|
+| `Goldbach/Chapter19_ZeroResidual.lean` | 删除 `axiom Cmin_o_of_N`；`Cmin_target` 改为带显式假设 `hCmin` 的定理 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | `Cmin_div_logsq_tendsto`、`constant_fraction_Cmin_unconditional` 增加假设 `hC` |
+| `Goldbach/Chapter22_FinalAssembly.lean` | `strong_goldbach_main_assembly` 增加假设 `hCmin` |
+| `Goldbach/Main.lean` | `import Goldbach.PerronTypeIReduction`；`strong_goldbach_conjecture` 增加假设 `hcomp : ∀ p ∈ compNine, cminComp_o p.1 p.2`，由 `Cmin_stmt_of_components hcomp` 兑现 |
+| `Goldbach/PerronTypeIReduction.lean` | 4 个 `strong_goldbach_main_assembly_of_*` 定理改用显式 `hC`（不再引用 `Cmin_target`）；§2nn / §2nnn 的注释同步 |
+
+**验收**（`AuditCmin.lean`，`lake env lean`）
+
+- `lake build Goldbach`：通过（8814 jobs，exit 0）；全仓无 `sorry`/`admit`
+- `#print axioms strong_goldbach_conjecture` = `[Vmin_11_o_of_NL, Vmin_21_o_of_NL, pnt_effective,
+  propext, siegel_walfisz, Classical.choice, Quot.sound, Goldbach.VK.vinogradov_korobov_L_bound]`
+  —— **不含 `Cmin_o_of_N`**
+- `#print axioms Cmin_target` = `[propext, Classical.choice, Quot.sound]`
+- `#print axioms Cmin_stmt_of_components` / `cminSmall_o_tail` / `assertion_Cmin_o_of_N`
+  = `[propext, Classical.choice, Quot.sound]`
+- 剩余 `axiom` 声明：`Vmin_11_o_of_NL`、`Vmin_21_o_of_NL`（各两处）、`pnt_effective`、
+  `siegel_walfisz`、`zeta_VK_region_bounds`、`zeta_zero_VK_region`、`zeta_zero_count_RvM`、
+  `vinogradov_korobov_L_bound` —— `Cmin_o_of_N` 已不在其中
+
+**剩余缺口**：`C_𝔪` 一侧现在只剩九个分量估计 `cminComp_o i j`；其中 `(1,1)` 已由
+`cminComp_o_1_1_of_major` 归约到 `c11MajorArcMainTerm_o`，`(3,3)` 已由 `weightedC33_eq_Cmin33`
+化为无围道的谱和。上游 PR #19（`Chapter20d_ZeroFluctuation`）给出的是中心化核的恒等式
+（`entropy_weight_identity`、`half_argument_phase`、`centered_kernel_square`、
+`centered_square_norm_bound`、`gonek_centering_difference`、`first_ordinate_difference_limit`），
+即 `(3,3)`／零点双和一侧所需的工具；PR 本身**并未**消除该公理，其 §20.6.4.5 所需的
+`∫|F_k(u)|²` 加权估计仍未证，本仓亦未移植该模块（`zetaZeroMult` 在本仓是 `opaque`，
+PR 用的是 `analyticOrderNatAt riemannZeta`）。

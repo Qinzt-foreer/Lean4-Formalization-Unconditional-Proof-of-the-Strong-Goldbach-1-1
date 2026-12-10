@@ -8,6 +8,7 @@ import Goldbach.PerronCoefficientLeft
 import Goldbach.PerronProductSecondClass
 import Goldbach.PerronCenteredR1
 import Goldbach.PerronRepresentation
+import Goldbach.PerronTypeIReduction
 
 /-!
 # The main theorem: the strong Goldbach conjecture
@@ -28,12 +29,15 @@ assembly needs the Chapter 20b targets, which are imported after Chapter 21).
 
 /-- The strong Goldbach conjecture (Theorem 21.3).
 Final assembly of the paper's Theorem 21.3, chained here to
-`Chapter22_FinalAssembly.strong_goldbach_main_assembly`. -/
+`Chapter22_FinalAssembly.strong_goldbach_main_assembly`.  The former interface axiom
+`Cmin_o_of_N` is gone: its content enters as the nine component estimates `cminComp_o i j`
+(the `V`-tail `cminSmall_o` is a theorem, `cminSmall_o_tail`). -/
 theorem strong_goldbach_conjecture
     (hperron : Filter.Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
-      Filter.atTop (nhds 0)) :
+      Filter.atTop (nhds 0))
+    (hcomp : ∀ p ∈ Goldbach.TypeIReduction.compNine, Goldbach.TypeIReduction.cminComp_o p.1 p.2) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
-  strong_goldbach_main_assembly hperron
+  strong_goldbach_main_assembly hperron (Goldbach.TypeIReduction.Cmin_stmt_of_components hcomp)
 
 /-- Combining the "sufficiently large" theorem with a finite verification below the threshold gives
 the classical form of the conjecture (all even `N > 2`).  The package proves the former; the finite

@@ -28,7 +28,8 @@ noncomputable section
 `R = [2I_𝔐/L − C_𝔐/L²] + 2V_𝔪/L + C_𝔪/L² + E₂`, with the main term `𝔖N/L²` positive and dominant. -/
 theorem strong_goldbach_main_assembly
     (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
-      atTop (nhds 0)) :
+      atTop (nhds 0))
+    (hCmin : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N := by
   set c := twinPrimeConst with hcdef
   have hcpos : 0 < c := twin_prime_constant_pos
@@ -57,7 +58,7 @@ theorem strong_goldbach_main_assembly
   -- (3) Cmin (Thm 21.2, unproved target)
   have hcmin : ∀ᶠ N : ℕ in Filter.atTop,
       ‖Cmin (majorArcs N) N‖ ≤ (c/16) * (N:ℝ) := by
-    have h := Cmin_target.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
+    have h := hCmin.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
     filter_upwards [h, eventually_gt_atTop 2] with N hN hN2
     have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
     rw [div_le_iff₀ hNpos] at hN

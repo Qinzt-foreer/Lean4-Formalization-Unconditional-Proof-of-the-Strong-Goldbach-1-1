@@ -1215,7 +1215,7 @@ theorem Cmin_o_of_N_of_secondMoment
 
 Packaging §2f–§2k: if the finite arithmetic sums (the grouped second moments of the restricted
 representation numbers) satisfy the three displayed limits, then `C_𝔪 = o(N)`, `V_𝔪^{(1,1)} = o(N/L)`
-and `V_𝔪^{(2,1)} = o(N/L)` hold — i.e. the statements currently postulated as `Cmin_o_of_N`,
+and `V_𝔪^{(2,1)} = o(N/L)` hold — i.e. the statements formerly postulated as `Cmin_o_of_N`,
 `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` are theses of an axiom-free argument.  The fourth obligation
 `Vmin_31_perron_axiom` is *not* recovered here: its statement concerns `V_𝔪^{(3,1)} − R₁`, so turning
 `‖V_𝔪^{(3,1)}‖ = o(N^{3/4})` into `‖V_𝔪^{(3,1)} − R₁‖ = o(N/L)` also needs the residue estimate
@@ -2681,8 +2681,9 @@ theorem perronConvBridge_o_of_trunc_and_model (h1 : perronTruncDiag_o) (h2 : d31
 
 /-! ## §2nn: the `C_𝔪` gap (Theorem 19.8) named component by component -/
 
-/-- `Cmin_stmt` is the statement of the axiom `Cmin_o_of_N`
-(`Chapter19_ZeroResidual.lean:649`), named so that it can be referenced inside reductions. -/
+/-- `Cmin_stmt` is the statement formerly carried by the interface axiom `Cmin_o_of_N`
+(`Chapter19_ZeroResidual.lean`), now the explicit hypothesis of `Cmin_target`; it is named here so
+that it can be referenced inside reductions. -/
 abbrev Cmin_stmt : Prop :=
   Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (𝓝 0)
 
@@ -4513,8 +4514,10 @@ verbatim, as required: what changes is that none of them is needed to reach thei
   representation plus contour shift, `V^{(3,1)} = R₁ + o(N/logN)` - follows from the signed
   antidiagonal slice `diagSlice_o` (§2mmm) and `v31MajorArc_o`. This is the first time the
   Perron-family statement is reached without the axiom appearing in the dependency set.
-* `Cmin_o_of_N` (`Chapter19_ZeroResidual.lean:649`): its assertion follows from the nine component
-  limits plus the `V`-tail `cminSmall_o`. -/
+* `Cmin_o_of_N` (`Chapter19_ZeroResidual.lean`): its assertion follows from the nine component
+  limits plus the `V`-tail `cminSmall_o`.  Since then the `axiom` declaration itself has been
+  removed: its statement is the explicit hypothesis of `Cmin_target`, and `strong_goldbach_conjecture`
+  takes the nine component estimates `cminComp_o i j` (the `V`-tail is the theorem `cminSmall_o_tail`). -/
 
 /-- The assertion of `Vmin_11_o_of_NL`, proved from two named gaps - the axiom itself is not used. -/
 theorem assertion_Vmin_11_o_of_NL (hconv : d11Diag_o) (hmajor : v11MajorArc_o) :
@@ -9040,10 +9043,12 @@ theorem Vmin_target_of_smooth_and_TypeI
     Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
   Vmin_o_bound_of_typeI_components h11 h21 (Vmin_31_target_of_smooth hS)
 
-/-- **Theorem 21.3 with `Vmin_31_perron_axiom` out** (`Cmin_o_of_N` still inside `Cmin_target`). -/
-theorem strong_goldbach_main_assembly_of_smooth (hS : smoothLayerSum_o) :
+/-- **Theorem 21.3 with `Vmin_31_perron_axiom` out** (`Cmin_o_of_N` is gone too: the `C_𝔪` statement
+enters as the explicit hypothesis `hC`). -/
+theorem strong_goldbach_main_assembly_of_smooth (hS : smoothLayerSum_o)
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
-  strong_goldbach_from_Vmin_Cmin (Vmin_target_of_smooth hS) Cmin_target
+  strong_goldbach_from_Vmin_Cmin (Vmin_target_of_smooth hS) hC
 
 /-- **Theorem 21.3, Perron gap + `C_𝔪` statement as hypotheses.** -/
 theorem strong_goldbach_from_smoothLayer_and_Cmin (hS : smoothLayerSum_o)
@@ -10667,8 +10672,9 @@ the first draft of this header said 14, which undercounted the `_paper` column):
 * `strong_goldbach_from_prop184b` / `…_paper` - Theorem 21.3 with the Type-I components and the
   `C_𝔪` target also left open.
 * `strong_goldbach_main_assembly_of_prop184b` / `…_paper` - Theorem 21.3 where what remains open is
-  only §2abk's single Prop (plus the Type-I axioms `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL` and
-  `Cmin_o_of_N`, which stay axioms) and §2abl's gap pair respectively.
+  only §2abk's single Prop (plus the Type-I axioms `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, which
+  stay axioms; `Cmin_o_of_N` has since been removed, its content entering as the nine component
+  estimates) and §2abl's gap pair respectively.
 
 Not done here.  Neither `prop184b_smoothLayer`, `prop184b_smoothLayer_paper` nor
 `zeroResidue_paperShape` is proved, so nothing here is a proof of a target bound; each statement is
@@ -10796,19 +10802,21 @@ theorem strong_goldbach_from_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ :
 
 /-- **Theorem 21.3** with only the §2abk gap and the `C_𝔪` target open. -/
 theorem strong_goldbach_main_assembly_of_prop184b (c : ℝ) (hc : 0 < c)
-    (h : prop184b_smoothLayer c) :
+    (h : prop184b_smoothLayer c)
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
   strong_goldbach_from_Vmin_Cmin
     (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
-      (Vmin_31_target_of_prop184b c hc h)) Cmin_target
+      (Vmin_31_target_of_prop184b c hc h)) hC
 
 /-- **Theorem 21.3** with only the §2abl gap pair open. -/
 theorem strong_goldbach_main_assembly_of_prop184b_paper (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂)
-    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂) :
+    (h : prop184b_smoothLayer_paper c) (hz : zeroResidue_paperShape c₂)
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
   strong_goldbach_from_Vmin_Cmin
     (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
-      (Vmin_31_target_of_prop184b_paper c c₂ hc hc₂ h hz)) Cmin_target
+      (Vmin_31_target_of_prop184b_paper c c₂ hc hc₂ h hz)) hC
 
 /-! **§2abn — the zero-residue layer is unconditional; only Prop (18.4b) is left open.**
 
@@ -10847,8 +10855,9 @@ every §2abl/§2abm conclusion now follows from `prop184b_smoothLayer_paper` alo
 
 Not done here.  `prop184b_smoothLayer_paper` remains a `def … : Prop` with no proof: it is the
 smooth-layer estimate (paper `Goldbach.txt:2472`, Prop 18.4b applied to the paper's own
-`ε_M^smooth`), and discharging it needs the `t`-domain inversion dictionary of §2abo.  The four
-Type I/cosmological axioms (`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Cmin_o_of_N`) and the three
+`ε_M^smooth`), and discharging it needs the `t`-domain inversion dictionary of §2abo.  The two
+Type I/cosmological axioms (`Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`; `Cmin_o_of_N` has since been
+removed, its content entering as the nine component estimates) and the three
 literature axioms (`pnt_effective`, `siegel_walfisz`,
 `vinogradov_korobov_L_bound`) are still axioms and are still used by the `_paper_only` theorems
 via their existing downstreams; `vinogradov_korobov_L_bound` is *not* needed for the zero-residue
@@ -11253,11 +11262,12 @@ theorem strong_goldbach_from_prop184b_paper_only (c c₂ : ℝ) (hc : 0 < c) (hc
 /-- **Theorem 21.3 with a single named Prop open** (`prop184b_smoothLayer_paper`): the zero-residue
 input is discharged by `zeroResidue_paperShape_unconditional`, and `Vmin_31_perron_axiom` is gone. -/
 theorem strong_goldbach_main_assembly_of_prop184b_paper_only
-    (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂) (h : prop184b_smoothLayer_paper c) :
+    (c c₂ : ℝ) (hc : 0 < c) (hc₂ : 0 < c₂) (h : prop184b_smoothLayer_paper c)
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
   strong_goldbach_from_Vmin_Cmin
     (Vmin_o_bound_of_typeI_components Vmin_11_o_of_NL Vmin_21_o_of_NL
-      (Vmin_31_target_of_prop184b_paper_only c c₂ hc hc₂ h)) Cmin_target
+      (Vmin_31_target_of_prop184b_paper_only c c₂ hc hc₂ h)) hC
 
 /-! ### §2ee2: gap B (the paper rectangle's horizontal sides) reduced to a pointwise sup
 

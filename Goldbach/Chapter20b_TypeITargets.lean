@@ -2585,10 +2585,11 @@ open Complex Classical MeasureTheory Filter Asymptotics
 noncomputable section
 
 /-- Step 3: `C_𝔪/L² = o(N/L²)` (from `Cmin_o_bound`). -/
-lemma Cmin_div_logsq_tendsto :
+lemma Cmin_div_logsq_tendsto
+    (hC : Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) atTop (nhds 0)) :
     Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N / ((logN N : ℂ)^2)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) := by
-  refine Cmin_target.congr' ?_
+  refine hC.congr' ?_
   filter_upwards [eventually_gt_atTop 2] with N hN
   have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
   have hLpos : 0 < logN N := logN_pos N (by omega)
@@ -2676,12 +2677,13 @@ theorem constant_fraction_Vmin_unconditional
       ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
   constant_fraction_Vmin (Vmin_target hperron)
 
-/-- **Theorem 21.7 (constant bound for `C_𝔪`), unconditional form**: the sharp target `hC` is
-supplied by `Cmin_target`. -/
-theorem constant_fraction_Cmin_unconditional :
+/-- **Theorem 21.7 (constant bound for `C_𝔪`)**: the sharp target `hC` is supplied as an explicit
+hypothesis (the former interface axiom `Cmin_o_of_N` is gone). -/
+theorem constant_fraction_Cmin_unconditional
+    (hC : Filter.Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
       ‖Cmin (majorArcs N) N‖ ≤ (singularSeries N / 4) * (N : ℝ) :=
-  constant_fraction_Cmin Cmin_target
+  constant_fraction_Cmin hC
 
 /-- **Proposition 17.10 (fluctuation), unconditional form**: `hV` is supplied by `Vmin_target`. -/
 theorem fluctuation_bound_unconditional
