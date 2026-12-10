@@ -5,6 +5,7 @@ import Goldbach.PerronTypeIEnvelope
 import Goldbach.PerronCenteredR1
 import Goldbach.Chapter14c_Lambda3Prefix
 import Goldbach.AxerM1U
+import Goldbach.Chapter14d_MertensAbel
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-! §2hh — 水平段界：`tildeD31 N s` 的六项分解在水平线段 `s = x + I·T` 上的显式界
@@ -9334,6 +9335,1086 @@ theorem muFloorTail_o_div_NL :
   funext N
   rfl
 
+/-! ## §2zBT(B) — `G_N` fibre and the `muFloorTail → convDiag` bridge skeleton
+
+Paper path after Remark 14.10a / Cor 14.11: write
+`convDiag N N = Σ_{d>U} μ(d)·G_N(d)` with
+`G_N(d) = Σ_{m≤(N−1)/d} (Λ_{>V}*1)(m)·ρ(N−d·m)`,
+then compare `G_N(d)` to a multiple of `⌊N/d⌋` and feed `muFloorTail_o_div_NL`.
+
+This block only installs the fibre definition and the exact rewriting already present as
+`convDiag_N_eq_sum_mu_lambdaGtV`. The approximation `G_N(d) ≈ c·⌊N/d⌋` (needs Lemma 14.10 /
+`AVsum` / mean of `Λ_{>V}*1`) is **not** proved here; without it the axiom stays.
+-/
+
+/-- The Type II fibre `G_N(d)` from §2zZBP:
+`Σ_{m ≤ (N−1)/d} (Λ_{>V}^{(Λ)} * 1)(m) · ρ(N − d·m)`. -/
+noncomputable def gNFiber (N d : ℕ) : ℂ :=
+  ∑ m ∈ Finset.Icc 1 ((N - 1) / d),
+    ((vaughanLambdaGtV N * ArithmeticFunction.zeta) m : ℂ) * rhoWeight N (N - d * m)
+
+/-- Rephrase of `convDiag_N_eq_sum_mu_lambdaGtV` in fibre notation. -/
+theorem convDiag_N_eq_sum_mu_gNFiber (N : ℕ) :
+    convDiag N N
+      = ∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+          (moebius d : ℂ) * gNFiber N d := by
+  simpa [gNFiber] using convDiag_N_eq_sum_mu_lambdaGtV N
+
+/-- Floor comparison fibre used by the Remark 14.10a bridge (real-valued). -/
+noncomputable def gNFloor (N d : ℕ) : ℝ := ((N / d : ℕ) : ℝ)
+
+/-- Exact splitting relative to a scalar mean `c`: the diagonal equals
+`c · Σ μ⌊N/d⌋` plus the fibre error (same `d`-range as `convDiag`). -/
+theorem convDiag_N_eq_c_mul_muFloor_add_err (N : ℕ) (c : ℂ) :
+    convDiag N N
+      = c * ∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+            (moebius d : ℂ) * (gNFloor N d : ℂ)
+        + ∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+            (moebius d : ℂ) * (gNFiber N d - c * (gNFloor N d : ℂ)) := by
+  classical
+  rw [convDiag_N_eq_sum_mu_gNFiber]
+  set S := (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ))
+  have hterm : ∀ d ∈ S,
+      (moebius d : ℂ) * gNFiber N d
+        = c * ((moebius d : ℂ) * (gNFloor N d : ℂ))
+          + (moebius d : ℂ) * (gNFiber N d - c * (gNFloor N d : ℂ)) := by
+    intro d _
+    -- `(μ · G) = c·(μ·⌊N/d⌋) + μ·(G − c·⌊N/d⌋)`
+    calc (moebius d : ℂ) * gNFiber N d
+        = (moebius d : ℂ) * (c * (gNFloor N d : ℂ)
+            + (gNFiber N d - c * (gNFloor N d : ℂ))) := by
+              congr 1
+              simp [sub_eq_add_neg, add_assoc, add_left_comm, add_comm]
+      _ = (moebius d : ℂ) * (c * (gNFloor N d : ℂ))
+          + (moebius d : ℂ) * (gNFiber N d - c * (gNFloor N d : ℂ)) := by
+              rw [mul_add]
+      _ = c * ((moebius d : ℂ) * (gNFloor N d : ℂ))
+          + (moebius d : ℂ) * (gNFiber N d - c * (gNFloor N d : ℂ)) := by
+              rw [mul_left_comm (moebius d : ℂ) c]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.mul_sum]
+
+/-- Triangle form of the splitting: controlling `convDiag` reduces to the weighted floor sum
+plus the fibre-error sum (same `d`-support). -/
+theorem norm_convDiag_N_le_c_mul_muFloor_add_err (N : ℕ) (c : ℂ) :
+    ‖convDiag N N‖
+      ≤ ‖c‖ * ‖∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+            (moebius d : ℂ) * (gNFloor N d : ℂ)‖
+        + ∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+            ‖(moebius d : ℂ) * (gNFiber N d - c * (gNFloor N d : ℂ))‖ := by
+  rw [convDiag_N_eq_c_mul_muFloor_add_err N c]
+  refine (norm_add_le _ _).trans ?_
+  refine add_le_add ?_ (norm_sum_le _ _)
+  rw [norm_mul]
+
+/-- Absolute fibre-error sum. This is **not** the paper's estimate: Lemma 14.10 keeps the
+signed sum inside `M₁(U)`, and the pole layer of §18.4b is summed against `κ` with signs
+(manuscript L2452: "without taking absolute values"). Absolute values appear only for the
+smooth remainder `ε_M`, after that main term has been subtracted. -/
+noncomputable def gNFiberErr_o (c : ℕ → ℂ) : Prop :=
+  Tendsto (fun N : ℕ =>
+    (∑ d ∈ (Finset.range (N + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+        ‖(moebius d : ℂ) * (gNFiber N d - c N * (gNFloor N d : ℂ))‖)
+      / ((N : ℝ) / logN N)) atTop (nhds 0)
+
+/-! ### §2zBT(A') — (14.12) at the Vaughan scale: `ΣΛ₃ + M₁(U)·N·log N = O(N)`
+
+Specialise `abs_sum_Lambda3_add_M1U_X_log_le` at `X = N`, `U = V = e^{L^{1/4}/2}`:
+every term is `O(N)` because `U⁴ ≤ N`, `L ≤ U`, `L·|M₁(U)| ≤ 1` and `ψ(N) = O(N)`. -/
+
+private lemma zbt_one_le_vaughanU (N : ℕ) : 1 ≤ vaughanU N := by
+  rw [zbr_vaughanU_exp]
+  apply Real.one_le_exp
+  have hL0 : 0 ≤ logN N := Real.log_natCast_nonneg N
+  exact div_nonneg (Real.rpow_nonneg hL0 _) (by norm_num)
+
+private lemma zbt_eventually_vaughanU_pow4_le :
+    ∀ᶠ N : ℕ in atTop, vaughanU N ^ 4 ≤ (N : ℝ) := by
+  filter_upwards [zbr_tendsto_logN_atTop.eventually_ge_atTop (16 : ℝ),
+    Filter.eventually_ge_atTop (1 : ℕ)] with N hL hN
+  have hL0 : 0 ≤ logN N := by linarith
+  have ha0 : 0 ≤ (logN N) ^ (1 / 4 : ℝ) := Real.rpow_nonneg hL0 _
+  have ha4 : ((logN N) ^ (1 / 4 : ℝ)) ^ 4 = logN N := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hL0]; norm_num
+  have ha2 : 2 ≤ (logN N) ^ (1 / 4 : ℝ) := by
+    by_contra h
+    push_neg at h
+    have : ((logN N) ^ (1 / 4 : ℝ)) ^ 4 < 2 ^ 4 := pow_lt_pow_left₀ h ha0 (by norm_num)
+    linarith
+  have h3 : (2 : ℝ) ^ 3 ≤ ((logN N) ^ (1 / 4 : ℝ)) ^ 3 := pow_le_pow_left₀ (by norm_num) ha2 3
+  have hkey : 2 * (logN N) ^ (1 / 4 : ℝ) ≤ logN N := by
+    nlinarith [mul_le_mul_of_nonneg_left h3 ha0]
+  have hpow : vaughanU N ^ 4 = Real.exp (2 * (logN N) ^ (1 / 4 : ℝ)) := by
+    rw [zbr_vaughanU_exp, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [hpow, ← zbr_exp_logN N (by omega)]
+  exact Real.exp_le_exp.mpr hkey
+
+private lemma zbt_eventually_logN_le_vaughanU :
+    ∀ᶠ N : ℕ in atTop, logN N ≤ vaughanU N := by
+  have hcore := (zbr_tendsto_mul_exp_neg_rpow8 (1 / 2 : ℝ) (by norm_num)).comp
+    zbr_tendsto_logN_atTop
+  filter_upwards [hcore.eventually (Iio_mem_nhds zero_lt_one),
+    Filter.eventually_ge_atTop (3 : ℕ)] with N hlt hN
+  have hlt : logN N * Real.exp (-(1 / 2 : ℝ) * (logN N) ^ (1 / 8 : ℝ)) < 1 := hlt
+  have hL1 : (1 : ℝ) ≤ logN N := zbr_one_le_logN_of N hN
+  have hL0 : 0 ≤ logN N := by linarith
+  have h84 : (logN N) ^ (1 / 8 : ℝ) ≤ (logN N) ^ (1 / 4 : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num)
+  have hexp : Real.exp (-((logN N) ^ (1 / 4 : ℝ) / 2))
+      ≤ Real.exp (-(1 / 2 : ℝ) * (logN N) ^ (1 / 8 : ℝ)) :=
+    Real.exp_le_exp.mpr (by linarith)
+  have hlt' : logN N * Real.exp (-((logN N) ^ (1 / 4 : ℝ) / 2)) < 1 :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_left hexp hL0) hlt
+  rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos _)] at hlt'
+  rw [zbr_vaughanU_exp]
+  exact hlt'.le
+
+private lemma zbt_eventually_logN_mul_M1U_le_one :
+    ∀ᶠ N : ℕ in atTop, logN N * |M1U (vaughanU N)| ≤ 1 := by
+  filter_upwards [tendsto_logN_mul_M1U.eventually (Iio_mem_nhds zero_lt_one)] with N hN
+  have hceil : M1U (Nat.ceil (vaughanU N) : ℝ) = M1U (vaughanU N) := by
+    simp only [M1U, Nat.ceil_natCast]
+  have hN' : logN N * |M1U (Nat.ceil (vaughanU N) : ℝ)| < 1 := hN
+  rw [hceil] at hN'
+  exact hN'.le
+
+/-- **§2zBT(A')** Paper (14.12) at `X = N` under the Vaughan scaling:
+`|Σ_{n≤N} Λ₃(n) + M₁(U)·N·log N| ≤ C·N` eventually. -/
+theorem eventually_sum_Lambda3_add_M1U_N_log_O_N :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
+      |(∑ n ∈ Finset.range (N + 1), vaughanLambda3 N n)
+          + M1U (vaughanU N) * (N : ℝ) * Real.log (N : ℝ)| ≤ C * (N : ℝ) := by
+  obtain ⟨C₁, K, hC₁, hK, hmain⟩ := abs_sum_Lambda3_add_M1U_X_log_le
+  obtain ⟨c, Cψ, x₀, hc, hCψ, hψ⟩ := exists_chebyshevPsi_error_bound
+  obtain ⟨CAV, hCAV0, hCAV⟩ := exists_AVsum_sub_log_bound
+  refine ⟨(1 + Cψ) + 4 + 3 + (K + 3) + (4 * (1 + CAV) + 4) + (4 * C₁ + 2 + 8),
+    by positivity, ?_⟩
+  have hx₀ : ∀ᶠ N : ℕ in atTop, x₀ ≤ (N : ℝ) :=
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop x₀
+  filter_upwards [zbt_eventually_vaughanU_pow4_le, zbt_eventually_logN_le_vaughanU,
+    zbt_eventually_logN_mul_M1U_le_one, hx₀, Filter.eventually_ge_atTop (3 : ℕ)]
+    with N hU4 hLU hLM hNx hN3
+  have hu1 : 1 ≤ vaughanU N := zbt_one_le_vaughanU N
+  have hl1 : 1 ≤ logN N := zbr_one_le_logN_of N hN3
+  have hn1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hVU : vaughanV N = vaughanU N := rfl
+  -- powers of `u`
+  have hu0 : 0 ≤ vaughanU N := by linarith
+  have hu2 : vaughanU N ^ 2 ≤ (N : ℝ) := by
+    have h := mul_le_mul_of_nonneg_left (one_le_pow₀ hu1 : 1 ≤ vaughanU N ^ 2)
+      (by positivity : 0 ≤ vaughanU N ^ 2)
+    have he : vaughanU N ^ 2 * vaughanU N ^ 2 = vaughanU N ^ 4 := by ring
+    linarith
+  have hu3 : vaughanU N ^ 3 ≤ (N : ℝ) := by
+    have h := mul_le_mul_of_nonneg_left hu1 (by positivity : 0 ≤ vaughanU N ^ 3)
+    have he : vaughanU N ^ 3 * vaughanU N = vaughanU N ^ 4 := by ring
+    linarith
+  have huN : vaughanU N ≤ (N : ℝ) := by
+    have h := mul_le_mul_of_nonneg_left hu1 hu0
+    have he : vaughanU N * vaughanU N = vaughanU N ^ 2 := by ring
+    linarith
+  have hb := hmain N N hu1 huN (by omega)
+  rw [show Real.log (N : ℝ) = logN N from rfl] at hb ⊢
+  -- the individual inputs
+  have hs : |chebyshevPsi (N : ℝ)| ≤ (1 + Cψ) * (N : ℝ) := by
+    have h := hψ (N : ℝ) hNx
+    have hexp : Real.exp (-c * Real.sqrt (Real.log (N : ℝ))) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by
+        have := mul_nonneg hc.le (Real.sqrt_nonneg (Real.log (N : ℝ))); linarith)
+    have h2 : Cψ * ((N : ℝ) * Real.exp (-c * Real.sqrt (Real.log (N : ℝ))))
+        ≤ Cψ * (N : ℝ) :=
+      mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (by linarith) hexp) hCψ.le
+    have h3 := abs_sub_abs_le_abs_sub (chebyshevPsi (N : ℝ)) (N : ℝ)
+    rw [abs_of_nonneg (by linarith : (0 : ℝ) ≤ (N : ℝ))] at h3
+    linarith
+  have hfl : ((⌊vaughanU N⌋₊ : ℕ) : ℝ) ≤ vaughanU N := Nat.floor_le hu0
+  have hfl1 : 1 ≤ ⌊vaughanU N⌋₊ := Nat.le_floor (by exact_mod_cast hu1)
+  have hfu : (((⌊vaughanU N⌋₊ + 1 : ℕ)) : ℝ) ≤ vaughanU N + 1 := by
+    push_cast; linarith
+  have hp : |psiTrunc N N| ≤ (vaughanU N + 1) ^ 2 := by
+    have h := abs_psiTrunc_le N N
+    rw [hVU] at h
+    exact h.trans (pow_le_pow_left₀ (by positivity) hfu 2)
+  have hp0 : 0 ≤ |psiTrunc N N| := abs_nonneg _
+  have hlogu : |Real.log (vaughanU N)| ≤ logN N := by
+    rw [abs_of_nonneg (Real.log_nonneg hu1)]
+    exact Real.log_le_log (by linarith) huN
+  have hA : |1 + AVsum N N| ≤ 1 + CAV + logN N := by
+    have h := hCAV N N (by rw [hVU]; exact huN) (by rw [hVU]; exact hfl1)
+    rw [hVU] at h
+    have hlg0 : 0 ≤ Real.log (⌊vaughanU N⌋₊ : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast hfl1)
+    have hlgN : Real.log (⌊vaughanU N⌋₊ : ℝ) ≤ logN N :=
+      Real.log_le_log (by exact_mod_cast hfl1) (hfl.trans huN)
+    have h1 := abs_add_le (1 : ℝ) (AVsum N N)
+    have h2 := abs_sub_abs_le_abs_sub (AVsum N N) (Real.log (⌊vaughanU N⌋₊ : ℝ))
+    rw [abs_of_nonneg hlg0] at h2
+    rw [abs_one] at h1
+    linarith
+  have hA0 : 0 ≤ |1 + AVsum N N| := abs_nonneg _
+  have hm0 : 0 ≤ |M1U (vaughanU N)| := abs_nonneg _
+  have hm : |M1U (vaughanU N)| ≤ 1 := by
+    have h := mul_le_mul_of_nonneg_right hl1 hm0
+    linarith
+  -- `q = N/u`
+  have hq0 : 0 ≤ (N : ℝ) / vaughanU N := by positivity
+  have hqN : (N : ℝ) / vaughanU N ≤ (N : ℝ) := div_le_self (by linarith) hu1
+  have hlq : logN N * ((N : ℝ) / vaughanU N) ≤ (N : ℝ) := by
+    have h := mul_le_mul_of_nonneg_right hLU hq0
+    rwa [mul_div_cancel₀ _ (by linarith : vaughanU N ≠ 0)] at h
+  have hu1N : vaughanU N + 1 ≤ 2 * (N : ℝ) := by linarith
+  have hlu1 : logN N * (vaughanU N + 1) ≤ 2 * (N : ℝ) := by
+    have h := mul_le_mul_of_nonneg_right hLU (by linarith : 0 ≤ vaughanU N + 1)
+    have he : vaughanU N * (vaughanU N + 1) = vaughanU N ^ 2 + vaughanU N := by ring
+    linarith
+  have hu13 : (vaughanU N + 1) ^ 3 ≤ 8 * (N : ℝ) := by
+    have h : (vaughanU N + 1) ^ 3 ≤ (2 * vaughanU N) ^ 3 :=
+      pow_le_pow_left₀ (by linarith) (by linarith) 3
+    have he : (2 * vaughanU N) ^ 3 = 8 * vaughanU N ^ 3 := by ring
+    linarith
+  -- term-by-term
+  have hT2 : |psiTrunc N N| ≤ 4 * (N : ℝ) := by
+    have he : (vaughanU N + 1) ^ 2 = vaughanU N ^ 2 + 2 * vaughanU N + 1 := by ring
+    linarith
+  have hT3 : |logN N| * ((N : ℝ) / vaughanU N + (vaughanU N + 1)) ≤ 3 * (N : ℝ) := by
+    rw [abs_of_nonneg (by linarith)]
+    have he : logN N * ((N : ℝ) / vaughanU N + (vaughanU N + 1))
+        = logN N * ((N : ℝ) / vaughanU N) + logN N * (vaughanU N + 1) := by ring
+    linarith
+  have hT4 : (N : ℝ) * K + (N : ℝ) + (vaughanU N + 1) * |Real.log (vaughanU N)|
+      ≤ (K + 3) * (N : ℝ) := by
+    have h := mul_le_mul_of_nonneg_left hlogu (by linarith : 0 ≤ vaughanU N + 1)
+    have he : (vaughanU N + 1) * logN N = logN N * (vaughanU N + 1) := by ring
+    have he2 : (K + 3) * (N : ℝ) = (N : ℝ) * K + 3 * (N : ℝ) := by ring
+    linarith
+  have hT5 : |1 + AVsum N N|
+        * ((N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1))
+      ≤ (4 * (1 + CAV) + 4) * (N : ℝ) := by
+    have hX0 : 0 ≤ (N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1) := by
+      positivity
+    have h1 := mul_le_mul_of_nonneg_right hA hX0
+    have hNm : (N : ℝ) * |M1U (vaughanU N)| ≤ (N : ℝ) :=
+      mul_le_of_le_one_right (by linarith) hm
+    have hlNm : logN N * ((N : ℝ) * |M1U (vaughanU N)|) ≤ (N : ℝ) := by
+      have h := mul_le_mul_of_nonneg_left hLM (by linarith : (0 : ℝ) ≤ (N : ℝ))
+      have he : logN N * ((N : ℝ) * |M1U (vaughanU N)|)
+          = (N : ℝ) * (logN N * |M1U (vaughanU N)|) := by ring
+      linarith
+    have hX4 : (N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1)
+        ≤ 4 * (N : ℝ) := by linarith
+    have h2 := mul_le_mul_of_nonneg_left hX4 (by linarith : 0 ≤ 1 + CAV)
+    have h3 : logN N
+        * ((N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1))
+        ≤ 4 * (N : ℝ) := by
+      have hexp : logN N
+          * ((N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1))
+          = logN N * ((N : ℝ) * |M1U (vaughanU N)|) + logN N * ((N : ℝ) / vaughanU N)
+            + logN N * (vaughanU N + 1) := by ring
+      linarith
+    have he : (1 + CAV + logN N)
+          * ((N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1))
+        = (1 + CAV)
+          * ((N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1))
+          + logN N
+          * ((N : ℝ) * |M1U (vaughanU N)| + (N : ℝ) / vaughanU N + (vaughanU N + 1)) := by
+      ring
+    have he2 : (4 * (1 + CAV) + 4) * (N : ℝ) = (1 + CAV) * (4 * (N : ℝ)) + 4 * (N : ℝ) := by
+      ring
+    linarith
+  have hT6 : (((⌊vaughanU N⌋₊ + 1 : ℕ)) : ℝ)
+        * (C₁ * (1 + logN N) + 1 + |psiTrunc N N|)
+      ≤ (4 * C₁ + 2 + 8) * (N : ℝ) := by
+    have hin : C₁ * (1 + logN N) + 1 + |psiTrunc N N|
+        ≤ C₁ * (1 + logN N) + 1 + (vaughanU N + 1) ^ 2 := by linarith
+    have h1 := mul_le_mul hfu hin (by positivity) (by linarith)
+    have hl2 : (vaughanU N + 1) * (1 + logN N) ≤ 4 * (N : ℝ) := by
+      have he : (vaughanU N + 1) * (1 + logN N)
+          = (vaughanU N + 1) + logN N * (vaughanU N + 1) := by ring
+      linarith
+    have hC : C₁ * ((vaughanU N + 1) * (1 + logN N)) ≤ C₁ * (4 * (N : ℝ)) :=
+      mul_le_mul_of_nonneg_left hl2 hC₁.le
+    have hexp : (vaughanU N + 1) * (C₁ * (1 + logN N) + 1 + (vaughanU N + 1) ^ 2)
+        = C₁ * ((vaughanU N + 1) * (1 + logN N)) + (vaughanU N + 1)
+          + (vaughanU N + 1) ^ 3 := by ring
+    have he2 : (4 * C₁ + 2 + 8) * (N : ℝ) = C₁ * (4 * (N : ℝ)) + 2 * (N : ℝ) + 8 * (N : ℝ) := by
+      ring
+    linarith
+  refine hb.trans ?_
+  linarith
+
+/-- **§2zBT(A'')** Paper (14.12), signed, on the range the Laplace transform uses.
+For every `X` with `U⁴ ≤ X ≤ N`,
+`|Σ_{n≤X} Λ₃(n) + M₁(U)·X·log X| ≤ C·X`.
+The Möbius cancellation stays inside `M₁(U)`; nothing here is estimated by `|μ(d)|`. -/
+theorem eventually_sum_Lambda3_add_M1U_X_log_O_X :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ X : ℕ,
+      vaughanU N ^ 4 ≤ (X : ℝ) → X ≤ N →
+      |(∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+          + M1U (vaughanU N) * (X : ℝ) * Real.log (X : ℝ)| ≤ C * (X : ℝ) := by
+  obtain ⟨C₁, K, hC₁, hK, hmain⟩ := abs_sum_Lambda3_add_M1U_X_log_le
+  obtain ⟨c, Cψ, x₀, hc, hCψ, hψ⟩ := exists_chebyshevPsi_error_bound
+  obtain ⟨CAV, hCAV0, hCAV⟩ := exists_AVsum_sub_log_bound
+  refine ⟨(1 + Cψ) + 4 + 3 + (K + 3) + (4 * (1 + CAV) + 4) + (4 * C₁ + 2 + 8),
+    by positivity, ?_⟩
+  have hu_big : ∀ᶠ N : ℕ in atTop, max x₀ 2 ≤ vaughanU N :=
+    zbr_tendsto_vaughanU_atTop.eventually_ge_atTop (max x₀ 2)
+  filter_upwards [zbt_eventually_vaughanU_pow4_le, zbt_eventually_logN_le_vaughanU,
+    zbt_eventually_logN_mul_M1U_le_one, hu_big, Filter.eventually_ge_atTop (3 : ℕ)]
+    with N hU4N hLU hLM hu hN3
+  intro X hXu hXN
+  have hu1 : 1 ≤ vaughanU N := zbt_one_le_vaughanU N
+  have hu2 : (2 : ℝ) ≤ vaughanU N := le_trans (le_max_right _ _) hu
+  have hl1 : 1 ≤ logN N := zbr_one_le_logN_of N hN3
+  have hVU : vaughanV N = vaughanU N := rfl
+  have hu0 : 0 ≤ vaughanU N := by linarith
+  have hx1 : (1 : ℝ) ≤ (X : ℝ) := by
+    have : (1 : ℝ) ≤ vaughanU N ^ 4 := one_le_pow₀ hu1
+    linarith
+  have hX1 : 1 ≤ X := by exact_mod_cast hx1
+  have hxN : (X : ℝ) ≤ (N : ℝ) := by exact_mod_cast hXN
+  have hu4 : vaughanU N ≤ vaughanU N ^ 4 := by
+    have h := mul_le_mul_of_nonneg_left (one_le_pow₀ (n := 3) hu1) hu0
+    have he : vaughanU N * vaughanU N ^ 3 = vaughanU N ^ 4 := by ring
+    linarith
+  have huX : vaughanU N ≤ (X : ℝ) := le_trans hu4 hXu
+  have hu2_4 : vaughanU N ^ 2 ≤ vaughanU N ^ 4 := by
+    have h := mul_le_mul_of_nonneg_left (one_le_pow₀ hu1 : 1 ≤ vaughanU N ^ 2)
+      (by positivity : 0 ≤ vaughanU N ^ 2)
+    have he : vaughanU N ^ 2 * vaughanU N ^ 2 = vaughanU N ^ 4 := by ring
+    linarith
+  have hu2X : vaughanU N ^ 2 ≤ (X : ℝ) := le_trans hu2_4 hXu
+  have hu3_4 : vaughanU N ^ 3 ≤ vaughanU N ^ 4 := by
+    have h := mul_le_mul_of_nonneg_left hu1 (by positivity : 0 ≤ vaughanU N ^ 3)
+    have he : vaughanU N ^ 3 * vaughanU N = vaughanU N ^ 4 := by ring
+    linarith
+  have hu3X : vaughanU N ^ 3 ≤ (X : ℝ) := le_trans hu3_4 hXu
+  have hu1sq : vaughanU N ≤ vaughanU N ^ 2 := by
+    have h := mul_le_mul_of_nonneg_left hu1 hu0
+    have he : vaughanU N * vaughanU N = vaughanU N ^ 2 := by ring
+    linarith
+  have hone_sq : (1 : ℝ) ≤ vaughanU N ^ 2 := one_le_pow₀ hu1
+  have hup1_2 : (vaughanU N + 1) ^ 2 ≤ 4 * vaughanU N ^ 2 := by
+    have he : (vaughanU N + 1) ^ 2 = vaughanU N ^ 2 + 2 * vaughanU N + 1 := by ring
+    linarith
+  have hup1_3 : (vaughanU N + 1) ^ 3 ≤ 8 * vaughanU N ^ 3 := by
+    have h : (vaughanU N + 1) ^ 3 ≤ (2 * vaughanU N) ^ 3 :=
+      pow_le_pow_left₀ (by linarith) (by linarith) 3
+    have he : (2 * vaughanU N) ^ 3 = 8 * vaughanU N ^ 3 := by ring
+    linarith
+  have hup1 : vaughanU N + 1 ≤ 2 * vaughanU N := by linarith
+  have hlup : logN N * (vaughanU N + 1) ≤ 2 * vaughanU N ^ 2 := by
+    have h := mul_le_mul_of_nonneg_right hLU (by linarith : 0 ≤ vaughanU N + 1)
+    have he : vaughanU N * (vaughanU N + 1) = vaughanU N ^ 2 + vaughanU N := by ring
+    linarith
+  have hlogX : Real.log (X : ℝ) ≤ logN N := by
+    rw [show logN N = Real.log (N : ℝ) from rfl]
+    exact Real.log_le_log (by exact_mod_cast (Nat.pos_of_ne_zero (by omega : X ≠ 0))) hxN
+  have hlogX0 : 0 ≤ Real.log (X : ℝ) := Real.log_nonneg hx1
+  have hb := hmain N X hu1 huX hX1
+  -- inputs
+  have hs : |chebyshevPsi (X : ℝ)| ≤ (1 + Cψ) * (X : ℝ) := by
+    have hx₀ : x₀ ≤ (X : ℝ) := le_trans (le_trans (le_max_left _ _) hu) (le_trans hu4 hXu)
+    have h := hψ (X : ℝ) hx₀
+    have hexp : Real.exp (-c * Real.sqrt (Real.log (X : ℝ))) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by
+        have := mul_nonneg hc.le (Real.sqrt_nonneg (Real.log (X : ℝ))); linarith)
+    have h2 : Cψ * ((X : ℝ) * Real.exp (-c * Real.sqrt (Real.log (X : ℝ))))
+        ≤ Cψ * (X : ℝ) :=
+      mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (by linarith) hexp) hCψ.le
+    have h3 := abs_sub_abs_le_abs_sub (chebyshevPsi (X : ℝ)) (X : ℝ)
+    rw [abs_of_nonneg (by linarith : (0 : ℝ) ≤ (X : ℝ))] at h3
+    linarith
+  have hfl : ((⌊vaughanU N⌋₊ : ℕ) : ℝ) ≤ vaughanU N := Nat.floor_le hu0
+  have hfl1 : 1 ≤ ⌊vaughanU N⌋₊ := Nat.le_floor (by exact_mod_cast hu1)
+  have hfu : (((⌊vaughanU N⌋₊ + 1 : ℕ)) : ℝ) ≤ vaughanU N + 1 := by
+    push_cast; linarith
+  have hp : |psiTrunc N X| ≤ (vaughanU N + 1) ^ 2 := by
+    have h := abs_psiTrunc_le N X
+    rw [hVU] at h
+    exact h.trans (pow_le_pow_left₀ (by positivity) hfu 2)
+  have hp0 : 0 ≤ |psiTrunc N X| := abs_nonneg _
+  have hlogu : |Real.log (vaughanU N)| ≤ logN N := by
+    rw [abs_of_nonneg (Real.log_nonneg hu1)]
+    exact Real.log_le_log (by linarith) (le_trans hu4 hU4N)
+  have hA : |1 + AVsum N X| ≤ 1 + CAV + logN N := by
+    have h := hCAV N X (by rw [hVU]; exact huX) (by rw [hVU]; exact hfl1)
+    rw [hVU] at h
+    have hlg0 : 0 ≤ Real.log (⌊vaughanU N⌋₊ : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast hfl1)
+    have hlgN : Real.log (⌊vaughanU N⌋₊ : ℝ) ≤ logN N :=
+      Real.log_le_log (by exact_mod_cast hfl1) ((hfl.trans hu4).trans hU4N)
+    have h1 := abs_add_le (1 : ℝ) (AVsum N X)
+    have h2 := abs_sub_abs_le_abs_sub (AVsum N X) (Real.log (⌊vaughanU N⌋₊ : ℝ))
+    rw [abs_of_nonneg hlg0] at h2
+    rw [abs_one] at h1
+    linarith
+  have hm0 : 0 ≤ |M1U (vaughanU N)| := abs_nonneg _
+  have hm : |M1U (vaughanU N)| ≤ 1 := by
+    have h := mul_le_mul_of_nonneg_right hl1 hm0
+    linarith
+  have hq0 : 0 ≤ (X : ℝ) / vaughanU N := by positivity
+  have hlq : Real.log (X : ℝ) * ((X : ℝ) / vaughanU N) ≤ (X : ℝ) := by
+    have h := mul_le_mul_of_nonneg_right (hlogX.trans hLU) hq0
+    rwa [mul_div_cancel₀ _ (by linarith : vaughanU N ≠ 0)] at h
+  have hlu1 : Real.log (X : ℝ) * (vaughanU N + 1) ≤ 2 * (X : ℝ) := by
+    have h := mul_le_mul_of_nonneg_right hlogX (by linarith : 0 ≤ vaughanU N + 1)
+    linarith
+  have hT2 : |psiTrunc N X| ≤ 4 * (X : ℝ) := by
+    have he : (vaughanU N + 1) ^ 2 ≤ 4 * (X : ℝ) := by linarith
+    linarith
+  have hT3 : |Real.log (X : ℝ)| * ((X : ℝ) / vaughanU N + (vaughanU N + 1))
+      ≤ 3 * (X : ℝ) := by
+    rw [abs_of_nonneg hlogX0]
+    have he : Real.log (X : ℝ) * ((X : ℝ) / vaughanU N + (vaughanU N + 1))
+        = Real.log (X : ℝ) * ((X : ℝ) / vaughanU N)
+          + Real.log (X : ℝ) * (vaughanU N + 1) := by ring
+    linarith
+  have hT4 : (X : ℝ) * K + (X : ℝ) + (vaughanU N + 1) * |Real.log (vaughanU N)|
+      ≤ (K + 3) * (X : ℝ) := by
+    have h := mul_le_mul_of_nonneg_left hlogu (by linarith : 0 ≤ vaughanU N + 1)
+    have he : (vaughanU N + 1) * logN N = logN N * (vaughanU N + 1) := by ring
+    have he2 : (K + 3) * (X : ℝ) = (X : ℝ) * K + 3 * (X : ℝ) := by ring
+    linarith
+  have hT5 : |1 + AVsum N X|
+        * ((X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1))
+      ≤ (4 * (1 + CAV) + 4) * (X : ℝ) := by
+    have hX0 : 0 ≤ (X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1) := by
+      positivity
+    have h1 := mul_le_mul_of_nonneg_right hA hX0
+    have hNm : (X : ℝ) * |M1U (vaughanU N)| ≤ (X : ℝ) :=
+      mul_le_of_le_one_right (by linarith) hm
+    have hlNm : logN N * ((X : ℝ) * |M1U (vaughanU N)|) ≤ (X : ℝ) := by
+      have h := mul_le_mul_of_nonneg_left hLM (by linarith : (0 : ℝ) ≤ (X : ℝ))
+      have he : logN N * ((X : ℝ) * |M1U (vaughanU N)|)
+          = (X : ℝ) * (logN N * |M1U (vaughanU N)|) := by ring
+      linarith
+    have hX4 : (X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1)
+        ≤ 4 * (X : ℝ) := by
+      have hq : (X : ℝ) / vaughanU N ≤ (X : ℝ) := div_le_self (by linarith) hu1
+      linarith
+    have h2 := mul_le_mul_of_nonneg_left hX4 (by linarith : 0 ≤ 1 + CAV)
+    have h3 : logN N
+        * ((X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1))
+        ≤ 4 * (X : ℝ) := by
+      have hexp : logN N
+          * ((X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1))
+          = logN N * ((X : ℝ) * |M1U (vaughanU N)|) + logN N * ((X : ℝ) / vaughanU N)
+            + logN N * (vaughanU N + 1) := by ring
+      have hlqN : logN N * ((X : ℝ) / vaughanU N) ≤ (X : ℝ) := by
+        have h := mul_le_mul_of_nonneg_right hLU hq0
+        rwa [mul_div_cancel₀ _ (by linarith : vaughanU N ≠ 0)] at h
+      have hluN : logN N * (vaughanU N + 1) ≤ 2 * (X : ℝ) := by linarith
+      linarith
+    have he : (1 + CAV + logN N)
+          * ((X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1))
+        = (1 + CAV)
+          * ((X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1))
+          + logN N
+          * ((X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1)) := by
+      ring
+    have he2 : (4 * (1 + CAV) + 4) * (X : ℝ) = (1 + CAV) * (4 * (X : ℝ)) + 4 * (X : ℝ) := by
+      ring
+    linarith
+  have hT6 : (((⌊vaughanU N⌋₊ + 1 : ℕ)) : ℝ)
+        * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|)
+      ≤ (4 * C₁ + 2 + 8) * (X : ℝ) := by
+    have hin : C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|
+        ≤ C₁ * (1 + logN N) + 1 + (vaughanU N + 1) ^ 2 := by
+      have hlogle : C₁ * (1 + Real.log (X : ℝ)) ≤ C₁ * (1 + logN N) :=
+        mul_le_mul_of_nonneg_left (add_le_add_right hlogX 1) hC₁.le
+      have hsum := add_le_add hlogle (le_refl (1 : ℝ))
+      exact add_le_add hsum hp
+    have h1 := mul_le_mul hfu hin (by positivity) (by linarith)
+    have hl2 : (vaughanU N + 1) * (1 + logN N) ≤ 4 * (X : ℝ) := by
+      have he : (vaughanU N + 1) * (1 + logN N)
+          = (vaughanU N + 1) + logN N * (vaughanU N + 1) := by ring
+      have hu1X : vaughanU N + 1 ≤ 2 * (X : ℝ) := by linarith
+      linarith
+    have hC : C₁ * ((vaughanU N + 1) * (1 + logN N)) ≤ C₁ * (4 * (X : ℝ)) :=
+      mul_le_mul_of_nonneg_left hl2 hC₁.le
+    have hexp : (vaughanU N + 1) * (C₁ * (1 + logN N) + 1 + (vaughanU N + 1) ^ 2)
+        = C₁ * ((vaughanU N + 1) * (1 + logN N)) + (vaughanU N + 1)
+          + (vaughanU N + 1) ^ 3 := by ring
+    have he2 : (4 * C₁ + 2 + 8) * (X : ℝ) = C₁ * (4 * (X : ℝ)) + 2 * (X : ℝ) + 8 * (X : ℝ) := by
+      ring
+    have hu1X : vaughanU N + 1 ≤ 2 * (X : ℝ) := by
+      have h := mul_le_mul_of_nonneg_left hu1sq (by norm_num : (0 : ℝ) ≤ 2)
+      linarith
+    have hu3X8 : (vaughanU N + 1) ^ 3 ≤ 8 * (X : ℝ) := by
+      have h := mul_le_mul_of_nonneg_left hu3X (by norm_num : (0 : ℝ) ≤ 8)
+      linarith
+    linarith
+  refine hb.trans ?_
+  have hsum := add_le_add
+    (add_le_add (add_le_add (add_le_add (add_le_add hs hT2) hT3) hT4) hT5) hT6
+  have he : (1 + Cψ) * (X : ℝ) + 4 * (X : ℝ) + 3 * (X : ℝ) + (K + 3) * (X : ℝ)
+        + (4 * (1 + CAV) + 4) * (X : ℝ) + (4 * C₁ + 2 + 8) * (X : ℝ)
+      = ((1 + Cψ) + 4 + 3 + (K + 3) + (4 * (1 + CAV) + 4) + (4 * C₁ + 2 + 8)) * (X : ℝ) := by
+    ring
+  rw [he] at hsum
+  exact hsum
+
+/-! ### §2zBT(D) — Signed Abel summation for `L₃(t)` and `‖L₃(t)‖ = O(1/t)`
+
+Using the signed prefix-sum bound `eventually_sum_Lambda3_add_M1U_X_log_O_X` (paper (14.12)),
+discrete Abel summation transfers the `O(X)` prefix-sum control directly to the Laplace sum
+`L3t N t = Σ_{n=1}^N Λ₃(n) e^{-nt}`, giving `‖L3t N t‖ ≤ C / t` on `0 < t ≤ U⁻¹⁶`. -/
+
+private lemma zbt_abel_sum_exp (a : ℕ → ℝ) (ha0 : a 0 = 0) (N : ℕ) (hN : 1 ≤ N) (t : ℝ) :
+    (∑ n ∈ Finset.Icc 1 N, (a n : ℂ) * Complex.exp (-((n : ℝ) * t)))
+      = ((∑ k ∈ Finset.range (N + 1), a k : ℝ) : ℂ) * Complex.exp (-((N : ℝ) * t))
+        + (1 - Complex.exp (-(t : ℂ)))
+            * ∑ n ∈ Finset.Icc 1 (N - 1),
+                ((∑ k ∈ Finset.range (n + 1), a k : ℝ) : ℂ) * Complex.exp (-((n : ℝ) * t)) := by
+  induction N, hN using Nat.le_induction with
+  | base =>
+    simp [Finset.sum_range_succ, ha0]
+  | succ m hm ih =>
+    have hIcc1 : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot1 : m + 1 ∉ Finset.Icc 1 m := by simp
+    have hIcc2 : Finset.Icc 1 m = insert m (Finset.Icc 1 (m - 1)) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot2 : m ∉ Finset.Icc 1 (m - 1) := by simp; omega
+    rw [hIcc1, Finset.sum_insert hnot1, ih]
+    simp only [Nat.add_sub_cancel]
+    rw [hIcc2, Finset.sum_insert hnot2]
+    have hSm : (∑ k ∈ Finset.range (m + 2), a k : ℝ)
+        = (∑ k ∈ Finset.range (m + 1), a k : ℝ) + a (m + 1) := Finset.sum_range_succ a (m + 1)
+    have hexp : Complex.exp (-(((m + 1 : ℕ) : ℝ) * t))
+        = Complex.exp (-((m : ℝ) * t)) * Complex.exp (-(t : ℂ)) := by
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    rw [hSm, Complex.ofReal_add, hexp]
+    ring
+
+/-- **§2zBT(D0)** Exact discrete Abel summation identity for `L3t N t`. -/
+theorem L3t_eq_abel_sum (N : ℕ) (hN : 1 ≤ N) (t : ℝ) :
+    L3t N t
+      = ((∑ k ∈ Finset.range (N + 1), vaughanLambda3 N k : ℝ) : ℂ) * Complex.exp (-((N : ℝ) * t))
+        + (1 - Complex.exp (-(t : ℂ)))
+            * ∑ n ∈ Finset.Icc 1 (N - 1),
+                ((∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k : ℝ) : ℂ)
+                  * Complex.exp (-((n : ℝ) * t)) := by
+  have h0 : vaughanLambda3 N 0 = 0 := by
+    apply vaughanLambda3_eq_zero_of_le
+    simpa using vaughanV_nonneg N
+  exact zbt_abel_sum_exp (vaughanLambda3 N) h0 N hN t
+
+private lemma zbt_one_sub_mul_sum_n_pow_le (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r < 1) (M : ℕ) :
+    (1 - r) * (∑ n ∈ Finset.Icc 1 M, (n : ℝ) * r ^ n) ≤ r / (1 - r) := by
+  have h1r : 0 < 1 - r := by linarith
+  have htel_geom : ∀ m : ℕ, (1 - r) * (∑ n ∈ Finset.Icc 1 (m + 1), r ^ n) = r - r ^ (m + 2) := by
+    intro m
+    induction m with
+    | zero => simp; ring
+    | succ k ihk =>
+      have hI : Finset.Icc 1 (k + 2) = insert (k + 2) (Finset.Icc 1 (k + 1)) := by
+        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hni : k + 2 ∉ Finset.Icc 1 (k + 1) := by simp
+      rw [hI, Finset.sum_insert hni, mul_add, ihk]
+      ring
+  have htel_lin : ∀ m : ℕ, (1 - r) * (∑ n ∈ Finset.Icc 1 (m + 1), (n : ℝ) * r ^ n)
+      = (∑ n ∈ Finset.Icc 1 (m + 1), r ^ n) - ((m + 1 : ℕ) : ℝ) * r ^ (m + 2) := by
+    intro m
+    induction m with
+    | zero => simp; ring
+    | succ k ihk =>
+      have hI : Finset.Icc 1 (k + 2) = insert (k + 2) (Finset.Icc 1 (k + 1)) := by
+        ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hni : k + 2 ∉ Finset.Icc 1 (k + 1) := by simp
+      rw [hI, Finset.sum_insert hni, Finset.sum_insert hni, mul_add, ihk]
+      push_cast
+      ring
+  have hgeom : (1 - r) * (∑ n ∈ Finset.Icc 1 M, r ^ n) ≤ r := by
+    cases M with
+    | zero => simp; linarith
+    | succ m =>
+      rw [htel_geom m]
+      have : 0 ≤ r ^ (m + 2) := pow_nonneg hr0 _
+      linarith
+  have hlin : (1 - r) * (∑ n ∈ Finset.Icc 1 M, (n : ℝ) * r ^ n)
+      ≤ ∑ n ∈ Finset.Icc 1 M, r ^ n := by
+    cases M with
+    | zero => simp
+    | succ m =>
+      rw [htel_lin m]
+      have : 0 ≤ ((m + 1 : ℕ) : ℝ) * r ^ (m + 2) := by positivity
+      linarith
+  have hmul : (1 - r) * ((1 - r) * (∑ n ∈ Finset.Icc 1 M, (n : ℝ) * r ^ n)) ≤ r :=
+    (mul_le_mul_of_nonneg_left hlin h1r.le).trans hgeom
+  exact (le_div_iff₀ h1r).mpr (by linarith)
+
+private lemma zbt_sum_Lambda3_crude (N X : ℕ) :
+    |∑ k ∈ Finset.range (X + 1), vaughanLambda3 N k| ≤ ((X : ℝ) + 1) ^ 3 := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have hterm : ∀ k ∈ Finset.range (X + 1), |vaughanLambda3 N k| ≤ ((X : ℝ) + 1) ^ 2 := by
+    intro k hk
+    have hkX : (k : ℝ) ≤ (X : ℝ) := by
+      exact_mod_cast (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
+    have hb := vaughanLambda3_bound N k
+    have hd : (k.divisors.card : ℝ) ≤ (k : ℝ) := by
+      exact_mod_cast Nat.card_divisors_le_self k
+    have hlog : Real.log ((k + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by
+      have h1 := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < ((k + 1 : ℕ) : ℝ))
+      push_cast at h1 ⊢
+      linarith
+    have hlog0 : 0 ≤ Real.log ((k + 1 : ℕ) : ℝ) := by
+      apply Real.log_nonneg; push_cast; linarith
+    have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+    calc |vaughanLambda3 N k|
+        ≤ (k.divisors.card : ℝ) * Real.log ((k + 1 : ℕ) : ℝ) := hb
+      _ ≤ (k : ℝ) * Real.log ((k + 1 : ℕ) : ℝ) := mul_le_mul_of_nonneg_right hd hlog0
+      _ ≤ (k : ℝ) * (k : ℝ) := mul_le_mul_of_nonneg_left hlog hk0
+      _ ≤ ((X : ℝ) + 1) * ((X : ℝ) + 1) := by nlinarith
+      _ = ((X : ℝ) + 1) ^ 2 := by ring
+  calc ∑ k ∈ Finset.range (X + 1), |vaughanLambda3 N k|
+      ≤ ∑ _k ∈ Finset.range (X + 1), ((X : ℝ) + 1) ^ 2 := Finset.sum_le_sum hterm
+    _ = ((X + 1 : ℕ) : ℝ) * ((X : ℝ) + 1) ^ 2 := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    _ = ((X : ℝ) + 1) ^ 3 := by push_cast; ring
+
+/-- **§2zBT(D1)** Signed Abel summation gives `‖L₃(t)‖ = O(1/t)` on `0 < t ≤ U⁻¹⁶`
+(the asymptotic regime `t → 0` of Proposition 18.1). -/
+theorem eventually_norm_L3t_le_div_t :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+      0 < t → t ≤ 1 / vaughanU N ^ 16 → ‖L3t N t‖ ≤ C / t := by
+  obtain ⟨C₀, hC₀, hS⟩ := eventually_sum_Lambda3_add_M1U_X_log_O_X
+  refine ⟨2 * (1 + C₀) + 8, by positivity, ?_⟩
+  filter_upwards [hS, zbt_eventually_vaughanU_pow4_le, zbt_eventually_logN_mul_M1U_le_one,
+    Filter.eventually_ge_atTop (3 : ℕ)] with N hSN hU4N hLM hN3
+  intro t ht htU
+  have hu1 : 1 ≤ vaughanU N := zbt_one_le_vaughanU N
+  have hN1 : 1 ≤ N := by omega
+  have ht1 : t ≤ 1 := by
+    have h16 : (1 : ℝ) ≤ vaughanU N ^ 16 := one_le_pow₀ hu1
+    exact htU.trans (div_le_one_of_le₀ h16 (by positivity))
+  -- Signed prefix-sum bound on `U⁴ ≤ X ≤ N`
+  have hSbound : ∀ X : ℕ, vaughanU N ^ 4 ≤ (X : ℝ) → X ≤ N →
+      |∑ k ∈ Finset.range (X + 1), vaughanLambda3 N k| ≤ (1 + C₀) * (X : ℝ) := by
+    intro X hXu hXN
+    have hX1 : (1 : ℝ) ≤ (X : ℝ) := le_trans (one_le_pow₀ hu1) hXu
+    have hlog0 : 0 ≤ Real.log (X : ℝ) := Real.log_nonneg hX1
+    have hlogN : Real.log (X : ℝ) ≤ logN N := by
+      rw [show logN N = Real.log (N : ℝ) from rfl]
+      exact Real.log_le_log (by linarith) (by exact_mod_cast hXN)
+    have hmX : |M1U (vaughanU N) * (X : ℝ) * Real.log (X : ℝ)| ≤ (X : ℝ) := by
+      rw [abs_mul, abs_mul, abs_of_nonneg (by linarith : (0 : ℝ) ≤ (X : ℝ)),
+          abs_of_nonneg hlog0]
+      have h1 : |M1U (vaughanU N)| * Real.log (X : ℝ) ≤ 1 := by
+        have h2 := mul_le_mul_of_nonneg_left hlogN (abs_nonneg (M1U (vaughanU N)))
+        linarith
+      nlinarith
+    have htri := abs_sub_abs_le_abs_sub
+      (∑ k ∈ Finset.range (X + 1), vaughanLambda3 N k)
+      (-(M1U (vaughanU N) * (X : ℝ) * Real.log (X : ℝ)))
+    rw [sub_neg_eq_add, abs_neg] at htri
+    have h := hSN X hXu hXN
+    linarith
+  rw [L3t_eq_abel_sum N hN1 t]
+  refine (norm_add_le _ _).trans ?_
+  -- 1. Boundary term: `|S(N)| * e^{-Nt} ≤ (1 + C₀) / t`
+  have hbdry : ‖((∑ k ∈ Finset.range (N + 1), vaughanLambda3 N k : ℝ) : ℂ)
+        * Complex.exp (-((N : ℝ) * t))‖ ≤ (1 + C₀) / t := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_exp]
+    have hre : (-((N : ℝ) * t) : ℂ).re = -((N : ℝ) * t) := by simp
+    rw [hre]
+    have hSN' := hSbound N hU4N le_rfl
+    have hNt : (N : ℝ) * Real.exp (-((N : ℝ) * t)) ≤ 1 / t := by
+      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_div_iff₀ (Real.exp_pos _) ht]
+      have hexp := Real.add_one_le_exp ((N : ℝ) * t)
+      linarith
+    calc |∑ k ∈ Finset.range (N + 1), vaughanLambda3 N k| * Real.exp (-((N : ℝ) * t))
+        ≤ ((1 + C₀) * (N : ℝ)) * Real.exp (-((N : ℝ) * t)) :=
+          mul_le_mul_of_nonneg_right hSN' (Real.exp_pos _).le
+      _ = (1 + C₀) * ((N : ℝ) * Real.exp (-((N : ℝ) * t))) := by ring
+      _ ≤ (1 + C₀) * (1 / t) := mul_le_mul_of_nonneg_left hNt (by positivity)
+      _ = (1 + C₀) / t := by ring
+  -- 2. Factor `‖1 - e^{-t}‖ = 1 - e^{-t}`
+  have h1sub : ‖1 - Complex.exp (-(t : ℂ))‖ = 1 - Real.exp (-t) := by
+    have heq : (1 : ℂ) - Complex.exp (-(t : ℂ)) = ((1 - Real.exp (-t) : ℝ) : ℂ) := by
+      rw [Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_exp]; simp
+    rw [heq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
+    have : Real.exp (-t) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+    linarith
+  have h1sub_nn : 0 ≤ 1 - Real.exp (-t) := by
+    have : Real.exp (-t) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+    linarith
+  -- 3. Inner sum split at `U⁴`
+  have hinner : ‖(1 - Complex.exp (-(t : ℂ)))
+        * ∑ n ∈ Finset.Icc 1 (N - 1),
+            ((∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k : ℝ) : ℂ)
+              * Complex.exp (-((n : ℝ) * t))‖
+      ≤ (1 + C₀ + 8) / t := by
+    rw [norm_mul, h1sub]
+    refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) h1sub_nn).trans ?_
+    have hnorm_term : ∀ n ∈ Finset.Icc 1 (N - 1),
+        ‖((∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k : ℝ) : ℂ)
+            * Complex.exp (-((n : ℝ) * t))‖
+          = |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n := by
+      intro n _
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_exp]
+      have hre : (-((n : ℝ) * t) : ℂ).re = -((n : ℝ) * t) := by simp
+      rw [hre, ← Real.exp_nat_mul]
+      congr 2; ring
+    rw [Finset.sum_congr rfl hnorm_term]
+    rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc 1 (N - 1))
+          (fun n : ℕ => vaughanU N ^ 4 ≤ (n : ℝ)), mul_add]
+    -- 3a. Main range `U⁴ ≤ n < N`
+    have hmain_part : (1 - Real.exp (-t))
+          * ∑ n ∈ (Finset.Icc 1 (N - 1)).filter (fun n : ℕ => vaughanU N ^ 4 ≤ (n : ℝ)),
+              |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+        ≤ (1 + C₀) / t := by
+      have hle1 : ∑ n ∈ (Finset.Icc 1 (N - 1)).filter (fun n : ℕ => vaughanU N ^ 4 ≤ (n : ℝ)),
+            |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+          ≤ ∑ n ∈ Finset.Icc 1 (N - 1), ((1 + C₀) * (n : ℝ)) * (Real.exp (-t)) ^ n := by
+        refine (Finset.sum_le_sum fun n hn => ?_).trans
+          (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            (fun _ _ _ => by positivity))
+        rw [Finset.mem_filter, Finset.mem_Icc] at hn
+        exact mul_le_mul_of_nonneg_right (hSbound n hn.2 (by omega)) (by positivity)
+      have hle2 : (1 - Real.exp (-t))
+            * ∑ n ∈ Finset.Icc 1 (N - 1), ((1 + C₀) * (n : ℝ)) * (Real.exp (-t)) ^ n
+          = (1 + C₀) * ((1 - Real.exp (-t))
+              * ∑ n ∈ Finset.Icc 1 (N - 1), (n : ℝ) * (Real.exp (-t)) ^ n) := by
+        have hfact : ∑ n ∈ Finset.Icc 1 (N - 1), ((1 + C₀) * (n : ℝ)) * (Real.exp (-t)) ^ n
+            = (1 + C₀) * ∑ n ∈ Finset.Icc 1 (N - 1), (n : ℝ) * (Real.exp (-t)) ^ n := by
+          rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun n _ => by ring
+        rw [hfact]; ring
+      have hr1 : Real.exp (-t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+      have hgeom := zbt_one_sub_mul_sum_n_pow_le (Real.exp (-t)) (Real.exp_pos _).le hr1 (N - 1)
+      have hdiv : Real.exp (-t) / (1 - Real.exp (-t)) ≤ 1 / t := by
+        rw [div_le_div_iff₀ (by linarith) ht]
+        have h1 : t * Real.exp (-t) ≤ 1 - Real.exp (-t) := by
+          have hexp := Real.add_one_le_exp t
+          have hmul := mul_le_mul_of_nonneg_right hexp (Real.exp_pos (-t)).le
+          have hcan : Real.exp t * Real.exp (-t) = 1 := by
+            rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+          linarith
+        linarith
+      calc (1 - Real.exp (-t))
+            * ∑ n ∈ (Finset.Icc 1 (N - 1)).filter (fun n : ℕ => vaughanU N ^ 4 ≤ (n : ℝ)),
+                |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+          ≤ (1 - Real.exp (-t))
+              * ∑ n ∈ Finset.Icc 1 (N - 1), ((1 + C₀) * (n : ℝ)) * (Real.exp (-t)) ^ n :=
+            mul_le_mul_of_nonneg_left hle1 h1sub_nn
+        _ = (1 + C₀) * ((1 - Real.exp (-t))
+              * ∑ n ∈ Finset.Icc 1 (N - 1), (n : ℝ) * (Real.exp (-t)) ^ n) := hle2
+        _ ≤ (1 + C₀) * (Real.exp (-t) / (1 - Real.exp (-t))) :=
+            mul_le_mul_of_nonneg_left hgeom (by positivity)
+        _ ≤ (1 + C₀) * (1 / t) := mul_le_mul_of_nonneg_left hdiv (by positivity)
+        _ = (1 + C₀) / t := by ring
+    -- 3b. Small range `1 ≤ n < U⁴`
+    have hsmall_part : (1 - Real.exp (-t))
+          * ∑ n ∈ (Finset.Icc 1 (N - 1)).filter (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ)),
+              |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+        ≤ 8 / t := by
+      have h1sub_t : 1 - Real.exp (-t) ≤ t := by
+        have := Real.add_one_le_exp (-t); linarith
+      have hcard : (((Finset.Icc 1 (N - 1)).filter
+            (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ))).card : ℝ) ≤ vaughanU N ^ 4 := by
+        have hsub : (Finset.Icc 1 (N - 1)).filter (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ))
+            ⊆ Finset.Icc 1 ⌊vaughanU N ^ 4⌋₊ := by
+          intro n hn
+          rw [Finset.mem_filter, Finset.mem_Icc] at hn
+          rw [Finset.mem_Icc]
+          refine ⟨hn.1.1, Nat.le_floor ?_⟩
+          linarith [hn.2]
+        have hc := Finset.card_le_card hsub
+        rw [Nat.card_Icc] at hc
+        have hc' : (((Finset.Icc 1 (N - 1)).filter
+              (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ))).card : ℝ)
+            ≤ (⌊vaughanU N ^ 4⌋₊ : ℝ) := by
+          exact_mod_cast (hc.trans (by omega : ⌊vaughanU N ^ 4⌋₊ + 1 - 1 ≤ ⌊vaughanU N ^ 4⌋₊))
+        exact hc'.trans (Nat.floor_le (by positivity))
+      have hterm_small : ∀ n ∈ (Finset.Icc 1 (N - 1)).filter
+            (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ)),
+          |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+            ≤ 8 * vaughanU N ^ 12 := by
+        intro n hn
+        rw [Finset.mem_filter] at hn
+        have hnU : (n : ℝ) < vaughanU N ^ 4 := not_le.mp hn.2
+        have hcr := zbt_sum_Lambda3_crude N n
+        have hu4 : (1 : ℝ) ≤ vaughanU N ^ 4 := one_le_pow₀ hu1
+        have h3 : ((n : ℝ) + 1) ^ 3 ≤ (2 * vaughanU N ^ 4) ^ 3 :=
+          pow_le_pow_left₀ (by positivity) (by linarith) 3
+        have h3' : (2 * vaughanU N ^ 4) ^ 3 = 8 * vaughanU N ^ 12 := by ring
+        have hexp1 : (Real.exp (-t)) ^ n ≤ 1 :=
+          pow_le_one₀ (Real.exp_pos _).le (Real.exp_le_one_iff.mpr (by linarith))
+        calc |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+            ≤ |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * 1 :=
+              mul_le_mul_of_nonneg_left hexp1 (abs_nonneg _)
+          _ ≤ 8 * vaughanU N ^ 12 := by linarith
+      have hsum_small : ∑ n ∈ (Finset.Icc 1 (N - 1)).filter
+            (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ)),
+            |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+          ≤ 8 * vaughanU N ^ 16 := by
+        calc ∑ n ∈ (Finset.Icc 1 (N - 1)).filter
+                (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ)),
+                |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+            ≤ ∑ _n ∈ (Finset.Icc 1 (N - 1)).filter
+                (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ)), (8 * vaughanU N ^ 12) :=
+              Finset.sum_le_sum hterm_small
+          _ = (((Finset.Icc 1 (N - 1)).filter
+                (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ))).card : ℝ) * (8 * vaughanU N ^ 12) := by
+              rw [Finset.sum_const, nsmul_eq_mul]
+          _ ≤ vaughanU N ^ 4 * (8 * vaughanU N ^ 12) :=
+              mul_le_mul_of_nonneg_right hcard (by positivity)
+          _ = 8 * vaughanU N ^ 16 := by ring
+      have htU16 : t * vaughanU N ^ 16 ≤ 1 := by
+        exact (le_div_iff₀ (by positivity : (0 : ℝ) < vaughanU N ^ 16)).mp htU
+      have h8 : (8 : ℝ) ≤ 8 / t := by
+        rw [le_div_iff₀ ht]; linarith
+      calc (1 - Real.exp (-t))
+            * ∑ n ∈ (Finset.Icc 1 (N - 1)).filter (fun n : ℕ => ¬ vaughanU N ^ 4 ≤ (n : ℝ)),
+                |∑ k ∈ Finset.range (n + 1), vaughanLambda3 N k| * (Real.exp (-t)) ^ n
+          ≤ t * (8 * vaughanU N ^ 16) :=
+            mul_le_mul h1sub_t hsum_small (Finset.sum_nonneg fun _ _ => by positivity) ht.le
+        _ = 8 * (t * vaughanU N ^ 16) := by ring
+        _ ≤ 8 * 1 := mul_le_mul_of_nonneg_left htU16 (by norm_num)
+        _ ≤ 8 / t := by linarith
+    have hadd := add_le_add hmain_part hsmall_part
+    have hrew : (1 + C₀) / t + 8 / t = (1 + C₀ + 8) / t := by ring
+    linarith
+  have htot := add_le_add hbdry hinner
+  have hrew : (1 + C₀) / t + (1 + C₀ + 8) / t = (2 * (1 + C₀) + 8) / t := by ring
+  linarith
+
+/-! ### §2zBT(E) — Support of `Λ₃`, `‖E₁(t)‖ ≤ 1/t`, and `‖E₁(t) L₃(t)‖ = O(1/t²)`
+
+Three direct consequences used on the `[1/N, 1]` Laplace–Mellin segment of §18.1:
+1. `vaughanLambda3_eq_zero_of_le_sq`: `Λ₃(n) = 0` whenever `n ≤ U²` (since `d > U` and `e > V = U`).
+2. `norm_E1t_le_div_t`: `‖E1t N t‖ ≤ 1 / t` for all `N ≥ 2` and `t > 0` (from `‖ρ_p‖ ≤ 1`).
+3. `eventually_norm_E1t_mul_L3t_le_div_t_sq`: `‖E1t N t * L3t N t‖ ≤ C / t²` on `0 < t ≤ U⁻¹⁶`. -/
+
+/-- **§2zBT(E0)** `Λ₃(n) = 0` whenever `n ≤ U²` (since `d > U`, `e > V = U`, `de ∣ n`). -/
+theorem vaughanLambda3_eq_zero_of_le_sq (N n : ℕ) (hn : (n : ℝ) ≤ vaughanU N ^ 2) :
+    vaughanLambda3 N n = 0 := by
+  unfold vaughanLambda3
+  apply Finset.sum_eq_zero
+  intro d hd
+  rw [Finset.mem_filter] at hd
+  obtain ⟨_, hdvd, hdU⟩ := hd
+  have hinner :
+      (∑ e ∈ (Finset.range ((n / d) + 1)).filter (fun e => e ∣ (n / d) ∧ vaughanV N < (e : ℝ)),
+        vonMangoldt e) = 0 := by
+    apply Finset.sum_eq_zero
+    intro e he
+    rw [Finset.mem_filter, Finset.mem_range] at he
+    obtain ⟨he_range, hedvd, heV⟩ := he
+    rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+    · subst hn0
+      have he0 : e = 0 := Nat.lt_one_iff.mp (by simpa using he_range)
+      subst he0
+      simp at heV
+      linarith [vaughanV_nonneg N]
+    · have hdpos : 0 < d := by
+        rcases Nat.eq_zero_or_pos d with hd0 | hdp
+        · subst hd0; simp at hdvd; omega
+        · exact hdp
+      have hndpos : 0 < n / d := Nat.div_pos (Nat.le_of_dvd hnpos hdvd) hdpos
+      have he_le_nd : e ≤ n / d := Nat.le_of_dvd hndpos hedvd
+      have hde_le : d * e ≤ n := by
+        calc d * e ≤ d * (n / d) := Nat.mul_le_mul_left d he_le_nd
+          _ = n := Nat.mul_div_cancel' hdvd
+      have hde_leR : (d : ℝ) * (e : ℝ) ≤ (n : ℝ) := by exact_mod_cast hde_le
+      have hVU : vaughanV N = vaughanU N := rfl
+      rw [hVU] at heV
+      have hu0 : 0 ≤ vaughanU N := (vaughanU_pos N).le
+      have hprod : vaughanU N ^ 2 < (d : ℝ) * (e : ℝ) := by
+        rw [sq]
+        exact mul_lt_mul'' hdU heV hu0 hu0
+      linarith
+  rw [hinner, mul_zero]
+
+/-- **§2zBT(E1)** `‖E₁(t)‖ ≤ 1 / t` for all `N ≥ 2` and `t > 0`. -/
+theorem norm_E1t_le_div_t (N : ℕ) (hN : 2 ≤ N) (t : ℝ) (ht : 0 < t) :
+    ‖E1t N t‖ ≤ 1 / t := by
+  unfold E1t
+  refine (norm_sum_le _ _).trans ?_
+  have hlogN : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hterm : ∀ n ∈ Finset.Icc 1 N,
+      ‖rhoWeight N n * Complex.exp (-((n : ℝ) * t))‖ ≤ (Real.exp (-t)) ^ n := by
+    intro n hn
+    rw [Finset.mem_Icc] at hn
+    rw [norm_mul, Complex.norm_exp]
+    have hre : (-((n : ℝ) * t) : ℂ).re = -((n : ℝ) * t) := by simp
+    rw [hre, ← Real.exp_nat_mul]
+    have hrho : ‖rhoWeight N n‖ ≤ 1 := by
+      unfold rhoWeight
+      split_ifs with hp
+      · rw [Complex.norm_real, Real.norm_eq_abs]
+        unfold weight
+        have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn.1
+        have hnN : (n : ℝ) ≤ (N : ℝ) := by exact_mod_cast hn.2
+        have hdiv1 : 1 ≤ (N : ℝ) / (n : ℝ) := (one_le_div (by linarith)).mpr hnN
+        have hdivN : (N : ℝ) / (n : ℝ) ≤ (N : ℝ) := div_le_self (by linarith) hn1
+        have h0 : 0 ≤ Real.log ((N : ℝ) / (n : ℝ)) := Real.log_nonneg hdiv1
+        have h1 : Real.log ((N : ℝ) / (n : ℝ)) ≤ Real.log (N : ℝ) :=
+          Real.log_le_log (by positivity) hdivN
+        rw [abs_of_nonneg (div_nonneg h0 hlogN.le)]
+        exact (div_le_one hlogN).mpr h1
+      · simp
+    calc ‖rhoWeight N n‖ * Real.exp (-((n : ℝ) * t))
+        ≤ 1 * Real.exp (-((n : ℝ) * t)) :=
+          mul_le_mul_of_nonneg_right hrho (Real.exp_pos _).le
+      _ = Real.exp ((n : ℝ) * (-t)) := by ring_nf
+  have hsum : ∑ n ∈ Finset.Icc 1 N, ‖rhoWeight N n * Complex.exp (-((n : ℝ) * t))‖
+      ≤ ∑ n ∈ Finset.Icc 1 N, (Real.exp (-t)) ^ n := Finset.sum_le_sum hterm
+  have h1r : 0 < 1 - Real.exp (-t) := by
+    have : Real.exp (-t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+    linarith
+  have hgeom : (1 - Real.exp (-t)) * ∑ n ∈ Finset.Icc 1 N, (Real.exp (-t)) ^ n
+      ≤ Real.exp (-t) := by
+    have htel : ∀ m : ℕ, (1 - Real.exp (-t)) * ∑ n ∈ Finset.Icc 1 (m + 1), (Real.exp (-t)) ^ n
+        = Real.exp (-t) - (Real.exp (-t)) ^ (m + 2) := by
+      intro m
+      induction m with
+      | zero => simp; ring
+      | succ k ihk =>
+        have hI : Finset.Icc 1 (k + 2) = insert (k + 2) (Finset.Icc 1 (k + 1)) := by
+          ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+        have hni : k + 2 ∉ Finset.Icc 1 (k + 1) := by simp
+        rw [hI, Finset.sum_insert hni, mul_add, ihk]
+        ring
+    cases N with
+    | zero => omega
+    | succ m =>
+      rw [htel m]
+      have : 0 ≤ (Real.exp (-t)) ^ (m + 2) := pow_nonneg (Real.exp_pos _).le _
+      linarith
+  have hdiv : Real.exp (-t) / (1 - Real.exp (-t)) ≤ 1 / t := by
+    rw [div_le_div_iff₀ h1r ht]
+    have hexp := Real.add_one_le_exp t
+    have hmul := mul_le_mul_of_nonneg_right hexp (Real.exp_pos (-t)).le
+    have hcan : Real.exp t * Real.exp (-t) = 1 := by
+      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    linarith
+  exact hsum.trans (((le_div_iff₀' h1r).mpr hgeom).trans hdiv)
+
+/-- **§2zBT(E2)** Product bound on the Laplace–Mellin segment `0 < t ≤ U⁻¹⁶`:
+`‖E₁(t) · L₃(t)‖ = O(1 / t²)`. -/
+theorem eventually_norm_E1t_mul_L3t_le_div_t_sq :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ t : ℝ,
+      0 < t → t ≤ 1 / vaughanU N ^ 16 → ‖E1t N t * L3t N t‖ ≤ C / t ^ 2 := by
+  obtain ⟨C, hC, hL3⟩ := eventually_norm_L3t_le_div_t
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [hL3, Filter.eventually_ge_atTop (2 : ℕ)] with N hN hN2
+  intro t ht htU
+  rw [norm_mul]
+  calc ‖E1t N t‖ * ‖L3t N t‖
+      ≤ (1 / t) * (C / t) :=
+        mul_le_mul (norm_E1t_le_div_t N hN2 t ht) (hN t ht htU) (norm_nonneg _) (by positivity)
+    _ = C / t ^ 2 := by ring
+
+/-! ### §2zBT(F) — Fourth class (`t ≥ 1`): exponential decay `‖E₁(t) L₃(t)‖ ≤ C · e^{-t/2}`
+
+Paper §18.4b, Fourth class (manuscript L2498): for `t ≥ 1`, `‖L₃(t)‖` and `‖E₁(t) L₃(t)‖` decay
+exponentially in `t`. Using `vaughanLambda3_eq_zero_of_le_sq`, every nonzero term has `n > U² ≥ 48`,
+so `n² ≤ (n/2)³/6 ≤ e^{n/2}` and `n² e^{-nt} ≤ e^{-nt/2}`. -/
+
+/-- **§2zBT(F0)** Exponential decay of `L₃(t)` on `[1, ∞)`: `‖L3t N t‖ ≤ 3 · e^{-t/2}` eventually. -/
+theorem eventually_norm_L3t_le_exp_of_ge_one :
+    ∀ᶠ N : ℕ in atTop, ∀ t : ℝ, 1 ≤ t → ‖L3t N t‖ ≤ 3 * Real.exp (-t / 2) := by
+  filter_upwards [zbr_tendsto_vaughanU_atTop.eventually_ge_atTop (7 : ℝ)] with N hU7
+  intro t ht
+  unfold L3t
+  refine (norm_sum_le _ _).trans ?_
+  have hterm : ∀ n ∈ Finset.Icc 1 N,
+      ‖(vaughanLambda3 N n : ℂ) * Complex.exp (-((n : ℝ) * t))‖ ≤ (Real.exp (-t / 2)) ^ n := by
+    intro n _
+    by_cases hnU : (n : ℝ) ≤ vaughanU N ^ 2
+    · rw [vaughanLambda3_eq_zero_of_le_sq N n hnU]
+      simp only [Complex.ofReal_zero, zero_mul, norm_zero]
+      positivity
+    · push_neg at hnU
+      have hn48 : (48 : ℝ) ≤ (n : ℝ) := by nlinarith
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_exp]
+      have hre : (-((n : ℝ) * t) : ℂ).re = -((n : ℝ) * t) := by simp
+      rw [hre, ← Real.exp_nat_mul]
+      have hLam : |vaughanLambda3 N n| ≤ (n : ℝ) ^ 2 := by
+        have hb := vaughanLambda3_bound N n
+        have hd : (n.divisors.card : ℝ) ≤ (n : ℝ) := by
+          exact_mod_cast Nat.card_divisors_le_self n
+        have hlog : Real.log ((n + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by
+          have h1 := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < ((n + 1 : ℕ) : ℝ))
+          push_cast at h1 ⊢; linarith
+        have hlog0 : 0 ≤ Real.log ((n + 1 : ℕ) : ℝ) := by
+          apply Real.log_nonneg; push_cast; linarith
+        calc |vaughanLambda3 N n|
+            ≤ (n.divisors.card : ℝ) * Real.log ((n + 1 : ℕ) : ℝ) := hb
+          _ ≤ (n : ℝ) * Real.log ((n + 1 : ℕ) : ℝ) := mul_le_mul_of_nonneg_right hd hlog0
+          _ ≤ (n : ℝ) * (n : ℝ) := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg n)
+          _ = (n : ℝ) ^ 2 := by ring
+      have hn2_exp : (n : ℝ) ^ 2 ≤ Real.exp ((n : ℝ) / 2) := by
+        have h3 := Real.pow_div_factorial_le_exp ((n : ℝ) / 2) (by positivity) 3
+        have hfac : (Nat.factorial 3 : ℝ) = 6 := by norm_num [Nat.factorial]
+        rw [hfac] at h3
+        have hcube : ((n : ℝ) / 2) ^ 3 / 6 = (n : ℝ) ^ 3 / 48 := by ring
+        rw [hcube] at h3
+        have hge : (n : ℝ) ^ 2 ≤ (n : ℝ) ^ 3 / 48 := by nlinarith
+        exact hge.trans h3
+      calc |vaughanLambda3 N n| * Real.exp (-((n : ℝ) * t))
+          ≤ Real.exp ((n : ℝ) / 2) * Real.exp (-((n : ℝ) * t)) :=
+            mul_le_mul_of_nonneg_right (hLam.trans hn2_exp) (Real.exp_pos _).le
+        _ = Real.exp ((n : ℝ) / 2 + -((n : ℝ) * t)) := (Real.exp_add _ _).symm
+        _ ≤ Real.exp ((n : ℝ) * (-t / 2)) := by
+            apply Real.exp_le_exp.mpr
+            nlinarith
+  have hsum : ∑ n ∈ Finset.Icc 1 N, ‖(vaughanLambda3 N n : ℂ) * Complex.exp (-((n : ℝ) * t))‖
+      ≤ ∑ n ∈ Finset.Icc 1 N, (Real.exp (-t / 2)) ^ n := Finset.sum_le_sum hterm
+  set r : ℝ := Real.exp (-t / 2)
+  have hr0 : 0 ≤ r := (Real.exp_pos _).le
+  have hr1 : r < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have h1r : 0 < 1 - r := by linarith
+  have hgeom : (1 - r) * ∑ n ∈ Finset.Icc 1 N, r ^ n ≤ r := by
+    have htel : ∀ m : ℕ, (1 - r) * ∑ n ∈ Finset.Icc 1 (m + 1), r ^ n = r - r ^ (m + 2) := by
+      intro m
+      induction m with
+      | zero => simp; ring
+      | succ k ihk =>
+        have hI : Finset.Icc 1 (k + 2) = insert (k + 2) (Finset.Icc 1 (k + 1)) := by
+          ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+        have hni : k + 2 ∉ Finset.Icc 1 (k + 1) := by simp
+        rw [hI, Finset.sum_insert hni, mul_add, ihk]
+        ring
+    cases N with
+    | zero => simp; linarith
+    | succ m =>
+      rw [htel m]
+      have : 0 ≤ r ^ (m + 2) := pow_nonneg hr0 _
+      linarith
+  have h1r_ge : (1 / 3 : ℝ) ≤ 1 - r := by
+    have hr_le : r ≤ Real.exp (-(1 / 2 : ℝ)) := Real.exp_le_exp.mpr (by linarith)
+    have hexp_ge : (3 / 2 : ℝ) ≤ Real.exp (1 / 2 : ℝ) := by
+      have := Real.add_one_le_exp (1 / 2 : ℝ); linarith
+    have hinv : Real.exp (-(1 / 2 : ℝ)) ≤ 2 / 3 := by
+      have hmul := mul_le_mul_of_nonneg_right hexp_ge (Real.exp_pos (-(1 / 2 : ℝ))).le
+      have hcan : Real.exp (1 / 2 : ℝ) * Real.exp (-(1 / 2 : ℝ)) = 1 := by
+        rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+      linarith
+    linarith
+  have hdiv : r / (1 - r) ≤ 3 * r := by
+    rw [div_le_iff₀ h1r]
+    nlinarith
+  exact hsum.trans (((le_div_iff₀' h1r).mpr hgeom).trans hdiv)
+
+/-- **§2zBT(F1)** Fourth class (`t ≥ 1`) for the product `E₁(t) · L₃(t)`:
+`‖E1t N t * L3t N t‖ ≤ 3 · e^{-t/2}` eventually. -/
+theorem eventually_norm_E1t_mul_L3t_le_exp_of_ge_one :
+    ∀ᶠ N : ℕ in atTop, ∀ t : ℝ, 1 ≤ t → ‖E1t N t * L3t N t‖ ≤ 3 * Real.exp (-t / 2) := by
+  filter_upwards [eventually_norm_L3t_le_exp_of_ge_one, Filter.eventually_ge_atTop (2 : ℕ)]
+    with N hL3 hN2
+  intro t ht
+  rw [norm_mul]
+  have hE1 : ‖E1t N t‖ ≤ 1 :=
+    (norm_E1t_le_div_t N hN2 t (by linarith)).trans (div_le_one_of_le₀ ht (by linarith))
+  calc ‖E1t N t‖ * ‖L3t N t‖
+      ≤ 1 * (3 * Real.exp (-t / 2)) :=
+        mul_le_mul hE1 (hL3 t ht) (norm_nonneg _) zero_le_one
+    _ = 3 * Real.exp (-t / 2) := one_mul _
+
 
 end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tildeD31PaperBound_le_box_div_sq
@@ -9373,14 +10454,14 @@ end Goldbach.TypeIReduction.T31h
 
 
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_iff_paperPerron
-#check @Vmin_31_perron_axiom
+-- (`Vmin_31_perron_axiom` removed; no longer checked here.)
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_iff_axiomType
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_exists_circleD31DiffPow
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_strip_le
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_pow_rate
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_circleD31DiffPow
 #print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_axiomPerronStmt
-#print axioms Vmin_31_perron_axiom
+-- (`Vmin_31_perron_axiom` removed.)
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_smoothLayer_o
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_named_gaps
 #print axioms Goldbach.TypeIReduction.T31h.V31_sub_R1_o_of_pole_and_smooth
@@ -9563,3 +10644,17 @@ end Goldbach.TypeIReduction.T31h
 #print axioms Goldbach.TypeIReduction.T31h.tendsto_logN_mul_M1U
 #print axioms Goldbach.TypeIReduction.T31h.tendsto_logN_mul_ceil_div_N
 #print axioms Goldbach.TypeIReduction.T31h.muFloorTail_o_div_NL
+
+#print axioms Goldbach.TypeIReduction.T31h.convDiag_N_eq_sum_mu_gNFiber
+#print axioms Goldbach.TypeIReduction.T31h.convDiag_N_eq_c_mul_muFloor_add_err
+#print axioms Goldbach.TypeIReduction.T31h.norm_convDiag_N_le_c_mul_muFloor_add_err
+#print axioms Goldbach.TypeIReduction.T31h.gNFiberErr_o
+#print axioms Goldbach.TypeIReduction.T31h.eventually_sum_Lambda3_add_M1U_N_log_O_N
+#print axioms Goldbach.TypeIReduction.T31h.eventually_sum_Lambda3_add_M1U_X_log_O_X
+#print axioms Goldbach.TypeIReduction.T31h.L3t_eq_abel_sum
+#print axioms Goldbach.TypeIReduction.T31h.eventually_norm_L3t_le_div_t
+#print axioms Goldbach.TypeIReduction.T31h.vaughanLambda3_eq_zero_of_le_sq
+#print axioms Goldbach.TypeIReduction.T31h.norm_E1t_le_div_t
+#print axioms Goldbach.TypeIReduction.T31h.eventually_norm_E1t_mul_L3t_le_div_t_sq
+#print axioms Goldbach.TypeIReduction.T31h.eventually_norm_L3t_le_exp_of_ge_one
+#print axioms Goldbach.TypeIReduction.T31h.eventually_norm_E1t_mul_L3t_le_exp_of_ge_one

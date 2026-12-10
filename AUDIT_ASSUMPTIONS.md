@@ -13948,8 +13948,327 @@ build 日志里含 `Vmin_31_perron_axiom` 的行只有 2 条，都是它自身�
 本轮的临时验证文件 `ZzbrCheck.lean` 已在 build 后删除。
 
 
+## §2zBS（stage 1 — **已完成**，`perron-typei-on-main`）
+
+**目标：** 在 `Chapter14d_MertensAbel.lean` 内 sorry-free 证明
+`exists_sum_vonMangoldt_div_log` 与 `exists_AVsum_sub_log_bound`，把
+`Σ_{n≤Y} Λ(n)/n − log Y` 的 **O(1)** 界从 `pnt_effective` 经 Abel + harmonic
+(`Mathlib.NumberTheory.Harmonic.Bounds`) 抽出；**不**消掉任何语义公理（`pnt_effective`
+等仍不可替代）。
+
+**已入库（`Chapter14d_MertensAbel.lean` §2zBS 块，~2750+ 行起）：**
+
+- `import Mathlib.NumberTheory.Harmonic.Bounds`；
+- Abel / harmonic supporting lemmas、`sum_vonMangoldt_div_sub_log_eq`；
+- `theorem exists_chebyshevPsi_error_bound`、`exists_sum_vonMangoldt_div_log`、
+  `exists_AVsum_sub_log_bound`；
+- 根目录 `Zzbs*.lean` 草稿已删。
+
+**诚实性（公理未消除）：**
+
+- 两条主定理与 `exists_chebyshevPsi_error_bound` 的 `#print axioms` 均为
+  `pnt_effective` + `[propext, choice, Quot.sound]`；
+- **未**削弱或替换 `Vmin_31_perron_axiom`（`Chapter19_ZeroResidual.lean:644` 未改）；
+- 全库 `^axiom ` 计数仍为 **15**。
+
+**验证（2026-12-09）：** `lake env lean Goldbach/Chapter14d_MertensAbel.lean`；
+全量 `lake build` exit **0**（**8803 jobs**）；`by sorry` = **0**；`^axiom ` = **15**；
+`Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom`；
+build 日志含 `Vmin_31_perron_axiom` 的行仍只有对照回显，新定理不依赖它。
+
+**下一步（§2zBT）**：把 `AVsum = log + O(1)` 接到 `log_factorial_sub_SVsum_expansion`
+与 `sum_Lambda3_eq_psi_sub_small`，组装论文 (14.12)；或直接估
+`‖G_N(d) − c·⌊N/d⌋‖` 以连通 `muFloorTail_o_div_NL → convDiag_o`。
+
 ## 交接索引
 
 `NOTE_handover_perron_appendixB.md`（仓库根）是给下一位接手者的索引：
 红线、7 条语义公理清单、可复制的验证命令、门槛演算（`11/2 → 5 → 4 → 目标 2+η`）、
 §2zZBL 的任务分解与失败模式预告、本轮 Lean 坑清单。**细节仍以本审计文件为准。**
+
+
+## §2zBT（进行中 — 2026-12-09）
+
+**目标：** 按论文路线消除 `Vmin_31_perron_axiom`：组装 Lemma 14.10/(14.12)，再经
+`G_N ≈ c·⌊N/d⌋` 桥接 `muFloorTail_o_div_NL → convDiag_o`，最后把公理改成定理。
+
+### §2zBT(A) — (14.12) 定量界（显式 RHS；Vaughan 下收成 `O(X)` 仍待做）
+
+`Goldbach/Chapter14d_MertensAbel.lean` 新增：
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `abs_sum_mu_stirling_AV_err_le` | Stirling–AV 逐点余项对 `d≤U` 的绝对和界 | `[propext, choice, Quot.sound]` |
+| `sum_mu_logfact_sub_SV_eq_main_add_rem` | `Σ μ(log!−SV)` 主项展开 + rem | `[propext, choice, Quot.sound]` |
+| `sum_Lambda3_add_M1U_X_log_eq` | `ΣΛ₃ + M1U·X·log X` 代数恒等式 | `[propext, choice, Quot.sound]` |
+| **`abs_sum_Lambda3_add_M1U_X_log_le`** | **显式三角界**（Stirling `C₁` + `C1U` 的 `K`） | `[pnt_effective, propext, choice, Quot.sound]` |
+
+诚实说明：已得到可检的显式上界（含 `|ψ|`、`|ψ_V|`、`X/U`、`U·|log U|`、`|1+AV|·…` 等），
+**不是**论文字面的均匀 `O(X)`。下一步是在 Vaughan 尺度 `X=N` 上证明 RHS = `O(N)`
+（`M1U_exp_decay` + `exists_chebyshevPsi_error_bound` + `U=V=exp(L^{1/4}/2)`）。
+**公理仍未消除。**
+
+### §2zBT(B) — `G_N` 桥骨架（已入库，**尚未**消除公理）
+
+`Goldbach/PerronTypeIHorizontal.lean` 新增：
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `gNFiber` / `gNFloor` | 论文 `G_N(d)` 与地板比较纤维 | — |
+| `convDiag_N_eq_sum_mu_gNFiber` | `convDiag N N = Σ μ·G_N` | `[propext, choice, Quot.sound]` |
+| `convDiag_N_eq_c_mul_muFloor_add_err` | 相对均值 `c` 的精确拆分 | `[propext, choice, Quot.sound]` |
+| `norm_convDiag_N_le_c_mul_muFloor_add_err` | 三角形式 | `[propext, choice, Quot.sound]` |
+| `gNFiberErr_o` | 纤维误差缺口命名 | — |
+
+诚实说明：`Vmin_31_perron_axiom` **没有被消除**；`gNFiberErr_o` 对某个有界 `c` 仍未证。
+`muFloorTail_o_div_NL` 已证，但接到 `convDiag_o` 还差纤维逼近。
+
+### §2zBT(A') — (14.12) 在 Vaughan 尺度收成 `O(N)`（已入库）
+
+- `abs_sum_Lambda3_add_M1U_X_log_le` 改为常数一致形式：`∃ C₁ K > 0, ∀ N X, …`（`C₁,K` 不依赖 `N,X`）。
+- `PerronTypeIHorizontal.lean` 新增 `import Goldbach.Chapter14d_MertensAbel`（无环）及：
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `zbt_one_le_vaughanU` (private) | `1 ≤ U` | — |
+| `zbt_eventually_vaughanU_pow4_le` (private) | 最终 `U⁴ ≤ N`（`L ≥ 16`） | — |
+| `zbt_eventually_logN_le_vaughanU` (private) | 最终 `L ≤ U` | — |
+| `zbt_eventually_logN_mul_M1U_le_one` (private) | 最终 `L·|M₁(U)| ≤ 1`（Cor 14.11） | — |
+| **`eventually_sum_Lambda3_add_M1U_N_log_O_N`** | `∃ C>0, ∀ᶠ N, |Σ_{n≤N}Λ₃ + M₁(U)·N·log N| ≤ C·N` | `[pnt_effective, propext, choice, Quot.sound]` |
+
+这是论文 (14.12) 在 `X = N` 的 Lean 版本。**公理仍未消除。**
+
+### §2zBT(A'') — (14.12) 在 `U⁴ ≤ X ≤ N` 上带号成立（已入库）
+
+`eventually_sum_Lambda3_add_M1U_X_log_O_X`：`∃ C>0, ∀ᶠ N, ∀ X, U⁴ ≤ X ≤ N → |Σ_{n≤X} Λ₃ + M₁(U)·X·log X| ≤ C·X`。
+`#print axioms`：`[pnt_effective, propext, choice, Quot.sound]`。
+
+这是论文 Lemma 14.10 在 Laplace 变换实际用到的区间上的带号形式。`μ` 的抵消留在 `M₁(U)` 里面，
+没有对 `μ(d)` 取绝对值。`X < U⁴` 不在本定理范围内：那里显式余项里的 `U·|ψ_V| ≪ U³` 不再是 `O(X)`。
+
+### §2zBT(C) — 更正：论文不逐项取绝对值
+
+上一版审计把 `gNFiberErr_o`（对 `d` 做 `‖μ(d)(G_N(d) − c⌊N/d⌋)‖` 求和）当成论文的桥，
+并据此说这条路走不通。那个绝对值求和**不是论文的论证**，结论作废。
+
+论文的实际顺序（`Goldbach.txt`）：
+
+1. **Lemma 14.10 / (14.12)**：带号前缀和 `Σ_{n≤X} Λ₃(n) = −M₁(U) X log X + O(X)`。
+   `μ` 的抵消发生在这里，收进 `M₁(U)`（Remark 14.10a：`Σ μ(d)/d = 0` ⟺ 素数定理）。
+2. **Prop 18.1**：由这个带号前缀和作 Mellin 反演，得到
+   `L₃(t) = −M₁(U) log(1/t)/t + c₀/t + …`。主项仍然带号。
+3. **L2448–2468 极点层**：`ε_M^{pole}` 对 `κ(k)` **带号**相加。原文 L2452 写明
+   "without taking absolute values"。`Σ κ(k)(N+k) log^j(N+k) ≪ (N/P) L^{O(1)}`
+   （Lemma 18.7a），再乘 `|M₁(U)| ≪ e^{−c L^{1/8}}` 就是 `o(N/L)`。
+4. **Prop 18.4b 平滑层**：绝对值只用于**已经减去主项之后**的误差
+   `|ε_M| ≪ L^{O(1)}(M^{1−δ} + |M₁(U)| L log(1+N/M)/log² M)`。
+   这一项本来就是 `M^{1−δ}`，所以 `Σ |κ(k)| |ε_{N+k}| = o(N/L)` 合法。
+
+因此下一步是把 (A'') 的带号前缀和喂进 `L₃(t)` 的主项（Prop 18.1 的双极点项），
+而不是去证 `gNFiberErr_o`。**公理仍未消除。**
+
+### §2zBT(D) — `L₃(t)` 的带号 Abel 求和与 `‖L₃(t)‖ = O(1/t)`（已入库）
+
+`Goldbach/PerronTypeIHorizontal.lean` 新增：
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `L3t_eq_abel_sum` | `L3t N t` 的精确离散 Abel 求和恒等式 | `[propext, choice, Quot.sound]` |
+| **`eventually_norm_L3t_le_div_t`** | `∃ C>0, ∀ᶠ N, ∀ t ∈ (0, U⁻¹⁶], ‖L3t N t‖ ≤ C/t` | `[pnt_effective, propext, choice, Quot.sound]` |
+
+把 (A'') 的带号前缀和直接喂进 `L3t_eq_abel_sum`，在不取 `|μ(d)|` 的前提下得到 `L₃(t)` 在 `t → 0`
+区间的 `O(1/t)` 上界（Prop 18.1 主项量级）。**公理仍未消除。**
+
+### §2zBT(E) — `Λ₃` 支集、`‖E₁(t)‖ ≤ 1/t` 与乘积界 `‖E₁(t) L₃(t)‖ = O(1/t²)`（已入库）
+
+`Goldbach/PerronTypeIHorizontal.lean` 新增：
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `vaughanLambda3_eq_zero_of_le_sq` | `n ≤ U² → Λ₃(n) = 0`（`d>U, e>V=U`） | `[propext, choice, Quot.sound]` |
+| `norm_E1t_le_div_t` | `N ≥ 2, t > 0 → ‖E1t N t‖ ≤ 1 / t` | `[propext, choice, Quot.sound]` |
+| **`eventually_norm_E1t_mul_L3t_le_div_t_sq`** | `∃ C>0, ∀ᶠ N, ∀ t ∈ (0, U⁻¹⁶], ‖E1t N t * L3t N t‖ ≤ C/t²` | `[pnt_effective, propext, choice, Quot.sound]` |
+
+### §2zBT(F) — 第四类（`t ≥ 1`）：指数衰减 `‖E₁(t) L₃(t)‖ ≤ 3 e^{-t/2}`（已入库）
+
+`Goldbach/PerronTypeIHorizontal.lean` 新增（论文 §18.4b Fourth class, L2498）：
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `eventually_norm_L3t_le_exp_of_ge_one` | `∀ᶠ N, ∀ t ≥ 1, ‖L3t N t‖ ≤ 3 · e^{-t/2}` | `[propext, choice, Quot.sound]` |
+| **`eventually_norm_E1t_mul_L3t_le_exp_of_ge_one`** | `∀ᶠ N, ∀ t ≥ 1, ‖E1t N t * L3t N t‖ ≤ 3 · e^{-t/2}` | `[propext, choice, Quot.sound]` |
+
+### §2zBU — ζ 零点的 Vinogradov–Korobov 均匀零无区域与指数比较（已入库，**新增一条语义公理**）
+
+用户批准的路线 A2（零点模型随 N 增长，`T(N)=N^{1+ε}`）的第一步。`Goldbach/ZetaZeros.lean` 末尾新增：
+
+* **新公理（语义，用户已批准保留）** `zeta_zero_VK_region`：`∃ c>0, ∀ ρ, ζ(ρ)=0 → 0<Re ρ<1 → 3 ≤ |Im ρ| → Re ρ ≤ 1 − c / f(|Im ρ|)`，`f(T)=(log T)^{2/3}(log log T)^{1/3}`（Titchmarsh Thm 6.19 / 论文 Thm 3.1 的 ζ = 主特征情形）。
+  * 为什么不能用现有 `vinogradov_korobov_L_bound`：它是 ψ(x,χ) 界，显式排除 `i ≠ principalCharLabel q`（主特征时 ψ(x,χ₀) ~ x，ψ 形式对它不成立），因此不覆盖 ζ 的零点。
+  * 为什么不能用 `pnt_effective`：它只给 ψ、θ、M 的误差项，从中推零点位置需要 Landau/Mellin 论证，仓库里没有。
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `vkF_mono`, `vkF_pos` | `f` 在 `[3,∞)` 单调、为正 | `[propext, choice, Quot.sound]` |
+| **`zetaZerosUpTo_VK_uniform`** | `∃ c δ₀ > 0, ∀ T ≥ 3, ∀ ρ ∈ zetaZerosUpTo T, Re ρ ≤ 1 − min(δ₀, c / f(T))` | `[zeta_zero_VK_region, propext, choice, Quot.sound]` |
+| `vkF_le_four` | `log T ≤ 2L`, `L ≥ 2` ⟹ `f(T) ≤ 4 L^{2/3} (log L)^{1/3}` | `[propext, choice, Quot.sound]` |
+| `log_cube_root_le` | `L ≥ 1` ⟹ `(log L)^{1/3} ≤ 8^{1/3} L^{1/24}` | `[propext, choice, Quot.sound]` |
+| `zeta_saving_core_tendsto` | `a>0` ⟹ `a L^{7/24} − L^{1/4} − K log L → ∞` | `[propext, choice, Quot.sound]` |
+| **`zeta_zero_exp_saving_tendsto`** | 若 `3 ≤ T(N)`、`log T(N) ≤ 2 log N`（ev.），则 `e^{L^{1/4}} · L^K · N^{-min(δ₀, c/f(T(N)))} → 0`（论文 Thm 19.3 指数比较，`L=log N`） | `[propext, choice, Quot.sound]` |
+
+注：`zeta_zero_exp_saving_tendsto` 只做实分析，不依赖新公理以外的任何输入；它给出 `P·L^{O(1)}·N^{-δ(T)} = o(1)` 的指数比较，但**还没有**接到 Perron 链上（链上仍是固定高度 `zetaTruncRadius = 20` 的有限集 `zetaZeros`）。
+
+**尚未做（仍是 A2 的剩余工作）：**
+* ~~零点计数（Riemann–von Mangoldt）与多重度~~ — 第 1 步已完成，见下方 §2zBV。
+* 把 `zetaZeros`（固定高度）替换为 `zetaZerosUpTo (T N)`：涉及 `Chapter18`、`Chapter20`、`PerronCoefficient*`、`PerronTypeIReduction`、`PerronTypeIEnvelope` 中所有 `∀ ρ ∈ zetaZeros` 的假设。
+* 论文 Prop 18.1（含切割项 `−M₁(U) log(1/t)/t` 与零点项）、Prop 18.4b、Lemma 18.7a、Thm 19.3 的 N 相关版本，以及 `smoothLayer_o` 的证明。
+
+### §2zBV — 零点计数（带多重度）与加权零和 `Σ m_ρ/|ρ| ≪ log²T`（A2 第 1 步，已入库，**新增一条语义公理**）
+
+用户批准（2026-12-09）的第 1 步。`Goldbach/ZetaZeros.lean` 中：
+
+* **新公理（语义，Riemann–von Mangoldt，带多重度）** `zeta_zero_count_RvM`：`∃ C>0, ∀ T ≥ 2, Σ_{ρ∈zetaZerosUpTo T} m_ρ ≤ C·T·log T`。
+  其中 `zetaZerosUpTo T` 是 `|Im ρ| ≤ T` 的非平凡零点（平凡零点 `Re ≤ −2` 不在 `[−1,2]` 内），`m_ρ = zetaMultNat ρ`。
+  这是论文 §3.2 / Remark 19.2 所说的 "standard zero counting"；真值：`N(T) ~ (T/2π) log T`（两侧 `|Im|≤T` 为 `2N(T)`），对 `T ≥ 2` 有 `≤ C T log T`。
+* **多重度的定义**（无新公理）`zetaMultNat ρ := (analyticOrderAt riemannZeta ρ).toNat`。对零点它是 `ζ` 在 `ρ` 的阶，即重数。
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `zetaZerosUpTo_mono` | `T ≤ T'` ⟹ `zetaZerosUpTo T ⊆ zetaZerosUpTo T'` | `[propext, choice, Quot.sound]` |
+| `zetaWeightSum_double_le` | 一个二进块：`A(2T) ≤ A(T) + 2C log(2T)`（`T ≥ 1`），`A(T) := Σ_{|γ|≤T} m_ρ/‖ρ‖`；块内 `|ρ| ≥ |Im ρ| > T` | `[propext, choice, Quot.sound]` |
+| `zetaWeightSum_two_pow_le` | 归纳：`A(2^J) ≤ A(1) + C log2 · J(J+1)` | `[propext, choice, Quot.sound]` |
+| **`zeta_zero_weight_sum_le`** | `∃ K>0, ∀ T ≥ 2, Σ_{|γ|≤T} m_ρ/|ρ| ≤ K (log T)²`（论文 §19.3 的 `Σ 1/|ρ| ≪ log² T`，带重数） | `[zeta_zero_count_RvM, propext, choice, Quot.sound]` |
+
+**链接到 Perron 链（无新公理）**：`Goldbach/Chapter18_PoleCancellation.lean` 的 `zetaZeroMult` 由 `opaque zetaZeroMult : ℂ → ℤ`（无任何约束）改为
+`noncomputable def zetaZeroMult (ρ : ℂ) : ℤ := (Goldbach.zetaMultNat ρ : ℤ)`。
+这样链上所有零和里的 `m_ρ` 都是真正的重数，不再是任意值。全量 `lake build` 通过，`sorry` 计数 0。
+旧的零点残差定理（`zeroResidueCoeff_le_of_zeroFree`、`zeroResidue_paperShape_unconditional`，命名空间 `Goldbach.TypeIReduction`）公理集未变：`[propext, choice, Quot.sound]`。
+
+**尚未做（A2 的剩余工作）：**
+* 把 `zetaZeros`（固定高度 20）换成 `zetaZerosUpTo (T N)`：涉及 `Chapter18`、`Chapter20`、`PerronCoefficient*`、`PerronTypeIReduction`、`PerronTypeIEnvelope` 中所有 `∀ ρ ∈ zetaZeros` 的假设。
+* 论文 Prop 18.1（含切割项 `−M₁(U) log(1/t)/t` 与零点项）、Prop 18.4b、Lemma 18.7a、Thm 19.3 的 N 相关版本，以及 `smoothLayer_o` 的证明。
+* 多重度正性（`m_ρ ≥ 1` 于零点、有限）未形式化；当前只用到 `m_ρ ∈ ℕ`，不需要。
+
+**公理仍未消除，`Vmin_31_perron_axiom` 仍在。**
+
+### §2zBW — N 相关零点截断 `T(N) = N^{1+ε_N}` 的零残差论文形状（A2 第 2 步的第一部分，已入库，**无新公理**）
+
+新模块 `Goldbach/ZetaZerosN.lean`（已加入根 `Goldbach.lean`）。它**不改动**固定高度链（`zetaZeros`，高度 20 仍在），而是并行建立 N 相关层：
+
+* `zetaEps N := (log N)^{-3/4} · log log N`（论文 §18.5 的 `ε`），`zetaHeight N := N^{1+zetaEps N}`（`T(N)`），
+  `zetaZerosN N := zetaZerosUpTo (zetaHeight N)`，`zetaFac L := L^{1/3}/(log L)^{1/3}`（即 `δ(T)·L` 的论文尺度）。
+* `zeroResidueCoeffN N M := Σ_{ρ∈zetaZerosN N} (m_ρ/(L ρ))·M^ρ`，`L = log N`。
+
+**主定理** `zeroResidueN_paperShape`：
+`∃ c C>0, ∀ᶠ N, ∀ M, 1 ≤ M ≤ 2N ⟹ ‖zeroResidueCoeffN N M‖ ≤ C·L^C·(N·exp(-c·zetaFac L))`。
+
+证明链：
+1. `zetaEps N ≤ 1` 对大 `N` 成立（`isLittleO_log_rpow_rpow_atTop`），故 `log T(N) ≤ 2 log N`；
+2. VK 均匀间隙（`zetaZerosUpTo_VK_uniform`，依赖已批准公理 `zeta_zero_VK_region`）给出
+   `Re ρ ≤ 1 - δ'`，`δ' = min(δ₀, c₀/vkF T, 1/2)`，且 `δ'·L ≥ (m/2)·zetaFac L`（`gap_mul_ge`，`m = min δ₀ (c₀/4)`）；
+3. 逐项估计 `‖(m_ρ/(Lρ))M^ρ‖ ≤ (m_ρ/|ρ|)/L · M^{1-δ'}`；
+4. 加权和 `Σ m_ρ/|ρ| ≤ 4K L²`（`zeta_zero_weight_sum_le`，依赖已批准公理 `zeta_zero_count_RvM`），得 `Σ ≤ 4KL·M^{1-δ'}`；
+5. `M^{1-δ'} ≤ 2N e^{-δ'L}`（`rpow_one_sub_le`），与 `e^{-δ'L} ≤ e^{-(m/2)zetaFac L}` 合并。
+
+| 声明 | `#print axioms` |
+|---|---|
+| `zetaEps`、`zetaHeight`、`zeroResidueCoeffN`（定义） | `[propext, choice, Quot.sound]` |
+| **`zeroResidueN_paperShape`** | `[zeta_zero_VK_region, zeta_zero_count_RvM, propext, choice, Quot.sound]` |
+
+与旧 `zeroResidue_paperShape_unconditional`（固定有限集，给出过强的 `N^{1-δ₀}` 节省，因而不是论文形状）不同，
+这里的形状**恰为论文的** `exp(-c·δ(T)·L)`，且对 `T(N)` 一致。
+
+**尚未做（A2 第 2 步剩余，多轮工作）：** 把整条链从 `zetaZeros` 迁移到 `zetaZerosN N`。涉及约 1000 处 `zetaZeros` 引用，
+分布于 `PerronD31`、`PerronTypeIHorizontal/Reduction/Envelope`、`PerronCentered*`、`PerronCoefficient*`、`Chapter18/19/19b/19c/20`。
+迁移时 `tendsto_finsetSum zetaZeros` 型的有限集论证（如 `R1_target`）必须替换为一致估计（上面的 `zeroResidueN_paperShape` 即是其零残差部分）。
+`Vmin_31_perron_axiom` 仍需要整条链的 N 相关版本才能消除。
+
+### §2zBX — 第 2 步切片：N 相关的 `R₁^{(N)}` 与 `(3,1)` 恒等式（已入库，**无新公理**）
+
+用户选定的切片（`Goldbach/ZetaZerosNResidual.lean`，已加入根 `Goldbach.lean`）。**原定义 `R1`、`zeroResidueCoeff`、`Vmin_31_perron_axiom` 均未改动**：
+该公理的陈述里出现的是固定箱上的 `R1`，若在原位把 `R1` 改成 N 相关，等于改写一条公理的陈述，因此采用**平行的 N 相关版本**。
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `R1N N` | `Σ_{ρ∈zetaZerosN N} (m_ρ/(Lρ))·Φ(1+ρ)`（N 相关 `R₁`） | 定义 |
+| `R1N_eq_kappa_swapped`、`V31_sub_R1N_eq_sum` | `R1N` 的 κ 外层形式（与 `R1_eq_kappa_swapped` 平行） | `[propext, choice, Quot.sound]` |
+| `zeroResidueCoeffN_toNat` | `zeroResidueCoeffN N (N+j)` 的 `(N+j)^ρ` 形式 | `[propext, choice, Quot.sound]` |
+| `V31_sub_R1N_eq_sum_zeroResidueCoeffN` | `V31 − R1N = Σ_j κ(j)·(convDiag − zeroResidueCoeffN)` | `[propext, choice, Quot.sound]` |
+| **`R1N_target`** | `‖R1N N‖/(N/L) → 0`，**无条件**（不需要 `hZ` 假设） | `[zeta_zero_VK_region, zeta_zero_count_RvM, propext, choice, Quot.sound]` |
+| **`Vmin_31_R1_iff_R1N`** | 公理的两种表述等价：`‖V−R1‖/(N/L)→0 ⟺ ‖V−R1N‖/(N/L)→0` | `[zeta_zero_VK_region, zeta_zero_count_RvM, propext, choice, Quot.sound]` |
+
+**`R1N_target` 的证明路线（未经 `zeroResidueN_paperShape` 中转）**：`R1N` 的项含 `Φ(1+ρ)`，其中 `|Φ| ≲ P·L²`，
+`P = paramP N = arcCutoff N = exp(L^{1/4})`。直接沿用 `R1_term_le` 的逐项界（`N^{-(1-Re ρ)} ≤ N^{-δ_N}`，`δ_N = min(δ₀, c₀/vkF T(N))`），
+再用加权计数 `Σ m_ρ/|ρ| ≤ 4K L²` 与指数节省引理 `zeta_zero_exp_saving_tendsto`（其中正好含 `e^{L^{1/4}}` 因子）闭合。
+若改走 `zeroResidueN_paperShape`，还需额外比较 `e^{L^{1/4}}` 与 `e^{-c·zetaFac L}`，故未采用。
+
+**与原公理的关系（关键）**：`R1 − R1N = o(N/L)`（两者都无条件 `o(N/L)`），因此 `Vmin_31_perron_axiom` 用 `R1` 与用 `R1N`
+表述是**逻辑等价**的（`Vmin_31_R1_iff_R1N`）。这意味着改写公理陈述不改变其强度；但改写仍属于修改公理，需用户明确批准。
+
+**尚未做**：`epsilonMPole` 的零和 `Σ_{ρ∈zetaZeros}` 仍是固定箱；因此 `smoothDiffCoeff`（由 `convDiag − zeroResidueCoeff − epsilonMPole` 定义）仍混合两种模型。
+完整切换还需 `epsilonMPole`、`smoothLayer_o`、`poleLayer_o` 的 N 相关版本，这是整链迁移的剩余部分。
+`Vmin_31_perron_axiom` 本轮未消除（它等价于 `V^{3,1} = o(N/L)`，`R1` 部分已经无条件可证，剩下的是 Perron 表示）。
+
+### §2zBY — N 相关极点层与"零点项"的真正障碍（`Goldbach/ZetaZerosNPole.lean`，已入库，**无新公理**）
+
+用户选定方向：做 `epsilonMPole` 的 N 相关版本，以及 pole 层 / smooth 层的 N 相关陈述。
+
+| 声明 | 内容 | `#print axioms` |
+|---|---|---|
+| `epsilonMPoleN N M` | 极点系数，零和换成 `zetaZerosN N` | 定义 |
+| **`sum_kappa_epsilonMPoleN_eq`** | `Σ_j κ·ε^{pole,N} = −(A)Φ(2) + BΦ'(2) − c₃M₁Φ'(1) + g₀Φ(1) + R1N − c₃Σ_{ρ∈zetaZerosN N} m_ρΦ(ρ)` | `[propext, choice, Quot.sound]` |
+| `poleT1_o`…`poleT4_o` | `T1..T4 = o(N/L)`（与零点无关，复用 `poleRatio_*` 与 `tendsto_poleE*`） | `[pnt_effective, …]`（已有） |
+| `poleLayerN_o_of_T6N` | `poleT6N_o ⟹ poleLayerN_o`（`R1N` 部分由 `R1N_target` 无条件给出） | `[pnt_effective, zeta_zero_VK_region, zeta_zero_count_RvM, …]` |
+| `V31_sub_R1N_eq_pole_add_smoothN` | `V31 − R1N = Σκ ε^{pole,N} + Σκ ε^{smooth,N}`（`ε^{smooth,N} := convDiag − Z_N − ε^{pole,N}`） | `[propext, choice, Quot.sound]` |
+| `V31_sub_R1N_o_of_T6N_and_smoothN` | `poleT6N_o ∧ smoothLayerN_o ⟹ V31 − R1N = o(N/L)` | `[pnt_effective, zeta_zero_VK_region, zeta_zero_count_RvM, …]` |
+
+命名缺口（Prop，未证明，**不是公理**）：
+* `poleT6N_o`：`‖−c₃Σ_{ρ∈zetaZerosN N} m_ρΦ(ρ)‖/(N/L) → 0`。**（已证明：`poleT6N_o_proved`，见 `Goldbach/ZetaZerosNZeroTerm.lean`；公理只用 `zeta_zero_VK_region`、`zeta_zero_count_RvM`。）**
+* `smoothLayerN_o`：`Σκ·ε^{smooth,N} = o(N/L)`（论文 Prop. 18.4b 的字典项）。
+
+**更正（已机器检查）：下面「不能用绝对值界证明」的结论是错的，已被推翻。** 它漏掉了 `Φ(ρ)` 的 `N^{Re ρ−1}` 衰减。`poleT6N_o` 已证明（`Goldbach/ZetaZerosNZeroTerm.lean`）。原分析保留如下，仅供追溯：** 固定箱中 `zeroCoeffMass1 := Σ_{ρ∈zetaZeros}‖m_ρ‖` 是常数，所以 `hpole`（极点层）能用 `|Φ(ρ)| ≤ 100PL²` 直接得到 `o(N/L)`。
+在 N 相关模型中，零点总重数 `Σ_{ρ∈zetaZerosN N} m_ρ ≤ C·T log T`，而 `T(N) = N^{1+ε_N}`，所以
+`‖poleT6N‖·L/N ≲ 100|c₃|·C·P·L⁴·N^{ε_N}`，其中 `P = paramP N = e^{L^{1/4}}`、`N^{ε_N} = e^{L^{1/4} log L}`，该上界发散。
+（原结论「必须用符号抵消」也是错的。正确路线：逐点界 `‖Φ(ρ)‖ ≤ N^{Re ρ−1}·C(N)`，其中 `N^{Re ρ−1}` 由 VK 无零点区域 `ρ.re ≤ 1 − c/vkF|ρ.im|` 给出，再与零点计数 `zeta_zero_count_RvM` 相乘。注意：这里的绝对值界带有真实的 `N^{-c}` 幂次节省，与此前 gNFiber 绝对值桥接的情形不同，但仍请用户复核。）
+因此在 N 相关模型里，极点层的零点项需要额外论证；该论证现已完成（见上）。
+
+**smooth 层不是可单独证明的子引理（已机器检查）**：`smoothLayerN_o_iff_V31_sub_R1N_o`（假设 `poleT6N_o`）给出
+`smoothLayerN_o ⟺ Tendsto ‖V31 − R1N‖/(N/L) → 0`。原因是恒等式 `V31 − R1N = Σκ ε^{pole,N} + Σκ smoothDiffCoeffN`
+与 `Σκ ε^{pole,N} = T1+T2+T3+T4+R1N+T6N`：smooth 层 = 目标 − 极点层，而两者的 `o(N/L)` 性质互相抵消。
+`#print axioms` 为 `[pnt_effective, propext, choice, zeta_zero_VK_region, zeta_zero_count_RvM, Quot.sound]`。
+因此「攻关 `smoothLayerN_o`」在逻辑上等价于攻关 Perron 目标本身（即 `Vmin_31_perron_axiom` 的 N 相关版本）；
+论文 Prop 18.4b 的逐点系数界（`smoothCoeff_o`，仓库中已有的命名缺口）是唯一已知的证明路线，其输入是 PNT/零点无关区域的字典式估计。
+
+### §2zBZ — N 相关 Prop 18.4b 逐点界 ⟹ `smoothLayerN_o`（`Goldbach/ZetaZerosNSmooth.lean`，已入库，**无新公理**）
+
+命名的未证输入（Prop，不是公理）：
+
+* `prop184bN_paper c`：`∃ C>0, ∀ᶠ N, ∀ M, 2≤M≤2N ⟹ ‖convDiag N M − epsilonMPoleN N M‖ ≤ C L^C (M^{1−δ_c(M)} + |M₁(U)| L log(1+N/M)/log²M)`，
+  其中 `U = paramP N`，`δ_c(M) = vkDelta c M`。这是论文 Prop. 18.4b 的显示式（`Goldbach.txt:2470`）在 `N` 相关模型中的忠实形式，**未证明**。
+
+已证（无新假设）：
+
+| 声明 | 内容 | 依赖 |
+|---|---|---|
+| `smoothDiffCoeffN_eq_paperEpsilonSmoothN_sub` | `smoothDiffCoeffN = paperEpsilonSmoothN − zeroResidueCoeffN` | 代数 |
+| `smoothDiffCoeffN_envelope` | `prop184bN_paper c ⟹` 点态包络 `A L^B (N e^{−c₁ dF} + L²)` | `zeroResidueN_paperShape`（无条件）、`eventually_rpow_one_sub_vkDelta_le_paperShape` |
+| `kappa_sum_norm_le'` | `‖Σκ·S‖ ≤ (Σ|κ|)·E ≤ B(N)·E` | `sum_abs_kappa_Icc_le` |
+| `smoothLayerN_o_of_prop184bN` | `prop184bN_paper c ⟹ smoothLayerN_o` | 上面各条 + `paperShape_logN_tendsto`（`t^s e^{t^{1/4}−c·deltaFac t}→0`） |
+| `V31_sub_R1N_o_of_prop184bN_and_T6N` | `prop184bN_paper c ∧ poleT6N_o ⟹ V31 − R1N = o(N/L)` | `V31_sub_R1N_o_of_T6N_and_smoothN` |
+
+`#print axioms`：`[pnt_effective, propext, Classical.choice, zeta_zero_VK_region, zeta_zero_count_RvM, Quot.sound]`（与已有模块相同，无新公理）。
+
+**结论（N 相关模型）**：Perron 目标 `V31 − R1N = o(N/L)` 现在只依赖一个命名输入（`poleT6N_o` 已证明）：
+(i) `prop184bN_paper c`（论文 Prop. 18.4b 的逐点界，需要 `convDiag` 的 inverse-Mellin 字典，**仍是未证的分析内容**）；
+(ii) ~~`poleT6N_o`~~（已证明，见 `Goldbach/ZetaZerosNZeroTerm.lean`）。
+因为 `poleT6N_o` 已证，`prop184bN_paper` 是唯一剩余输入。
+注意：`prop184bN_paper` 的形式（`M^{1−δ(M)}`，δ 按 `M` 而非 `T(N)` 取值）是从论文显示式照抄的，本节只证明了它与 `smoothLayerN_o` 之间的归约，没有核对它在 `M ≪ N` 区域的真实性。
+
+**与原公理的关系**：`Vmin_31_perron_axiom` 本轮仍在、未改。现在的状态：公理陈述 ⟺ `smoothLayerN_o`（`Vmin_31_stmt_iff_smoothLayerN_o`，`ZetaZerosNZeroTerm.lean`，无条件；`poleT6N_o` 已证），而 `smoothLayerN_o ⟸ prop184bN_paper`。`#print axioms` 为 `[pnt_effective, propext, Classical.choice, zeta_zero_VK_region, zeta_zero_count_RvM, Quot.sound]`。
+
+### 不变量（本轮核对）
+
+- `Chapter19_ZeroResidual.lean:644` 仍是 `axiom Vmin_31_perron_axiom`
+- 未引入 `sorry`；`^axiom` 计数与 `HEAD` 相同（22）；未新增语义公理
+- 全仓 `lake build` 通过
+- 草稿 `Zzbt_Lambda3Prefix.lean` 已删
+

@@ -49,8 +49,10 @@ noncomputable def zetaTruncRadius : ℝ := 20
 `-1 ≤ Re ≤ 2`, `|Im| ≤ zetaTruncRadius`. -/
 noncomputable def zetaZeros : Finset ℂ := Goldbach.zetaZerosUpTo zetaTruncRadius
 
-/-- Multiplicity `m_ρ` of the zero `ρ` -/
-opaque zetaZeroMult : ℂ → ℤ
+/-- Multiplicity `m_ρ` of the zero `ρ`: the genuine order of vanishing of `ζ` at `ρ`
+(`Goldbach.zetaMultNat`).  Previously an unconstrained `opaque`; now a concrete definition, so
+the zero sums carry the true multiplicities (see `Goldbach.zeta_zero_weight_sum_le`). -/
+noncomputable def zetaZeroMult (ρ : ℂ) : ℤ := (Goldbach.zetaMultNat ρ : ℤ)
 
 /-- Absolute constant `c_0` of Prop 18.1 (the paper does not specify its value) -/
 opaque constC0 : ℝ

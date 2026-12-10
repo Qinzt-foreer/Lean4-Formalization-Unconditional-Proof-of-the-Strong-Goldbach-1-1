@@ -2473,14 +2473,16 @@ theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
           rw [add_div, add_div, add_div, add_div, add_div, add_div]
 
 
-/-- **Theorem 21.1**: `V_m = o(N/L)`.
+/-- **Theorem 21.1**: `V_m = o(N/L)`, conditional on the truncated-Perron input `hperron`
+(formerly the axiom `Vmin_31_perron_axiom`, now an explicit hypothesis).
 
 Proved from the component decomposition `Vmin_o_bound_proof` by supplying the **theorem**
-`zeta_zeros_critical_strip` (`Chapter19_ZeroResidual.lean:582`), the documented interface axiom
-`Vmin_31_perron_axiom`, and the component targets. -/
-theorem Vmin_target :
+`zeta_zeros_critical_strip` (`Chapter19_ZeroResidual.lean:582`) and the component targets. -/
+theorem Vmin_target
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     Filter.Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
-  Vmin_o_bound_proof zeta_zeros_critical_strip Vmin_31_perron_axiom
+  Vmin_o_bound_proof zeta_zeros_critical_strip hperron
 end
 
 
@@ -2658,17 +2660,21 @@ lemma E2int_norm_le (N : ℕ) : ‖E2int N‖ ≤ L2normSq (ES N) := by
 
 
 /-- **`2 V_𝔪/L = o(N/L²)`, unconditional form** (Theorem 19.6 / (21.1) restated). -/
-lemma Vmin_div_log_tendsto_unconditional :
+lemma Vmin_div_log_tendsto_unconditional
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) :=
-  Vmin_div_log_tendsto zeta_zeros_critical_strip Vmin_31_perron_axiom
+  Vmin_div_log_tendsto zeta_zeros_critical_strip hperron
 
 /-- **Theorem 21.7 (constant bound for `V_𝔪`), unconditional form**: the sharp target `hV` is
 supplied by `Vmin_target`. -/
-theorem constant_fraction_Vmin_unconditional :
+theorem constant_fraction_Vmin_unconditional
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
       ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
-  constant_fraction_Vmin Vmin_target
+  constant_fraction_Vmin (Vmin_target hperron)
 
 /-- **Theorem 21.7 (constant bound for `C_𝔪`), unconditional form**: the sharp target `hC` is
 supplied by `Cmin_target`. -/
@@ -2678,10 +2684,12 @@ theorem constant_fraction_Cmin_unconditional :
   constant_fraction_Cmin Cmin_target
 
 /-- **Proposition 17.10 (fluctuation), unconditional form**: `hV` is supplied by `Vmin_target`. -/
-theorem fluctuation_bound_unconditional :
+theorem fluctuation_bound_unconditional
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
       (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
-  fluctuation_bound Vmin_target
+  fluctuation_bound (Vmin_target hperron)
 
 /-! ## V11 closure, Step 1: geometric-sum and minor-arc separation bricks (r302) -/
 

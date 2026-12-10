@@ -400,7 +400,7 @@ Lemma 19.1 factor `(2N)^{Re s-1}` collapses to `1`, so `residuePhi_norm_le_P` gi
 `‖Φ(1)‖ ≤ 1+P(2/π)(1+log(N+1))² ≤ 2P(1+log(N+1))²` (`one_add_PhiConst_le`); multiplying by the
 fixed `|g₀|` and `L²/N` and using `(1+log(N+1))² ≤ 9L²`, `N⁻¹ = e^{-log N} ≤ e^{-√log N}` reduces
 the bound to `18|g₀|·P·(log N)⁴·e^{-√log N} → 0`.  A verified sub-piece of the Perron/residue
-chain; the full `Vmin_31_perron_axiom` (truncated Perron + contour residue theorem) is retained. -/
+chain; the full truncated-Perron input (`hperron` in `Vmin_31_target_unconditional`) is not supplied here. -/
 theorem residue_cancellation_at_one :
     Tendsto (fun N : ℕ => ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2))
       atTop (nhds 0) := by
@@ -592,8 +592,8 @@ This consolidates every *proved* residue bound: the `s = 2, 1` residues are `o(N
 (`residue_cancellation_mean_value_genuine`), hence `o(N/L)` since `L ≥ 1`, and `R₁ = o(N/L)`
 (`R1_target`).  It is exactly the quantity the residue theorem produces when the truncated Perron
 integral (Theorem 18.5) is evaluated as the sum of residues.  The remaining gap to
-`Vmin_31_perron_axiom` is the contour machinery itself (truncated Perron formula + residue theorem +
-contour-truncation error), which is retained as the documented interface axiom. -/
+`hperron` in `Vmin_31_target_unconditional` is the contour machinery itself (truncated Perron formula + residue theorem +
+contour-truncation error); it is now an explicit hypothesis rather than an axiom. -/
 theorem total_residue_o_of_NL :
     Tendsto (fun N : ℕ =>
         ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
@@ -639,10 +639,6 @@ theorem total_residue_o_of_NL :
   apply div_le_div_of_nonneg_right _ hden1.le
   exact norm_add_le _ _
 
-/-- Paper input (§18.2–§19.2): truncated Perron formula plus the residue theorem give
-`V^(3,1) = R₁ + o(N/L)`. -/
-axiom Vmin_31_perron_axiom :
-    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0)
 
 
 /-- Paper Theorem 19.8: `C_𝔪 = o(N)` (§19.5 nine-component analysis). -/
@@ -696,10 +692,12 @@ theorem R1_target_unconditional :
     Filter.Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
   R1_target zeta_zeros_critical_strip
 
-/-- **Theorem 19.6, unconditional form**: `V^(3,1) = o(N/L)`; the truncated-Perron input is supplied
-by the documented interface axiom `Vmin_31_perron_axiom`. -/
-theorem Vmin_31_target_unconditional :
+/-- **Theorem 19.6, conditional form**: `V^(3,1) = o(N/L)` given the truncated-Perron input `hperron`
+(paper §18.2–§19.2: truncated Perron formula plus the residue theorem give `V^(3,1) = R₁ + o(N/L)`).
+The former axiom `Vmin_31_perron_axiom` has been removed; its statement is now this explicit hypothesis. -/
+theorem Vmin_31_target_unconditional
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0)) :
     Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
-  Vmin_31_target zeta_zeros_critical_strip Vmin_31_perron_axiom
+  Vmin_31_target zeta_zeros_critical_strip hperron
 
 end

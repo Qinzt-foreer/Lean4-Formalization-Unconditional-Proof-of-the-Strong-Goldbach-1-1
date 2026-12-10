@@ -26,7 +26,9 @@ noncomputable section
 /-- Final assembly (original Thm 21.3 / §21.2): `R(N) > 0` for all sufficiently large even `N`.
 
 `R = [2I_𝔐/L − C_𝔐/L²] + 2V_𝔪/L + C_𝔪/L² + E₂`, with the main term `𝔖N/L²` positive and dominant. -/
-theorem strong_goldbach_main_assembly :
+theorem strong_goldbach_main_assembly
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N := by
   set c := twinPrimeConst with hcdef
   have hcpos : 0 < c := twin_prime_constant_pos
@@ -45,7 +47,7 @@ theorem strong_goldbach_main_assembly :
   -- (2) Vmin (Thm 21.1, unproved target)
   have hv : ∀ᶠ N : ℕ in Filter.atTop,
       ‖Vmin (majorArcs N) N‖ ≤ (c/16) * ((N:ℝ)/logN N) := by
-    have h := Vmin_target.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
+    have h := (Vmin_target hperron).eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
     filter_upwards [h, eventually_gt_atTop 2] with N hN hN2
     have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
     have hLpos : 0 < logN N := logN_pos N (by omega)

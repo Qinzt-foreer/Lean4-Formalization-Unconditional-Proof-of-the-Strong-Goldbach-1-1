@@ -8,6 +8,7 @@ Mertens bound in the ℕ-indexed shape needed there.
 import Goldbach.AxerM1U
 import Goldbach.Chapter15_TypeIEstimate
 import Goldbach.Chapter14c_Lambda3Prefix
+import Mathlib.NumberTheory.Harmonic.Bounds
 
 open Finset
 open scoped BigOperators
@@ -2366,5 +2367,789 @@ lemma log_factorial_sub_SVsum_expansion (N X d : ℕ) (C₁ : ℝ) (hStir : ∀ 
       _ ≤ 1 + C₁ * (1 + Real.log (m:ℝ)) + |psiTrunc N X| := by linarith
       _ = C₁ * (1 + Real.log ((X / d : ℕ) : ℝ)) + 1 + |psiTrunc N X| := by
           rw [← hm]; ring
+
+/-! ## §2zBS stage 1 — `Σ Λ(n)/n = log Y + O(1)` and `AVsum`
+
+Sorry-free bounds from `pnt_effective` via Abel summation and
+`Mathlib.NumberTheory.Harmonic.Bounds`. Does **not** eliminate semantic axioms.
+-/
+
+theorem exists_chebyshevPsi_error_bound :
+    ∃ c C x₀ : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ x : ℝ, x₀ ≤ x → |chebyshevPsi x - x| ≤ C * (x * Real.exp (-c * Real.sqrt (Real.log x))) := by
+  obtain ⟨c, hc, hψ, _hθ, _hM⟩ := pnt_effective
+  unfold BigO at hψ
+  obtain ⟨C, x₀, hC, hψ⟩ := hψ
+  refine ⟨c, C, max x₀ 1, hc, hC, fun x hx => ?_⟩
+  have hx₀ : x₀ ≤ x := le_trans (le_max_left _ _) hx
+  have _hx1 : (1 : ℝ) ≤ x := le_trans (le_max_right _ _) hx
+  have h := hψ x hx₀
+  have hexp : |Real.exp (-c * Real.sqrt (Real.log x))| = Real.exp (-c * Real.sqrt (Real.log x)) :=
+    abs_of_pos (Real.exp_pos _)
+  have hxabs : |x| = x := abs_of_nonneg (by linarith)
+  rw [show |x * Real.exp (-c * Real.sqrt (Real.log x))|
+      = |x| * |Real.exp (-c * Real.sqrt (Real.log x))| from abs_mul _ _,
+    hexp, hxabs] at h
+  exact h
+
+lemma chebyshevPsi_natCast (Y : ℕ) :
+    chebyshevPsi (Y : ℝ) = ∑ n ∈ Finset.range (Y + 1), vonMangoldt n := by
+  unfold chebyshevPsi
+  simp [Nat.floor_natCast]
+
+lemma sum_vonMangoldt_div_abel (Y : ℕ) :
+    (∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ))
+      = chebyshevPsi (Y : ℝ) / (Y : ℝ)
+        - ∑ n ∈ Finset.range Y,
+            (1 / ((n : ℝ) + 1) - 1 / (n : ℝ)) * chebyshevPsi (n : ℝ) := by
+  have h := Finset.sum_range_by_parts
+    (R := ℝ) (M := ℝ)
+    (f := fun n : ℕ => (1 : ℝ) / (n : ℝ))
+    (g := fun n : ℕ => vonMangoldt n)
+    (n := Y + 1)
+  have hL : (∑ i ∈ Finset.range (Y + 1), ((1 : ℝ) / (i : ℝ)) • vonMangoldt i)
+      = ∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    simp [smul_eq_mul, div_eq_mul_inv, mul_comm]
+  have hR :
+      (1 / ((Y + 1 - 1 : ℕ) : ℝ)) • (∑ i ∈ Finset.range (Y + 1), vonMangoldt i)
+        - ∑ i ∈ Finset.range (Y + 1 - 1),
+            (1 / ((i + 1 : ℕ) : ℝ) - 1 / (i : ℝ)) •
+              (∑ j ∈ Finset.range (i + 1), vonMangoldt j)
+      = chebyshevPsi (Y : ℝ) / (Y : ℝ)
+        - ∑ n ∈ Finset.range Y,
+            (1 / ((n : ℝ) + 1) - 1 / (n : ℝ)) * chebyshevPsi (n : ℝ) := by
+    have hY : Y + 1 - 1 = Y := Nat.add_sub_cancel Y 1
+    simp only [hY, smul_eq_mul]
+    rw [← chebyshevPsi_natCast Y]
+    refine congrArg₂ Sub.sub ?_ ?_
+    · simp [div_eq_mul_inv, mul_comm]
+    · refine Finset.sum_congr rfl fun n _ => ?_
+      rw [← chebyshevPsi_natCast n]
+      push_cast
+      ring
+  exact hL.symm.trans (h.trans hR)
+
+lemma inv_succ_sub_inv {n : ℕ} (hn : 0 < n) :
+    (1 : ℝ) / ((n : ℝ) + 1) - 1 / (n : ℝ) = - (1 / ((n : ℝ) * ((n : ℝ) + 1))) := by
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast ne_of_gt hn
+  field_simp [hn0]
+  ring
+
+lemma sum_vonMangoldt_div_abel' (Y : ℕ) :
+    (∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ))
+      = chebyshevPsi (Y : ℝ) / (Y : ℝ)
+        + ∑ n ∈ Finset.range Y,
+            chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+  rw [sum_vonMangoldt_div_abel Y]
+  have hsum : (∑ n ∈ Finset.range Y,
+        (1 / ((n : ℝ) + 1) - 1 / (n : ℝ)) * chebyshevPsi (n : ℝ))
+      = - ∑ n ∈ Finset.range Y,
+          chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+    have hneg : (∑ n ∈ Finset.range Y,
+          (-(chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))))
+        = - ∑ n ∈ Finset.range Y,
+            chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+      rw [← Finset.sum_neg_distrib]
+    refine Eq.trans ?_ hneg
+    refine Finset.sum_congr rfl fun n _ => ?_
+    by_cases hn0 : n = 0
+    · subst hn0
+      simp [chebyshevPsi, vonMangoldt_zero]
+    · have hpos : 0 < n := Nat.pos_of_ne_zero hn0
+      rw [inv_succ_sub_inv hpos]
+      ring
+  rw [hsum]
+  ring
+
+lemma sum_inv_succ_eq_harmonic (Y : ℕ) :
+    (∑ n ∈ Finset.range Y, (1 : ℝ) / ((n : ℝ) + 1)) = (harmonic Y : ℝ) := by
+  simp [harmonic]
+
+lemma abs_harmonic_sub_log_le_one {Y : ℕ} (hY : 1 ≤ Y) :
+    |(harmonic Y : ℝ) - Real.log (Y : ℝ)| ≤ 1 := by
+  have hlo : Real.log ((Y + 1 : ℕ) : ℝ) ≤ (harmonic Y : ℝ) := log_add_one_le_harmonic Y
+  have hhi : (harmonic Y : ℝ) ≤ 1 + Real.log (Y : ℝ) := harmonic_le_one_add_log Y
+  have hlog_mono : Real.log (Y : ℝ) ≤ Real.log ((Y + 1 : ℕ) : ℝ) := by
+    have hY0 : (0 : ℝ) < (Y : ℝ) := by exact_mod_cast lt_of_lt_of_le zero_lt_one hY
+    exact Real.log_le_log hY0 (by exact_mod_cast Nat.le_succ Y)
+  have hnn : 0 ≤ (harmonic Y : ℝ) - Real.log (Y : ℝ) := by linarith
+  rw [abs_of_nonneg hnn]
+  linarith
+
+lemma sum_pos_inv_succ_eq_harmonic_sub_one {Y : ℕ} (hY : 1 ≤ Y) :
+    (∑ n ∈ (Finset.range Y).filter (fun n => 0 < n), (1 : ℝ) / ((n : ℝ) + 1))
+      = (harmonic Y : ℝ) - 1 := by
+  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range Y) (fun n => 0 < n)
+      (fun n => (1 : ℝ) / ((n : ℝ) + 1))
+  have hz : (∑ n ∈ (Finset.range Y).filter (fun n => ¬ 0 < n), (1 : ℝ) / ((n : ℝ) + 1)) = 1 := by
+    have hsing : (Finset.range Y).filter (fun n => ¬ 0 < n) = ({0} : Finset ℕ) := by
+      ext n
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton, not_lt, Nat.le_zero]
+      constructor
+      · rintro ⟨hn, hn0⟩
+        omega
+      · rintro rfl
+        refine ⟨(by omega : 0 < Y), ?_⟩
+        simp
+    rw [hsing, Finset.sum_singleton]; norm_num
+  have hfull := sum_inv_succ_eq_harmonic Y
+  linarith [hsplit, hz, hfull]
+
+lemma sum_pos_div_succ_mul_eq_harmonic_sub_one {Y : ℕ} (hY : 1 ≤ Y) :
+    (∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+        (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+      = (harmonic Y : ℝ) - 1 := by
+  rw [← sum_pos_inv_succ_eq_harmonic_sub_one hY]
+  refine Finset.sum_congr rfl fun n hn => ?_
+  rw [Finset.mem_filter] at hn
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hn.2)
+  field_simp [hn0]
+
+lemma log_succ_le (n : ℕ) : Real.log ((n : ℝ) + 1) ≤ (n : ℝ) := by
+  by_cases hn : n = 0
+  · subst hn; simp
+  · have hn1 : 0 < (n : ℝ) + 1 := by positivity
+    have := Real.log_le_sub_one_of_pos hn1
+    linarith
+
+lemma vonMangoldt_le_log_succ (k : ℕ) : vonMangoldt k ≤ Real.log ((k : ℝ) + 1) := by
+  by_cases hk : k = 0
+  · subst hk; simp [vonMangoldt_zero]
+  · have hk1 : 0 < (k : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hk
+    calc vonMangoldt k ≤ Real.log (k : ℝ) := vonMangoldt_le_log k
+      _ ≤ Real.log ((k : ℝ) + 1) := Real.log_le_log hk1 (by linarith)
+
+lemma log_one_add_le_one_add (k : ℕ) : Real.log ((k : ℝ) + 1) ≤ (k : ℝ) + 1 :=
+  Real.log_le_self (by positivity)
+
+lemma vonMangoldt_le_succ_coe (k : ℕ) : vonMangoldt k ≤ (k : ℝ) + 1 :=
+  (vonMangoldt_le_log_succ k).trans (log_one_add_le_one_add k)
+
+lemma chebyshevPsi_le_sq (n : ℕ) : chebyshevPsi (n : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 2 := by
+  have hcard : (Finset.range (n + 1)).card = n + 1 := Finset.card_range _
+  have hterm : ∀ k ∈ Finset.range (n + 1), vonMangoldt k ≤ (n + 1 : ℝ) := by
+    intro k hk
+    have hk' := Finset.mem_range.mp hk
+    calc vonMangoldt k ≤ (k : ℝ) + 1 := vonMangoldt_le_succ_coe k
+      _ ≤ (n : ℝ) + 1 := by
+        push_cast
+        exact_mod_cast Nat.succ_le_succ (Nat.le_of_lt_succ hk')
+  simp only [chebyshevPsi, Nat.floor_natCast]
+  calc (∑ k ∈ Finset.range (n + 1), vonMangoldt k)
+      ≤ ∑ k ∈ Finset.range (n + 1), (n + 1 : ℝ) := Finset.sum_le_sum hterm
+    _ = ((n + 1 : ℕ) : ℝ) ^ 2 := by
+        rw [Finset.sum_const, hcard, nsmul_eq_mul, mul_comm]
+        push_cast; ring
+
+lemma chebyshevPsi_sub_nat_abs_le (n : ℕ) :
+    |chebyshevPsi (n : ℝ) - (n : ℝ)| ≤ 2 * ((n + 1 : ℕ) : ℝ) ^ 2 := by
+  have hψnn : 0 ≤ chebyshevPsi (n : ℝ) := by
+    simp [chebyshevPsi, Nat.floor_natCast]
+    exact Finset.sum_nonneg fun k _ => vonMangoldt_nonneg k
+  have hn0 : 0 ≤ (n : ℝ) := by exact_mod_cast Nat.zero_le n
+  have htri : |chebyshevPsi (n : ℝ) - (n : ℝ)| ≤ chebyshevPsi (n : ℝ) + (n : ℝ) := by
+    simpa [abs_of_nonneg hψnn, abs_of_nonneg hn0] using abs_sub (chebyshevPsi (n : ℝ)) (n : ℝ)
+  calc |chebyshevPsi (n : ℝ) - (n : ℝ)|
+      ≤ chebyshevPsi (n : ℝ) + (n : ℝ) := htri
+    _ ≤ ((n + 1 : ℕ) : ℝ) ^ 2 + (n : ℝ) := by linarith [chebyshevPsi_le_sq n]
+    _ ≤ 2 * ((n + 1 : ℕ) : ℝ) ^ 2 := by
+      norm_cast
+      nlinarith [sq_nonneg (n : ℝ), sq_nonneg (n + 1 : ℕ)]
+
+lemma abs_chebyshevErr_div_le_four {n : ℕ} (hn : 0 < n) :
+    |(chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1))| ≤ 4 := by
+  have hden : (0 : ℝ) < (n : ℝ) * ((n : ℝ) + 1) := by positivity
+  have hnR : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+  have herr := chebyshevPsi_sub_nat_abs_le n
+  have hcast : ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by push_cast; rfl
+  rw [abs_div, abs_of_pos hden]
+  have hle1 : |chebyshevPsi (n : ℝ) - (n : ℝ)| / ((n : ℝ) * ((n : ℝ) + 1))
+      ≤ 2 * ((n : ℝ) + 1) ^ 2 / ((n : ℝ) * ((n : ℝ) + 1)) := by
+    simpa [hcast] using div_le_div_of_nonneg_right herr hden.le
+  refine le_trans hle1 ?_
+  have hcancel : 2 * ((n : ℝ) + 1) ^ 2 / ((n : ℝ) * ((n : ℝ) + 1))
+      = 2 * ((n : ℝ) + 1) / (n : ℝ) := by
+    have hne1 : (n : ℝ) + 1 ≠ 0 := by positivity
+    calc 2 * ((n : ℝ) + 1) ^ 2 / ((n : ℝ) * ((n : ℝ) + 1))
+        = 2 * ((n : ℝ) + 1) * ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) + 1)) := by ring
+      _ = 2 * ((n : ℝ) + 1) / (n : ℝ) := by rw [mul_div_mul_right _ _ hne1]
+  rw [hcancel]
+  have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.succ_le_iff.mpr hn
+  have hbound : (2 : ℝ) * ((n : ℝ) + 1) ≤ (4 : ℝ) * (n : ℝ) := by nlinarith
+  exact (div_le_iff₀ hnR).mpr hbound
+
+lemma sum_vonMangoldt_div_sub_log_eq (Y : ℕ) (hY : 1 ≤ Y) :
+    (∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ)) - Real.log (Y : ℝ)
+      = ((harmonic Y : ℝ) - Real.log (Y : ℝ))
+        + (chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)
+        + ∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+            (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+  have hYpos : (0 : ℝ) < (Y : ℝ) := by exact_mod_cast lt_of_lt_of_le zero_lt_one hY
+  rw [sum_vonMangoldt_div_abel' Y]
+  have hsplit : (∑ n ∈ Finset.range Y,
+        chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+      = (harmonic Y : ℝ) - 1
+        + ∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+            (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+    have h0 : chebyshevPsi (0 : ℝ) / ((0 : ℝ) * ((0 : ℝ) + 1)) = 0 := by
+      simp [chebyshevPsi, vonMangoldt_zero]
+    have hfilter := Finset.sum_filter_add_sum_filter_not (Finset.range Y) (fun n : ℕ => 0 < n)
+      (fun n => chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+    have hz : (∑ n ∈ (Finset.range Y).filter (fun n => ¬ 0 < n),
+          chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1))) = 0 := by
+      apply Finset.sum_eq_zero
+      intro n hn
+      have hn0 : n = 0 := by
+        rcases Finset.mem_filter.mp hn with ⟨hnr, hnle⟩
+        omega
+      subst hn0
+      simp [h0]
+    have hdecomp : (∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+          chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+        = (∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+            (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+          + ∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+              (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun n _ => ?_
+      ring
+    calc
+      (∑ n ∈ Finset.range Y, chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+          = (∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+              chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)))
+            + ∑ n ∈ (Finset.range Y).filter (fun n => ¬ 0 < n),
+                chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)) := hfilter.symm
+      _ = ∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+            chebyshevPsi (n : ℝ) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+            rw [hz, add_zero]
+      _ = (harmonic Y : ℝ) - 1 + ∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+            (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+            rw [hdecomp, sum_pos_div_succ_mul_eq_harmonic_sub_one hY]
+  have hhead : chebyshevPsi (Y : ℝ) / (Y : ℝ)
+      = 1 + (chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ) := by
+    field_simp
+    ring
+  rw [hhead, hsplit]
+  ring
+
+private lemma ceil_x0_le_nat {x₀ : ℝ} {n : ℕ} (hN : Nat.ceil x₀ + 1 ≤ n) : x₀ ≤ (n : ℝ) := by
+  have hceil : x₀ ≤ (Nat.ceil x₀ : ℝ) := Nat.le_ceil x₀
+  have hle : (Nat.ceil x₀ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hN
+  linarith
+
+private lemma sum_filter_pos_chebyshevError_le (c C x₀ K : ℝ) (hc : 0 < c) (_hC : 0 < C)
+    (hψ : ∀ x : ℝ, x₀ ≤ x → |chebyshevPsi x - x| ≤ C * (x * Real.exp (-c * Real.sqrt (Real.log x))))
+    (hK : ∀ D : ℕ,
+      (∑ n ∈ Finset.range (D + 1),
+        Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) ≤ K)
+    (Y : ℕ) :
+    |∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+        (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1))| ≤
+      4 * (Nat.ceil x₀ + 1 : ℝ) + C * K := by
+  set N₀ : ℕ := Nat.ceil x₀ + 1
+  set S := (Finset.range Y).filter (fun n => 0 < n)
+  set err := fun n : ℕ => (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1))
+  have hsplit :
+      (∑ n ∈ S, err n) =
+        ∑ n ∈ S.filter (fun n => N₀ ≤ n), err n +
+          ∑ n ∈ S.filter (fun n => ¬ N₀ ≤ n), err n :=
+    (Finset.sum_filter_add_sum_filter_not S (fun n => N₀ ≤ n) (fun n => err n)).symm
+  have htri : |∑ n ∈ S, err n| ≤
+      |∑ n ∈ S.filter (fun n => N₀ ≤ n), err n| +
+        |∑ n ∈ S.filter (fun n => ¬ N₀ ≤ n), err n| := by
+    rw [hsplit]
+    exact abs_add_le _ _
+  have hsmall : |∑ n ∈ S.filter (fun n => ¬ N₀ ≤ n), err n| ≤ 4 * (N₀ : ℝ) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    have hpt : ∀ n ∈ S.filter (fun n => ¬ N₀ ≤ n), |err n| ≤ 4 := by
+      intro n hn
+      simp only [S, Finset.mem_filter, err] at hn
+      rcases hn with ⟨⟨_hnY, hnpos⟩, _⟩
+      exact abs_chebyshevErr_div_le_four hnpos
+    have hle_card : ∑ n ∈ S.filter (fun n => ¬ N₀ ≤ n), |err n|
+        ≤ (S.filter (fun n => ¬ N₀ ≤ n)).card * (4 : ℝ) := by
+      refine le_trans (Finset.sum_le_sum hpt) ?_
+      rw [Finset.sum_const, nsmul_eq_mul]
+    have hcard : (S.filter (fun n => ¬ N₀ ≤ n)).card ≤ N₀ := by
+      have hsub : S.filter (fun n => ¬ N₀ ≤ n) ⊆ Finset.range N₀ := by
+        intro n hn
+        rw [Finset.mem_filter] at hn
+        obtain ⟨hS, hnlt⟩ := hn
+        rw [Finset.mem_filter, Finset.mem_range] at hS
+        obtain ⟨_, hnY⟩ := hS
+        exact Finset.mem_range.mpr (Nat.lt_of_not_ge hnlt)
+      simpa [Finset.card_range] using Finset.card_le_card hsub
+    have hcardR : ((S.filter (fun n => ¬ N₀ ≤ n)).card : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast hcard
+    linarith
+  have hterm_tail : ∀ n ∈ S.filter (fun n => N₀ ≤ n), |err n| ≤
+      C * (Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+    intro n hn
+    simp only [S, Finset.mem_filter, err] at hn
+    rcases hn with ⟨⟨_hnY, hnpos⟩, hNle⟩
+    have hx₀ := ceil_x0_le_nat hNle
+    have hden : 0 < (n : ℝ) * ((n : ℝ) + 1) := by positivity
+    have hnR : (0 : ℝ) < (n : ℝ) := by positivity
+    have hψn := hψ (n : ℝ) hx₀
+    have hψn' : |chebyshevPsi (n : ℝ) - (n : ℝ)| ≤
+        C * (n : ℝ) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+      simpa [mul_assoc] using hψn
+    have hfrac : |chebyshevPsi (n : ℝ) - (n : ℝ)| / ((n : ℝ) * ((n : ℝ) + 1))
+        ≤ C * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / ((n : ℝ) + 1) := by
+      refine le_trans (div_le_div_of_nonneg_right hψn' hden.le) ?_
+      rw [div_le_div_iff₀ (by positivity) (by positivity : (0:ℝ) < (n:ℝ) + 1)]
+      field_simp
+      ring_nf
+      nlinarith
+    have hlast₀ : Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / ((n : ℝ) + 1)
+        ≤ Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ) :=
+      div_le_div_of_nonneg_left (Real.exp_pos _).le hnR (by linarith)
+    have hlast : C * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / ((n : ℝ) + 1)
+        ≤ C * (Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+      simpa [mul_div_assoc] using mul_le_mul_of_nonneg_left hlast₀ (le_of_lt _hC)
+    dsimp only [err]
+    rw [abs_div, abs_of_pos hden]
+    exact hfrac.trans hlast
+  have hbig :
+      |∑ n ∈ S.filter (fun n => N₀ ≤ n), err n| ≤ C * K := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    have hle₁ : ∑ n ∈ S.filter (fun n => N₀ ≤ n), |err n| ≤
+        ∑ n ∈ S.filter (fun n => N₀ ≤ n),
+          C * (Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) :=
+      Finset.sum_le_sum fun n hn => hterm_tail n hn
+    have hle₂ :=
+      Finset.sum_le_sum_of_subset_of_nonneg
+        (s := S.filter (fun n : ℕ => N₀ ≤ n))
+        (t := Finset.range (Y + 1))
+        (f := fun n : ℕ => C * (Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)))
+        (by
+          intro n hn
+          rw [Finset.mem_filter] at hn
+          rcases hn with ⟨hS, _⟩
+          rw [Finset.mem_filter, Finset.mem_range] at hS
+          rcases hS with ⟨hnY, _⟩
+          exact Finset.mem_range.mpr (by omega))
+        (fun _ _ _ => mul_nonneg (by positivity) (div_nonneg (Real.exp_pos _).le (by positivity)))
+    have hle : ∑ n ∈ S.filter (fun n => N₀ ≤ n), |err n| ≤
+        C * ∑ n ∈ Finset.range (Y + 1),
+          Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ) := by
+      have hmul : ∑ n ∈ Finset.range (Y + 1),
+            C * (Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ))
+          = C * ∑ n ∈ Finset.range (Y + 1),
+              Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ) := by
+        rw [← Finset.mul_sum]
+      linarith [hle₁, hle₂, hmul]
+    linarith [hle, mul_le_mul_of_nonneg_left (hK Y) _hC.le]
+  have hN₀cast : (N₀ : ℝ) = (Nat.ceil x₀ + 1 : ℝ) := by simp [N₀]
+  linarith [htri, hsmall, hbig, hN₀cast]
+
+
+theorem exists_sum_vonMangoldt_div_log :
+    ∃ C : ℝ, 0 < C ∧ ∀ Y : ℕ, 2 ≤ Y →
+      |(∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ)) - Real.log (Y : ℝ)| ≤ C := by
+  obtain ⟨c, Cψ, x₀, hc, hCψ, hψ⟩ := exists_chebyshevPsi_error_bound
+  obtain ⟨K, _hKpos, hK⟩ := exists_partial_sum_bound_exp_neg_sqrt_log_div hc
+  set N₀ : ℕ := Nat.ceil x₀ + 1
+  use 1 + Cψ + 2 * ((N₀ + 1 : ℕ) : ℝ) ^ 2 + 4 * (N₀ : ℝ) + Cψ * K
+  constructor
+  · positivity
+  · intro Y hY
+    have hY1 : 1 ≤ Y := by omega
+    have hid := sum_vonMangoldt_div_sub_log_eq Y hY1
+    have hharm := abs_harmonic_sub_log_le_one hY1
+    have htail := sum_filter_pos_chebyshevError_le c Cψ x₀ K hc hCψ hψ hK Y
+    have hYpos : (0 : ℝ) < (Y : ℝ) := by exact_mod_cast lt_of_lt_of_le zero_lt_one hY1
+    have hhead : |(chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)|
+        ≤ Cψ + 2 * ((N₀ + 1 : ℕ) : ℝ) ^ 2 := by
+      by_cases hN₀ : N₀ ≤ Y
+      · have hx := ceil_x0_le_nat hN₀
+        have hψY := hψ (Y : ℝ) hx
+        have hPNT : |(chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)| ≤ Cψ := by
+          rw [abs_div, abs_of_pos hYpos]
+          refine (div_le_iff₀ hYpos).mpr ?_
+          have hexp1 : Real.exp (-c * Real.sqrt (Real.log (Y : ℝ))) ≤ 1 :=
+            (Real.exp_le_one_iff).mpr (by
+              have : (-c * Real.sqrt (Real.log (Y : ℝ))) ≤ 0 := by
+                have : 0 ≤ Real.sqrt (Real.log (Y : ℝ)) := Real.sqrt_nonneg _
+                nlinarith
+              linarith)
+          have hmul : (Y : ℝ) * Real.exp (-c * Real.sqrt (Real.log (Y : ℝ))) ≤ (Y : ℝ) :=
+            mul_le_of_le_one_right (by positivity) hexp1
+          exact le_trans hψY (mul_le_mul_of_nonneg_left hmul hCψ.le)
+        linarith [sq_nonneg ((N₀ + 1 : ℕ) : ℝ)]
+      · have hcrude : |(chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)|
+            ≤ (2 * ((Y + 1 : ℕ) : ℝ) ^ 2) / (Y : ℝ) := by
+          rw [abs_div, abs_of_pos hYpos]
+          exact div_le_div_of_nonneg_right (chebyshevPsi_sub_nat_abs_le Y) hYpos.le
+        have hbound : (2 * ((Y + 1 : ℕ) : ℝ) ^ 2) / (Y : ℝ) ≤ 2 * ((N₀ + 1 : ℕ) : ℝ) ^ 2 := by
+          rw [div_le_iff₀ hYpos]
+          have hYp1 : (Y + 1 : ℕ) ≤ N₀ + 1 := by omega
+          have hcast : ((Y + 1 : ℕ) : ℝ) ≤ ((N₀ + 1 : ℕ) : ℝ) := by exact_mod_cast hYp1
+          have hY2 : (2 : ℝ) ≤ (Y : ℝ) := by exact_mod_cast hY
+          nlinarith [sq_nonneg (Y : ℝ), hcast, hY2]
+        nlinarith [hcrude, hbound]
+    set tail := ∑ n ∈ (Finset.range Y).filter (fun n => 0 < n),
+      (chebyshevPsi (n : ℝ) - (n : ℝ)) / ((n : ℝ) * ((n : ℝ) + 1))
+    have h1 := abs_add_le
+      (((harmonic Y : ℝ) - Real.log (Y : ℝ)) + (chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)) tail
+    have h2 := abs_add_le ((harmonic Y : ℝ) - Real.log (Y : ℝ))
+      ((chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ))
+    rw [show (∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ)) - Real.log (Y : ℝ)
+      = ((harmonic Y : ℝ) - Real.log (Y : ℝ))
+        + (chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ) + tail from by
+      simpa [tail] using hid]
+    calc
+      |((harmonic Y : ℝ) - Real.log (Y : ℝ)) + (chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ) + tail|
+          ≤ |((harmonic Y : ℝ) - Real.log (Y : ℝ)) + (chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)| +
+              |tail| := h1
+      _ ≤ |(harmonic Y : ℝ) - Real.log (Y : ℝ)| +
+            |(chebyshevPsi (Y : ℝ) - (Y : ℝ)) / (Y : ℝ)| + |tail| := by
+          linarith [h2]
+      _ ≤ 1 + Cψ + 2 * ((N₀ + 1 : ℕ) : ℝ) ^ 2 + 4 * (N₀ : ℝ) + Cψ * K := by
+          have hN₀eq : (N₀ : ℝ) = (Nat.ceil x₀ + 1 : ℝ) := by simp [N₀]
+          linarith [hharm, hhead, htail, hN₀eq]
+
+theorem exists_AVsum_sub_log_bound :
+    ∃ C : ℝ, 0 < C ∧ ∀ N X : ℕ,
+      vaughanV N ≤ (X : ℝ) → 1 ≤ ⌊vaughanV N⌋₊ →
+        |AVsum N X - Real.log (⌊vaughanV N⌋₊ : ℝ)| ≤ C := by
+  obtain ⟨C₀, hC₀pos, hC₀⟩ := exists_sum_vonMangoldt_div_log
+  refine ⟨max C₀ 2, by positivity, ?_⟩
+  intro N X hVX hfloor
+  have hC : ∀ Y : ℕ, 2 ≤ Y →
+      |(∑ n ∈ Finset.range (Y + 1), vonMangoldt n / (n : ℝ)) - Real.log (Y : ℝ)|
+        ≤ max C₀ 2 :=
+    fun Y hY => (hC₀ Y hY).trans (le_max_left C₀ 2)
+  have hU : vaughanV N ≤ (X : ℝ) := hVX
+  have hfil := filter_le_floor_eq_range (vaughanV_nonneg N) hVX
+  have hY : 2 ≤ ⌊vaughanV N⌋₊ ∨ 1 ≤ ⌊vaughanV N⌋₊ := by omega
+  by_cases hY2 : 2 ≤ ⌊vaughanV N⌋₊
+  · have hsum : AVsum N X =
+      (∑ n ∈ Finset.range (⌊vaughanV N⌋₊ + 1), vonMangoldt n / (n : ℝ)) := by
+      simp [AVsum, hfil]
+    rw [hsum]
+    simpa [Nat.floor_natCast] using hC (⌊vaughanV N⌋₊) hY2
+  · -- `⌊V⌋ = 1`
+    have h1 : ⌊vaughanV N⌋₊ = 1 := by omega
+    have hlog0 : Real.log (⌊vaughanV N⌋₊ : ℝ) = 0 := by simp [h1]
+    rw [hlog0, sub_zero]
+    have hsum : AVsum N X =
+        (∑ n ∈ Finset.range (⌊vaughanV N⌋₊ + 1), vonMangoldt n / (n : ℝ)) := by
+      simp [AVsum, hfil]
+    rw [hsum, h1]
+    have hcrude : |∑ n ∈ Finset.range 2, vonMangoldt n / (n : ℝ)| ≤ 2 := by
+      have hterm : ∀ n ∈ Finset.range 2, |vonMangoldt n / (n : ℝ)| ≤ 1 := by
+        intro n hn
+        have hnlt : n < 2 := Finset.mem_range.mp hn
+        interval_cases n <;> simp [vonMangoldt_zero, vonMangoldt, abs_of_nonneg]
+      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      simpa using Finset.sum_le_sum hterm
+    exact le_trans hcrude (le_max_right C₀ (2 : ℝ))
+
+/-! ## §2zBT(A) — quantitative Lemma 14.10 / (14.12) skeleton
+
+Sorry-free expansion of `Σ_{d≤U} μ(d)(log((X/d)!)−SV)` into the paper main terms
+plus an explicit Stirling–AV remainder. Full `O(X)` cancellation against `M1U·X·log X`
+is the next lemma in this block.
+-/
+
+
+private lemma abs_moebius_le_one' (d : ℕ) : |moebius d| ≤ (1 : ℝ) := by
+  have h := ArithmeticFunction.abs_moebius_le_one (n := d)
+  have h' : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ (1 : ℝ) := by exact_mod_cast h
+  simpa [moebius] using h'
+
+private lemma card_filter_le_vaughanU (N X : ℕ) (hUX : vaughanU N ≤ (X : ℝ)) :
+    (((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)).card : ℕ)
+      ≤ ⌊vaughanU N⌋₊ + 1 := by
+  have hfil := filter_le_floor_eq_range (vaughanU_nonneg N) hUX
+  rw [hfil, Finset.card_range]
+
+/-- Absolute bound on the Stirling–AV pointwise remainder summed over `d ≤ U`. -/
+theorem abs_sum_mu_stirling_AV_err_le (N X : ℕ) (C₁ : ℝ) (hC₁ : 0 ≤ C₁)
+    (hStir : ∀ m : ℕ, 1 ≤ m →
+      |Real.log ((m.factorial : ℕ) : ℝ) - ((m : ℝ) * Real.log (m : ℝ) - (m : ℝ))|
+        ≤ C₁ * (1 + Real.log (m : ℝ)))
+    (_hU1 : 1 ≤ vaughanU N) (hUX : vaughanU N ≤ (X : ℝ)) (_hX1 : 1 ≤ X) :
+    |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+          moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)
+            - (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+                - (1 + AVsum N X) * ((X / d : ℕ) : ℝ))))|
+      ≤ ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ)
+          * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+  classical
+  set S := (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)
+  have hterm : ∀ d ∈ S,
+      |moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)
+          - (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+              - (1 + AVsum N X) * ((X / d : ℕ) : ℝ)))|
+        ≤ C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X| := by
+    intro d hd
+    rw [Finset.mem_filter, Finset.mem_range] at hd
+    by_cases hd0 : d = 0
+    · subst hd0
+      simp [moebius_zero]
+      positivity
+    · have hd1 : 1 ≤ d := Nat.pos_of_ne_zero hd0
+      have hdX : d ≤ X := by
+        have : (d : ℝ) ≤ (X : ℝ) := le_trans hd.2 hUX
+        exact_mod_cast this
+      obtain ⟨err, heq, hbound⟩ :=
+        log_factorial_sub_SVsum_expansion N X d C₁ hStir hd1 hdX
+      have hrew :
+          Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)
+            - (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+                - (1 + AVsum N X) * ((X / d : ℕ) : ℝ))
+            = err := by
+        linarith [heq]
+      rw [hrew, abs_mul]
+      have hm1 : 1 ≤ X / d := Nat.div_pos hdX hd1
+      have hlog_le : Real.log ((X / d : ℕ) : ℝ) ≤ Real.log (X : ℝ) :=
+        Real.log_le_log (by exact_mod_cast (lt_of_lt_of_le zero_lt_one hm1))
+          (by exact_mod_cast (Nat.div_le_self X d))
+      have herr : |err| ≤ C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X| := by
+        refine hbound.trans ?_
+        linarith [mul_le_mul_of_nonneg_left (add_le_add_left hlog_le 1) hC₁]
+      calc |moebius d| * |err|
+          ≤ 1 * |err| := mul_le_mul_of_nonneg_right (abs_moebius_le_one' d) (abs_nonneg _)
+        _ = |err| := one_mul _
+        _ ≤ C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X| := herr
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ d ∈ S, |moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)
+          - (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+              - (1 + AVsum N X) * ((X / d : ℕ) : ℝ)))|
+      ≤ ∑ d ∈ S, (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) :=
+        Finset.sum_le_sum hterm
+    _ = (S.card : ℝ) * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ)
+          * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+        apply mul_le_mul_of_nonneg_right
+        · exact_mod_cast (card_filter_le_vaughanU N X hUX)
+        · positivity
+
+/-- Discarding the Stirling–AV remainder: the Möbius-weighted `log! − SV` sum equals the
+explicit main terms plus a controlled `rem`. -/
+theorem sum_mu_logfact_sub_SV_eq_main_add_rem (N X : ℕ) (C₁ : ℝ) (hC₁ : 0 ≤ C₁)
+    (hStir : ∀ m : ℕ, 1 ≤ m →
+      |Real.log ((m.factorial : ℕ) : ℝ) - ((m : ℝ) * Real.log (m : ℝ) - (m : ℝ))|
+        ≤ C₁ * (1 + Real.log (m : ℝ)))
+    (hU1 : 1 ≤ vaughanU N) (hUX : vaughanU N ≤ (X : ℝ)) (hX1 : 1 ≤ X) :
+    ∃ rem : ℝ,
+      (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+          moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+        = Real.log (X : ℝ) *
+            (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+              moebius d * ((X / d : ℕ) : ℝ))
+          - ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+              moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ)
+          - (1 + AVsum N X) *
+            (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+              moebius d * ((X / d : ℕ) : ℝ))
+          + rem
+      ∧ |rem| ≤ ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ)
+          * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+  classical
+  set S := (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)
+  set rem : ℝ :=
+    ∑ d ∈ S, moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)
+      - (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+          - (1 + AVsum N X) * ((X / d : ℕ) : ℝ)))
+  refine ⟨rem, ?_, ?_⟩
+  · -- LHS = Σ μ·(main_d + err_d) = Σ μ·main_d + rem, and expand main_d
+    have hsplit :
+        (∑ d ∈ S, moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+          = (∑ d ∈ S, moebius d *
+              (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+                - (1 + AVsum N X) * ((X / d : ℕ) : ℝ)))
+            + rem := by
+      simp only [rem]
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun d _ => by ring
+    rw [hsplit]
+    -- Expand Σ μ (⌊X/d⌋ log(X/d) − (1+AV)⌊X/d⌋)
+    have hmul :
+        (∑ d ∈ S, moebius d *
+            (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+              - (1 + AVsum N X) * ((X / d : ℕ) : ℝ)))
+          = (∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ)))
+            - (1 + AVsum N X) * (∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ)) := by
+      have h1 :
+          (∑ d ∈ S, moebius d *
+              (((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+                - (1 + AVsum N X) * ((X / d : ℕ) : ℝ)))
+            = ∑ d ∈ S, (moebius d * ((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+                - (1 + AVsum N X) * (moebius d * ((X / d : ℕ) : ℝ))) := by
+        refine Finset.sum_congr rfl fun d _ => by ring
+      rw [h1, Finset.sum_sub_distrib, Finset.mul_sum]
+    rw [hmul]
+    -- log(X/d) = log X − log d for d ≥ 1; d = 0 contributes 0 via μ(0)=0
+    have hlog :
+        (∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ)))
+          = Real.log (X : ℝ) * (∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ))
+            - ∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ) := by
+      have hterm : ∀ d ∈ S,
+          moebius d * ((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+            = Real.log (X : ℝ) * (moebius d * ((X / d : ℕ) : ℝ))
+              - moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ) := by
+        intro d hd
+        by_cases hd0 : d = 0
+        · subst hd0
+          simp [moebius_zero]
+        · have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hd0)
+          have hXpos : (0 : ℝ) < (X : ℝ) := by exact_mod_cast (lt_of_lt_of_le zero_lt_one hX1)
+          rw [Real.log_div (ne_of_gt hXpos) (ne_of_gt hdpos)]
+          ring
+      rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, Finset.mul_sum]
+    rw [hlog]
+  · simpa [rem, S] using
+      abs_sum_mu_stirling_AV_err_le N X C₁ hC₁ hStir hU1 hUX hX1
+
+
+/-- Algebraic rearrangement toward (14.12). -/
+theorem sum_Lambda3_add_M1U_X_log_eq (N X : ℕ) (C₁ : ℝ) (hC₁ : 0 ≤ C₁)
+    (hStir : ∀ m : ℕ, 1 ≤ m →
+      |Real.log ((m.factorial : ℕ) : ℝ) - ((m : ℝ) * Real.log (m : ℝ) - (m : ℝ))|
+        ≤ C₁ * (1 + Real.log (m : ℝ)))
+    (hU1 : 1 ≤ vaughanU N) (hUX : vaughanU N ≤ (X : ℝ)) (hX1 : 1 ≤ X) :
+    ∃ rem floorSum logSum : ℝ,
+      (∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+          + M1U (vaughanU N) * (X : ℝ) * Real.log (X : ℝ)
+        = chebyshevPsi (X : ℝ) - psiTrunc N X
+          - Real.log (X : ℝ) * (floorSum - (X : ℝ) * M1U (vaughanU N))
+          + logSum
+          + (1 + AVsum N X) * floorSum
+          - rem
+      ∧ floorSum
+        = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+            moebius d * ((X / d : ℕ) : ℝ)
+      ∧ logSum
+        = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+            moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ)
+      ∧ |rem| ≤ ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ)
+          * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+  obtain ⟨rem, hμ, hrem⟩ :=
+    sum_mu_logfact_sub_SV_eq_main_add_rem N X C₁ hC₁ hStir hU1 hUX hX1
+  set S := (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)
+  set floorSum : ℝ := ∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ)
+  set logSum : ℝ := ∑ d ∈ S, moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ)
+  refine ⟨rem, floorSum, logSum, ?_, rfl, rfl, hrem⟩
+  have hpsi := sum_Lambda3_eq_psi_sub_small N X
+  have hsmall :
+      (∑ d ∈ S, moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+        = Real.log (X : ℝ) * floorSum - logSum - (1 + AVsum N X) * floorSum + rem := by
+    simpa [S, floorSum, logSum] using hμ
+  have h1 :
+      (∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+        = chebyshevPsi (X : ℝ) - psiTrunc N X
+          - (∑ d ∈ S, moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d))) := by
+    simpa [S] using hpsi
+  rw [h1, hsmall]
+  ring
+
+
+private lemma abs_add6 (a b c d e f : ℝ) :
+    |a + b + c + d + e + f| ≤ |a| + |b| + |c| + |d| + |e| + |f| := by
+  have h1 := abs_add_le (a + b + c + d + e) f
+  have h2 := abs_add_le (a + b + c + d) e
+  have h3 := abs_add_le (a + b + c) d
+  have h4 := abs_add_le (a + b) c
+  have h5 := abs_add_le a b
+  linarith
+
+/-- Coarse explicit bound toward (14.12); constants come from Stirling and `C1U_bounded`. -/
+theorem abs_sum_Lambda3_add_M1U_X_log_le :
+    ∃ C₁ K : ℝ, 0 < C₁ ∧ 0 < K ∧ ∀ N X : ℕ,
+      1 ≤ vaughanU N → vaughanU N ≤ (X : ℝ) → 1 ≤ X →
+      |(∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+          + M1U (vaughanU N) * (X : ℝ) * Real.log (X : ℝ)|
+        ≤ |chebyshevPsi (X : ℝ)| + |psiTrunc N X|
+          + |Real.log (X : ℝ)|
+              * ((X : ℝ) / vaughanU N + (vaughanU N + 1))
+          + ((X : ℝ) * K + (X : ℝ)
+              + (vaughanU N + 1) * |Real.log (vaughanU N)|)
+          + |1 + AVsum N X|
+              * ((X : ℝ) * |M1U (vaughanU N)|
+                  + (X : ℝ) / vaughanU N + (vaughanU N + 1))
+          + ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ)
+              * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+  classical
+  obtain ⟨C₁, hC₁pos, hStir⟩ := log_factorial_stirling_err
+  obtain ⟨K, hKpos, hK⟩ := C1U_bounded
+  refine ⟨C₁, K, hC₁pos, hKpos, fun N X hU1 hUX hX1 => ?_⟩
+  obtain ⟨rem, floorSum, logSum, hEq, hfloorDef, hlogDef, hrem⟩ :=
+    sum_Lambda3_add_M1U_X_log_eq N X C₁ hC₁pos.le hStir hU1 hUX hX1
+  have hfloor := abs_sum_moebius_mul_floor_sub_mul_M1U_le N X hU1 hUX
+  have hlogC := abs_sum_moebius_floor_mul_log_sub_mul_C1U_le N X hU1 hUX
+  have hUpos : (0 : ℝ) < vaughanU N := lt_of_lt_of_le zero_lt_one hU1
+  have hfloor' : |floorSum - (X : ℝ) * M1U (vaughanU N)|
+      ≤ (X : ℝ) / vaughanU N + (vaughanU N + 1) := by
+    have hdiv : (X : ℝ) * (1 / vaughanU N) = (X : ℝ) / vaughanU N := by
+      field_simp [hUpos.ne']
+    rw [hfloorDef]
+    linarith [hfloor, hdiv]
+  have hfloorAbs : |floorSum|
+      ≤ (X : ℝ) * |M1U (vaughanU N)| + (X : ℝ) / vaughanU N + (vaughanU N + 1) := by
+    have hrew : floorSum
+        = (floorSum - (X : ℝ) * M1U (vaughanU N)) + (X : ℝ) * M1U (vaughanU N) := by ring
+    rw [hrew]
+    refine (abs_add_le _ _).trans ?_
+    have : |(X : ℝ) * M1U (vaughanU N)| = (X : ℝ) * |M1U (vaughanU N)| := by
+      rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+    linarith [hfloor', this]
+  have hlogAbs : |logSum|
+      ≤ (X : ℝ) * K + (X : ℝ)
+          + (vaughanU N + 1) * |Real.log (vaughanU N)| := by
+    rw [hlogDef]
+    have hsum :
+        (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+            moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ))
+          = ((∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+                moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ))
+              - (X : ℝ) * C1U (vaughanU N))
+            + (X : ℝ) * C1U (vaughanU N) := by ring
+    rw [hsum]
+    refine (abs_add_le _ _).trans ?_
+    have hxC : |(X : ℝ) * C1U (vaughanU N)| ≤ (X : ℝ) * K := by
+      rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+      exact mul_le_mul_of_nonneg_left (hK _) (Nat.cast_nonneg _)
+    have : (vaughanU N + 1) * Real.log (vaughanU N)
+        ≤ (vaughanU N + 1) * |Real.log (vaughanU N)| :=
+      mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)
+    linarith [hlogC, hxC, this]
+  -- Rewrite identity as six-term sum
+  have hEq' :
+      (∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+          + M1U (vaughanU N) * (X : ℝ) * Real.log (X : ℝ)
+        = chebyshevPsi (X : ℝ)
+          + (-psiTrunc N X)
+          + (-(Real.log (X : ℝ) * (floorSum - (X : ℝ) * M1U (vaughanU N))))
+          + logSum
+          + (1 + AVsum N X) * floorSum
+          + (-rem) := by
+    rw [hEq]; ring
+  rw [hEq']
+  refine (abs_add6 _ _ _ _ _ _).trans ?_
+  have h1 : |-(Real.log (X : ℝ) * (floorSum - (X : ℝ) * M1U (vaughanU N)))|
+      ≤ |Real.log (X : ℝ)| * ((X : ℝ) / vaughanU N + (vaughanU N + 1)) := by
+    rw [abs_neg, abs_mul]
+    exact mul_le_mul_of_nonneg_left hfloor' (abs_nonneg _)
+  have h2 : |(1 + AVsum N X) * floorSum|
+      ≤ |1 + AVsum N X|
+          * ((X : ℝ) * |M1U (vaughanU N)|
+              + (X : ℝ) / vaughanU N + (vaughanU N + 1)) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hfloorAbs (abs_nonneg _)
+  have h3 : |-rem| ≤ ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ)
+      * (C₁ * (1 + Real.log (X : ℝ)) + 1 + |psiTrunc N X|) := by
+    rwa [abs_neg]
+  have h4 : |-psiTrunc N X| = |psiTrunc N X| := abs_neg _
+  simp only [h4]
+  linarith [h1, h2, h3, hlogAbs]
+
+#print axioms Goldbach.abs_sum_mu_stirling_AV_err_le
+#print axioms Goldbach.sum_mu_logfact_sub_SV_eq_main_add_rem
+#print axioms Goldbach.sum_Lambda3_add_M1U_X_log_eq
+#print axioms Goldbach.abs_sum_Lambda3_add_M1U_X_log_le
 
 end Goldbach

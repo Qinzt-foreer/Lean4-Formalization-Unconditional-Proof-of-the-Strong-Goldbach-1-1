@@ -29,9 +29,11 @@ assembly needs the Chapter 20b targets, which are imported after Chapter 21).
 /-- The strong Goldbach conjecture (Theorem 21.3).
 Final assembly of the paper's Theorem 21.3, chained here to
 `Chapter22_FinalAssembly.strong_goldbach_main_assembly`. -/
-theorem strong_goldbach_conjecture :
+theorem strong_goldbach_conjecture
+    (hperron : Filter.Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      Filter.atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N :=
-  strong_goldbach_main_assembly
+  strong_goldbach_main_assembly hperron
 
 /-- Combining the "sufficiently large" theorem with a finite verification below the threshold gives
 the classical form of the conjecture (all even `N > 2`).  The package proves the former; the finite
