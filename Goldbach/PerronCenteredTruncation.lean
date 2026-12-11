@@ -661,4 +661,216 @@ theorem centeredPerronPhi_truncation_endpoint_tendsto :
         mul_le_mul_of_nonneg_left hfactor (by norm_num)
       _ < b := by nlinarith
 
+
+/-! ## §2zZBK 任意高度的 B.3 截断误差（把 §2zZBI/§2zZBJ 的围道高度参数化）
+
+§2zZBJ 把消除 `Vmin_31_perron_axiom` 所需的 sup 界门槛降到 `A > 4`，那个 `4`
+**完全**来自此前被钉死的截断高度 `T = N^{4+perronEps N}`
+（`centeredPerronPhi` 的 `o`-陈述 :430 只有这一个高度）。
+但 §2zZB 的 `(c,T)`-一致界 `centeredPerronPhi_truncation_endpoint_uniform`（:253）
+本来就是高度参数化的，于是只需把 `P ≤ N^δ`（§2zZBK(0)，
+`PerronD31.lean` 末尾）代进同一条算术，就对**任何**固定 `h > 2` 得到
+
+```
+‖centeredPerronPhi N (2 + perronEps N / 2) (N^(h + perronEps N)) − V31 N‖ / (N / log N)
+    ≤ 20971520 · (log N)^7 / N^((h−2)/2)  =  o(1)
+```
+
+`h > 2` 是这条界的**真实下限**（`c = 2 + perronEps/2` 带来的 `N^c` 与归一化的 `N` 相消后
+只剩 `N^{2−h}`）。这一节仍然只是 Perron 表示侧；围道移动/留数侧在 §2zZBL。 -/
+
+/-- §2zZBK(1) 任意高度 `h > 2` 的截断误差点态上界（除以 `N/log N` 后）。 -/
+theorem centeredPerronPhi_truncation_endpoint_of_height_eventually {h : ℝ} (hh : (2 : ℝ) < h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (h + perronEps N)) - V31 N‖ /
+        ((N : ℝ) / Real.log (N : ℝ)) ≤
+        (20971520 : ℝ) * (Real.log (N : ℝ)) ^ (7 : ℝ) / (N : ℝ) ^ ((h - 2) / 2) := by
+  classical
+  set δ := (h - 2) / 2 with hδdef
+  have hδ0 : (0 : ℝ) < δ := by linarith
+  filter_upwards [eventually_perronEps_pos, eventually_perronEps_lt_one,
+      eventually_two_mul_paramP_sq_lt, eventually_paramP_le_rpow hδ0,
+      eventually_ge_atTop 9] with N hepspos hepslt hP hPδ hN9
+  have hNpos : (0 : ℝ) < (N : ℝ) := by
+    have : (0 : ℕ) < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by
+    have : (1 : ℕ) ≤ N := by omega
+    exact_mod_cast this
+  have hL : (1 : ℝ) ≤ Real.log (N : ℝ) := by
+    have he1 : (Real.exp 1 : ℝ) < (3 : ℝ) :=
+      lt_of_lt_of_le Real.exp_one_lt_d9 (by norm_num)
+    have heN : (Real.exp 1 : ℝ) ≤ (N : ℝ) :=
+      le_of_lt (lt_of_lt_of_le he1 (by exact_mod_cast (by omega : (3 : ℕ) ≤ N)))
+    have := Real.log_le_log (Real.exp_pos 1) heN
+    rwa [Real.log_exp] at this
+  have hLpos : (0 : ℝ) < Real.log (N : ℝ) := by linarith
+  have hc : (2 : ℝ) ≤ 2 + perronEps N / 2 := by linarith [hepspos]
+  have hc3 : (2 : ℝ) + perronEps N / 2 ≤ 3 := by linarith [hepslt]
+  have hT : (0 : ℝ) < (N : ℝ) ^ (h + perronEps N) := Real.rpow_pos_of_pos hNpos _
+  have hN2 : (2 : ℕ) < N := by omega
+  have herr : ‖centeredPerronPhi N (2 + perronEps N / 2)
+      ((N : ℝ) ^ (h + perronEps N)) - V31 N‖ ≤
+      16384 * ((N : ℝ) + 1) * (4 * (N : ℝ)) ^ (2 + perronEps N / 2) /
+        ((N : ℝ) ^ (h + perronEps N)) *
+        (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) *
+        (Real.log (N : ℝ)) ^ 4 :=
+    centeredPerronPhi_truncation_endpoint_uniform N hN2 hc hc3 hT hP.le
+  have hden : (0 : ℝ) < (N : ℝ) / Real.log (N : ℝ) := div_pos hNpos hLpos
+  have hP0 : (0 : ℝ) ≤ paramP N := (paramP_pos N).le
+  have hL40 : (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ 4 := by positivity
+  have hB2 : 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ (10 : ℝ) * (N : ℝ) ^ δ * (Real.log (N : ℝ)) ^ 2 := by
+    have hlogN1 : Real.log ((N + 1 : ℕ) : ℝ) ≤ (2 : ℝ) * Real.log (N : ℝ) := by
+      rw [show ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 by simp]
+      refine le_trans (Real.log_le_log (by nlinarith)
+        (by nlinarith : (N : ℝ) + 1 ≤ (2 : ℝ) * (N : ℝ))) ?_
+      rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (by positivity : (N : ℝ) ≠ 0)]
+      linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < (2 : ℝ))]
+    have hs0 : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) :=
+      add_nonneg zero_le_one (Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N + 1)))
+    have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (9 : ℝ) * (Real.log (N : ℝ)) ^ 2 := by
+      have h1 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ (3 : ℝ) * Real.log (N : ℝ) := by linarith
+      calc (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+          = (1 + Real.log ((N + 1 : ℕ) : ℝ)) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) := by rw [pow_two]
+        _ ≤ (3 * Real.log (N : ℝ)) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) :=
+            mul_le_mul_of_nonneg_right h1 hs0
+        _ ≤ (3 * Real.log (N : ℝ)) * (3 * Real.log (N : ℝ)) :=
+            mul_le_mul_of_nonneg_left h1 (mul_nonneg (by norm_num) (le_of_lt hLpos))
+        _ = (9 : ℝ) * (Real.log (N : ℝ)) ^ 2 := by ring
+    have hNd1 : (1 : ℝ) ≤ (N : ℝ) ^ δ := Real.one_le_rpow hN1 (by linarith)
+    have h9 : (1 : ℝ) ≤ (9 : ℝ) * (N : ℝ) ^ δ * (Real.log (N : ℝ)) ^ 2 := by nlinarith
+    calc (1 : ℝ) + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ 1 + paramP N * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2) :=
+          add_le_add (le_refl 1) (mul_le_mul_of_nonneg_left hsq hP0)
+      _ ≤ 1 + (N : ℝ) ^ δ * ((9 : ℝ) * (Real.log (N : ℝ)) ^ 2) :=
+          add_le_add (le_refl 1)
+            (mul_le_mul_of_nonneg_right hPδ
+              (mul_nonneg (by norm_num) (pow_nonneg (le_of_lt hLpos) 2)))
+      _ = 1 + (9 : ℝ) * (N : ℝ) ^ δ * (Real.log (N : ℝ)) ^ 2 := by ring
+      _ ≤ (10 : ℝ) * (N : ℝ) ^ δ * (Real.log (N : ℝ)) ^ 2 := by nlinarith
+  have hNP1 : (1 : ℝ) ≤ (4 : ℝ) * (N : ℝ) := by nlinarith
+  have h4c : (4 : ℝ) ^ (2 + perronEps N / 2) ≤ 64 := by
+    calc (4 : ℝ) ^ (2 + perronEps N / 2) ≤ (4 : ℝ) ^ (3 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le (by norm_num) hc3
+      _ = 64 := by norm_num
+  have hBd : 16384 * ((N : ℝ) + 1) * (4 * (N : ℝ)) ^ (2 + perronEps N / 2) /
+        ((N : ℝ) ^ (h + perronEps N)) *
+        (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * (Real.log (N : ℝ)) ^ 4
+      ≤ 16384 * (2 * (N : ℝ)) * (64 * (N : ℝ) ^ (2 + perronEps N / 2)) /
+        ((N : ℝ) ^ (h + perronEps N)) *
+        (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) * (Real.log (N : ℝ)) ^ 4 := by
+    rw [Real.mul_rpow (by norm_num) hNpos.le]
+    have hK0 : 0 ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+      have hP0 : 0 ≤ paramP N := (paramP_pos N).le
+      positivity
+    have hL0 : 0 ≤ (Real.log (N : ℝ)) ^ 4 := by positivity
+    have hNc0 : 0 ≤ (N : ℝ) ^ (2 + perronEps N / 2) := Real.rpow_nonneg hNpos.le _
+    gcongr
+    · nlinarith
+  have hratio : (N : ℝ) ^ (2 + perronEps N / 2) / ((N : ℝ) ^ (h + perronEps N))
+      = (N : ℝ) ^ ((2 : ℝ) - h - perronEps N / 2) := by
+    rw [← Real.rpow_sub hNpos]
+    congr 1
+    ring
+  have hpow : (N : ℝ) ^ ((2 : ℝ) - h - perronEps N / 2) ≤ (N : ℝ) ^ ((2 : ℝ) - h) :=
+    Real.rpow_le_rpow_of_exponent_le hN1 (by linarith [hepspos])
+  have hK0 : 0 ≤ 1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    have hP0 : 0 ≤ paramP N := (paramP_pos N).le
+    positivity
+  have hL5 : (Real.log (N : ℝ)) ^ (5 : ℝ) =
+      (Real.log (N : ℝ)) ^ 4 * Real.log (N : ℝ) := by
+    rw [show (5 : ℝ) = 4 + 1 by norm_num, Real.rpow_add hLpos, Real.rpow_one]
+    exact congrArg (fun x : ℝ => x * Real.log (N : ℝ))
+      (Real.rpow_natCast (Real.log (N : ℝ)) 4)
+  have hL7 : (Real.log (N : ℝ)) ^ 2 * (Real.log (N : ℝ)) ^ (5 : ℝ) =
+      (Real.log (N : ℝ)) ^ (7 : ℝ) := by
+    rw [show (Real.log (N : ℝ)) ^ 2 * (Real.log (N : ℝ)) ^ (5 : ℝ) =
+        (Real.log (N : ℝ)) ^ (5 : ℝ) * (Real.log (N : ℝ)) ^ 2 from by ring]
+    rw [← Real.rpow_natCast (Real.log (N : ℝ)) 2, ← Real.rpow_add hLpos]
+    congr 1
+    norm_num
+  have hNd0 : 0 ≤ (N : ℝ) ^ δ := Real.rpow_nonneg hNpos.le _
+  have hlg2 : 0 ≤ (Real.log (N : ℝ)) ^ (5 : ℝ) := by positivity
+  calc ‖centeredPerronPhi N (2 + perronEps N / 2) ((N : ℝ) ^ (h + perronEps N)) - V31 N‖ /
+        ((N : ℝ) / Real.log (N : ℝ))
+      ≤ (16384 * ((N : ℝ) + 1) * (4 * (N : ℝ)) ^ (2 + perronEps N / 2) /
+          ((N : ℝ) ^ (h + perronEps N)) *
+          (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) *
+          (Real.log (N : ℝ)) ^ 4) / ((N : ℝ) / Real.log (N : ℝ)) :=
+        div_le_div_of_nonneg_right herr hden.le
+    _ ≤ (16384 * (2 * (N : ℝ)) * (64 * (N : ℝ) ^ (2 + perronEps N / 2)) /
+          ((N : ℝ) ^ (h + perronEps N)) *
+          (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) *
+          (Real.log (N : ℝ)) ^ 4) / ((N : ℝ) / Real.log (N : ℝ)) :=
+        div_le_div_of_nonneg_right hBd hden.le
+    _ = 2097152 * ((N : ℝ) ^ (2 + perronEps N / 2) /
+          ((N : ℝ) ^ (h + perronEps N))) *
+        (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) *
+        (Real.log (N : ℝ)) ^ (5 : ℝ) := by
+        rw [div_eq_mul_inv, inv_div, hL5]
+        field_simp [hNpos.ne', hLpos.ne']
+        ring
+    _ ≤ 2097152 * (N : ℝ) ^ ((2 : ℝ) - h) *
+        (1 + paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) *
+        (Real.log (N : ℝ)) ^ (5 : ℝ) := by
+        rw [hratio]
+        have h1 := mul_le_mul_of_nonneg_right hpow hK0
+        have h2 := mul_le_mul_of_nonneg_right h1
+          (show (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ (5 : ℝ) by positivity)
+        simpa only [mul_assoc] using
+          mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ (2097152 : ℝ) by norm_num)
+    _ ≤ 2097152 * (N : ℝ) ^ ((2 : ℝ) - h) *
+        ((10 : ℝ) * (N : ℝ) ^ δ * (Real.log (N : ℝ)) ^ 2) * (Real.log (N : ℝ)) ^ (5 : ℝ) :=
+        mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left hB2
+            (mul_nonneg (by norm_num) (Real.rpow_nonneg hNpos.le _)))
+          (show (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ (5 : ℝ) by positivity)
+    _ = (20971520 : ℝ) * ((N : ℝ) ^ ((2 : ℝ) - h) * (N : ℝ) ^ δ) *
+        ((Real.log (N : ℝ)) ^ 2 * (Real.log (N : ℝ)) ^ (5 : ℝ)) := by ring
+    _ = (20971520 : ℝ) * (N : ℝ) ^ ((2 : ℝ) - h + δ) * (Real.log (N : ℝ)) ^ (7 : ℝ) := by
+        rw [← Real.rpow_add hNpos, hL7]
+    _ = (20971520 : ℝ) * (Real.log (N : ℝ)) ^ (7 : ℝ) / (N : ℝ) ^ ((h - 2) / 2) := by
+        have hneg : (2 : ℝ) - h + δ = -((h - 2) / 2) := by
+          rw [hδdef]
+          ring
+        rw [hneg, Real.rpow_neg (le_of_lt hNpos), div_eq_mul_inv]
+        ring
+
+/-- §2zZBK(2) 任意高度 `h > 2`：把 §2zZBK(1) 的点态界夹成 `o(1)`。
+这正是 §2zZBJ 的 `pow_rate_tendsto_of_delta_pow` 所需的「Perron 表示侧」输入，
+但现在对**任何** `h > 2` 成立，不再把围道高度钉在 `4`。 -/
+theorem centeredPerronPhi_truncation_endpoint_div_NL_tendsto_of_height {h : ℝ}
+    (hh : (2 : ℝ) < h) :
+    Tendsto (fun N : ℕ =>
+        ‖centeredPerronPhi N (2 + perronEps N / 2)
+          ((N : ℝ) ^ (h + perronEps N)) - V31 N‖ / ((N : ℝ) / Real.log (N : ℝ)))
+        atTop (𝓝 0) := by
+  have hs : (0 : ℝ) < (h - 2) / 2 := by linarith
+  have hlog0 : ∀ N : ℕ, (0 : ℝ) ≤ (N : ℝ) / Real.log (N : ℝ) := by
+    intro N
+    refine div_nonneg (Nat.cast_nonneg N) ?_
+    rcases Nat.eq_zero_or_pos N with rfl | hN
+    · rw [Nat.cast_zero, Real.log_zero]
+    · exact Real.log_nonneg (by exact_mod_cast (by omega : (1 : ℕ) ≤ N))
+  have hlim : Tendsto (fun N : ℕ =>
+      (20971520 : ℝ) * (Real.log (N : ℝ)) ^ (7 : ℝ) / (N : ℝ) ^ ((h - 2) / 2))
+      atTop (𝓝 0) := by
+    have hc : Tendsto (fun x : ℝ => (Real.log x) ^ (7 : ℝ) / x ^ ((h - 2) / 2))
+        atTop (𝓝 0) :=
+      (isLittleO_log_rpow_rpow_atTop (7 : ℝ) hs).tendsto_div_nhds_zero
+    have h2 : Tendsto (fun N : ℕ =>
+        (Real.log (N : ℝ)) ^ (7 : ℝ) / (N : ℝ) ^ ((h - 2) / 2)) atTop (𝓝 0) :=
+      hc.comp tendsto_natCast_atTop_atTop
+    convert Tendsto.const_mul (20971520 : ℝ) h2 using 1
+    · ext N
+      simp only [div_eq_mul_inv, mul_assoc]
+    · rw [mul_zero]
+  refine squeeze_zero'
+    (Filter.Eventually.of_forall fun N => div_nonneg (norm_nonneg _) (hlog0 N))
+    (centeredPerronPhi_truncation_endpoint_of_height_eventually hh) hlim
+
+#print axioms centeredPerronPhi_truncation_endpoint_of_height_eventually
+#print axioms centeredPerronPhi_truncation_endpoint_div_NL_tendsto_of_height
+
 end

@@ -1967,4 +1967,72 @@ theorem centeredTildeD31_perron_error_identity_truncation_eventually
   exact centeredTildeD31_perron_error_identity N (a := 0) (b := 3)
     (T := (N : ℝ) ^ (4 + perronEps N)) h2 h1 hρ h1ρ
 
+/-! ## §2zZBL(1)：左侧竖边的截断误差按高度 `h` 参数化 -/
+
+/-- §2zZBL(1) `centeredVertical_left_truncation_tendsto_div_NL`
+（`PerronCenteredContour.lean:1563`，高度钉死为 `4`）的高度参数化。
+把一般高度的 `centeredVertical_left_norm_le`（:1188，对任意 `T` 成立）
+实例化到 `T = (N : ℝ) ^ (h + perronEps N)`：
+它只要求 `N ≤ T`、`N · logN N ≤ T`、`log T ≤ 5 · logN N`；
+后两条分别由 `2 ≤ h`（`centeredPerronHeight_ge_Nlog_of_height`，
+见 `PerronCenteredHorizontal.lean` §2zZBL(1)(a)）与 `h < 5`（配合 `perronEps N → 0`）给出。
+得到的界 `‖·‖ ≤ 5 · centeredVerticalLeftConst / 2 · paramP N · (log N)³` 与 `h` 无关，
+因此收尾的极限步骤与高度无关。
+结论：`T → ∞`（即 `h > 2`）时该竖边积分是 `o(N / log N)`。 -/
+theorem centeredVertical_left_truncation_tendsto_div_NL_of_height {h : ℝ}
+    (hh2 : (2 : ℝ) < h) (hh5 : h < (5 : ℝ)) :
+    Tendsto (fun N : ℕ =>
+      ‖vertSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s) 0
+        ((N : ℝ) ^ (h + perronEps N))‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  apply squeeze_zero' ?_ _
+    (by
+      simpa using (tendsto_paramP_log4_div_N.const_mul (5 * centeredVerticalLeftConst / 2)))
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    apply div_nonneg (norm_nonneg _)
+    apply div_nonneg (Nat.cast_nonneg N)
+    unfold logN
+    exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+  have hM0 : ∀ᶠ N : ℕ in atTop, |M1U (paramP N)| ≤ 1 := by
+    have hP : Tendsto (fun N : ℕ => paramP N) atTop atTop := arcCutoff_tendsto_atTop
+    have hM0 := M1U_tendsto_zero_real.comp hP
+    have h := hM0.eventually (Metric.ball_mem_nhds (0 : ℝ) zero_lt_one)
+    filter_upwards [h] with N hN
+    have h2 : |M1U (paramP N)| < 1 := by
+      have h3 := Metric.mem_ball.mp hN
+      rwa [Real.dist_eq, sub_zero] at h3
+    exact h2.le
+  have hepslt5 : ∀ᶠ N : ℕ in atTop, perronEps N < 5 - h :=
+    perronEps_tendsto_zero.eventually (Iio_mem_nhds (by linarith))
+  filter_upwards [horizontal_coeff_bound_eventually, eventually_ge_atTop 3, hM0,
+    eventually_two_mul_paramP_sq_lt, vertical_zero_im_eventually,
+    eventually_perronEps_pos, hepslt5]
+    with N hcoef hN hMN hP him heps hepslt
+  have hL : (1 : ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    linarith [Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3, Real.log_three_gt_d9]
+  have hTge : (N : ℝ) * logN N ≤ (N : ℝ) ^ (h + perronEps N) :=
+    centeredPerronHeight_ge_Nlog_of_height N (hN := by omega) (hh := by linarith)
+      (heps := heps.le)
+  have hNT : (N : ℝ) ≤ (N : ℝ) ^ (h + perronEps N) := by nlinarith
+  have hLpos : 0 < logN N := by linarith
+  have hden : 0 < (N : ℝ) / logN N := div_pos (by positivity) hLpos
+  have hexp : h + perronEps N ≤ 5 := by linarith
+  have hlogT : Real.log ((N : ℝ) ^ (h + perronEps N)) ≤ 5 * Real.log (N : ℝ) := by
+    rw [Real.log_rpow (by exact_mod_cast (by omega : 0 < N))]
+    exact mul_le_mul_of_nonneg_right hexp
+      (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N)))
+  have hbound := centeredVertical_left_norm_le N hN
+    (T := (N : ℝ) ^ (h + perronEps N)) (hNT := hNT) (hTge := hTge) (hlogT := hlogT)
+    hMN hL hP.le
+    ⟨hcoef.1, hcoef.2.1, hcoef.2.2.1⟩ him
+  calc
+    _ ≤ (5 * centeredVerticalLeftConst / 2 * paramP N * (Real.log (N : ℝ)) ^ 3)
+        / ((N : ℝ) / logN N) := div_le_div_of_nonneg_right hbound hden.le
+    _ = (5 * centeredVerticalLeftConst / 2) * (paramP N * logN N ^ 4 / (N : ℝ)) := by
+      unfold logN
+      field_simp
+
+#print axioms centeredVertical_left_truncation_tendsto_div_NL_of_height
+
 end
