@@ -1439,6 +1439,28 @@ lemma centeredPerronHeight_ge_Nlog (N : ℕ) (hN : 2 ≤ N) (heps : 0 ≤ perron
     _ ≤ (N : ℝ) ^ (4 + perronEps N) :=
       Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
 
+/-- §2zZBL(1)(a) `centeredPerronHeight_ge_Nlog`（本文件 :1425，高度被钉死为 `4`）的高度参数化：
+对任意 `2 ≤ h` 有 `N · logN N ≤ N ^ (h + perronEps N)`。
+证明只用 `log x ≤ x - 1`，故 `logN N ≤ N`，于是 `N · logN N ≤ N²`；
+剩下的只是指数单调性，`4` 换成任何 `≥ 2` 的数都一样。 -/
+lemma centeredPerronHeight_ge_Nlog_of_height (N : ℕ) {h : ℝ} (hN : 2 ≤ N)
+    (hh : (2 : ℝ) ≤ h) (heps : 0 ≤ perronEps N) :
+    (N : ℝ) * logN N ≤ (N : ℝ) ^ (h + perronEps N) := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hlog : logN N ≤ (N : ℝ) := by
+    unfold logN
+    linarith [Real.log_le_sub_one_of_pos hNpos]
+  calc
+    (N : ℝ) * logN N ≤ (N : ℝ) * (N : ℝ) :=
+      mul_le_mul_of_nonneg_left hlog hNpos.le
+    _ = (N : ℝ) ^ (1 : ℝ) * (N : ℝ) ^ (1 : ℝ) := by rw [Real.rpow_one]
+    _ = (N : ℝ) ^ (2 : ℝ) := by
+      rw [← Real.rpow_add hNpos]
+      norm_num
+    _ ≤ (N : ℝ) ^ (h + perronEps N) :=
+      Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
+
 lemma centeredHorizontal_truncation_positive_bound_eventually :
     ∀ᶠ N : ℕ in atTop,
       ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
@@ -2117,5 +2139,284 @@ theorem centeredPerronPhi_double_pole_full_vertical (N : ℕ) (c w : ℂ)
   change (_ - B + C + E) = D
   rw [← h]
   ring
+
+
+/-! ## §2zZBL(2)：上下横边的截断误差按高度 `h` 参数化
+
+下列 8 个引理是把本文件 :1506–:1765 那组“`h = 4`”的横边估计逐层照搬，
+只把高度 `(4 + perronEps N)` 换成 `(h + perronEps N)`：
+一般高度的 `centeredHorizontal_bound_of_height_general`（:841）本来就以横边虚部为一等参数，
+边条件 `N·logN ≤ |高度|`、`2N ≤ |高度|`、`ρ.im ≠ 高度` 都由 `2 ≤ h`（§2zZBL(1)(a)）
+与 `perronEps N < 1` 给出；右端点 `b = 2 + perronEps N / 2` 与高度无关。
+归一化后指数为 `1 + ε/2 − 1 − (h + ε) = −h − ε/2 ≤ −ε/2`（只要 `h ≥ 0`），
+所以 `h` 越大界越好，`h = 4` 只是其中一个取值；本节不引入任何新估计。 -/
+lemma centeredHorizontal_general_positive_bound_eventually_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        ((N : ℝ) ^ (h + perronEps N)) 0 (2 + perronEps N / 2)‖
+        ≤ 12288 * centeredHorizontalAsymConst * paramP N *
+          (N : ℝ) ^ (1 + perronEps N / 2) * logN N ^ 2 /
+          (N : ℝ) ^ (h + perronEps N) := by
+  filter_upwards [horizontal_height_eventually, horizontal_coeff_bound_eventually,
+    eventually_ge_atTop 3, eventually_two_mul_paramP_sq_lt,
+    eventually_perronEps_pos, eventually_perronEps_lt_one]
+    with N hheight hcoeff hN hP heps hepslt
+  rcases hheight with ⟨hL1, hhN, hzero⟩
+  rcases hcoeff with ⟨hc1, hc2, hc4, hg⟩
+  have hT : (N : ℝ) * logN N ≤ (N : ℝ) ^ (h + perronEps N) :=
+    centeredPerronHeight_ge_Nlog_of_height N (hN := by omega) (hh := by linarith)
+      (heps := heps.le)
+  have hNT : (N : ℝ) ≤ (N : ℝ) ^ (h + perronEps N) := by nlinarith
+  have hNTstrict : (N : ℝ) < (N : ℝ) ^ (h + perronEps N) := by
+    have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    nlinarith
+  have hTpos : 0 < (N : ℝ) ^ (h + perronEps N) :=
+    Real.rpow_pos_of_pos (by exact_mod_cast (by omega : 0 < N)) _
+  have hh := centeredHorizontal_bound_of_height_general N (h := (N : ℝ) ^ (h + perronEps N))
+    (b := 2 + perronEps N / 2) hN (by linarith) hTpos.ne'
+    (by simpa only [abs_of_pos hTpos] using hT)
+    (by simpa only [abs_of_pos hTpos] using (show 2 * (N : ℝ) ≤ (N : ℝ) ^ (h + perronEps N) by linarith))
+    (by linarith) (by linarith) hzero (fun ρ hρ => by
+      have hi := (hzero ρ hρ).1
+      have hri : ρ.im ≤ |ρ.im| := le_abs_self _
+      have hneg : -|ρ.im| ≤ ρ.im := neg_abs_le _
+      have hρle : ρ.im ≤ (N : ℝ) := hri.trans hi
+      exact ne_of_lt ((lt_of_le_of_lt hρle hNTstrict))) hc1 hc2 hc4 hP.le
+  simpa only [abs_of_pos hTpos, show 2 + perronEps N / 2 - 1 = 1 + perronEps N / 2 by ring] using hh
+
+lemma centeredHorizontal_general_negative_bound_eventually_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (-((N : ℝ) ^ (h + perronEps N))) 0 (2 + perronEps N / 2)‖
+        ≤ 12288 * centeredHorizontalAsymConst * paramP N *
+          (N : ℝ) ^ (1 + perronEps N / 2) * logN N ^ 2 /
+          (N : ℝ) ^ (h + perronEps N) := by
+  filter_upwards [horizontal_height_eventually, horizontal_coeff_bound_eventually,
+    eventually_ge_atTop 3, eventually_two_mul_paramP_sq_lt,
+    eventually_perronEps_pos, eventually_perronEps_lt_one]
+    with N hheight hcoeff hN hP heps hepslt
+  rcases hheight with ⟨hL1, hhN, hzero⟩
+  rcases hcoeff with ⟨hc1, hc2, hc4, hg⟩
+  have hT : (N : ℝ) * logN N ≤ (N : ℝ) ^ (h + perronEps N) :=
+    centeredPerronHeight_ge_Nlog_of_height N (hN := by omega) (hh := by linarith)
+      (heps := heps.le)
+  have hNT : (N : ℝ) ≤ (N : ℝ) ^ (h + perronEps N) := by nlinarith
+  have hNTstrict : (N : ℝ) < (N : ℝ) ^ (h + perronEps N) := by
+    have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    nlinarith
+  have hTpos : 0 < (N : ℝ) ^ (h + perronEps N) :=
+    Real.rpow_pos_of_pos (by exact_mod_cast (by omega : 0 < N)) _
+  have hh := centeredHorizontal_bound_of_height_general N (h := -((N : ℝ) ^ (h + perronEps N)))
+    (b := 2 + perronEps N / 2) hN (by linarith)
+    (neg_ne_zero.mpr hTpos.ne')
+    (by simpa only [abs_of_neg (by linarith : -(N : ℝ) ^ (h + perronEps N) < 0), neg_neg] using hT)
+    (by simpa only [abs_of_neg (by linarith : -(N : ℝ) ^ (h + perronEps N) < 0), neg_neg] using
+      (show 2 * (N : ℝ) ≤ (N : ℝ) ^ (h + perronEps N) by linarith))
+    (by linarith) (by linarith) hzero (fun ρ hρ => by
+      have hi := (hzero ρ hρ).1
+      have hri : ρ.im ≤ |ρ.im| := le_abs_self _
+      have hneg : -|ρ.im| ≤ ρ.im := neg_abs_le _
+      have hNρ : -(N : ℝ) ≤ ρ.im := (neg_le_neg hi).trans (neg_abs_le _)
+      exact ne_of_gt ((neg_lt_neg hNTstrict).trans_le hNρ)) hc1 hc2 hc4 hP.le
+  simpa only [abs_of_neg (by linarith : -(N : ℝ) ^ (h + perronEps N) < 0), neg_neg,
+    show 2 + perronEps N / 2 - 1 = 1 + perronEps N / 2 by ring] using hh
+
+lemma centeredHorizontal_general_positive_bound_div_NL_eventually_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        ((N : ℝ) ^ (h + perronEps N)) 0 (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+        ≤ (12288 * centeredHorizontalAsymConst) * paramP N *
+          (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 := by
+  filter_upwards [centeredHorizontal_general_positive_bound_eventually_of_height hh2,
+    eventually_ge_atTop 3, eventually_perronEps_pos]
+    with N hp hN heps
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hden : 0 < (N : ℝ) / logN N := div_pos hNpos hLpos
+  have hTpos : 0 < (N : ℝ) ^ (h + perronEps N) := Real.rpow_pos_of_pos hNpos _
+  have hAnn := centeredHorizontalAsymConst_nonneg
+  have hP0 := (paramP_pos N).le
+  have hL0 : 0 ≤ logN N := hLpos.le
+  have hpow : (N : ℝ) ^ (1 + perronEps N / 2) / (N : ℝ) =
+      (N : ℝ) ^ (1 + perronEps N / 2 - 1) := by
+    rw [Real.rpow_sub hNpos, Real.rpow_one]
+  calc
+    _ ≤ (12288 * centeredHorizontalAsymConst * paramP N *
+        (N : ℝ) ^ (1 + perronEps N / 2) * logN N ^ 2 /
+        (N : ℝ) ^ (h + perronEps N)) / ((N : ℝ) / logN N) :=
+      div_le_div_of_nonneg_right hp hden.le
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        ((N : ℝ) ^ (1 + perronEps N / 2) / (N : ℝ)) * logN N ^ 3 /
+        (N : ℝ) ^ (h + perronEps N) := by
+      field_simp [hNpos.ne', hLpos.ne', hTpos.ne']
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        (N : ℝ) ^ (1 + perronEps N / 2 - 1) * logN N ^ 3 /
+        (N : ℝ) ^ (h + perronEps N) := by rw [hpow]
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        ((N : ℝ) ^ (1 + perronEps N / 2 - 1) /
+          (N : ℝ) ^ (h + perronEps N)) * logN N ^ 3 := by ring
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        (N : ℝ) ^ (1 + perronEps N / 2 - 1 - (h + perronEps N)) * logN N ^ 3 := by
+      rw [← Real.rpow_sub hNpos]
+    _ ≤ _ := by
+      gcongr <;> linarith
+
+lemma centeredHorizontal_general_negative_bound_div_NL_eventually_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (-((N : ℝ) ^ (h + perronEps N))) 0 (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+        ≤ (12288 * centeredHorizontalAsymConst) * paramP N *
+          (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 := by
+  filter_upwards [centeredHorizontal_general_negative_bound_eventually_of_height hh2,
+    eventually_ge_atTop 3, eventually_perronEps_pos]
+    with N hp hN heps
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hden : 0 < (N : ℝ) / logN N := div_pos hNpos hLpos
+  have hTpos : 0 < (N : ℝ) ^ (h + perronEps N) := Real.rpow_pos_of_pos hNpos _
+  have hAnn := centeredHorizontalAsymConst_nonneg
+  have hP0 := (paramP_pos N).le
+  have hL0 : 0 ≤ logN N := hLpos.le
+  have hpow : (N : ℝ) ^ (1 + perronEps N / 2) / (N : ℝ) =
+      (N : ℝ) ^ (1 + perronEps N / 2 - 1) := by
+    rw [Real.rpow_sub hNpos, Real.rpow_one]
+  calc
+    _ ≤ (12288 * centeredHorizontalAsymConst * paramP N *
+        (N : ℝ) ^ (1 + perronEps N / 2) * logN N ^ 2 /
+        (N : ℝ) ^ (h + perronEps N)) / ((N : ℝ) / logN N) :=
+      div_le_div_of_nonneg_right hp hden.le
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        ((N : ℝ) ^ (1 + perronEps N / 2) / (N : ℝ)) * logN N ^ 3 /
+        (N : ℝ) ^ (h + perronEps N) := by
+      field_simp [hNpos.ne', hLpos.ne', hTpos.ne']
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        (N : ℝ) ^ (1 + perronEps N / 2 - 1) * logN N ^ 3 /
+        (N : ℝ) ^ (h + perronEps N) := by rw [hpow]
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        ((N : ℝ) ^ (1 + perronEps N / 2 - 1) /
+          (N : ℝ) ^ (h + perronEps N)) * logN N ^ 3 := by ring
+    _ = (12288 * centeredHorizontalAsymConst) * paramP N *
+        (N : ℝ) ^ (1 + perronEps N / 2 - 1 - (h + perronEps N)) * logN N ^ 3 := by
+      rw [← Real.rpow_sub hNpos]
+    _ ≤ _ := by
+      gcongr <;> linarith
+
+lemma centeredHorizontal_general_positive_normalized_bound_eventually_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        ((N : ℝ) ^ (h + perronEps N)) 0 (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+        ≤ (122880 * centeredHorizontalAsymConst) * Real.exp (-(1 / 4 : ℝ) *
+          ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) * Real.log (Real.log (N : ℝ)))) := by
+  have hLinf : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  filter_upwards [centeredHorizontal_general_positive_bound_div_NL_eventually_of_height hh2,
+    eventually_perron_factor_bound, hLinf.eventually (eventually_ge_atTop (1 : ℝ))]
+    with N hp hfactor hL1
+  have hLpos : 0 < logN N := by unfold logN; linarith
+  have hL3 : logN N ^ 3 ≤ logN N ^ (7 : ℝ) := by
+    calc
+      logN N ^ 3 = logN N ^ (3 : ℝ) := by norm_num
+      _ ≤ logN N ^ (7 : ℝ) := Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num)
+  have hmul := mul_le_mul_of_nonneg_left hL3
+    (mul_nonneg (paramP_pos N).le
+      (Real.rpow_nonneg (Nat.cast_nonneg N) (-perronEps N / 2)))
+  have hmul' : paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 ≤
+      paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ (7 : ℝ) := by
+    simpa only [mul_assoc] using hmul
+  have hsmall : paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 ≤
+      Real.exp (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+        Real.log (Real.log (N : ℝ)))) := hmul'.trans hfactor
+  have hAnn := centeredHorizontalAsymConst_nonneg
+  exact hp.trans (by
+    have hsmall10 : paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 ≤
+        10 * Real.exp (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+          Real.log (Real.log (N : ℝ)))) := by
+      linarith [Real.exp_nonneg (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+        Real.log (Real.log (N : ℝ))))]
+    have hm := mul_le_mul_of_nonneg_left hsmall10
+      (by positivity : (0 : ℝ) ≤ 12288 * centeredHorizontalAsymConst)
+    convert hm using 1 <;> ring)
+
+lemma centeredHorizontal_general_negative_normalized_bound_eventually_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (-((N : ℝ) ^ (h + perronEps N))) 0 (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N)
+        ≤ (122880 * centeredHorizontalAsymConst) * Real.exp (-(1 / 4 : ℝ) *
+          ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) * Real.log (Real.log (N : ℝ)))) := by
+  have hLinf : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  filter_upwards [centeredHorizontal_general_negative_bound_div_NL_eventually_of_height hh2,
+    eventually_perron_factor_bound, hLinf.eventually (eventually_ge_atTop (1 : ℝ))]
+    with N hp hfactor hL1
+  have hLpos : 0 < logN N := by unfold logN; linarith
+  have hL3 : logN N ^ 3 ≤ logN N ^ (7 : ℝ) := by
+    calc
+      logN N ^ 3 = logN N ^ (3 : ℝ) := by norm_num
+      _ ≤ logN N ^ (7 : ℝ) := Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num)
+  have hmul := mul_le_mul_of_nonneg_left hL3
+    (mul_nonneg (paramP_pos N).le
+      (Real.rpow_nonneg (Nat.cast_nonneg N) (-perronEps N / 2)))
+  have hmul' : paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 ≤
+      paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ (7 : ℝ) := by
+    simpa only [mul_assoc] using hmul
+  have hsmall : paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 ≤
+      Real.exp (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+        Real.log (Real.log (N : ℝ)))) := hmul'.trans hfactor
+  have hAnn := centeredHorizontalAsymConst_nonneg
+  exact hp.trans (by
+    have hsmall10 : paramP N * (N : ℝ) ^ (-perronEps N / 2) * logN N ^ 3 ≤
+        10 * Real.exp (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+          Real.log (Real.log (N : ℝ)))) := by
+      linarith [Real.exp_nonneg (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+        Real.log (Real.log (N : ℝ))))]
+    have hm := mul_le_mul_of_nonneg_left hsmall10
+      (by positivity : (0 : ℝ) ≤ 12288 * centeredHorizontalAsymConst)
+    convert hm using 1 <;> ring)
+
+lemma centeredHorizontal_general_positive_tendsto_div_NL_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    Tendsto (fun N : ℕ =>
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        ((N : ℝ) ^ (h + perronEps N)) 0 (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hg : Tendsto (fun N : ℕ => (122880 * centeredHorizontalAsymConst) *
+      Real.exp (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+        Real.log (Real.log (N : ℝ))))) atTop (nhds 0) := by
+    convert tendsto_perron_normalized_factor.const_mul (12288 * centeredHorizontalAsymConst)
+      using 1 <;> ring
+  apply squeeze_zero' ?_ _ hg
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    apply div_nonneg (norm_nonneg _)
+    apply div_nonneg (Nat.cast_nonneg N)
+    unfold logN
+    exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+  exact centeredHorizontal_general_positive_normalized_bound_eventually_of_height hh2
+
+lemma centeredHorizontal_general_negative_tendsto_div_NL_of_height {h : ℝ} (hh2 : (2 : ℝ) ≤ h) :
+    Tendsto (fun N : ℕ =>
+      ‖horizSeg (fun s => tildeD31 N s * centeredResiduePhiExt N s)
+        (-((N : ℝ) ^ (h + perronEps N))) 0 (2 + perronEps N / 2)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hg : Tendsto (fun N : ℕ => (122880 * centeredHorizontalAsymConst) *
+      Real.exp (-(1 / 4 : ℝ) * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) *
+        Real.log (Real.log (N : ℝ))))) atTop (nhds 0) := by
+    convert tendsto_perron_normalized_factor.const_mul (12288 * centeredHorizontalAsymConst)
+      using 1 <;> ring
+  apply squeeze_zero' ?_ _ hg
+  · filter_upwards [eventually_ge_atTop 3] with N hN
+    apply div_nonneg (norm_nonneg _)
+    apply div_nonneg (Nat.cast_nonneg N)
+    unfold logN
+    exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+  exact centeredHorizontal_general_negative_normalized_bound_eventually_of_height hh2
+
+#print axioms centeredPerronHeight_ge_Nlog_of_height
+#print axioms centeredHorizontal_general_positive_tendsto_div_NL_of_height
+#print axioms centeredHorizontal_general_negative_tendsto_div_NL_of_height
 
 end

@@ -689,8 +689,9 @@ theorem Cmin_target :
   Cmin_o_of_N
 
 
-/-- **Theorem 19.3, unconditional form**: the critical-strip input is supplied by the documented
-interface axiom `zeta_zeros_critical_strip`. -/
+/-- **Theorem 19.3, unconditional form**: the critical-strip input is supplied by
+`zeta_zeros_critical_strip` above, which is a **theorem** (proved at :582 from the zero
+classification in `Goldbach.ZetaZeros`), not an interface axiom. -/
 theorem R1_target_unconditional :
     Filter.Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
   R1_target zeta_zeros_critical_strip
