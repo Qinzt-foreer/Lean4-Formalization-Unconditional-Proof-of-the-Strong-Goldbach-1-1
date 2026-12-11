@@ -192,13 +192,14 @@ def mellinDict_to_prop184bN (c : ℝ) (J : ℕ) : Prop :=
 
 /-- Full conditional chain to the statement of `Vmin_31_perron_axiom`:
 Propositions 18.1 & 18.2 + the Mellin coefficient dictionary imply `Vmin_31_perron_axiom`. -/
-theorem Vmin_31_stmt_of_prop181_182_dict (c : ℝ) (hc : 0 < c) (J : ℕ)
+theorem Vmin_31_stmt_of_prop181_182_dict (hVK_ax : ZetaZeroVKRegion)
+    (c : ℝ) (hc : 0 < c) (J : ℕ)
     (h181 : prop181N_bound c J) (h182 : prop182N_bound c J)
     (hdict : mellinDict_to_prop184bN c J) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
       atTop (nhds 0) :=
-  Vmin_31_stmt_iff_smoothLayerN_o.mpr
-    (smoothLayerN_o_of_prop184bN c hc (hdict h181 h182))
+  (Vmin_31_stmt_iff_smoothLayerN_o hVK_ax).mpr
+    (smoothLayerN_o_of_prop184bN hVK_ax c hc (hdict h181 h182))
 
 /-- Corrected `[1/N, 1]` Mellin coefficient dictionary (using `prop181N_contour_bound` and
 `prop182N_contour_bound`, without the small-`t` moment terms). -/
@@ -207,13 +208,14 @@ def mellinDict_contour_to_prop184bN (c : ℝ) : Prop :=
 
 /-- Corrected conditional chain to the statement of `Vmin_31_perron_axiom` using the
 mathematically valid `[1/N, 1]` contour bounds. -/
-theorem Vmin_31_stmt_of_contour_dict (c : ℝ) (hc : 0 < c)
+theorem Vmin_31_stmt_of_contour_dict (hVK_ax : ZetaZeroVKRegion)
+    (c : ℝ) (hc : 0 < c)
     (h181 : prop181N_contour_bound c) (h182 : prop182N_contour_bound c)
     (hdict : mellinDict_contour_to_prop184bN c) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
       atTop (nhds 0) :=
-  Vmin_31_stmt_iff_smoothLayerN_o.mpr
-    (smoothLayerN_o_of_prop184bN c hc (hdict h181 h182))
+  (Vmin_31_stmt_iff_smoothLayerN_o hVK_ax).mpr
+    (smoothLayerN_o_of_prop184bN hVK_ax c hc (hdict h181 h182))
 
 /-- Exact `[1/N, 1]` contour decomposition of `Eprod N t = E1t N t * L3t N t` without small-`t`
 moment terms. -/
@@ -842,10 +844,10 @@ theorem smoothLayerConcrete_o_iff_smoothLayerN_o :
 
 /-- Equivalence between `Vmin_31_perron_axiom`'s statement and `smoothLayerConcrete_o`
 (using the concrete `w = 1` Laurent residue `c0N N`, with no `opaque constC0` obstruction). -/
-theorem Vmin_31_stmt_iff_smoothLayerConcrete_o :
+theorem Vmin_31_stmt_iff_smoothLayerConcrete_o (hVK_ax : ZetaZeroVKRegion) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
       atTop (nhds 0) ↔ smoothLayerConcrete_o :=
-  Vmin_31_stmt_iff_smoothLayerN_o.trans smoothLayerConcrete_o_iff_smoothLayerN_o.symm
+  (Vmin_31_stmt_iff_smoothLayerN_o hVK_ax).trans smoothLayerConcrete_o_iff_smoothLayerN_o.symm
 
 /-! ## Complex-ray Mellin rotation for `Eprod N` (Block 3) -/
 

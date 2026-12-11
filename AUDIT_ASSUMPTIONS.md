@@ -3,6 +3,26 @@
 This file records the result of a full assumption audit of the Lean package
 (`#check` / `#print axioms` were run on every declaration below).
 
+## 0. Current status (latest; supersedes older sections where they conflict)
+
+- `strong_goldbach_conjecture` depends on **4** custom axioms:
+  `Cmin_o_of_N`, `pnt_effective`, `siegel_walfisz`, `Goldbach.VK.vinogradov_korobov_L_bound`
+  (plus `propext`, `Classical.choice`, `Quot.sound`).
+- It **no longer depends** on `Vmin_31_perron_axiom`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`.
+  The final assembly only needs the one-sided bound `Re(2 V_𝔪 / log N) ≥ -(1/8)·𝔖(N)N/(log N)²`,
+  proved as `Goldbach.VminLowerBound.Vmin_majorArcs_re_lower_bound` (`Goldbach/VminLowerBound.lean`),
+  so `Vmin_target` is bypassed. These three `axiom` declarations are still present in the repository
+  (downstream theorems such as `Vmin_target` use them) but are not proved.
+- **No new axioms.** The `hperron` hypothesis that was threaded through `strong_goldbach_conjecture`
+  is removed (it restated the axiom `Vmin_31_perron_axiom` as a hypothesis, which is not an elimination).
+  The three temporary axioms `zeta_zero_VK_region`, `zeta_zero_count_RvM`, `zeta_VK_region_bounds` are
+  replaced by named propositions `ZetaZeroVKRegion`, `ZetaZeroCountRvM`, `ZetaVKRegionBounds`, each proved
+  from scratch with `#print axioms` = `[propext, Classical.choice, Quot.sound]`:
+  `Goldbach/ZetaRvM.lean`, `Goldbach/ZetaVK.lean` (with `Goldbach/VMVT.lean`, `Goldbach/ZetaRichert.lean`),
+  `Goldbach/ZetaVKBounds.lean`.
+- Sections below that mention `hperron`, `zeta_zero_VK_region`, `zeta_zero_count_RvM` or
+  `zeta_VK_region_bounds` as approved/kept axioms describe the earlier state and are historical.
+
 ## 1. What exactly is proved? (scope of the final theorem)
 
 `Goldbach/Main.lean`:

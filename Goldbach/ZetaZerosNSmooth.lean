@@ -75,14 +75,15 @@ lemma eventually_one_le_logN' : ∀ᶠ N : ℕ in atTop, 1 ≤ logN N := by
   linarith [Real.log_three_gt_d9]
 
 /-- Pointwise envelope for the `N`-dependent smooth coefficient, from `prop184bN_paper`. -/
-lemma smoothDiffCoeffN_envelope (c : ℝ) (hc : 0 < c) (h : prop184bN_paper c) :
+lemma smoothDiffCoeffN_envelope (hVK_ax : ZetaZeroVKRegion)
+    (c : ℝ) (hc : 0 < c) (h : prop184bN_paper c) :
     ∃ A B c₁ : ℝ, 0 < A ∧ 0 < B ∧ 0 < c₁ ∧
       ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
         ‖smoothDiffCoeffN N M‖ ≤
           A * (logN N) ^ B * ((N : ℝ) * Real.exp (-(c₁ * deltaFac (logN N))) + (logN N) ^ 2) := by
   obtain ⟨C, hC, hpr⟩ := h
   obtain ⟨c₀, hc₀, hc₀', hshape⟩ := eventually_rpow_one_sub_vkDelta_le_paperShape c hc
-  obtain ⟨cz, Cz, hcz, hCz, hzres⟩ := zeroResidueN_paperShape
+  obtain ⟨cz, Cz, hcz, hCz, hzres⟩ := zeroResidueN_paperShape hVK_ax
   have hc₁ : 0 < min c₀ cz := lt_min hc₀ hcz
   refine ⟨5 * C + Cz, max C Cz, min c₀ cz, by linarith, lt_of_lt_of_le hC (le_max_left _ _), hc₁, ?_⟩
   filter_upwards [hpr, hshape, hzres, eventually_ge_atTop 3, eventually_abs_M1U_paramP_le_one]
@@ -268,9 +269,10 @@ lemma kappa_budget_le' (N : ℕ) (hN : 2 ≤ N) (hL : 1 ≤ logN N) :
 
 /-- **Smooth layer, `N`-dependent, from the paper's pointwise Proposition 18.4b.**
 `prop184bN_paper c ⟹ smoothLayerN_o`. -/
-theorem smoothLayerN_o_of_prop184bN (c : ℝ) (hc : 0 < c) (h : prop184bN_paper c) :
+theorem smoothLayerN_o_of_prop184bN (hVK_ax : ZetaZeroVKRegion)
+    (c : ℝ) (hc : 0 < c) (h : prop184bN_paper c) :
     smoothLayerN_o := by
-  obtain ⟨A, B, c₁, hA, hB, hc₁, henv⟩ := smoothDiffCoeffN_envelope c hc h
+  obtain ⟨A, B, c₁, hA, hB, hc₁, henv⟩ := smoothDiffCoeffN_envelope hVK_ax c hc h
   have hG : Tendsto (fun N : ℕ =>
       (10 * A) * ((logN N) ^ (B + 3) * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - c₁ * deltaFac (logN N)))
       + (10 * A) * ((logN N) ^ (B + 5) * Real.exp ((logN N) ^ ((1 : ℝ) / 4) - 1 * deltaFac (logN N))))
@@ -364,9 +366,10 @@ theorem smoothLayerN_o_of_prop184bN (c : ℝ) (hc : 0 < c) (h : prop184bN_paper 
 /-- **Reduction of the `N`-dependent Perron target to two named inputs.**
 `prop184bN_paper c` (paper Prop. 18.4b, pointwise) and the zero term `poleT6N_o` give
 `V^{3,1} − R₁^{(N)} = o(N/L)`. -/
-theorem V31_sub_R1N_o_of_prop184bN_and_T6N (c : ℝ) (hc : 0 < c) (h : prop184bN_paper c)
+theorem V31_sub_R1N_o_of_prop184bN_and_T6N (hVK_ax : ZetaZeroVKRegion)
+    (c : ℝ) (hc : 0 < c) (h : prop184bN_paper c)
     (h6 : poleT6N_o) :
     Tendsto (fun N : ℕ => ‖V31 N - R1N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
-  V31_sub_R1N_o_of_T6N_and_smoothN h6 (smoothLayerN_o_of_prop184bN c hc h)
+  V31_sub_R1N_o_of_T6N_and_smoothN hVK_ax h6 (smoothLayerN_o_of_prop184bN hVK_ax c hc h)
 
 end Goldbach

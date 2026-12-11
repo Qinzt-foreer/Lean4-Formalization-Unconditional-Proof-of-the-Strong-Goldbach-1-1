@@ -10454,14 +10454,14 @@ end Goldbach.TypeIReduction.T31h
 
 
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_iff_paperPerron
--- (`Vmin_31_perron_axiom` removed; no longer checked here.)
+#check @Vmin_31_perron_axiom
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_iff_axiomType
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_exists_circleD31DiffPow
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_strip_le
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_pow_rate
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_circleD31DiffPow
 #print axioms Goldbach.TypeIReduction.T31h.paperPerron_of_axiomPerronStmt
--- (`Vmin_31_perron_axiom` removed.)
+#print axioms Vmin_31_perron_axiom
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_smoothLayer_o
 #print axioms Goldbach.TypeIReduction.T31h.axiomPerronStmt_of_named_gaps
 #print axioms Goldbach.TypeIReduction.T31h.V31_sub_R1_o_of_pole_and_smooth

@@ -2552,20 +2552,37 @@ theorem L3contourRemConcrete_eq_of_rectBoundary (N : ℕ) {t a T : ℝ} (ht : 0 
 /-! ## VK-region bounds for `ζ`, `1/ζ`, `ζ'/ζ` (user-approved axiom) and `L3meromorphic` -/
 
 /-- Extracted positive VK zero-free constants from `zetaZerosUpTo_VK_uniform`. -/
-noncomputable def cVK : ℝ := Classical.choose zetaZerosUpTo_VK_uniform
-noncomputable def delta0 : ℝ := Classical.choose (Classical.choose_spec zetaZerosUpTo_VK_uniform)
+noncomputable def cVK (hVK_ax : ZetaZeroVKRegion) : ℝ :=
+  Classical.choose (zetaZerosUpTo_VK_uniform hVK_ax)
+noncomputable def delta0 (hVK_ax : ZetaZeroVKRegion) : ℝ :=
+  min (1 / 2 : ℝ) (Classical.choose (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax)))
 
-lemma hcVK : 0 < cVK := (Classical.choose_spec (Classical.choose_spec zetaZerosUpTo_VK_uniform)).1
-lemma hdelta0 : 0 < delta0 := (Classical.choose_spec (Classical.choose_spec zetaZerosUpTo_VK_uniform)).2.1
+lemma hcVK (hVK_ax : ZetaZeroVKRegion) : 0 < cVK hVK_ax :=
+  (Classical.choose_spec (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax))).1
+lemma hdelta0 (hVK_ax : ZetaZeroVKRegion) : 0 < delta0 hVK_ax :=
+  lt_min (by norm_num)
+    (Classical.choose_spec (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax))).2.1
+lemma hdelta0_le_half (hVK_ax : ZetaZeroVKRegion) : delta0 hVK_ax ≤ 1 / 2 :=
+  min_le_left _ _
+lemma hVK_spec (hVK_ax : ZetaZeroVKRegion) (T : ℝ) (hT : 3 ≤ T) (ρ : ℂ)
+    (hρ : ρ ∈ zetaZerosUpTo T) :
+    ρ.re ≤ 1 - min (delta0 hVK_ax) (cVK hVK_ax / vkF T) := by
+  have hspec := (Classical.choose_spec (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax))).2.2 T hT ρ hρ
+  change ρ.re ≤ 1 - min (Classical.choose (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax)))
+      (cVK hVK_ax / vkF T) at hspec
+  have hle : delta0 hVK_ax ≤ Classical.choose (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax)) :=
+    min_le_right _ _
+  have hmin : min (delta0 hVK_ax) (cVK hVK_ax / vkF T) ≤
+      min (Classical.choose (Classical.choose_spec (zetaZerosUpTo_VK_uniform hVK_ax))) (cVK hVK_ax / vkF T) :=
+    min_le_min_right _ hle
+  linarith
 
-/-- **User-approved classical analytic number theory axiom** (Titchmarsh Ch. III / Vinogradov–Korobov):
-in the half-width VK zero-free region `1 - (1/2) min(delta0, cVK / vkF(|Im w| + 3)) ≤ Re w ≤ 4`,
-`w ≠ 1`, `ζ(w)`, `ζ(w)⁻¹`, and `ζ'(w)/ζ(w)` satisfy logarithmic growth bounds. -/
-axiom zeta_VK_region_bounds :
+/-- Half-width VK zero-free region bounds for `ζ` and `ζ'/ζ` (Titchmarsh Ch. III).
+Named `Prop` (not an axiom): proved in `Goldbach/ZetaVKBounds.lean`. -/
+def ZetaVKRegionBounds (hVK_ax : ZetaZeroVKRegion) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ w : ℂ,
-    1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (|w.im| + 3)) ≤ w.re → w.re ≤ 4 → w ≠ 1 →
+    1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (|w.im| + 3)) ≤ w.re → w.re ≤ 4 → w ≠ 1 →
     ‖riemannZeta w‖ ≤ C * (Real.log (|w.im| + 2) + 1 / ‖w - 1‖) ∧
-    ‖(riemannZeta w)⁻¹‖ ≤ C * Real.log (|w.im| + 2) ∧
     ‖deriv riemannZeta w / riemannZeta w‖ ≤ C * (Real.log (|w.im| + 2) + 1 / ‖w - 1‖)
 
 /-- Elementary harmonic sum bound `∑_{d=1}^K 1/d ≤ 1 + log K` for `K ≥ 1`. -/
@@ -2867,20 +2884,20 @@ lemma norm_L_le_V_le {N : ℕ} (hN3 : 3 ≤ N) (w : ℂ) :
 /-- VK-region bound on `L3meromorphic N w` (using the user-approved `zeta_VK_region_bounds`):
 for `N ≥ 3` and `w` in the half-width VK zero-free region (`w ≠ 1`),
 `‖L3meromorphic N w‖ ≤ C * (max 1 ((vaughanU N) ^ (1 - w.re))) ^ 2 * (logN N) ^ 3 * (log(|w.im| + 2) + 1/‖w - 1‖ + 1) ^ 2`. -/
-theorem norm_L3meromorphic_VK_region :
+theorem norm_L3meromorphic_VK_region (hVK_ax : ZetaZeroVKRegion) (hB : ZetaVKRegionBounds hVK_ax) :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ}, 3 ≤ N → ∀ w : ℂ,
-      1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (|w.im| + 3)) ≤ w.re → w.re ≤ 4 → w ≠ 1 →
+      1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (|w.im| + 3)) ≤ w.re → w.re ≤ 4 → w ≠ 1 →
       ‖L3meromorphic N w‖ ≤
         C * (max 1 ((vaughanU N) ^ (1 - w.re))) ^ 2 * (logN N) ^ 3 *
           (Real.log (|w.im| + 2) + 1 / ‖w - 1‖ + 1) ^ 2 := by
-  obtain ⟨Cζ, hCζ, hζ_bd⟩ := zeta_VK_region_bounds
+  obtain ⟨Cζ, hCζ, hζ_bd⟩ := hB
   refine ⟨(1 + 2 * Cζ) * (Cζ + 2), by positivity, fun {N} hN3 w hre_lo hre_hi hw1 => ?_⟩
   have hL : (1 : ℝ) ≤ logN N := by
     have h3 : Real.exp 1 ≤ (N : ℝ) :=
       le_trans (le_of_lt Real.exp_one_lt_d9 |>.trans (by norm_num : (2.7182818286 : ℝ) ≤ (3 : ℝ)))
         (by exact_mod_cast hN3)
     simpa [logN] using Real.log_le_log (Real.exp_pos 1) h3
-  obtain ⟨hζ, hζinv, hζlog⟩ := hζ_bd w hre_lo hre_hi hw1
+  obtain ⟨hζ, hζlog⟩ := hζ_bd w hre_lo hre_hi hw1
   set A : ℝ := max 1 ((vaughanU N) ^ (1 - w.re))
   set B : ℝ := Real.log (|w.im| + 2) + 1 / ‖w - 1‖ + 1
   have hA1 : 1 ≤ A := le_max_left _ _
@@ -2932,15 +2949,15 @@ theorem norm_L3meromorphic_VK_region :
 and `norm_Gamma_strip_le`): for `N ≥ 3`, `t > 0`, `1/2 ≤ a ≤ 7/2`, `|h| ≥ 1` with `a` inside the
 half-width VK region at height `|h|`,
 `‖L3horizSeg N t a (7/2) h‖ ≤ C * (max 1 ((vaughanU N)^(1 - a)))^2 * (logN N)^3 * (log(|h|+2) + 2)^2 * max (t^(-a)) (t^(-7/2)) * exp(-(π/4)|h|)`. -/
-theorem norm_L3horizSeg_VK_exp_le :
+theorem norm_L3horizSeg_VK_exp_le (hVK_ax : ZetaZeroVKRegion) (hB : ZetaVKRegionBounds hVK_ax) :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ}, 3 ≤ N → ∀ {t a h : ℝ},
       0 < t → (1 / 2 : ℝ) ≤ a → a ≤ (7 / 2 : ℝ) → 1 ≤ |h| →
-      1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (|h| + 3)) ≤ a →
+      1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (|h| + 3)) ≤ a →
       ‖L3horizSeg N t a (7 / 2 : ℝ) h‖ ≤
         C * (max 1 ((vaughanU N) ^ (1 - a))) ^ 2 * (logN N) ^ 3 *
           (Real.log (|h| + 2) + 2) ^ 2 *
           max (t ^ (-a)) (t ^ (-(7 / 2 : ℝ))) * Real.exp (-(Real.pi / 4) * |h|) := by
-  obtain ⟨CL, hCL, hL3_bd⟩ := norm_L3meromorphic_VK_region
+  obtain ⟨CL, hCL, hL3_bd⟩ := norm_L3meromorphic_VK_region hVK_ax hB
   set KΓ : ℝ := 512 * Real.sqrt (2 * Real.pi)
   refine ⟨3 * CL * KΓ, by positivity, fun {N} hN3 {t a h} ht ha_half ha7 hh1 ha_VK => ?_⟩
   have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
@@ -3029,14 +3046,14 @@ set_option maxHeartbeats 400000 in
 /-- `T`-uniform left-vertical-segment bound in the VK region: for `N ≥ 3`, `t > 0`, `1/2 ≤ a < 1`,
 `T ≥ 1` with `a` inside the half-width VK region at height `T`,
 `‖L3vertSeg N t a T‖ ≤ C * (vaughanU N)^(2*(1-a)) * (logN N)^3 * (1/(1-a) + 1)^2 * t^(-a)`. -/
-theorem norm_L3vertSeg_VK_uniform_le :
+theorem norm_L3vertSeg_VK_uniform_le (hVK_ax : ZetaZeroVKRegion) (hB : ZetaVKRegionBounds hVK_ax) :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ}, 3 ≤ N → ∀ {t a T : ℝ},
       0 < t → (1 / 2 : ℝ) ≤ a → a < 1 → 1 ≤ T →
-      1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (T + 3)) ≤ a →
+      1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) ≤ a →
       ‖L3vertSeg N t a T‖ ≤
         C * (vaughanU N) ^ (2 * (1 - a)) * (logN N) ^ 3 *
           (1 / (1 - a) + 1) ^ 2 * t ^ (-a) := by
-  obtain ⟨CL, hCL, hL3_bd⟩ := norm_L3meromorphic_VK_region
+  obtain ⟨CL, hCL, hL3_bd⟩ := norm_L3meromorphic_VK_region hVK_ax hB
   set KΓ : ℝ := 512 * Real.sqrt (2 * Real.pi)
   set G0 : ℝ := max (Real.Gamma (1 / 2)) (Real.Gamma 1)
   have hG0_pos : 0 < G0 := lt_of_lt_of_le (Real.Gamma_pos_of_pos (by norm_num)) (le_max_left _ _)
@@ -3096,11 +3113,12 @@ theorem norm_L3vertSeg_VK_uniform_le :
         simpa using Real.log_lt_log (Real.exp_pos 1) h3
       have hll_pos : 0 < Real.log (Real.log (|y| + 3)) := Real.log_pos hlog1
       positivity
-    have hVK_y : 1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (|y| + 3)) ≤ a := by
-      have hdiv : cVK / vkF (T + 3) ≤ cVK / vkF (|y| + 3) :=
-        div_le_div_of_nonneg_left hcVK.le hvkF_pos hvkF_mono
-      have hmin : min delta0 (cVK / vkF (T + 3)) ≤ min delta0 (cVK / vkF (|y| + 3)) :=
-        min_le_min_left delta0 hdiv
+    have hVK_y : 1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (|y| + 3)) ≤ a := by
+      have hdiv : cVK hVK_ax / vkF (T + 3) ≤ cVK hVK_ax / vkF (|y| + 3) :=
+        div_le_div_of_nonneg_left (hcVK hVK_ax).le hvkF_pos hvkF_mono
+      have hmin : min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) ≤
+          min (delta0 hVK_ax) (cVK hVK_ax / vkF (|y| + 3)) :=
+        min_le_min_left (delta0 hVK_ax) hdiv
       linarith
     have hw1 : w ≠ 1 := by
       intro heq; have hre := congrArg Complex.re heq; simp [w] at hre; linarith
@@ -3258,10 +3276,11 @@ theorem norm_L3vertSeg_VK_uniform_le :
 /-- Master 4-segment bound for `L3contourRemConcrete N t` given the rectangle residue identity:
 combines `L3contourRemConcrete_eq_of_rectBoundary`, `norm_L3vertSeg_VK_uniform_le`,
 `norm_L3horizSeg_VK_exp_le`, `norm_L3tInf_sub_vertSeg_seven_halves_le`, and `norm_L3tTail_le`. -/
-theorem norm_L3contourRemConcrete_le_of_rectBoundary :
+theorem norm_L3contourRemConcrete_le_of_rectBoundary
+    (hVK_ax : ZetaZeroVKRegion) (hB : ZetaVKRegionBounds hVK_ax) :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ}, 3 ≤ N → ∀ {t a T : ℝ},
       0 < t → (1 / 2 : ℝ) ≤ a → a < 1 → 1 ≤ T →
-      1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (T + 3)) ≤ a →
+      1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) ≤ a →
       rectBoundary (L3mellinIntegrand N t) a (7 / 2 : ℝ) T =
         (2 * Real.pi * Complex.I) * (L3meanConcrete N t + L3zeroSumN N t) →
       ‖L3contourRemConcrete N t‖ ≤
@@ -3270,8 +3289,8 @@ theorem norm_L3contourRemConcrete_le_of_rectBoundary :
               max (t ^ (-a)) (t ^ (-(7 / 2 : ℝ))) * Real.exp (-(Real.pi / 4) * T)
           + t ^ (-(7 / 2 : ℝ)) * Real.exp (-(Real.pi / 4) * T)
           + (4 / t) ^ 2 * (Real.exp (-t / 2)) ^ (N + 1) / (1 - Real.exp (-t / 2))) := by
-  obtain ⟨Cv, hCv, hv_bd⟩ := norm_L3vertSeg_VK_uniform_le
-  obtain ⟨Ch, hCh, hh_bd⟩ := norm_L3horizSeg_VK_exp_le
+  obtain ⟨Cv, hCv, hv_bd⟩ := norm_L3vertSeg_VK_uniform_le hVK_ax hB
+  obtain ⟨Ch, hCh, hh_bd⟩ := norm_L3horizSeg_VK_exp_le hVK_ax hB
   set Cr : ℝ := (4 / (Real.pi ^ 2)) * (∑' n : ℕ, ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) *
       (512 * Real.sqrt (2 * Real.pi))
   have hCr_nn : 0 ≤ Cr := by
@@ -3824,21 +3843,22 @@ lemma tendsto_L3mellinIntegrand_sub_principal_at_one
   field_simp [hw1']; ring
 
 /-- In the half-width VK rectangle `[a, 7/2] × [-T, T]` (`w ≠ 1`), `ζ(w) ≠ 0`. -/
-lemma riemannZeta_ne_zero_in_half_VK {a T : ℝ} (ha_half : (1 / 2 : ℝ) ≤ a) (hT : 1 ≤ T)
-    (ha_VK : 1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (T + 3)) ≤ a)
+lemma riemannZeta_ne_zero_in_half_VK (hVK_ax : ZetaZeroVKRegion) {a T : ℝ}
+    (ha_half : (1 / 2 : ℝ) ≤ a) (hT : 1 ≤ T)
+    (ha_VK : 1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) ≤ a)
     {w : ℂ} (hre1 : a ≤ w.re) (him : |w.im| ≤ T) :
     riemannZeta w ≠ 0 := by
   by_cases hre_ge1 : 1 ≤ w.re
   · exact riemannZeta_ne_zero_of_one_le_re hre_ge1
   · push_neg at hre_ge1
     have hre_pos : 0 < w.re := by linarith
-    have hspec := (Classical.choose_spec (Classical.choose_spec zetaZerosUpTo_VK_uniform)).2.2
     intro hζ0
     have hmem : w ∈ zetaZerosUpTo (T + 3) :=
       mem_zetaZerosUpTo.mpr ⟨hζ0, ⟨by linarith, by linarith⟩, abs_le.mp (him.trans (by linarith))⟩
-    have hbd : w.re ≤ 1 - min delta0 (cVK / vkF (T + 3)) := hspec (T + 3) (by linarith) w hmem
-    have hmin_pos : 0 < min delta0 (cVK / vkF (T + 3)) := by
-      refine lt_min hdelta0 (div_pos hcVK ?_)
+    have hbd : w.re ≤ 1 - min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) :=
+      hVK_spec hVK_ax (T + 3) (by linarith) w hmem
+    have hmin_pos : 0 < min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) := by
+      refine lt_min (hdelta0 hVK_ax) (div_pos (hcVK hVK_ax) ?_)
       unfold vkF
       have h3 : (3 : ℝ) ≤ T + 3 := by linarith
       have hlog1 : (1 : ℝ) < Real.log (T + 3) := by
@@ -3849,20 +3869,21 @@ lemma riemannZeta_ne_zero_in_half_VK {a T : ℝ} (ha_half : (1 / 2 : ℝ) ≤ a)
     linarith
 
 /-- Unconditional 4-segment contour bound for `‖L3t N t - L3meanConcrete N t‖` on any
-half-width VK rectangle `[a, 7/2] × [-T, T]` (uses only `zeta_VK_region_bounds`,
-`zeta_zero_VK_region`, `zeta_zero_count_RvM`). -/
-theorem norm_L3t_sub_L3meanConcrete_le :
+half-width VK rectangle `[a, 7/2] × [-T, T]`, parameterized over `ZetaZeroVKRegion` and
+`ZetaVKRegionBounds`. -/
+theorem norm_L3t_sub_L3meanConcrete_le
+    (hVK_ax : ZetaZeroVKRegion) (hB : ZetaVKRegionBounds hVK_ax) :
     ∃ C : ℝ, 0 < C ∧ ∀ {N : ℕ}, 3 ≤ N → ∀ {t a T : ℝ},
       0 < t → (1 / 2 : ℝ) ≤ a → a < 1 → 1 ≤ T →
-      1 - (1 / 2 : ℝ) * min delta0 (cVK / vkF (T + 3)) ≤ a →
+      1 - (1 / 2 : ℝ) * min (delta0 hVK_ax) (cVK hVK_ax / vkF (T + 3)) ≤ a →
       ‖L3t N t - L3meanConcrete N t‖ ≤
         C * ((vaughanU N) ^ (2 * (1 - a)) * (logN N) ^ 3 * (1 / (1 - a) + 1) ^ 2 * t ^ (-a)
           + (vaughanU N) ^ (2 * (1 - a)) * (logN N) ^ 3 * (Real.log (T + 2) + 2) ^ 2 *
               max (t ^ (-a)) (t ^ (-(7 / 2 : ℝ))) * Real.exp (-(Real.pi / 4) * T)
           + t ^ (-(7 / 2 : ℝ)) * Real.exp (-(Real.pi / 4) * T)
           + (4 / t) ^ 2 * (Real.exp (-t / 2)) ^ (N + 1) / (1 - Real.exp (-t / 2))) := by
-  obtain ⟨Cv, hCv, hv_bd⟩ := norm_L3vertSeg_VK_uniform_le
-  obtain ⟨Ch, hCh, hh_bd⟩ := norm_L3horizSeg_VK_exp_le
+  obtain ⟨Cv, hCv, hv_bd⟩ := norm_L3vertSeg_VK_uniform_le hVK_ax hB
+  obtain ⟨Ch, hCh, hh_bd⟩ := norm_L3horizSeg_VK_exp_le hVK_ax hB
   set Cr : ℝ := (4 / (Real.pi ^ 2)) * (∑' n : ℕ, ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) *
       (512 * Real.sqrt (2 * Real.pi))
   have hCr_nn : 0 ≤ Cr := by
@@ -3875,7 +3896,7 @@ theorem norm_L3t_sub_L3meanConcrete_le :
   have hrect : rectBoundary (L3mellinIntegrand N t) a (7 / 2 : ℝ) T =
       (2 * Real.pi * Complex.I) * L3meanConcrete N t :=
     rectBoundary_L3mellinIntegrand_eq_of_tendsto_one N ht ha_half ha1 hT
-      (fun w hre1 _ him _ => riemannZeta_ne_zero_in_half_VK ha_half hT ha_VK hre1 him)
+      (fun w hre1 _ him _ => riemannZeta_ne_zero_in_half_VK hVK_ax ha_half hT ha_VK hre1 him)
       (tendsto_L3mellinIntegrand_sub_principal_at_one N t ht)
   have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
     have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero

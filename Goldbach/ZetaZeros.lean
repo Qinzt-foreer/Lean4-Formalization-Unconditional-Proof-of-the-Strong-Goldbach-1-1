@@ -301,10 +301,9 @@ is already parametrised by the height, so this section only supplies the uniform
 noncomputable def vkF (T : ℝ) : ℝ :=
   (Real.log T) ^ (2 / 3 : ℝ) * (Real.log (Real.log T)) ^ (1 / 3 : ℝ)
 
-/-- **External axiom: Vinogradov–Korobov zero-free region for `ζ`** (Titchmarsh, Thm 6.19).
-Every zero `ρ` of `ζ` in the open strip with `|Im ρ| ≥ 3` satisfies `Re ρ ≤ 1 − c / f(|Im ρ|)`.
-Approved by the user (§2zBU), as the input replacing the fixed truncation height `20`. -/
-axiom zeta_zero_VK_region :
+/-- Vinogradov–Korobov zero-free region for `ζ` (paper Theorem 3.1; Titchmarsh Thm 6.19).
+Named `Prop` (not an axiom): to be proved from scratch in Phase 2 (`Goldbach/ZetaVK.lean`). -/
+def ZetaZeroVKRegion : Prop :=
     ∃ c : ℝ, 0 < c ∧ ∀ ρ : ℂ, riemannZeta ρ = 0 → 0 < ρ.re → ρ.re < 1 → 3 ≤ |ρ.im| →
       ρ.re ≤ 1 - c / vkF |ρ.im|
 
@@ -345,10 +344,10 @@ private lemma exists_low_box_gap :
 
 /-- **Uniform zero-free gap on the truncated zero sets.** For every height `T ≥ 3`, every zero
 `ρ` in `zetaZerosUpTo T` satisfies `Re ρ ≤ 1 − min(δ₀, c / f(T))`, with `c, δ₀` independent of `T`. -/
-theorem zetaZerosUpTo_VK_uniform :
+theorem zetaZerosUpTo_VK_uniform (hVK_ax : ZetaZeroVKRegion) :
     ∃ c δ₀ : ℝ, 0 < c ∧ 0 < δ₀ ∧ ∀ T : ℝ, 3 ≤ T → ∀ ρ ∈ zetaZerosUpTo T,
       ρ.re ≤ 1 - min δ₀ (c / vkF T) := by
-  obtain ⟨c, hc, hVK⟩ := zeta_zero_VK_region
+  obtain ⟨c, hc, hVK⟩ := hVK_ax
   obtain ⟨δ₀, hδ₀, hlow⟩ := exists_low_box_gap
   refine ⟨c, δ₀, hc, hδ₀, fun T hT ρ hρ => ?_⟩
   obtain ⟨hζ, hre, him⟩ := mem_zetaZerosUpTo.mp hρ
@@ -555,10 +554,9 @@ Paper §3.2 / §19.3: standard zero counting (Riemann–von Mangoldt, with multi
 number (for a zero it is the finite multiplicity `≥ 1`; `ζ ≢ 0` makes it finite). -/
 noncomputable def zetaMultNat (ρ : ℂ) : ℕ := (analyticOrderAt riemannZeta ρ).toNat
 
-/-- **External axiom: Riemann–von Mangoldt zero count with multiplicity** (Titchmarsh §9.3;
-the "standard zero counting" of paper §3.2 / Remark 19.2).  For `T ≥ 2`, the nontrivial zeros with
-`|Im ρ| ≤ T` (`zetaZerosUpTo T`, counted with multiplicity) number at most `C T log T`. -/
-axiom zeta_zero_count_RvM :
+/-- Riemann–von Mangoldt zero count with multiplicity (Titchmarsh §9.3; paper §3.2 / Remark 19.2).
+Named `Prop` (not an axiom): to be proved in Phase 1 via Jensen's formula and the functional equation. -/
+def ZetaZeroCountRvM : Prop :=
     ∃ C : ℝ, 0 < C ∧ ∀ T : ℝ, 2 ≤ T →
       ∑ ρ ∈ zetaZerosUpTo T, (zetaMultNat ρ : ℝ) ≤ C * T * Real.log T
 
@@ -646,9 +644,9 @@ lemma zetaWeightSum_two_pow_le {C : ℝ}
 
 /-- **Weighted zero sum `Σ_{|γ|≤T} m_ρ/|ρ| ≤ K (log T)²`** for `T ≥ 2`.  Derived from the
 zero-counting axiom `zeta_zero_count_RvM` by dyadic blocks (paper §19.3 / Lemma 19.4a). -/
-theorem zeta_zero_weight_sum_le :
+theorem zeta_zero_weight_sum_le (hRvM : ZetaZeroCountRvM) :
     ∃ K : ℝ, 0 < K ∧ ∀ T : ℝ, 2 ≤ T → zetaWeightSum T ≤ K * (Real.log T) ^ 2 := by
-  obtain ⟨C, hC0, hC⟩ := zeta_zero_count_RvM
+  obtain ⟨C, hC0, hC⟩ := hRvM
   have hB0 : 0 ≤ zetaWeightSum 1 := zetaWeightSum_nonneg 1
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   refine ⟨zetaWeightSum 1 / (Real.log 2) ^ 2 + 6 * C / Real.log 2,

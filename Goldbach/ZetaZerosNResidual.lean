@@ -210,10 +210,10 @@ lemma eventually_zetaHeight_bounds :
 
 /-- **Paper Theorem 19.3 for the truncated zero set:** `R₁^{(N)} = o(N/L)`, unconditionally from the
 approved zero axioms (no fixed height and no extra critical-strip hypothesis). -/
-theorem R1N_target :
+theorem R1N_target (hVK_ax : ZetaZeroVKRegion) :
     Tendsto (fun N : ℕ => ‖R1N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
-  obtain ⟨c0, δ0, hc0, hδ0, hVK⟩ := zetaZerosUpTo_VK_uniform
-  obtain ⟨K, hK, hKb⟩ := zeta_zero_weight_sum_le
+  obtain ⟨c0, δ0, hc0, hδ0, hVK⟩ := zetaZerosUpTo_VK_uniform hVK_ax
+  obtain ⟨K, hK, hKb⟩ := zeta_zero_weight_sum_le zeta_zero_count_RvM_proved
   have hsave := zeta_zero_exp_saving_tendsto c0 δ0 hc0 hδ0 zetaHeight
     eventually_zetaHeight_bounds 4
   have hbound : Tendsto (fun N : ℕ => 144 * K * (Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
@@ -373,7 +373,7 @@ lemma tendsto_norm_div_add_iff {f g : ℕ → ℂ}
 /-- **The two forms of the `(3,1)` Perron interface agree.**  Since `R₁ - R₁^{(N)} = o(N/L)`
 (both are `o(N/L)` unconditionally), stating `Vmin_31_perron_axiom` with the `N`-dependent residue
 `R1N` is logically equivalent to the current statement with the fixed-box `R1`. -/
-theorem Vmin_31_R1_iff_R1N :
+theorem Vmin_31_R1_iff_R1N (hVK_ax : ZetaZeroVKRegion) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
         atTop (nhds 0) ↔
       Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1N N‖ / ((N : ℝ) / logN N))
@@ -381,7 +381,7 @@ theorem Vmin_31_R1_iff_R1N :
   have hR1 := R1_target zeta_zeros_critical_strip
   have hdiff : Tendsto (fun N : ℕ => ‖R1 N - R1N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
     refine squeeze_zero (fun N => div_nonneg (norm_nonneg _) (zetaRes_den_nonneg N))
-      (fun N => ?_) (by simpa using hR1.add R1N_target)
+      (fun N => ?_) (by simpa using hR1.add (R1N_target hVK_ax))
     rw [← add_div]
     exact div_le_div_of_nonneg_right (norm_sub_le _ _) (zetaRes_den_nonneg N)
   have key := tendsto_norm_div_add_iff (f := fun N : ℕ => VminComp (majorArcs N) N 3 1 - R1 N)

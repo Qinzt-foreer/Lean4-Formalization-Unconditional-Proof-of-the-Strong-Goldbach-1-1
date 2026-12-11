@@ -192,12 +192,14 @@ lemma poleT4_o : Tendsto (fun N : ℕ => ‖poleT4 N‖ / ((N : ℝ) / logN N)) 
     (poleRatio_eq_four.mono fun _ h => h.le) tendsto_poleE4
 
 /-- **Pole layer reduction**: `poleT6N_o` (the zero term) implies the `N`-dependent pole layer. -/
-theorem poleLayerN_o_of_T6N (h6 : poleT6N_o) : poleLayerN_o := by
+theorem poleLayerN_o_of_T6N (hVK_ax : ZetaZeroVKRegion)
+    (h6 : poleT6N_o) : poleLayerN_o := by
   have hg : Tendsto (fun N : ℕ => ‖poleT1 N‖ / ((N : ℝ) / logN N)
       + ‖poleT2 N‖ / ((N : ℝ) / logN N) + ‖poleT3 N‖ / ((N : ℝ) / logN N)
       + ‖poleT4 N‖ / ((N : ℝ) / logN N) + ‖R1N N‖ / ((N : ℝ) / logN N)
       + ‖poleT6N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
-    have h := (((((poleT1_o.add poleT2_o).add poleT3_o).add poleT4_o).add R1N_target).add h6)
+    have h := (((((poleT1_o.add poleT2_o).add poleT3_o).add poleT4_o).add
+      (R1N_target hVK_ax)).add h6)
     rw [show (0 : ℝ) + 0 + 0 + 0 + 0 + 0 = 0 by norm_num] at h
     exact h
   refine squeeze_zero' (Eventually.of_forall fun N => div_nonneg (norm_nonneg _) (zetaRes_den_nonneg N))
@@ -250,17 +252,19 @@ theorem V31_sub_R1N_o_of_pole_and_smoothN (hpole : poleLayerN_o) (hs : smoothLay
 /-- **Reduction of the `N`-dependent `(3,1)` interface to two named gaps.**
 If the zero term `poleT6N_o` and the smooth layer `smoothLayerN_o` hold, then
 `V^{3,1} − R₁^{(N)} = o(N/L)`. -/
-theorem V31_sub_R1N_o_of_T6N_and_smoothN (h6 : poleT6N_o) (hs : smoothLayerN_o) :
+theorem V31_sub_R1N_o_of_T6N_and_smoothN (hVK_ax : ZetaZeroVKRegion)
+    (h6 : poleT6N_o) (hs : smoothLayerN_o) :
     Tendsto (fun N : ℕ => ‖V31 N - R1N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) :=
-  V31_sub_R1N_o_of_pole_and_smoothN (poleLayerN_o_of_T6N h6) hs
+  V31_sub_R1N_o_of_pole_and_smoothN (poleLayerN_o_of_T6N hVK_ax h6) hs
 
 /-- **Equivalence (`N`-dependent)**: given the zero term `poleT6N_o`, the smooth layer `smoothLayerN_o`
 is *equivalent* to the `N`-dependent `(3,1)` target `V31 − R1N = o(N/L)`.  So `smoothLayerN_o` is not a
 sub-lemma of the target that can be discharged separately: it is the target itself, up to the pole split. -/
-theorem smoothLayerN_o_iff_V31_sub_R1N_o (h6 : poleT6N_o) :
+theorem smoothLayerN_o_iff_V31_sub_R1N_o (hVK_ax : ZetaZeroVKRegion)
+    (h6 : poleT6N_o) :
     smoothLayerN_o ↔
       Tendsto (fun N : ℕ => ‖V31 N - R1N N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
-  have hpole := poleLayerN_o_of_T6N h6
+  have hpole := poleLayerN_o_of_T6N hVK_ax h6
   unfold smoothLayerN_o
   constructor
   · intro hs

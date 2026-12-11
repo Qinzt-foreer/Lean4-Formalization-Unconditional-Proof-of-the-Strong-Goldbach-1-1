@@ -1,4 +1,5 @@
 import Goldbach.Chapter18_PoleCancellation
+import Goldbach.ZetaRvM
 
 /-!
 # Step 2 (A2): the N-dependent zero truncation `T(N) = N^{1+ε}`
@@ -186,12 +187,12 @@ lemma zeroTerm_norm_le (N M : ℕ) {ρ : ℂ} {δ : ℝ} (hM1 : (1 : ℝ) ≤ M)
 `‖Z_N(M)‖ ≤ C L^C · N · exp(-c · zetaFac L)` for `1 ≤ M ≤ 2N`, eventually in `N`.
 Depends only on the two approved zero axioms `zeta_zero_VK_region` and `zeta_zero_count_RvM`
 (no fixed height). -/
-theorem zeroResidueN_paperShape :
+theorem zeroResidueN_paperShape (hVK_ax : ZetaZeroVKRegion) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∀ M : ℕ, 1 ≤ M → (M : ℝ) ≤ 2 * (N : ℝ) →
       ‖zeroResidueCoeffN N M‖
         ≤ C * (logN N) ^ C * ((N : ℝ) * Real.exp (-(c * zetaFac (logN N)))) := by
-  obtain ⟨c0, δ0, hc0, hδ0, hVK⟩ := zetaZerosUpTo_VK_uniform
-  obtain ⟨K, hK, hKb⟩ := zeta_zero_weight_sum_le
+  obtain ⟨c0, δ0, hc0, hδ0, hVK⟩ := zetaZerosUpTo_VK_uniform hVK_ax
+  obtain ⟨K, hK, hKb⟩ := zeta_zero_weight_sum_le zeta_zero_count_RvM_proved
   have hm : 0 < min δ0 (c0 / 4) := lt_min hδ0 (by linarith)
   have hL : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop

@@ -376,9 +376,9 @@ lemma pole_chain_final (c X1 X2 P L K s E C' : ℝ)
 
 /-- **Zero term is `o(N/L)`**: `poleT6N_o` holds, from the pointwise bound and the approved
 zero axioms only. -/
-theorem poleT6N_o_proved : poleT6N_o := by
-  obtain ⟨c0, δ0, hc0, hδ0, hVK⟩ := zetaZerosUpTo_VK_uniform
-  obtain ⟨K, hK, hKb⟩ := zeta_zero_weight_sum_le
+theorem poleT6N_o_proved (hVK_ax : ZetaZeroVKRegion) : poleT6N_o := by
+  obtain ⟨c0, δ0, hc0, hδ0, hVK⟩ := zetaZerosUpTo_VK_uniform hVK_ax
+  obtain ⟨K, hK, hKb⟩ := zeta_zero_weight_sum_le zeta_zero_count_RvM_proved
   have hsave := zeta_zero_exp_saving_tendsto (c0 / 2) (δ0 / 2) (half_pos hc0) (half_pos hδ0)
     zetaHeight eventually_zetaHeight_bounds 4
   have hbig : Tendsto (fun N : ℕ => (136 * ‖(constC3 : ℂ)‖ * K) *
@@ -560,10 +560,11 @@ theorem poleT6N_o_proved : poleT6N_o := by
 /-- **What remains of `Vmin_31_perron_axiom`.**  With the zero term `poleT6N_o` now proved, the
 axiom's statement is equivalent to the `N`-dependent smooth layer `smoothLayerN_o`
 (paper Prop. 18.4b).  So `smoothLayerN_o` is the single open input for eliminating the axiom. -/
-theorem Vmin_31_stmt_iff_smoothLayerN_o :
+theorem Vmin_31_stmt_iff_smoothLayerN_o (hVK_ax : ZetaZeroVKRegion) :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
         atTop (nhds 0)
       ↔ smoothLayerN_o :=
-  Vmin_31_R1_iff_R1N.trans (smoothLayerN_o_iff_V31_sub_R1N_o poleT6N_o_proved).symm
+  (Vmin_31_R1_iff_R1N hVK_ax).trans
+    (smoothLayerN_o_iff_V31_sub_R1N_o hVK_ax (poleT6N_o_proved hVK_ax)).symm
 
 end Goldbach
